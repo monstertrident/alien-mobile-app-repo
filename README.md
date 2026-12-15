@@ -23,6 +23,12 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 4. Tap ▶ to play. Saves are written to Scriptable's local storage in `xenobrood_saves/`.
 5. Optional: in the Shortcuts app, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD` and add it to the Home Screen.
 
+### Black screen or stuck?
+
+- Check the paste: the script's last line must be `Script.complete();`. If not, the copy was cut short.
+- Close the game and run it again. It shows "WAKING THE HIVE..." while it starts.
+- If it still won't start, the game shows the error on screen. Scriptable's log also has `XENOBROOD` status lines with the screen size, frame count and any errors.
+
 ## How to play
 
 - **Eggs:** tap EGG to lay one (10 biomass). Larvae morph into Drones, Skitters, Spitters, Brutes, Winglings and more castes as the hive grows.

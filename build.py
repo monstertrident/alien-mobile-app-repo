@@ -16,7 +16,10 @@ def js_bundle():
             if not s or s.startswith('//') or s == "'use strict';":
                 continue
             out.append(s)
-    return "(function(){'use strict';\n" + '\n'.join(out) + '\n})();'
+    # The try/catch shows the real error on the loading screen: WebKit hides the message of an
+    # uncaught error from pages loaded the way Scriptable loads them ("Script error.").
+    return ("(function(){'use strict';try{\n" + '\n'.join(out) +
+            "\n}catch(e){try{window.__xbFail(String(e&&e.message||e)+(e&&e.line?' (LINE '+e.line+')':''))}catch(e2){}}})();")
 
 
 def main():

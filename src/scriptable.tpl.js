@@ -83,11 +83,27 @@ async function pump() {
   } catch (e) { /* the page may be busy or closing */ }
 }
 
-await wv.loadHTML(page);
+// Asks the game to check it is sized to the screen and drawing; it restarts its own loop if frames stalled.
+async function kick(log) {
+  try {
+    const s = await wv.evaluateJavaScript("(function(){try{return window.__xbKick?window.__xbKick():'game not started yet'}catch(e){return 'check failed: '+e}})()", false);
+    if (log) console.log("XENOBROOD status: " + s);
+  } catch (e) { if (log) console.log("XENOBROOD status check: " + e); }
+}
+
+console.log("XENOBROOD: loading the game (" + Math.round(page.length / 1024) + " KB)");
+// Never wait forever for the page: after a few seconds it is shown anyway and finishes loading on screen.
+const loaded = wv.loadHTML(page).then(() => "loaded", e => "load error: " + e);
+const first = await Promise.race([loaded, sleep(4000).then(() => "still loading")]);
+console.log("XENOBROOD: " + first + ", opening the game");
 const shown = wv.present(true).then(() => { open = false; }, () => { open = false; });
+let ticks = 0;
 while (open) {
+  if (ticks < 12) await kick(ticks === 1 || ticks === 4 || ticks === 11);
   await pump();
   await Promise.race([sleep(700), shown]);
+  ticks++;
 }
 await Promise.race([pump(), sleep(1500)]);
+console.log("XENOBROOD: closed, saves are written");
 Script.complete();

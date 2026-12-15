@@ -30,14 +30,25 @@ const HTML = [
 "#dlg button{flex:1;min-height:46px;min-width:90px;background:#3a1f55;color:#eadcff;border:2px solid #7a4ab0;font:bold 14px Menlo,Courier,monospace;letter-spacing:1px;border-radius:0}",
 "#dlg button.p{background:#2fa83f;color:#0d0715;border-color:#7cff4f}",
 "#dlg button:active{transform:translateY(2px)}",
+"#boot{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07030b;color:#b9a6d6;font:bold 13px/1.6 Menlo,Courier,monospace;letter-spacing:1px;text-align:center;padding:24px;box-sizing:border-box;white-space:pre-wrap}",
+"#boot .bt{color:#7cff4f;font-size:26px;letter-spacing:4px;margin-bottom:12px;text-shadow:0 3px 0 #1d5a17}",
+"#boot.err #bootM{color:#ffb0b0;-webkit-user-select:text;user-select:text}",
 "</style></head><body>",
 "<canvas id=\"c\"></canvas><div id=\"crt\"></div><div id=\"vig\"></div><div id=\"sa\"></div>",
 "<div id=\"dlg\"><div class=\"box\"><div class=\"t\" id=\"dlgT\"></div><div class=\"s\" id=\"dlgS\"></div><textarea id=\"dlgX\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"></textarea><div class=\"r\"><button id=\"dlgA\"></button><button id=\"dlgB\"></button><button id=\"dlgC\"></button></div></div></div>",
+"<div id=\"boot\"><div class=\"bt\">XENOBROOD</div><div id=\"bootM\">WAKING THE HIVE...</div></div>",
 "<script>",
 "/*__XB_INJECT__*/",
+"(function(){var E=window.__xbErrs=[];",
+"function say(m,bad){try{var b=document.getElementById('boot'),t=document.getElementById('bootM');if(!b||!t)return;if(bad)b.className='err';b.style.display='flex';t.textContent=m}catch(e){}}",
+"function fail(m){E.push(m);if(!window.__xbFrames)say('THE HIVE FAILED TO WAKE:\\n'+m+'\\n\\nTAKE A SCREENSHOT AND SEND IT TO CLAUDE.',1)}",
+"window.__xbFail=fail;",
+"window.addEventListener('error',function(e){fail(String(e&&e.message||'UNKNOWN ERROR')+(e&&e.lineno?' (LINE '+e.lineno+':'+e.colno+')':''))});",
+"setTimeout(function(){if(!window.__xbFrames&&!E.length)say('STILL WAKING...\\nIF THIS SCREEN STAYS, TAP CLOSE AND RUN XENOBROOD AGAIN.')},8000);",
+"})();",
 "</script>",
 "<script>",
-"(function(){'use strict';",
+"(function(){'use strict';try{",
 "let W=180,H=320,S=1,DPR=1,MODE='title',G=null,RUN=0;",
 "const CAM={x:0,y:0,vx:0,vy:0},SAFE={t:0,b:0,l:0,r:0};",
 "const TAU=Math.PI*2;",
@@ -1565,7 +1576,7 @@ const HTML = [
 "}}",
 "const cv=document.getElementById('c'),crtEl=document.getElementById('crt'),vigEl=document.getElementById('vig'),saEl=document.getElementById('sa');",
 "let CVR={l:0,t:0,w:1,h:1};",
-"function resize(){DPR=Math.max(1,Math.min(4,window.devicePixelRatio||1));",
+"function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.devicePixelRatio||1;DPR=Math.max(1,Math.min(4,window.devicePixelRatio||1));",
 "const iw=Math.max(1,window.innerWidth||document.documentElement.clientWidth||360),ih=Math.max(1,window.innerHeight||document.documentElement.clientHeight||640);",
 "const dw=Math.round(iw*DPR),dh=Math.round(ih*DPR);S=Math.max(1,Math.floor(Math.min(dw/180,dh/320)));",
 "H=Math.max(200,Math.floor(dh/S));W=Math.max(150,Math.min(Math.floor(dw/S),Math.floor(H*.75)));",
@@ -1617,11 +1628,20 @@ const HTML = [
 "function gameOver(){if(G.over)return;G.over=1;G.overT=2.8;AU.battle=0;UI.place='';UI.menu='';UI.rally=0;banner('THE QUEEN IS DEAD','',UIC.dn);shake(6);flash('#ff3b4a',.4)}",
 "function victory(){G.won=1;G.endless=1;MODE='victory';SCR='';UI.sumT=0;AU.battle=0;if(!G.bot){autosave();sfx('win')}}",
 "function bgPause(){if(MODE==='game'&&G&&!G.over&&!G.bot){if(!SCR)SCR='pause';autosave()}try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend()}catch(e){}}",
-"let lastTs=0,acc=0,errMsg='',errN=0;const STEP=1/60;",
-"function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;",
+"let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frameN=0,szW=-1,szH=-1,szD=-1;const STEP=1/60;",
+"function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(ts)}",
+"function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}",
+"function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;",
 "if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;",
 "try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}",
-"if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}}",
+"if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}",
+"if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}",
+"function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}",
+"function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;",
+"tmode=1;lastTs=0;cancelAnimationFrame(rafId);tLoop();",
+"requestAnimationFrame(()=>{if(!tmode)return;tmode=0;lastTs=0;rafId=requestAnimationFrame(frame)})}",
+"window.__xbKick=function(){try{watchdog(true)}catch(e){}",
+"return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};",
 "function tick(dt){nB=0;inputTick(dt);RUN=0;",
 "if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}drawTitleBg(dt);drawTitleScreens(dt)}",
 "else{",
@@ -1643,10 +1663,10 @@ const HTML = [
 "document.addEventListener('gesturestart',ev=>ev.preventDefault());document.addEventListener('dblclick',ev=>ev.preventDefault());",
 "window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKey);",
 "window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));",
-"document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});",
+"document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;sizeCheck();try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});",
 "window.addEventListener('pagehide',bgPause);",
 "setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>120000)autosave()},15000);",
-"requestAnimationFrame(frame)}",
+"setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1}",
 "boot();",
 "function botBuild(type,px,py){const h=G.heart;if(!h||h.dead)return false;const d=DEF[type];if(G.bio<d.cost)return false;",
 "const a=Math.random()*TAU,r=type==='tower'?rr(20,34):rr(14,30),sp=px!==undefined?findBuildSpot(type,Math.round(px),Math.round(py)):findBuildSpot(type,Math.round(h.x+Math.cos(a)*r),Math.round(h.y+Math.sin(a)*r*.8));if(!sp)return false;",
@@ -1694,7 +1714,7 @@ const HTML = [
 "world(wx,wy){return this.toScreen(wx-CAM.x,wy-CAM.y)},",
 "err(){return errMsg},",
 "run(src,args){const f=eval('('+src+')');return f.apply(null,args||[])}};",
-"})();",
+"}catch(e){try{window.__xbFail(String(e&&e.message||e)+(e&&e.line?' (LINE '+e.line+')':''))}catch(e2){}}})();",
 "</script>",
 "</body></html>",
 ""
@@ -1772,11 +1792,27 @@ async function pump() {
   } catch (e) { /* the page may be busy or closing */ }
 }
 
-await wv.loadHTML(page);
+// Asks the game to check it is sized to the screen and drawing; it restarts its own loop if frames stalled.
+async function kick(log) {
+  try {
+    const s = await wv.evaluateJavaScript("(function(){try{return window.__xbKick?window.__xbKick():'game not started yet'}catch(e){return 'check failed: '+e}})()", false);
+    if (log) console.log("XENOBROOD status: " + s);
+  } catch (e) { if (log) console.log("XENOBROOD status check: " + e); }
+}
+
+console.log("XENOBROOD: loading the game (" + Math.round(page.length / 1024) + " KB)");
+// Never wait forever for the page: after a few seconds it is shown anyway and finishes loading on screen.
+const loaded = wv.loadHTML(page).then(() => "loaded", e => "load error: " + e);
+const first = await Promise.race([loaded, sleep(4000).then(() => "still loading")]);
+console.log("XENOBROOD: " + first + ", opening the game");
 const shown = wv.present(true).then(() => { open = false; }, () => { open = false; });
+let ticks = 0;
 while (open) {
+  if (ticks < 12) await kick(ticks === 1 || ticks === 4 || ticks === 11);
   await pump();
   await Promise.race([sleep(700), shown]);
+  ticks++;
 }
 await Promise.race([pump(), sleep(1500)]);
+console.log("XENOBROOD: closed, saves are written");
 Script.complete();

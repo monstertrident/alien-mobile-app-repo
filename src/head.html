@@ -20,11 +20,22 @@ body{position:fixed;inset:0}
 #dlg button{flex:1;min-height:46px;min-width:90px;background:#3a1f55;color:#eadcff;border:2px solid #7a4ab0;font:bold 14px Menlo,Courier,monospace;letter-spacing:1px;border-radius:0}
 #dlg button.p{background:#2fa83f;color:#0d0715;border-color:#7cff4f}
 #dlg button:active{transform:translateY(2px)}
+#boot{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#07030b;color:#b9a6d6;font:bold 13px/1.6 Menlo,Courier,monospace;letter-spacing:1px;text-align:center;padding:24px;box-sizing:border-box;white-space:pre-wrap}
+#boot .bt{color:#7cff4f;font-size:26px;letter-spacing:4px;margin-bottom:12px;text-shadow:0 3px 0 #1d5a17}
+#boot.err #bootM{color:#ffb0b0;-webkit-user-select:text;user-select:text}
 </style></head><body>
 <canvas id="c"></canvas><div id="crt"></div><div id="vig"></div><div id="sa"></div>
 <div id="dlg"><div class="box"><div class="t" id="dlgT"></div><div class="s" id="dlgS"></div><textarea id="dlgX" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea><div class="r"><button id="dlgA"></button><button id="dlgB"></button><button id="dlgC"></button></div></div></div>
+<div id="boot"><div class="bt">XENOBROOD</div><div id="bootM">WAKING THE HIVE...</div></div>
 <script>
 /*__XB_INJECT__*/
+(function(){var E=window.__xbErrs=[];
+function say(m,bad){try{var b=document.getElementById('boot'),t=document.getElementById('bootM');if(!b||!t)return;if(bad)b.className='err';b.style.display='flex';t.textContent=m}catch(e){}}
+function fail(m){E.push(m);if(!window.__xbFrames)say('THE HIVE FAILED TO WAKE:\n'+m+'\n\nTAKE A SCREENSHOT AND SEND IT TO CLAUDE.',1)}
+window.__xbFail=fail;
+window.addEventListener('error',function(e){fail(String(e&&e.message||'UNKNOWN ERROR')+(e&&e.lineno?' (LINE '+e.lineno+':'+e.colno+')':''))});
+setTimeout(function(){if(!window.__xbFrames&&!E.length)say('STILL WAKING...\nIF THIS SCREEN STAYS, TAP CLOSE AND RUN XENOBROOD AGAIN.')},8000);
+})();
 </script>
 <script>
 /*__GAME__*/

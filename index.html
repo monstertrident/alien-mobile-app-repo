@@ -57,7 +57,7 @@ code{font:15px Menlo,Consolas,monospace;background:#0d0715;padding:1px 6px;color
   <div id="box"><textarea id="tx" readonly spellcheck="false"></textarea><p>Copying was blocked here. Tap in the box, choose Select All, then Copy.</p><button class="alt" id="sa">Select all</button></div>
   <ol class="steps">
    <li><div>Tap <b>Copy Scriptable script</b> above.</div></li>
-   <li><div>Open <b>Scriptable</b> and tap <b>+</b> to start a new script. Paste.</div></li>
+   <li><div>Open <b>Scriptable</b> and tap <b>+</b> to start a new script. Paste. Scroll to the very end: the last line must be <code>Script.complete();</code>. If it isn't, the copy was cut short, so copy and paste again.</div></li>
    <li><div>Tap the name at the top and call it <b>XENOBROOD</b>.</div></li>
    <li><div>Tap <b>Run</b> (the play button). The game opens full screen.</div></li>
    <li><div>For your home screen icon, make a shortcut in the Shortcuts app with <b>Open URL</b> set to <code>scriptable:///run/XENOBROOD</code>, then <b>Add to Home Screen</b>. If you already have a shortcut, point it at XENOBROOD.</div></li>
@@ -83,6 +83,7 @@ code{font:15px Menlo,Consolas,monospace;background:#0d0715;padding:1px 6px;color
   <li>Chiptune music and sound, CRT scanlines, keyboard keys on a computer.</li>
  </ul></div>
  <div><h2>Good to know</h2><ul>
+  <li><b>Stuck on a dark screen?</b> Close it and run XENOBROOD again. If it still won't start, the game shows a message saying what went wrong. Screenshot it and send it to Claude, along with the XENOBROOD lines in Scriptable's log.</li>
   <li>Pause before closing the game so the latest save is written.</li>
   <li>If Scriptable's close button covers the top bar, raise <b>HUD top margin</b> in Options.</li>
   <li>Saves live in Scriptable's own storage, in a folder named xenobrood_saves. Deleting Scriptable deletes them, so keep an exported code in Notes.</li>
