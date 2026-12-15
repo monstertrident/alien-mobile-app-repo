@@ -9,6 +9,7 @@ let browser;
 function assert(c, m) { if (!c) { console.log('FAIL: ' + m); process.exitCode = 1 } else console.log('ok: ' + m) }
 
 async function runScript(onPresent) {
+  let pieces = [];
   const ctx = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });
@@ -18,14 +19,22 @@ async function runScript(onPresent) {
     readString: p => fs.readFileSync(p, 'utf8'), writeString: (p, s) => fs.writeFileSync(p, s, 'utf8'),
     createDirectory: (p, i) => fs.mkdirSync(p, { recursive: !!i }), remove: p => fs.rmSync(p), move: (a, b) => fs.renameSync(a, b) }) };
   class WebView {
-    async loadHTML(h) { loadedHTML = h; await page.setContent(h, { waitUntil: 'load' }) }
-    async evaluateJavaScript(js, cb) { return page.evaluate(js) }
-    present(full) { return new Promise(r => { dismiss = r; setTimeout(() => onPresent(page).then(() => r()), 50) }) }
+    async loadHTML(h) { if (h.length > 5000) loadedHTML = h; await page.setContent(h, { waitUntil: 'load' }) }
+    async loadURL(u) { await page.goto(u) }
+    async evaluateJavaScript(js, cb) {
+      // Rebuild the game page the launcher writes in pieces, so the checks below can compare it.
+      const m = js.match(/window\.__xbC\.push\(("(?:[^"\\]|\\.)*")\)/); if (m) { pieces.push(JSON.parse(m[1])); }
+      if (js.includes('document.write(h)')) loadedHTML = pieces.join('');
+      if (js.includes('window.__xbC=[]')) pieces = [];
+      return page.evaluate(js) }
+    present(full) { return new Promise(r => { dismiss = r; setTimeout(() => page.waitForFunction(() => window.XBT && window.__xbFrames, null, { timeout: 15000 }).then(() => onPresent(page)).then(() => r()), 50) }) }
   }
   const Timer = { schedule: (ms, rep, cb) => setTimeout(cb, ms) };
   const Script = { complete: () => done() };
-  const fn = new Function('FileManager', 'WebView', 'Timer', 'Script', 'console', 'return (async function(){\n' + SRC + '\n})()');
-  fn(FileManager, WebView, Timer, Script, console).catch(e => { console.log('SCRIPT ERROR', e); done() });
+  const Alert = function () { this.addAction = () => {}; this.addCancelAction = () => {}; this.presentAlert = async () => { console.log('ALERT: ' + this.title + ' | ' + this.message); return -1 } };
+  const Pasteboard = { copy: () => {} };
+  const fn = new Function('FileManager', 'WebView', 'Timer', 'Script', 'console', 'Alert', 'Pasteboard', 'return (async function(){\n' + SRC + '\n})()');
+  fn(FileManager, WebView, Timer, Script, console, Alert, Pasteboard).catch(e => { console.log('SCRIPT ERROR', e); done() });
   await finished;
   await ctx.close();
   return { loadedHTML, errs };

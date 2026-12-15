@@ -1,7 +1,7 @@
 // ===================== MAIN: SETUP, LOOP, LIFECYCLE =====================
 const cv=document.getElementById('c'),crtEl=document.getElementById('crt'),vigEl=document.getElementById('vig'),saEl=document.getElementById('sa');
 let CVR={l:0,t:0,w:1,h:1};
-function resize(){DPR=Math.max(1,Math.min(4,window.devicePixelRatio||1));
+function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.devicePixelRatio||1;DPR=Math.max(1,Math.min(4,window.devicePixelRatio||1));
  const iw=Math.max(1,window.innerWidth||document.documentElement.clientWidth||360),ih=Math.max(1,window.innerHeight||document.documentElement.clientHeight||640);
  const dw=Math.round(iw*DPR),dh=Math.round(ih*DPR);S=Math.max(1,Math.floor(Math.min(dw/180,dh/320)));
  H=Math.max(200,Math.floor(dh/S));W=Math.max(150,Math.min(Math.floor(dw/S),Math.floor(H*.75)));
@@ -54,11 +54,23 @@ function gameOver(){if(G.over)return;G.over=1;G.overT=2.8;AU.battle=0;UI.place='
 function victory(){G.won=1;G.endless=1;MODE='victory';SCR='';UI.sumT=0;AU.battle=0;if(!G.bot){autosave();sfx('win')}}
 function bgPause(){if(MODE==='game'&&G&&!G.over&&!G.bot){if(!SCR)SCR='pause';autosave()}try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend()}catch(e){}}
 // ---------- loop ----------
-let lastTs=0,acc=0,errMsg='',errN=0;const STEP=1/60;
-function frame(ts){requestAnimationFrame(frame);let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
+let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frameN=0,szW=-1,szH=-1,szD=-1;const STEP=1/60;
+// The loop normally runs on requestAnimationFrame. If frames stop while the page is on screen
+// (some iOS web views never start it after loading off-screen), a timer loop takes over until they return.
+function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(ts)}
+function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}
+function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
  if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
  try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}
- if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}}
+ if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}
+ if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
+function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
+function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
+ tmode=1;lastTs=0;cancelAnimationFrame(rafId);tLoop();
+ requestAnimationFrame(()=>{if(!tmode)return;tmode=0;lastTs=0;rafId=requestAnimationFrame(frame)})}
+// Called by the Scriptable launcher once the game is on screen. Returns a short status line for its log.
+window.__xbKick=function(){try{watchdog(true)}catch(e){}
+ return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
 function tick(dt){nB=0;inputTick(dt);RUN=0;
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}drawTitleBg(dt);drawTitleScreens(dt)}
  else{
@@ -81,8 +93,8 @@ function boot(){loadOpts();buildSprites();buildDecals();resize();MODE='title';SC
  document.addEventListener('gesturestart',ev=>ev.preventDefault());document.addEventListener('dblclick',ev=>ev.preventDefault());
  window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKey);
  window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;sizeCheck();try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});
  window.addEventListener('pagehide',bgPause);
  setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>120000)autosave()},15000);
- requestAnimationFrame(frame)}
+ setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1}
 boot();

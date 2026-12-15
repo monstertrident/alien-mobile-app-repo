@@ -16,7 +16,10 @@ def js_bundle():
             if not s or s.startswith('//') or s == "'use strict';":
                 continue
             out.append(s)
-    return "(function(){'use strict';\n" + '\n'.join(out) + '\n})();'
+    # The try/catch shows the real error on the loading screen: WebKit hides the message of an
+    # uncaught error from pages loaded the way Scriptable loads them ("Script error.").
+    return ("(function(){'use strict';try{\n" + '\n'.join(out) +
+            "\n}catch(e){try{window.__xbFail(String(e&&e.message||e)+(e&&e.line?' (LINE '+e.line+')':''))}catch(e2){}}})();")
 
 
 def main():
@@ -49,6 +52,61 @@ def main():
         print(r.stderr)
         sys.exit(1)
     print('xenobrood.html %d bytes, XENOBROOD.js %d bytes, %d html lines' % (len(html), len(script), len(lines)))
+    build_web(html)
+
+
+
+def build_web(html):
+    """Home Screen web app in docs/ (GitHub Pages serves this folder): full screen, own icon, offline."""
+    import hashlib
+    out = os.path.join(ROOT, 'docs')
+    os.makedirs(out, exist_ok=True)
+    tags = ('<title>XENOBROOD</title>\n'
+            '<link rel="manifest" href="manifest.webmanifest">\n'
+            '<link rel="apple-touch-icon" href="icon-180.png">\n'
+            '<link rel="icon" type="image/png" href="icon-192.png">\n'
+            '<meta name="mobile-web-app-capable" content="yes">\n'
+            '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+            '<meta name="apple-mobile-web-app-title" content="XENOBROOD">\n'
+            '<meta name="theme-color" content="#07030b">')
+    assert html.count('<title>XENOBROOD</title>') == 1 and html.count('/*__XB_INJECT__*/') == 1
+    # The Scriptable save marker is unused on the web: it registers the offline cache instead.
+    sw = "try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}"
+    page = html.replace('<title>XENOBROOD</title>', tags).replace('/*__XB_INJECT__*/', sw)
+    open(os.path.join(out, 'index.html'), 'w', encoding='ascii', newline='\n').write(page)
+    from PIL import Image
+    src = Image.open(os.path.join(ROOT, 'xenobrood-icon.png')).convert('RGB')
+    for n in (180, 192, 512):
+        src.resize((n, n), Image.LANCZOS).save(os.path.join(out, 'icon-%d.png' % n))
+    man = {'name': 'XENOBROOD', 'short_name': 'XENOBROOD', 'description': 'You are the alien queen. Raise the brood, devour the invaders.',
+           'start_url': './', 'scope': './', 'display': 'fullscreen', 'orientation': 'any',
+           'background_color': '#07030b', 'theme_color': '#07030b',
+           'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                     {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]}
+    open(os.path.join(out, 'manifest.webmanifest'), 'w', newline='\n').write(json.dumps(man, indent=2) + '\n')
+    ver = hashlib.sha256(page.encode('ascii')).hexdigest()[:10]
+    files = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
+    worker = """// XENOBROOD offline cache. The first visit stores the game; after that it runs with no internet.
+const CACHE = 'xenobrood-%s';
+const FILES = %s;
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Cached copy first, so it opens instantly and offline; a newer copy is fetched in the background for next time.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }).then(hit => {
+    const net = fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    return hit || net;
+  })));
+});
+""" % (ver, json.dumps(files))
+    open(os.path.join(out, 'sw.js'), 'w', newline='\n').write(worker)
+    open(os.path.join(out, '.nojekyll'), 'w').write('')
+    print('docs/ web app built, cache version', ver)
 
 
 if __name__ == '__main__':

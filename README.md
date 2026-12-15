@@ -11,6 +11,7 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 | `xenobrood.html` | The whole game as one self-contained file. No network requests. Open it in a browser to play. |
 | `XENOBROOD.js` | Scriptable script for iPhone. It embeds the game and saves to the phone's storage. |
 | `index.html` | Install page with a playable preview and a Copy button for the script. |
+| `xenobrood-icon.png` | Home Screen icon for the shortcut, drawn from the game's sprites by `test/icon.js`. |
 | `src/` | Game source. `build.py` joins these files in name order. |
 | `build.py` | Builds `xenobrood.html` and `XENOBROOD.js` from `src/`. |
 | `test/` | Headless Playwright checks: smoke, touch flow, input, saves, balance bots, stress, and a Scriptable mock. |
@@ -21,7 +22,21 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 2. Copy all of `XENOBROOD.js` (the Copy button on `index.html` does this).
 3. In Scriptable tap **+**, paste, and name the script `XENOBROOD`.
 4. Tap ▶ to play. Saves are written to Scriptable's local storage in `xenobrood_saves/`.
-5. Optional: in the Shortcuts app, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD` and add it to the Home Screen.
+5. Optional, for a Home Screen icon: save `xenobrood-icon.png` to Photos. In Shortcuts, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD`, tap its name, then **Add to Home Screen**, tap the icon and **Choose Photo**.
+
+## Web app (no Scriptable buttons)
+
+`docs/` is the same game as a Home Screen web app: full screen with no Close or Share buttons, its own icon, and offline after the first visit. `build.py` builds it.
+
+1. Put it online once (GitHub Pages is free for public repos): Settings > Pages > Deploy from a branch > `main` / `docs`. It is then at `https://<user>.github.io/<repo>/`.
+2. On the iPhone, open that address in Safari, tap Share > Add to Home Screen, and open it once while online.
+3. From then on it runs offline. Its saves are separate from Scriptable's: move a brood with Load Brood > Export, then Import in the other one.
+
+### Black screen or stuck?
+
+- Check the paste: the script's last line must be `Script.complete();`. If not, the copy was cut short.
+- Close the game and run it again. It shows "WAKING THE HIVE..." while it starts.
+- If it still won't start, the game shows the error on screen. Scriptable's log also has `XENOBROOD` status lines with the screen size, frame count and any errors.
 
 ## How to play
 
