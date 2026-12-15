@@ -11,6 +11,7 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 | `xenobrood.html` | The whole game as one self-contained file. No network requests. Open it in a browser to play. |
 | `XENOBROOD.js` | Scriptable script for iPhone. It embeds the game and saves to the phone's storage. |
 | `index.html` | Install page with a playable preview and a Copy button for the script. |
+| `xenobrood-icon.png` | Home Screen icon for the shortcut, drawn from the game's sprites by `test/icon.js`. |
 | `src/` | Game source. `build.py` joins these files in name order. |
 | `build.py` | Builds `xenobrood.html` and `XENOBROOD.js` from `src/`. |
 | `test/` | Headless Playwright checks: smoke, touch flow, input, saves, balance bots, stress, and a Scriptable mock. |
@@ -21,7 +22,7 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 2. Copy all of `XENOBROOD.js` (the Copy button on `index.html` does this).
 3. In Scriptable tap **+**, paste, and name the script `XENOBROOD`.
 4. Tap ▶ to play. Saves are written to Scriptable's local storage in `xenobrood_saves/`.
-5. Optional: in the Shortcuts app, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD` and add it to the Home Screen.
+5. Optional, for a Home Screen icon: save `xenobrood-icon.png` to Photos. In Shortcuts, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD`, tap its name, then **Add to Home Screen**, tap the icon and **Choose Photo**.
 
 ### Black screen or stuck?
 
