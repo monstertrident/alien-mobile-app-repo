@@ -1,2 +1,58 @@
-# alien-mobile-app-repo
-For Claude mobile game 
+# XENOBROOD
+
+A retro pixel-art real-time strategy game where you play the monster. You are the alien queen of a hive world. Lay eggs, morph larvae into castes, evolve mutations, grow the hive, and survive 20 waves of human invaders (then Endless). An AI commander plans each human wave and counters the army you build.
+
+It is built to run fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, and it also plays in any desktop or mobile browser.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `xenobrood.html` | The whole game as one self-contained file. No network requests. Open it in a browser to play. |
+| `XENOBROOD.js` | Scriptable script for iPhone. It embeds the game and saves to the phone's storage. |
+| `index.html` | Install page with a playable preview and a Copy button for the script. |
+| `src/` | Game source. `build.py` joins these files in name order. |
+| `build.py` | Builds `xenobrood.html` and `XENOBROOD.js` from `src/`. |
+| `test/` | Headless Playwright checks: smoke, touch flow, input, saves, balance bots, stress, and a Scriptable mock. |
+
+## Install on iPhone (offline)
+
+1. Install **Scriptable** from the App Store.
+2. Copy all of `XENOBROOD.js` (the Copy button on `index.html` does this).
+3. In Scriptable tap **+**, paste, and name the script `XENOBROOD`.
+4. Tap ▶ to play. Saves are written to Scriptable's local storage in `xenobrood_saves/`.
+5. Optional: in the Shortcuts app, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD` and add it to the Home Screen.
+
+## How to play
+
+- **Eggs:** tap EGG to lay one (10 biomass). Larvae morph into Drones, Skitters, Spitters, Brutes, Winglings and more castes as the hive grows.
+- **Biomass** comes from glowing fungus that drones harvest. **DNA** from kills buys mutations and upgrades on the Evolve screen (needs a Gene Pool).
+- **Build** with drones: Brood Sac (supply), Gut Pit (place anywhere, even off creep, to reach far fungus), Spore Tower, Gene Pool, Burrow.
+- **Command:** tap ARMY or a unit to select, then tap the ground to move or tap a human to attack. Drag to pan. Hold, then drag, to box-select.
+- Each wave's landing zones show as red warnings first. Pause any time, and play at 1x, 2x or 3x speed.
+- **Saves:** 3 slots, an autosave, a retry checkpoint at the start of each wave, and Export/Import save codes.
+- **Keys:** Space pause, 1/2/3 speed, E egg, L larva, D drone, Z army, Q queen, B build, V evolve, R scream, F frenzy, H hold, X stop, C call, Enter confirm placement, Esc back.
+
+Difficulty: Easy, Normal (fun but a little hard), Hard.
+
+## Build
+
+```sh
+python3 build.py
+```
+
+Requires Python 3 and Node.js (used for `node --check` on both outputs).
+
+## Test
+
+The tests need Node.js and Playwright with Chromium.
+
+```sh
+node test/smoke.js              # iPhone viewport boot, no console errors
+node test/flow.js               # touch flow, saves, export and import
+node test/input.js              # gestures, keys, layouts
+node test/scriptable_harness.js # XENOBROOD.js against a mock Scriptable API
+node test/balance.js            # bot plays full runs on each difficulty
+```
+
+Screenshots go to `test/shots/`, which git ignores.

@@ -1,0 +1,20 @@
+const ROOT = require('path').resolve(__dirname, '..'); require('fs').mkdirSync(ROOT + '/test/shots', { recursive: true });
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('console', m => { if (m.type() === 'error' || m.type()==='warning') errs.push(m.type()+': '+m.text()); });
+  p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  await p.goto('file://' + ROOT + '/xenobrood.html');
+  await p.waitForTimeout(800);
+  console.log(JSON.stringify(await p.evaluate(() => XBT.view())));
+  await p.screenshot({ path: ROOT + '/test/shots/title.png' });
+  console.log(await p.evaluate(() => JSON.stringify(XBT.start(1, 1234, 0))));
+  await p.waitForTimeout(1500);
+  await p.screenshot({ path: ROOT + '/test/shots/game0.png' });
+  console.log(await p.evaluate(() => XBT.err()));
+  console.log(errs.join('\n'));
+  await b.close();
+})();

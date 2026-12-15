@@ -1,0 +1,75 @@
+// ===================== DATA =====================
+// t: team (0 hive, 1 humans). hp, ar armor, dmg, rng range, cd cooldown, spd speed px/s, r radius, sight, sup supply, cost biomass, mt morph time
+// pr projectile, air (can hit air), fly (is airborne), melee, bld (structure), dnaV dna bounty, val (AI budget cost)
+const DEF={
+ queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
+ egg:{t:0,nm:'EGG',hp:40,r:3,sup:1,noatk:1,swarm:1},
+ larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sup:1,noatk:1,swarm:1},
+ cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
+ drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:24,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
+ skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},
+ spitter:{t:0,nm:'SPITTER',hp:46,dmg:9,rng:40,cd:1.25,spd:24,r:3,sight:52,sup:2,cost:35,mt:7,pr:'acid',air:1,lv:2},
+ brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
+ flyer:{t:0,nm:'WINGLING',hp:62,dmg:6,rng:26,cd:.9,spd:40,r:3,sight:52,sup:2,cost:60,mt:9,pr:'dart',air:1,fly:1,lv:4},
+ heart:{t:0,nm:'HIVE HEART',bld:1,hp:1500,ar:2,r:10,creep:48,drop:1,addsup:6},
+ sac:{t:0,nm:'BROOD SAC',bld:1,hp:340,ar:1,r:6,creep:26,addsup:6,cost:60,bt:14},
+ pit:{t:0,nm:'GUT PIT',bld:1,hp:300,ar:1,r:6,creep:30,drop:1,cost:50,bt:12,anyw:1},
+ tower:{t:0,nm:'SPORE TOWER',bld:1,hp:320,ar:1,r:4,creep:20,dmg:9,rng:48,cd:1.05,pr:'spore',air:1,cost:70,bt:14,sight:48},
+ pool:{t:0,nm:'GENE POOL',bld:1,hp:400,ar:1,r:7,creep:26,cost:90,bt:18,max:1},
+ burrow:{t:0,nm:'BURROW',bld:1,hp:260,ar:1,r:5,creep:18,cost:40,bt:10},
+ marine:{t:1,nm:'MARINE',hp:46,dmg:6,rng:34,cd:.8,spd:20,r:3,sight:54,pr:'bullet',air:1,dnaV:2,val:5},
+ flamer:{t:1,nm:'FLAMER',hp:62,ar:1,dmg:1.7,rng:16,cd:.14,spd:19,r:3,sight:44,flame:1,dnaV:3,val:10},
+ sniper:{t:1,nm:'SNIPER',hp:34,dmg:30,rng:66,cd:2.6,spd:18,r:3,sight:70,pr:'rail',air:1,vsBig:1.7,dnaV:4,val:10},
+ medic:{t:1,nm:'MEDIC',hp:44,heal:7,rng:26,cd:1,spd:21,r:3,sight:50,noatk:1,dnaV:3,val:7},
+ engineer:{t:1,nm:'ENGINEER',hp:48,dmg:3,rng:20,cd:1,spd:20,r:3,sight:40,pr:'bullet',dnaV:3,val:7},
+ raider:{t:1,nm:'RAIDER',hp:40,dmg:5,rng:26,cd:.6,spd:34,r:3,sight:56,pr:'bullet',air:1,dnaV:2,val:6},
+ mech:{t:1,nm:'WALKER',hp:440,ar:3,dmg:14,rng:40,cd:1.3,spl:9,spd:13,r:6,sight:52,pr:'shell',dnaV:15,val:30,big:1},
+ gunship:{t:1,nm:'GUNSHIP',hp:270,ar:1,dmg:7,rng:36,cd:.5,spd:26,r:5,sight:56,pr:'bullet',fly:1,dnaV:12,val:24},
+ dropship:{t:1,nm:'DROPSHIP',hp:340,ar:2,r:8,spd:60,fly:1,noatk:1,dnaV:10},
+ probe:{t:1,nm:'SCOUT PROBE',hp:34,r:3,spd:30,fly:1,noatk:1,dnaV:6},
+ turret:{t:1,nm:'AUTOTURRET',bld:1,hp:290,ar:2,dmg:7,rng:44,cd:.45,r:4,sight:46,pr:'bullet',air:1,dnaV:6},
+ outpost:{t:1,nm:'OUTPOST',bld:1,hp:950,ar:2,r:9,dnaV:40},
+ pylon:{t:1,nm:'SHIELD PYLON',bld:1,hp:700,ar:3,dmg:10,rng:50,cd:1,r:4,sight:50,pr:'rail',air:1,dnaV:25},
+ mother:{t:1,nm:'MOTHERSHIP',hp:6000,ar:3,r:24,fly:1,noatk:1,big:1,dnaV:250},
+};
+const CASTES=['drone','skitter','spitter','brute','flyer'];
+const BLDS=['sac','pit','tower','pool','burrow'];
+const BLDLBL={sac:'SAC',pit:'PIT',tower:'TOWER',pool:'POOL',burrow:'BURROW'};
+const CASTELBL={drone:'DRONE',skitter:'SKITR',spitter:'SPITR',brute:'BRUTE',flyer:'FLYER'};
+const MUTS={
+ drone:[{id:'gorger',nm:'GORGER',ds:'BIG GUT SAC. CARRIES 80% MORE BIOMASS AND GATHERS FASTER.',cost:20},{id:'mender',nm:'MENDER',ds:'PULSING NODES HEAL NEARBY BROOD. BUILDS TWICE AS FAST.',cost:25}],
+ skitter:[{id:'razor',nm:'RAZORLING',ds:'BONE SCYTHES. MUCH FASTER, SLASHES QUICKER.',cost:30},{id:'bloat',nm:'BLOATER',ds:'ACID BELLY. RUSHES IN AND BURSTS, MELTING GROUPS.',cost:30}],
+ spitter:[{id:'lancer',nm:'LANCER',ds:'LONG NECK. HUGE RANGE, ACID PIERCES ARMOR.',cost:40},{id:'mortar',nm:'BILE MORTAR',ds:'LOBS BILE THAT SPLASHES CROWDS. CANNOT HIT AIR.',cost:40}],
+ brute:[{id:'jugg',nm:'JUGGERNAUT',ds:'BONE PLATES. HUGE ARMOR AND DRAWS HUMAN FIRE.',cost:50},{id:'ravager',nm:'RAVAGER',ds:'HORNED. CHARGES IN AND STUNS ITS PREY.',cost:50}],
+ flyer:[{id:'bat',nm:'SPORE BAT',ds:'DROPS SPORE BOMBS ON GROUND TROOPS.',cost:50},{id:'leech',nm:'LEECH',ds:'DRINKS LIFE AND MENDS NEARBY BROOD.',cost:50}],
+};
+const UPG={chitin:{nm:'CHITIN',ds:'+12% BROOD HEALTH',cost:[20,45,80]},claws:{nm:'CLAWS',ds:'+15% MELEE DAMAGE',cost:[20,45,80]},acid:{nm:'ACIDS',ds:'+15% RANGED DAMAGE',cost:[20,45,80]}};
+const DIFF=[
+ {nm:'EASY',ds:'GENTLE INVASION. SLOWER WAVES, WEAKER COUNTERS.',bud:.62,prep:1.25,counter:.45,qhp:1.35,raid:.2,out:8,strike:.6,mhp:.7},
+ {nm:'NORMAL',ds:'THE INTENDED HUNT. A LITTLE DIFFICULT.',bud:1.15,prep:1,counter:1,qhp:1,raid:.4,out:5,strike:1,mhp:1},
+ {nm:'HARD',ds:'RUTHLESS COMMANDER. FAST WAVES, SHARP COUNTERS.',bud:1.6,prep:.8,counter:1.55,qhp:1,raid:.6,out:4,strike:1.35,mhp:1.25}];
+const QXP=[0,45,130,280,500,800,99999];
+const QPERK=['','SPIT, LAY EGGS, PSYCHIC SCREAM','SPITTER CASTE UNLOCKED','BRUTE CASTE + FRENZY ABILITY','WINGLING CASTE + DOUBLE CLUTCH','CORROSIVE SPIT SPLASHES','EMPRESS AURA: BROOD +15% DAMAGE'];
+const EFF={};
+function recalcEff(){
+ const lv=G?G.lv:1,mut=G?G.mut:{},up=G?G.up:{chitin:0,claws:0,acid:0},dif=G?DIFF[G.diff]:DIFF[1];
+ for(const k in DEF){const b=DEF[k];if(b.t!==0)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
+  const m=mut[k];
+  if(m==='gorger'){e.carry=9;e.gt=1}
+  if(m==='mender'){e.heal=3;e.build=2}
+  if(m==='razor'){e.spd=47;e.cd=.42;e.dmg=6;e.hp=42}
+  if(m==='bloat'){e.hp=54;e.spd=29;e.burst=40;e.bspl=15;e.dmg=0}
+  if(m==='lancer'){e.rng=58;e.dmg=13;e.cd=1.5;e.pierce=1;e.sight=64}
+  if(m==='mortar'){e.rng=54;e.dmg=12;e.spl=13;e.cd=2.2;e.air=0;e.spd=21;e.pr='glob';e.sight=60}
+  if(m==='jugg'){e.hp=420;e.ar=4;e.taunt=1;e.dmg=15}
+  if(m==='ravager'){e.dmg=27;e.charge=1}
+  if(m==='bat'){e.air=0;e.spl=11;e.dmg=11;e.cd=1.35;e.pr='spore'}
+  if(m==='leech'){e.dmg=7;e.ls=.5;e.heal=2}
+  if(k==='queen'){e.hp=Math.round((180+95*(lv-1))*dif.qhp);e.dmg=8+4*(lv-1);e.spd=11+lv;e.r=4+lv;e.rng=30+3*lv;e.ar=1+(lv>=4?1:0);if(lv>=5)e.spl=10;e.sight=40+3*lv}
+  if(!b.bld&&k!=='queen'){e.hp=Math.round(e.hp*(1+.12*up.chitin));if(up.chitin>=3)e.ar=(e.ar||0)+1}
+  if(e.dmg){if(e.melee)e.dmg*=1+.15*up.claws;else e.dmg*=1+.15*up.acid}
+  if(e.burst)e.burst*=1+.15*up.claws;
+ }
+}
+function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m?e.type+'_'+m:e.type}
+function nameOf(e){if(e.t===0){const m=G.mut[e.type];if(m){for(const o of MUTS[e.type])if(o.id===m)return o.nm}}return e.d.nm}
