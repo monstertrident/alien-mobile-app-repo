@@ -24,6 +24,14 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 4. Tap ▶ to play. Saves are written to Scriptable's local storage in `xenobrood_saves/`.
 5. Optional, for a Home Screen icon: save `xenobrood-icon.png` to Photos. In Shortcuts, make a shortcut with **Open URL** `scriptable:///run/XENOBROOD`, tap its name, then **Add to Home Screen**, tap the icon and **Choose Photo**.
 
+## Web app (no Scriptable buttons)
+
+`docs/` is the same game as a Home Screen web app: full screen with no Close or Share buttons, its own icon, and offline after the first visit. `build.py` builds it.
+
+1. Put it online once (GitHub Pages is free for public repos): Settings > Pages > Deploy from a branch > `main` / `docs`. It is then at `https://<user>.github.io/<repo>/`.
+2. On the iPhone, open that address in Safari, tap Share > Add to Home Screen, and open it once while online.
+3. From then on it runs offline. Its saves are separate from Scriptable's: move a brood with Load Brood > Export, then Import in the other one.
+
 ### Black screen or stuck?
 
 - Check the paste: the script's last line must be `Script.complete();`. If not, the copy was cut short.

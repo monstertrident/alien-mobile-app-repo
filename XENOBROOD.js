@@ -1566,7 +1566,7 @@ const HTML = [
 "case'quit':goTitle();sfx('ui2');break;",
 "case'title':MODE='title';SCR='main';AU.battle=0;sfx('ui2');break;",
 "case'opt':OPT[arg]=OPT[arg]?0:1;saveOpts();auApplyOpts();applyCRT();sfx('ui');break;",
-"case'toppad':OPT.topPad=((OPT.topPad|0)+4)%20;saveOpts();layout();if(G)clampCam();sfx('ui');break;",
+"case'toppad':OPT.topPad=((OPT.topPad|0)+4)%28;saveOpts();layout();if(G)clampCam();sfx('ui');break;",
 "case'evsel':{const s=''+arg;if(s.startsWith('u:'))UI.evo={k:'u',u:s.slice(2)};else{const p=s.split(':');UI.evo={k:'m',c:p[0],i:+p[1]}}sfx('ui');break}",
 "case'evbuy':{const E=UI.evo;if(!E)break;if(!liveBlds('pool').length){toast('BUILD A GENE POOL FIRST',UIC.wa);sfx('err');break}if(E.k==='m')buyMut(E.c,E.i);else buyUpg(E.u);break}",
 "case'continue':if(MODE==='summary'){MODE='game';SCR='';sfx('ui')}break;",
