@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xenobrood</title>
+<meta name="claude:search" content="Xenobrood is a retro pixel-art sci-fi strategy game where you play the alien queen: lay eggs, evolve a brood and survive waves of human invaders arriving by dropship. The page has a playable preview and a Copy button for a Scriptable script that runs the game offline on an iPhone. Similar to reverse tower defense and real-time strategy games.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#130820;--band:#1d0e30;--card:#26133d;--line:#4a2a6e;--ink:#efe4ff;--dim:#b9a6d6;--acid:#7cff4f;--acid2:#2fa83f;--flesh:#ff5fae;--warn:#ffc23d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Silkscreen,"Chakra Petch",monospace;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,8vw,64px);color:var(--acid);text-shadow:4px 4px 0 #6b1f5e}
+h2{font-size:24px;color:var(--acid);margin-bottom:14px}
+a{color:var(--acid)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 18px 40px}
+.top{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:36px;align-items:start}
+.game{position:sticky;top:16px}
+.frame{background:#07030b;border:4px solid var(--line);box-shadow:0 0 0 4px #0b0410,8px 8px 0 4px #0b0410;height:min(860px,calc(100vh - 60px));min-height:560px}
+.frame iframe{display:block;width:100%;height:100%;border:0}
+.cap{color:var(--dim);font-size:14px;margin:12px 2px 0}
+.lede{font-size:19px;margin:14px 0 22px;max-width:620px}
+.lede b{color:var(--flesh);font-weight:600}
+.copy{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px}
+button{font:700 18px "Chakra Petch",system-ui,sans-serif;min-height:56px;padding:0 26px;border:3px solid var(--acid);background:var(--acid2);color:#0d0715;cursor:pointer;box-shadow:0 5px 0 #0b0410}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #0b0410}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:3px}
+button[disabled]{opacity:.55;cursor:wait}
+button.alt{background:var(--card);color:var(--ink);border-color:var(--line);font-size:16px;min-height:48px}
+#st{font-size:15px;color:var(--dim)}
+#st.ok{color:var(--acid)}#st.bad{color:var(--warn)}
+#box{display:none;margin:12px 0 4px}
+#box textarea{width:100%;height:150px;background:#0d0715;color:#d4ff9a;border:2px solid var(--line);font:13px/1.3 Menlo,Consolas,monospace;padding:10px;resize:vertical}
+#box p{margin:6px 0 0;font-size:15px;color:var(--warn)}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:22px 0 0;display:grid;gap:10px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-left:4px solid var(--acid2);padding:12px 14px}
+ol.steps li::before{content:counter(s);font:700 22px Silkscreen,monospace;color:var(--acid);line-height:1.2}
+ol.steps b{color:var(--acid)}
+code{font:15px Menlo,Consolas,monospace;background:#0d0715;padding:1px 6px;color:#d4ff9a;overflow-wrap:anywhere}
+.band{background:var(--band);border-top:4px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.cols ul{margin:0;padding-left:20px}.cols li{margin:6px 0}
+.cols li b{color:var(--flesh);font-weight:600}
+.note{color:var(--dim);font-size:15px;margin-top:22px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.game{position:static;order:2}.frame{height:min(780px,86vh);min-height:520px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style></head><body>
+<div class="wrap top">
+ <div class="game">
+  <div class="frame"><iframe src="xenobrood.html" title="Xenobrood, playable preview" allow="autoplay"></iframe></div>
+  <p class="cap">Playable preview. Saves here are kept only in this browser. On your iPhone, Scriptable keeps them as files.</p>
+ </div>
+ <div>
+  <h1>Xenobrood</h1>
+  <p class="lede">Flip the script: <b>you are the alien queen.</b> Lay eggs, evolve your brood and hold your world against waves of human invaders. Retro pixel strategy that runs fully offline on your iPhone through Scriptable.</p>
+  <div class="copy"><button id="cp" disabled>Loading script...</button><span id="st"></span></div>
+  <div id="box"><textarea id="tx" readonly spellcheck="false"></textarea><p>Copying was blocked here. Tap in the box, choose Select All, then Copy.</p><button class="alt" id="sa">Select all</button></div>
+  <ol class="steps">
+   <li><div>Tap <b>Copy Scriptable script</b> above.</div></li>
+   <li><div>Open <b>Scriptable</b> and tap <b>+</b> to start a new script. Paste.</div></li>
+   <li><div>Tap the name at the top and call it <b>XENOBROOD</b>.</div></li>
+   <li><div>Tap <b>Run</b> (the play button). The game opens full screen.</div></li>
+   <li><div>For your home screen icon, make a shortcut in the Shortcuts app with <b>Open URL</b> set to <code>scriptable:///run/XENOBROOD</code>, then <b>Add to Home Screen</b>. If you already have a shortcut, point it at XENOBROOD.</div></li>
+  </ol>
+  <p class="note">Before you fly: run it once, start a brood, then tap pause. The pause screen should say <b style="color:var(--acid)">Saved to iPhone files</b>. Turn off silent mode if you want sound.</p>
+ </div>
+</div>
+<div class="band"><div class="wrap cols">
+ <div><h2>How to play</h2><ul>
+  <li><b>Egg</b> lays an egg for 10 biomass. It hatches into a larva.</li>
+  <li><b>Larva</b> selects your larvae; then pick a caste: Drone, Skitter, Spitter, Brute or Wingling.</li>
+  <li>Drones gather glowing fungus. When the near fungus runs dry, plant a <b>Gut Pit</b> by far fungus.</li>
+  <li>Tap <b>Army</b>, then tap the ground to move and fight. Tap a human to attack it.</li>
+  <li>Drag to pan. Hold, then drag to box-select. Double-tap a unit to grab its whole caste.</li>
+  <li><b>Scream</b> stuns nearby humans. At level 3 the queen learns <b>Frenzy</b>.</li>
+ </ul></div>
+ <div><h2>What's inside</h2><ul>
+  <li>20 waves, then the mothership siege, then Endless.</li>
+  <li>A human commander that scouts you and counters your army: flamers against swarms, snipers against brutes, walkers and gunships later, outposts, raids and orbital strikes.</li>
+  <li>5 castes with 2 mutations each, plus chitin, claw and acid genes.</li>
+  <li>Easy, Normal and Hard, a guided first wave, and a summary after every wave.</li>
+  <li>3 save slots plus autosave every wave and on pause. Load Brood can export a backup code.</li>
+  <li>Chiptune music and sound, CRT scanlines, keyboard keys on a computer.</li>
+ </ul></div>
+ <div><h2>Good to know</h2><ul>
+  <li>Pause before closing the game so the latest save is written.</li>
+  <li>If Scriptable's close button covers the top bar, raise <b>HUD top margin</b> in Options.</li>
+  <li>Saves live in Scriptable's own storage, in a folder named xenobrood_saves. Deleting Scriptable deletes them, so keep an exported code in Notes.</li>
+  <li>Lost a fight? <b>Retry wave</b> restarts from the start of that wave.</li>
+ </ul></div>
+</div></div>
+<script>
+{
+ const cp=document.getElementById('cp'),st=document.getElementById('st'),box=document.getElementById('box'),tx=document.getElementById('tx');
+ let code='';
+ const say=(t,c)=>{st.textContent=t;st.className=c||''};
+ fetch('XENOBROOD.js').then(r=>r.ok?r.text():Promise.reject(new Error(r.status))).then(t=>{code=t;cp.disabled=false;cp.textContent='Copy Scriptable script';say(Math.round(t.length/1024)+' KB, '+t.split('\n').length.toLocaleString()+' lines')})
+  .catch(()=>{cp.textContent='Script unavailable';say('The script file did not load. Reload the page to try again.','bad')});
+ const fallback=()=>{tx.value=code;box.style.display='block';tx.focus();tx.select();try{tx.setSelectionRange(0,code.length)}catch(e){}
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(ok)say('Copied. Now paste it into a new Scriptable script.','ok');else say('Select the text below and copy it.','bad')};
+ cp.addEventListener('click',()=>{if(!code)return;
+  try{navigator.clipboard.writeText(code).then(()=>{say('Copied. Now paste it into a new Scriptable script.','ok');cp.textContent='Copied!'},fallback)}catch(e){fallback()}});
+ document.getElementById('sa').addEventListener('click',()=>{tx.focus();tx.select();try{tx.setSelectionRange(0,tx.value.length)}catch(e){}});
+}
+</script>
+</body></html>
