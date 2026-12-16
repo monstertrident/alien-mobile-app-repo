@@ -10,7 +10,9 @@ const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].spli
 const WAV = process.argv.includes('wav');
 
 // runs inside the game closure (XBT.run): render one song offline and measure it
-const RENDER = String(async (song, secs, wantWav, seq) => {
+const RENDER = String(async (song, secs, wantWav, seq, mute) => {
+  // mute: names of voice functions to silence for this render (solo checks of single instruments)
+  const muted = {}; for (const k of mute || []) { muted[k] = eval(k); eval(k + '=function(){}') }
   const sr = 44100, ctx = new OfflineAudioContext(2, Math.round(sr * secs), sr);
   const keep = {}; for (const k of ['ctx', 'master', 'comp', 'sfx', 'mus', 'noise', 'B', 'pw', 'ok', 'cur', 'trk', 'done', 'pend', 'mv', 'w', 'fill', 'nextT', 'spb', 'duck']) keep[k] = AU[k];
   // voice accounting: in real time AU.mv counts voices that have not ended yet; offline, onended fires only while rendering,
@@ -39,6 +41,7 @@ const RENDER = String(async (song, secs, wantWav, seq) => {
     }
     AU.ten = ten0; window.__muLog = log;
   } finally {
+    for (const k in muted) { window.__mu = muted[k]; eval(k + '=window.__mu') }
     P.stop = stop0; Object.defineProperty(P, 'onended', d0);
   }
   const buf = await ctx.startRendering();
@@ -121,7 +124,18 @@ function wavFile(b64, sr) {
     if (r.clip) fail++;
     fs.mkdirSync(ROOT + '/test/shots/music', { recursive: true }); fs.writeFileSync(ROOT + '/test/shots/music/seq.wav', wavFile(r.wav, r.sr));
   }
-  const names = process.argv.includes('seq') ? [] : ONLY || comp.songs;
+  if (process.argv.includes('solo')) {
+    // level of each instrument alone in the given songs (writes test/shots/music/solo_<song>_<voice>.wav)
+    const ALL = ['muLead', 'muPad', 'muDrone', 'muDrip', 'muChit', 'muBeat', 'muBreath', 'muBass', 'muDrum', 'muNz'];
+    const V = process.argv.includes('few') ? ['muDrip', 'muChit', 'muBreath', 'muBeat'] : ALL;
+    fs.mkdirSync(ROOT + '/test/shots/music', { recursive: true });
+    for (const s of ONLY || ['under']) for (const v of V) {
+      const r = await run(RENDER, s, SECS, true, null, ALL.filter(x => x !== v && !(v === 'muBeat' && x === 'muNz')).concat(v === 'muLead' ? [] : ['muV', 'muLead']));
+      console.log('solo', s, v.padEnd(9), 'peak', r.peak, 'rms', r.rms, 'p50', r.win400.p50, 'p90', r.win400.p90);
+      fs.writeFileSync(ROOT + '/test/shots/music/solo_' + s + '_' + v + '.wav', wavFile(r.wav, r.sr));
+    }
+  }
+  const names = process.argv.includes('seq') || process.argv.includes('solo') ? [] : ONLY || comp.songs;
   if (WAV) fs.mkdirSync(ROOT + '/test/shots/music', { recursive: true });
   console.log('song      peak  peakDb  rms   win400 p10/p50/p90/max   clip voices busy');
   for (const s of names) {

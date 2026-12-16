@@ -176,8 +176,8 @@ hbattle:{bpm:148,en:3,lw:1,lv:.1,ec:.2,rv:.2,bo:38,ao:57,po:55,fl:2,crash:1,vol:
 // UNDER (the underhive) - C minor over a C pedal, 66 BPM. A breathing drone, water drips tuned to the chords and echoing, a slow
 // heartbeat, far-off chitter and a sparse, sour melody (detuned, wobbling triangle); a music box joins on the repeat; C sinks
 // into the deep with only the heartbeat, the drone and a far-away call. While there is a fight the heartbeat races and ticks.
-under:{bpm:66,en:0,lw:'triangle',lv:.13,la:.09,lr:.9,dt:3.2,vr:3.2,vd:24,vw:.3,ec:.55,fb:.5,rv:.75,bo:36,ao:72,po:48,pw:'triangle',aw:'sine',av:1.5,bv:.6,
- dno:36,dpo:84,fl:0,vol:1.5,fin:2.5,fout:1.5,
+under:{bpm:66,en:0,lw:'triangle',lv:.13,la:.09,lr:.9,dt:3.2,vr:3.2,vd:24,vw:.3,ec:.55,fb:.5,rv:.75,bo:36,ao:72,po:53,pw:2,aw:'sine',av:1.5,bv:.6,
+ dno:36,dpo:84,fl:0,vol:1.15,fin:2.5,fout:1.5,
  bass:{a:'R:16'},
  arp:{m:'0:3 2:3 4:3 3:3 1:4',n:'.:4 2:3 4:3 3:2 .:4'},
  drum:{i1:{d:'x.......g.......',w:'x...............'},i2:{d:'....g.......x...',z:'..........g.....'},
@@ -299,7 +299,7 @@ function muBuild(){const c=AU.ctx,B={};
  // v4 voices: drips feed the echo and the reverb hard (a cave), chitter is mostly reverb (far away), the heartbeat is muffled
  B.dp=gn(.8);B.dp.connect(mix);const dpe=gn(.9);B.dp.connect(dpe);dpe.connect(B.ein);const dpr=gn(.7);B.dp.connect(dpr);dpr.connect(B.rin);
  B.ch=flt('lowpass',5200);const chd=gn(.4);B.ch.connect(chd);chd.connect(mix);const chr=gn(1.2);B.ch.connect(chr);chr.connect(B.rin);
- B.hb=flt('lowpass',560,.8);B.hb.connect(B.dr);
+ B.hb=flt('lowpass',1000,.7);B.hb.connect(B.dr);
  B.dn=gn(1);B.dn.connect(mix);const dnr=gn(.35);B.dn.connect(dnr);dnr.connect(B.rin);
  muCompile();AU.B=B}
 function mvEnd(){AU.mv--}
@@ -334,25 +334,27 @@ function muDrip(n,t,vol){const c=AU.ctx,o=c.createOscillator(),g=c.createGain(),
  o.connect(g);g.connect(muPanTo(Math.random()*1.4-.7,AU.B.dp));o.start(t);o.stop(t+.19);AU.mv++;o.onended=mvEnd}
 // distant chitter: a quick run of insect clicks (band-passed noise ticks on one noise source), mostly into the reverb
 function muChit(t,vol){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),k=3+(Math.random()*5|0),gap=.02+Math.random()*.022,f0=2000+Math.random()*2600;
- s.buffer=AU.noise;s.loop=true;f.type='bandpass';f.Q.value=7;f.frequency.setValueAtTime(f0,t);g.gain.setValueAtTime(0,t);let ti=t;
+ s.buffer=AU.noise;s.loop=true;f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(f0,t);g.gain.setValueAtTime(0,t);let ti=t;
  for(let i=0;i<k;i++){const a=vol*(1-.45*i/k)*(.6+.4*Math.random());f.frequency.setValueAtTime(f0*(.88+.24*Math.random()),ti);
   g.gain.setValueAtTime(0,ti);g.gain.linearRampToValueAtTime(a,ti+.0015);g.gain.setTargetAtTime(0,ti+.0025,.005);ti+=gap*(.8+.4*Math.random())}
  s.connect(f);f.connect(g);g.connect(muPanTo(Math.random()*1.6-.8,AU.B.ch));s.start(t,Math.random()*.8);s.stop(ti+.06);AU.mv++;s.onended=mvEnd}
-// heartbeat: a muffled thump, a triangle with a fast pitch drop plus a soft noise thud, through a low-pass
-function muBeat(t,vol){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AU.B.hb);o.start(t);o.stop(t+.32);AU.mv++;o.onended=mvEnd;
- muNz(t,.09,vol*.45,AU.B.hb)}
+// heartbeat: a muffled thump: a sine sub and a square body (its odd harmonics reach phone speakers) with a fast pitch drop,
+// plus a short noise thud, all through a low-pass
+function muBeat(t,vol){const c=AU.ctx,g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+.3);g.connect(AU.B.hb);
+ for(const[w,m]of[['sine',.6],['square',.7]]){const o=c.createOscillator(),og=c.createGain();o.type=w;o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(52,t+.14);
+  og.gain.value=m;o.connect(og);og.connect(g);o.start(t);o.stop(t+.32);if(w==='sine'){AU.mv++;o.onended=mvEnd}}
+ muNz(t,.07,vol*.6,AU.B.hb)}
 // breath: a slow swell of band-passed noise whose band rises and falls (tunnel wind, the hive breathing)
 function muBreath(t,dur,vol){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;s.loop=true;
  f.type='bandpass';f.Q.value=1.6;f.frequency.setValueAtTime(240,t);f.frequency.exponentialRampToValueAtTime(760,t+dur*.45);f.frequency.exponentialRampToValueAtTime(220,t+dur);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
  s.connect(f);f.connect(g);g.connect(muLong(t,dur,AU.B.pd));s.start(t,Math.random()*.8);s.stop(t+dur+.05);AU.mv++;s.onended=mvEnd}
-// drone: two detuned saws, a fifth and a sub octave through a resonant low-pass whose cutoff drifts slowly
+// drone: two detuned saws, an octave, a fifth and a sub through a resonant low-pass whose cutoff drifts slowly (breathing)
 function muDrone(n,t,dur,vol){const c=AU.ctx,f=c.createBiquadFilter(),g=c.createGain(),f0=mf(n),end=t+dur+3.2;
- f.type='lowpass';f.Q.value=3.5;f.frequency.value=420;
- try{const l=c.createOscillator(),lg=c.createGain();l.frequency.value=.06+Math.random()*.07;lg.gain.value=240;l.connect(lg);lg.connect(f.frequency);l.start(t);l.stop(end)}catch(e){}
- for(const[w,m,dt,v]of[['sawtooth',1,-9,.5],['sawtooth',1,8,.5],['sawtooth',1.5,4,.22],['triangle',.5,0,.9]]){const o=c.createOscillator(),og=c.createGain();o.type=w;o.frequency.value=f0*m;
-  if(o.detune)o.detune.value=dt;og.gain.value=v;o.connect(og);og.connect(f);o.start(t);o.stop(end);if(v===.9){AU.mv++;o.onended=mvEnd}}
+ f.type='lowpass';f.Q.value=3;f.frequency.value=560;
+ try{const l=c.createOscillator(),lg=c.createGain();l.frequency.value=.06+Math.random()*.07;lg.gain.value=320;l.connect(lg);lg.connect(f.frequency);l.start(t);l.stop(end)}catch(e){}
+ for(const[w,m,dt,v]of[['sawtooth',1,-9,.5],['sawtooth',1,8,.5],['sawtooth',2,-4,.32],['sawtooth',1.5,4,.24],['triangle',.5,0,.45]]){const o=c.createOscillator(),og=c.createGain();o.type=w;o.frequency.value=f0*m;
+  if(o.detune)o.detune.value=dt;og.gain.value=v;o.connect(og);og.connect(f);o.start(t);o.stop(end);if(w==='triangle'){AU.mv++;o.onended=mvEnd}}
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.8,dur*.4));g.gain.setTargetAtTime(0,t+dur+.6,.5);f.connect(g);g.connect(muLong(t,dur,AU.B.dn))}
 function muWin(pc,lo){return lo+(((pc-lo)%12)+12)%12}
 function muBassN(T,root,q,k){const r=muWin(root,T.bo);switch(k){case 1:return r+12;case 2:return r+(q[2]||7);case 3:return r+q[1];case 4:return r+(q[3]||12);case 5:return r+(q[2]||7)-12;case 6:return r+1;case 7:return r-1}return r}
@@ -367,7 +369,7 @@ function muBassN(T,root,q,k){const r=muWin(root,T.bo);switch(k){case 1:return r+
 //  'dread'  the DREAD battle theme replaces the normal battle songs (battle/hbattle; calm stays calm, the mothership siege keeps
 //           BOSS). A battle mood: stored in G.mood, so saves keep it and a new match starts without it. It also comes on by
 //           itself (auDread) on Dreadcrown worlds (G.cmp.home), in meteor invasions (G.cmp.inv==='meteor') and in the late game
-//           (queen level 8 or ship level V); auMood('dread',-1) keeps it off even then.
+//           (the queen at her top level QMAX, or ship level V); auMood('dread',-1) keeps it off even then.
 // Moods of an older match are dropped when G changes. Song changes wait for a bar line (a beat in slow songs), the old song
 // fades out, long notes are faded (muKill) and songs with fin/fout fade in over a few seconds.
 const AUMOODS={under:'v',tense:'v',fight:'v',dread:'g'};
@@ -380,7 +382,7 @@ function auMood(name,on){const g=auMoodSync();if(on===undefined)on=1;on=on===tru
 function auMoodOn(name){const g=auMoodSync();return(AUMOODS[name]==='g'?(g&&g.mood?g.mood[name]:0):AU.md[name])|0}
 // the big v4 moments get the DREAD theme: set by auMood, or automatic (checked at most once a second)
 function auDread(){const v=auMoodOn('dread');if(v)return v>0;const n=Date.now();if(n-AU.dAt<1000)return AU.dAuto;AU.dAt=n;let a=false;
- try{const c=G&&G.cmp;a=!!(c&&(c.home||c.inv==='meteor'))||(!!G&&(G.lv>=8||!!(G.h&&G.h.tech>=5)))}catch(e){a=false}return AU.dAuto=a}
+ try{const c=G&&G.cmp;a=!!(c&&(c.home||c.inv==='meteor'))||(!!G&&(G.lv>=QMAX||!!(G.h&&G.h.tech>=5)))}catch(e){a=false}return AU.dAuto=a}
 // ---- sequencer ----
 function auWant(){const S=AU.S||SONGS;if(AU.force&&S[AU.force])return AU.force;let w=AU.want;
  if(!(typeof w==='string'&&S[w]))try{w=(typeof MODE!=='undefined'&&MODE==='title')?'title':AU.battle?'battle':'calm'}catch(e){w=AU.battle?'battle':'calm'}
@@ -433,10 +435,10 @@ function muStep(t){const w=AU.w;
   v=D.t[s];if(v)muDrum(300*Math.pow(.87,s-(D.f||0)),90,tt,.22,.34*MUVEL[v]*fm);
   v=D.c[s];if(v)muNz(tt,1.3,.13*fm,B.cr)}
  // v4 lanes (always from the bar's pattern): heartbeat, drips tuned to the chord, chitter, breath
- if(dp){let v=dp.b[s];if(v)muBeat(tt,.55*MUVEL[v]*fm);
-  v=dp.d[s];if(muHit(v))muDrip(muWin(root,T.dpo)+q[(Math.random()*q.length)|0]+(Math.random()<.3?12:0),tt,.1*MUVEL[v===1?2:v]*fm);
-  v=dp.z[s];if(muHit(v)&&!busy)muChit(tt,.35*MUVEL[v===1?2:v]*fm);
-  v=dp.w[s];if(muHit(v)&&!busy)muBreath(tt,12*spb,.25*MUVEL[v===1?2:v]*fm)}
+ if(dp){let v=dp.b[s];if(v)muBeat(tt,.42*MUVEL[v]*fm);
+  v=dp.d[s];if(muHit(v))muDrip(muWin(root,T.dpo)+q[(Math.random()*q.length)|0]+(Math.random()<.3?12:0),tt,.25*MUVEL[v===1?2:v]*fm);
+  v=dp.z[s];if(muHit(v)&&!busy)muChit(tt,2*MUVEL[v===1?2:v]*fm);
+  v=dp.w[s];if(muHit(v)&&!busy)muBreath(tt,12*spb,.45*MUVEL[v===1?2:v]*fm)}
  if(dp&&T.crash&&s===0&&bar===0)muNz(t,1.3,.12*fm,B.cr);
  // advance
  if(++AU.st>=16){AU.st=0;AU.fill=null;if(++AU.bar>=P.n){AU.bar=0;if(++AU.fi>=T.F.length){if(T.once){AU.done=AU.cur;AU.cur='';AU.trk=null}else{AU.fi=T.loop;AU.lp++}}}}}
