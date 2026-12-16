@@ -84,13 +84,13 @@ function slotMeta(k,raw){const s=sGet(k);if(!s)return null;const c=metaC[k];let 
 // ---- universe saves (07u_campaign) ----
 // slot = {v,uni:1,meta,u:universe,b:running battle (serObj) or null}; xbA = {v,ptr:slot key,meta:{ptr,uid}} while a universe is played
 function uniMeta(u,b){const c=cmpCount(u,u.side);return{uni:1,uid:u.id,bn:u.bn,side:u.side,d:u.diff,sys:u.sys,own:c.n,tot:u.planets.length,st:u.st,slot:u.slot,
- at:Date.now(),bat:b?1:0,pnm:b&&b.g&&b.g.cmp?b.g.cmp.pnm:'',t:Math.round(u.stats.time+(b?b.meta.t|0:0))}}
+ at:Date.now(),bat:b?1:0,pnm:b&&b.g&&b.g.cmp?b.g.cmp.pnm:'',t:Math.round(u.stats.time+(b?b.meta.t|0:0)),ms:u.ms,tn:u.tn}}
 function uniPack(u,b){return JSON.stringify({v:SAVEV,uni:1,meta:uniMeta(u,b),u:u,b:b||null})}
 function uniPtr(u){const k=SLOTK[u.slot]||'xb1';return JSON.stringify({v:SAVEV,ptr:k,meta:{ptr:k,uid:u.id,slot:u.slot}})}
-// the universe of a parsed slot object, with defaults for missing fields
+// the universe of a parsed slot object, with defaults for missing fields; v3 universes are converted to v4 (cmpUpgradeUni)
 function uniFrom(o){const u=o&&o.u;if(!u||!Array.isArray(u.planets)||!u.planets.length)throw new Error('BAD UNIVERSE');
  const d={v:3,uni:1,side:0,diff:1,sys:'KESSARIN',seed:1,slot:1,nR:3,perks:{0:{},1:{}},cur:0,stats:{bat:0,won:0,lost:0,kills:0,time:0},log:[],pend:null,st:'map',bn:0,surv:{0:[],1:[]},tut:0,at:0};
- for(const k in d)if(u[k]===undefined||u[k]===null&&k!=='pend')u[k]=d[k];if(!u.perks[0])u.perks[0]={};if(!u.perks[1])u.perks[1]={};if(!u.id)u.id='u'+((Math.random()*1e9)>>>0).toString(36);return u}
+ for(const k in d)if(u[k]===undefined||u[k]===null&&k!=='pend')u[k]=d[k];if(!u.perks[0])u.perks[0]={};if(!u.perks[1])u.perks[1]={};if(!u.id)u.id='u'+((Math.random()*1e9)>>>0).toString(36);return cmpUpgradeUni(u)}
 // write the current universe (CMP.u) to its slot + point the autosave at it. A battle of this universe that is still
 // running (also when paused on the title) is kept inside the slot.
 function uniSave(){const u=CMP.u;if(!u)return false;try{u.at=Date.now();
