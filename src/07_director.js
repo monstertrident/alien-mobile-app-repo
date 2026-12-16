@@ -12,7 +12,7 @@ function dirInit(){G.dir={strikes:[],q:[]}}
 // ---------- VERTX economy (both modes) ----------
 // credits per second: mothership base 0.8 + 1.4 per command post + 1 per outpost + 0.3 per ship level above I
 // + 2 while the BOARD FUNDING boost lasts (same for any controller)
-function hIncome(){const hs=G.h;return .8+1.4*liveBlds('hq').length+liveBlds('outpost').length+(hs.tech-1)*.3+(hs.fundT>0?2:0)}
+function hIncome(){const hs=G.h;return .8+1.4*liveBlds('hq').length+liveBlds('outpost').length+(hs.tech-1)*.3+(hs.fundT>0?2:0)+(typeof elIncome==='function'?elIncome():0)}
 // the VERTX side tick: head-start countdown and arrival, orbital effects, cooldowns, income, nanomeds.
 // The countdown runs the same whoever plays VERTX: for a VERTX player it elapses during the pre-sim behind the loading screen.
 function vxCore(dt){const hs=G.h;

@@ -73,7 +73,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
- if(!G.over){queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);matchCheck()}
+ if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);matchCheck()}
  AU.battle=G.t-G.fightT<8?1:0;
  for(const n of G.fungus)if(n.amt<n.max)n.amt=Math.min(n.max,n.amt+dt*.12);
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}

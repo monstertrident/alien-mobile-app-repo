@@ -70,14 +70,15 @@ function creepMark(x0,y0,x1,y1){if(!CD.on){CD.on=true;CD.x0=x0;CD.y0=y0;CD.x1=x1
 function creepMarkE(e,r){r=(r||e.d.creep||0)+8;creepMark(e.x-r,e.y-r,e.x+r,e.y+r)}
 function creepFlush(){if(!CD.on)return;CD.on=false;if(HDC.done)hdCreepMark(CD.x0,CD.y0,CD.x1,CD.y1);
  const x0=clamp(Math.floor(CD.x0),0,WW-1),y0=clamp(Math.floor(CD.y0),0,WH-1),x1=clamp(Math.ceil(CD.x1),0,WW-1),y1=clamp(Math.ceil(CD.y1),0,WH-1);
- const w=x1-x0+1,h=y1-y0+1;if(w<1||h<1)return;const src=[];
+ const w=x1-x0+1,h=y1-y0+1;if(w<1||h<1)return;const src=[],EC=typeof elCreepB==='function'?elCreepB():null;// EC: the Empress creep (07i_elite.js)
  for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.bld&&e.cr>0&&e.x+e.cr+8>=x0&&e.x-e.cr-8<=x1&&e.y+e.cr+8>=y0&&e.y-e.cr-8<=y1)src.push(e);
  const img=creepX.createImageData(w,h),D=img.data;
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){const px=x0+i,py=y0+y,j=py*WW+px,n=NOISE[j];let best=-99;
   for(let s=0;s<src.length;s++){const e=src[s],dx=px-e.x,dy=(py-e.y)*1.15,v=e.cr+(n-.5)*9-Math.sqrt(dx*dx+dy*dy);if(v>best)best=v}
-  const o=(y*w+i)*4;if(best<0){CREEP[j]=0;continue}CREEP[j]=1;
+  let hc=1;if(EC&&best<0){best=EC.f(px,py,n);hc=2}
+  const o=(y*w+i)*4;if(best<0){CREEP[j]=0;continue}CREEP[j]=hc;
   let k;if(best<1.2)k=4;else if(best<2.4)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=vein<.05?4:(n+hsh(px,py)*.25>.62?2:1);if(hsh(py,px)>.996)k=6;else if(vein<.02)k=5}
-  const c=CRC[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
+  const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
  creepX.putImageData(img,x0,y0)}
 // ---- HD terrain + creep (3x detail), built in slices across frames the first time the player zooms in ----
 const HDT={q:3,cv:null,done:0,row:0,img:null,seed:-1},HDC={q:3,cv:null,x:null,done:0,dirty:null};
@@ -115,14 +116,15 @@ function terrainFeatures(x,q){const R=mulberry32(MAP.seed^0x1234),P=(px,py,w,h)=
 function hdCreepAll(){const q=HDC.q;if(!HDC.cv){HDC.cv=mkCv(WW*q,WH*q);HDC.x=cx2d(HDC.cv)}HDC.done=1;HDC.dirty=[0,0,WW-1,WH-1];hdCreepFlush()}
 function hdCreepMark(x0,y0,x1,y1){const d=HDC.dirty;if(!d)HDC.dirty=[x0,y0,x1,y1];else{d[0]=Math.min(d[0],x0);d[1]=Math.min(d[1],y0);d[2]=Math.max(d[2],x1);d[3]=Math.max(d[3],y1)}}
 function hdCreepFlush(){const d=HDC.dirty;if(!d||!HDC.cv)return;HDC.dirty=null;const q=HDC.q,x0=clamp(Math.floor(d[0]),0,WW-1),y0=clamp(Math.floor(d[1]),0,WH-1),x1=clamp(Math.ceil(d[2]),0,WW-1),y1=clamp(Math.ceil(d[3]),0,WH-1);
- const w=(x1-x0+1)*q,h=(y1-y0+1)*q;if(w<1||h<1)return;const src=[];
+ const w=(x1-x0+1)*q,h=(y1-y0+1)*q;if(w<1||h<1)return;const src=[],EC=typeof elCreepB==='function'?elCreepB():null;
  for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.bld&&e.cr>0&&e.x+e.cr+8>=x0&&e.x-e.cr-8<=x1&&e.y+e.cr+8>=y0&&e.y-e.cr-8<=y1)src.push(e);
  const img=HDC.x.createImageData(w,h),D=img.data;
- if(src.length)for(let y=0;y<h;y++){const py=y0+(y+.5)/q;for(let i=0;i<w;i++){const px=x0+(i+.5)/q,n=noiseAt(px,py);let best=-99;
+ if(src.length||EC)for(let y=0;y<h;y++){const py=y0+(y+.5)/q;for(let i=0;i<w;i++){const px=x0+(i+.5)/q,n=noiseAt(px,py);let best=-99;
   for(let s=0;s<src.length;s++){const e=src[s],dx=px-e.x,dy=(py-e.y)*1.15,v=e.cr+(n-.5)*9-Math.sqrt(dx*dx+dy*dy);if(v>best)best=v}
+  let hc=1;if(EC&&best<0){best=EC.f(px,py,n);hc=2}
   if(best<0)continue;const o=(y*w+i)*4;let k;
   if(best<.45)k=4;else if(best<1.3)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=vein<.035?4:(n+hsh(px|0,py|0)*.15+hsh(i+x0*q,y+y0*q)*.1>.62?2:1);if(hsh(y+y0*q,i+x0*q)>.9985)k=6;else if(vein<.014)k=5}
-  const c=CRC[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
+  const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
  HDC.x.putImageData(img,x0*q,y0*q)}
 
 function onCreep(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<WW&&y<WH&&CREEP[y*WW+x]>0}

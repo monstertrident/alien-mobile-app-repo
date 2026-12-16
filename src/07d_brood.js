@@ -404,7 +404,7 @@ function brPanelExtra(lists,sk){brReg();const r2=lists[1];
 function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
  switch(e.type){
  case'royal':return'ROYAL BROOD'+hp+' - GUARD'+(e.dfl>0?' - DEFLECT '+e.dfl:e.dfl===0?' - ARMOR BROKEN':'');
- case'queen':return'QUEEN'+hp+' - XP '+Math.floor(G.xp)+(e.dfl>0?' - DEFLECT '+e.dfl+(brRoyalNear(e,BRC.guard)?'':' OFF'):'');
+ case'queen':return(e.emp?'EMPRESS':'QUEEN')+hp+' - XP '+Math.floor(G.xp)+(e.dfl>0?' - DEFLECT '+e.dfl+(brRoyalNear(e,BRC.guard)?'':' OFF'):'');
  case'ucocoon':return'ULTRA COCOON: HATCHES IN '+fmtT(e.tm);
  case'egg':return e.wt?'EGG: READY - WAITING FOR SUPPLY':'';
  case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
