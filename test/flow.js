@@ -21,6 +21,14 @@ const SHOT = ROOT + '/test/shots/';
   }
   async function tapWorld(wx, wy) { const [sx, sy] = await p.evaluate(([x, y]) => XBT.world(x, y), [wx, wy]); await p.touchscreen.tap(sx, sy); await p.waitForTimeout(120); }
   const st = () => p.evaluate(() => XBT.state());
+  // first launch: the update log opens over the title; page through it, close it, reopen it from the title button
+  const v0 = await p.evaluate(() => XBT.view()); console.log('first launch screen', v0.SCR);
+  if (v0.SCR === 'ulog') {
+    await p.screenshot({ path: SHOT + 'ulog.png' });
+    await tapBtn('ulpg', 1); await tapBtn('ulpg', 1); await tapBtn('ulclose');
+    await tapBtn('ulog'); await p.keyboard.press('Escape'); await p.waitForTimeout(120);
+    console.log('update log closed ->', (await p.evaluate(() => XBT.view())).SCR, 'seen', await p.evaluate(() => XBT.run(String(() => OPT.seenV))));
+  }
   await tapBtn('new'); await p.screenshot({ path: SHOT + 'new.png' });
   await tapBtn('diff', 1); await tapBtn('tut', 1); await tapBtn('begin');
   console.log('after begin', JSON.stringify(await st()));
@@ -54,6 +62,7 @@ const SHOT = ROOT + '/test/shots/';
   const before = await st();
   // reload
   await p.reload(); await p.waitForTimeout(500);
+  console.log('after reload screen', (await p.evaluate(() => XBT.view())).SCR, '(update log only shows once)');
   await p.screenshot({ path: SHOT + 'title2.png' });
   await tapBtn('cont');
   const after = await st();
