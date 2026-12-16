@@ -36,6 +36,11 @@ const LIB = String(() => {
     for (let i = 0; i < n; i++) { const g = gates && gates.indexOf(i) >= 0, e = spawn(g ? 'gate' : 'fence', a[0] + sx * i, a[1] + sy * i); e.wo = hz ? 0 : 1; e.prog = 1; out.push(e) }
     G.blkDirty = 1; return out;
   };
+  // a full-width line of hive blisters (overgrown rocks, empty: no skitters inside) at y
+  P.blisters = (y) => {
+    const row = []; for (let x = 11; x < WW; x += 20) { const o = { x: x, y: y, r: 11, k: 'rock', v: 1, ky: y, g: 0, i: MAP.obj.length, off: 0, ovg: 0, rg: -2, sv: [0, 0] }; MAP.obj.push(o); MAP.rocks.push(o); row.push(o) }
+    P.blk(); for (const o of row) { terMakeBlister(o); o.bs = 0 } update(1 / 60); return row;
+  };
   P.bld = (type, x, y) => { const e = spawn(type, x, y); e.prog = 1; if (e.t === 0) e.cr = 0; G.blkDirty = 1; return e };
   P.units = (types, x, y, cols) => {
     const out = []; cols = cols || 5; let i = 0;
@@ -160,6 +165,22 @@ const SC = {
     const u = PTH.units([['skitter', 10], ['brute', 2]], 268, 380, 6);
     PTH.attack(u, t);
     const r = PTH.run(u, 60, e => t.dead || dd(e.x, e.y, t.x, t.y) < 20 * 20); r.turretDead = t.dead ? 1 : 0; return r;
+  }),
+  // VERTX attack-move across an unbroken line of hive blisters (terra overgrow): they must shoot one open and walk through
+  vxBlister: String(() => {
+    PTH.reset(11); if (typeof terMakeBlister !== 'function') return { skipped: 'no terra' };
+    const row = PTH.blisters(300);
+    const u = PTH.units([['marine', 12], ['mech', 2]], 270, 200);
+    PTH.order(u, 270, 400, 'amove');
+    const r = PTH.run(u, 60, PTH.near(270, 400, 40)); r.blistersLeft = row.filter(o => o.ovg).length; return r;
+  }),
+  // the brood walks straight over the same line
+  broodBlister: String(() => {
+    PTH.reset(11); if (typeof terMakeBlister !== 'function') return { skipped: 'no terra' };
+    const row = PTH.blisters(300);
+    const u = PTH.units([['skitter', 12], ['brute', 2], ['spitter', 4]], 270, 220, 6);
+    PTH.order(u, 270, 400, 'move');
+    const r = PTH.run(u, 40, PTH.near(270, 400, 40)); r.blistersLeft = row.filter(o => o.ovg).length; return r;
   }),
   // group move to a spot right next to a rock cluster (formation slots must not land inside rocks)
   rockSlot: String(() => {

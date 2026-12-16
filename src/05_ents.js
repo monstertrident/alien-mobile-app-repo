@@ -16,7 +16,7 @@ function mkEnt(type,x,y){const d=DEF[type],s=EFF[type]||d;
  return e}
 function spawn(type,x,y){const e=mkEnt(type,x,y);e.id=EID++;ENTS.push(e);return e}
 function setType(e,type){e.type=type;e.d=DEF[type];e.s=EFF[type]||e.d;e.mhp=e.s.hp;e.hp=e.mhp;e.r=e.s.r;e.z=e.d.fly?10:0;e.ptx=NaN}
-function supCap(){let c=4+2*G.lv;for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.addsup&&e.prog>=1)c+=e.d.addsup;return Math.min(120,c)}
+function supCap(){let c=4+2*G.lv;for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.addsup&&e.prog>=1)c+=e.d.addsup;return Math.min(120,c)+(typeof frontCap==='function'?frontCap(0):0)}
 function supUsed(){let u=0;for(const e of ENTS){if(e.dead||e.t!==0||e.d.bld)continue;u+=e.type==='cocoon'?(DEF[e.into].sup||0):(e.d.sup||0)}return u}
 function countType(type,team){let n=0;for(const e of ENTS)if(!e.dead&&e.type===type&&(team===undefined||e.t===team))n++;return n}
 function liveBlds(type){const r=[];for(const e of ENTS)if(!e.dead&&e.type===type&&e.prog>=1)r.push(e);return r}
@@ -27,8 +27,8 @@ function findTarget(e,range){const h=GHEAD[1-e.t],s=e.s;let best=null,bs=1e18;
  const x0=clamp(((e.x-range-8)/GC)|0,0,GCW-1),x1=clamp(((e.x+range+8)/GC)|0,0,GCW-1),y0=clamp(((e.y-range-8)/GC)|0,0,GCH-1),y1=clamp(((e.y+range+8)/GC)|0,0,GCH-1);
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!canHit(e,o))continue;
   const d=dd(e.x,e.y,o.x,o.y),rr2=range+o.r;if(d>rr2*rr2)continue;let sc=d;
-  // walls (fences, gates): moving units only break the one in their way (goTo); idle units hit one they touch
-  if(o.d.bld){if(o.d.wall){if(e.ord==='amove'||e.ord==='attack')continue;const rc=(s.rng||0)+e.r+o.r+3;if(d>rc*rc)continue}sc+=2600}
+  // walls (fences, gates) and hive blisters: moving units only break the one in their way (goTo); idle units hit one in reach
+  if(o.d.bld){if(o.d.wall||o.d.ovl){if(e.ord==='amove'||e.ord==='attack')continue;const rc=(s.rng||0)+e.r+o.r+3;if(d>rc*rc)continue}sc+=2600}
   if(e.t===1){if(o.s.taunt)sc-=2000;if(s.vsBig&&o.s.big&&o.type!=='queen')sc-=1600;if(s.flame&&o.d.swarm)sc-=500;if(o.type==='egg'||o.type==='larva'||o.type==='cocoon')sc+=350;if(e.raid&&o.type==='drone')sc-=3500}
   else{if(o.type==='medic')sc-=200;if(o.type==='engineer'&&o.job)sc-=200;if(o.type==='mother')sc-=1500}
   if(o===e.tgt)sc-=200;if(sc<bs){bs=sc;best=o}}}
@@ -130,6 +130,7 @@ function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&
 function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
  if(t.t===0)a=brHurt(t,a,src);else if(!t.sp)a/=vxAura(t).hp;
  if(t.sp)a=spHurt(t,a,src);
+ if(typeof frontArmor==='function')a=frontArmor(t,a,src);
  if(!(a>0))return;
  t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;if(src&&src.t!==t.t){G.fightT=G.t;if(src.x!==undefined)src.rvT=G.t+FOGRV}
  if(t.t===G.pt&&!t.sp)hurtAlert(t);
@@ -198,6 +199,7 @@ function updEnt(e,dt){
  e.cd-=dt;
  if(e.raid){e.rtm-=dt;if(e.rtm<=0&&e.ord!=='move'){e.tgt=null;humanIdle(e)}}
  if(e.t===0){const bf=BRU[e.type];if(bf&&bf(e,dt))return}// brood behaviours (07d_brood.js)
+ if(e.tj&&terWork(e,dt))return;// terrain work: drones overgrow, engineers demolish (07g_terra.js)
  switch(e.type){
   case'egg':e.tm-=dt;if(e.tm<=0){if(!brTakeRoom()){e.tm=0;e.wt=1;return}e.wt=0;setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
   case'larva':updLarva(e,dt);return;
@@ -239,14 +241,14 @@ function updCombat(e,dt){const s=e.s;let t=e.tgt;
 function healAround(e,amt,r){for(const o of ENTS){if(o.dead||o.t!==e.t||o===e||o.hp>=o.mhp||o.sp)continue;if(dd(o.x,o.y,e.x,e.y)<(r+o.r)*(r+o.r)){o.hp=Math.min(o.mhp,o.hp+amt);if(Math.random()<.3)part(o.x+rr(-2,2),o.y-3-o.z,0,-12,.5,e.t?'#4fe3ff':'#ff5fae',1,1,0)}}}
 
 function updLarva(e,dt){
- if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()-1+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
+ if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
  e.tm-=dt;
  if(e.st==='move'){if(goTo(e,e.tx,e.ty,dt,3)){e.st='';e.gx=e.x;e.gy=e.y}return}
  if(e.st===''||e.st==='w'){e.idleT-=dt;if(e.idleT<=0){e.idleT=2+Math.random()*3;e.tx=e.gx+rr(-8,8);e.ty=e.gy+rr(-6,6);e.st='w'}if(goTo(e,e.tx,e.ty,dt,2))stopMove(e)}}
 function morphLarva(e,caste,quiet){const d=DEF[caste];
  if(G.lv<(d.lv||1)){if(!quiet){toast('QUEEN LEVEL '+d.lv+' NEEDED',UIC.wa);sfx('err')}return false}
  if(G.bio<d.cost){if(!quiet){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err')}return false}
- if(supUsed()-1+d.sup>supCap()){if(!quiet){toast('SUPPLY BLOCKED - BUILD A BROOD SAC',UIC.wa);sfx('err')}return false}
+ if(supUsed()+d.sup>supCap()){if(!quiet){toast(brSupWhy(caste),UIC.wa);sfx('err')}return false}
  G.bio-=d.cost;const wasSel=e.sel;setType(e,'cocoon');e.into=caste;e.tm=d.mt;e.sel=wasSel;sfx('morph',e.x,e.y);fxMorph(e.x,e.y);G.sup=supUsed();return true}
 function hatchCaste(e){const c=e.into;setType(e,c);e.into='';G.stats.hatched++;addXP(c==='brute'?5:c==='drone'?1.5:2.5);fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
  if(c==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y)}
@@ -365,7 +367,7 @@ function physics(dt){navEnsure();if(PHX.length<ENTS.length){PHX=new Float32Array
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;let gn=-1;
   const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1);
   for(let tm=0;tm<2;tm++){const h=GHEAD[tm];for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=GCH)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=GCW)continue;
-   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship')continue;if(!o.d.bld&&jj<=i)continue;
+   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship'||(o.d.ovl&&e.t===0))continue;if(!o.d.bld&&jj<=i)continue;
     if((o.z>3)!==fly)continue;if((e.gh>0||(o.gh>0&&!o.d.bld))&&o.t===e.t&&!o.d.wall)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
     const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;

@@ -55,7 +55,7 @@ function serObj(){const g={};for(const k in G){if(GSKIP[k]!==undefined)continue;
 function serialize(){return JSON.stringify(serObj())}
 // str: a battle save (JSON string or the parsed object)
 function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!o||o.v!==SAVEV||!o.g||!Array.isArray(o.e))throw new Error('BAD SAVE');
- const g=o.g;newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
+ const g=o.g;terPre(g);newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
  // plain G values first (stats need lv/mut/up/h before units spawn), entity references after the entities exist
  const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
  if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
@@ -65,7 +65,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  for(const[e,s]of made){const f=s.f||{};for(const k in f)e[k]=fromJ(f[k],idm);if(s.m)e.mhp=s.m;e.hp=Math.min(e.mhp,s.h);e.ptx=NaN;e.path=null}
  for(const k of refs)G[k]=fromJ(g[k],idm);
  for(const k of['queen','heart','hq','ms'])if(G[k]&&G[k].dead)G[k]=null;if(!Array.isArray(G.aeg))G.aeg=[];
- EID=Math.max(g.eid|0,maxId)+1;
+ EID=Math.max(g.eid|0,maxId)+1;terLoad();
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();
  if(g.cam){CAM.x=g.cam[0];CAM.y=g.cam[1]}clampCam();
  cmpLoadData(o.cmp===undefined?null:o.cmp);
@@ -84,13 +84,13 @@ function slotMeta(k,raw){const s=sGet(k);if(!s)return null;const c=metaC[k];let 
 // ---- universe saves (07u_campaign) ----
 // slot = {v,uni:1,meta,u:universe,b:running battle (serObj) or null}; xbA = {v,ptr:slot key,meta:{ptr,uid}} while a universe is played
 function uniMeta(u,b){const c=cmpCount(u,u.side);return{uni:1,uid:u.id,bn:u.bn,side:u.side,d:u.diff,sys:u.sys,own:c.n,tot:u.planets.length,st:u.st,slot:u.slot,
- at:Date.now(),bat:b?1:0,pnm:b&&b.g&&b.g.cmp?b.g.cmp.pnm:'',t:Math.round(u.stats.time+(b?b.meta.t|0:0))}}
+ at:Date.now(),bat:b?1:0,pnm:b&&b.g&&b.g.cmp?b.g.cmp.pnm:'',t:Math.round(u.stats.time+(b?b.meta.t|0:0)),ms:u.ms,tn:u.tn}}
 function uniPack(u,b){return JSON.stringify({v:SAVEV,uni:1,meta:uniMeta(u,b),u:u,b:b||null})}
 function uniPtr(u){const k=SLOTK[u.slot]||'xb1';return JSON.stringify({v:SAVEV,ptr:k,meta:{ptr:k,uid:u.id,slot:u.slot}})}
-// the universe of a parsed slot object, with defaults for missing fields
+// the universe of a parsed slot object, with defaults for missing fields; v3 universes are converted to v4 (cmpUpgradeUni)
 function uniFrom(o){const u=o&&o.u;if(!u||!Array.isArray(u.planets)||!u.planets.length)throw new Error('BAD UNIVERSE');
  const d={v:3,uni:1,side:0,diff:1,sys:'KESSARIN',seed:1,slot:1,nR:3,perks:{0:{},1:{}},cur:0,stats:{bat:0,won:0,lost:0,kills:0,time:0},log:[],pend:null,st:'map',bn:0,surv:{0:[],1:[]},tut:0,at:0};
- for(const k in d)if(u[k]===undefined||u[k]===null&&k!=='pend')u[k]=d[k];if(!u.perks[0])u.perks[0]={};if(!u.perks[1])u.perks[1]={};if(!u.id)u.id='u'+((Math.random()*1e9)>>>0).toString(36);return u}
+ for(const k in d)if(u[k]===undefined||u[k]===null&&k!=='pend')u[k]=d[k];if(!u.perks[0])u.perks[0]={};if(!u.perks[1])u.perks[1]={};if(!u.id)u.id='u'+((Math.random()*1e9)>>>0).toString(36);return cmpUpgradeUni(u)}
 // write the current universe (CMP.u) to its slot + point the autosave at it. A battle of this universe that is still
 // running (also when paused on the title) is kept inside the slot.
 function uniSave(){const u=CMP.u;if(!u)return false;try{u.at=Date.now();

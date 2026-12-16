@@ -60,8 +60,12 @@ const SHOT = ROOT + '/test/shots/';
   // pause + save + options
   await tapBtn('menu'); await p.screenshot({ path: SHOT + 'pause.png' });
   await tapBtn('save'); await tapBtn('opts'); await p.screenshot({ path: SHOT + 'options.png' });
-  await tapBtn('opt', 'crt'); await tapBtn('opt', 'crt'); await tapBtn('back'); await tapBtn('help'); await p.screenshot({ path: SHOT + 'help1.png' });
-  await tapBtn('hpg', 1); await tapBtn('hpg', 1); await p.screenshot({ path: SHOT + 'help3.png' }); await tapBtn('back');
+  await tapBtn('opt', 'crt'); await tapBtn('opt', 'crt'); await tapBtn('back'); await tapBtn('help'); await p.screenshot({ path: SHOT + 'help0.png' });
+  // HOW TO PLAY opens on its contents (the side you play is picked): open the first topic, page on, back to the contents, back
+  await tapBtn('hopen', 0); await p.screenshot({ path: SHOT + 'help1.png' });
+  await tapBtn('hpg', 1); await tapBtn('hpg', 1); await p.screenshot({ path: SHOT + 'help3.png' });
+  console.log('help', JSON.stringify(await p.evaluate(() => XBT.run(String(() => ({ sec: HELPS[UI.helpS].nm, pg: UI.helpPg + 1, of: HELPS[UI.helpS].p.length }))))));
+  await tapBtn('back'); await tapBtn('back');
   await tapBtn('resume');
   const before = await st();
   // reload

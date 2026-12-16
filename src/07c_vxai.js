@@ -263,7 +263,7 @@ function vxaWallPlan(A,c,stage){const d=vxaHiveDir(A,c.x,c.y),a0=Math.atan2(d[1]
 function vxaSpotAt(A,type,c,a,r0,r1){for(let r=r0;r<=r1;r+=4)for(let k=0;k<9;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.32,x=Math.round(c.x+Math.cos(aa)*r),y=Math.round(c.y+Math.sin(aa)*r);if(hCanBuild(type,x,y))return[x,y]}
  // nothing in that sector: anywhere around the post, nearest the wanted angle first
  for(let r=r0;r<=r1+16;r+=4)for(let k=9;k<19;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.32,x=Math.round(c.x+Math.cos(aa)*r),y=Math.round(c.y+Math.sin(aa)*r);if(hCanBuild(type,x,y))return[x,y]}return null}
-function vxaCount(c,type,r){let n=0;const r2=(r||VXCPR)*(r||VXCPR);for(const e of ENTS)if(!e.dead&&e.type===type&&e.t===1&&!e.sp&&dd(e.x,e.y,c.x,c.y)<r2)n++;return n}
+function vxaCount(c,type,r){let n=0;const R=r||(c.type==='hq'?vxCPR(c):VXCPR),r2=R*R;for(const e of ENTS)if(!e.dead&&e.type===type&&e.t===1&&!e.sp&&dd(e.x,e.y,c.x,c.y)<r2)n++;return n}
 // what the base wants built: pushes [priority, cost, kind, ...] onto W (kinds: 'b' type post angle r0 r1 | 'b' 'hq' x y |
 // 'wl' post cells | 'rp' building to repair)
 function vxaBasePlan(A,W){const hs=G.h,Q=vxaQ(),at=A.at,iv=A.iv,front=VXA.front;

@@ -16,7 +16,7 @@
 //                               their relative layout), a shared flow field, arrival bookkeeping. cmdMove and aiMove use it.
 //   navSlots(list,x,y) -> [[x,y],...]  just the formation slots for the units in list
 //   navStats() -> counters      searches, nodes, fields, budget overruns (for tests and perf)
-// Cell flags (NV.fs static | NV.fb buildings): rock 1, hive mound 2, brood building 4, VERTX building 8, fence 16,
+// Cell flags (NV.fs static | NV.fb buildings): rock 1, hive mound 2 (a terra hive blister, breachable by VERTX), brood building 4, VERTX building 8, fence 16,
 // gate 32, acid pool 64. Passability per mode (NMB): the brood is blocked by rocks, all buildings, fences and gates and
 // walks over hive mounds; VERTX is blocked by rocks, mounds, buildings and fences, walks through its gates and avoids
 // acid pools (extra cost); mode 2 (a borer) ignores fences and gates.
@@ -35,7 +35,7 @@
 // re-plans wait for budget.
 const NF_ROCK=1,NF_MOUND=2,NF_B0=4,NF_B1=8,NF_FENCE=16,NF_GATE=32,NF_POOL=64;
 const NMB=[NF_ROCK|NF_B0|NF_B1|NF_FENCE|NF_GATE,NF_ROCK|NF_MOUND|NF_B0|NF_B1|NF_FENCE,NF_ROCK|NF_B0|NF_B1];
-const NMBR=[NF_B1|NF_FENCE|NF_GATE,NF_B0,0];
+const NMBR=[NF_B1|NF_FENCE|NF_GATE,NF_B0|NF_MOUND,0];
 // MAP lists that hold ground obstacles {x,y,r} (terra: o.off=1 removed, o.ovg=1 hive mound)
 const NAVSRC=['rocks','trees','plants'];
 const NAVB=3200,NAVFLD=6,NAVBRK=30,NAVPOCKET=40,NAVSM=24,NAVLOS=6;
@@ -50,7 +50,8 @@ function navMode(e){return e.t===1?1:(e.bur||e.type==='borer')?2:0}
 function navStatics(){const out=[];if(!MAP)return out;for(const k of NAVSRC){const a=MAP[k];if(Array.isArray(a))for(const o of a)if(o&&o.r>0)out.push(o)}return out}
 // ---- grid build ----
 // a full rebuild when the map or its size changed, else just the building cells
-function navEnsure(){if(NV.pn!==PN)navAlloc();if(NV.map!==MAP){NV.map=MAP;NV.sl=navStatics();NV.fb.fill(0);NV.grp.clear();navStatic(0,0,PGW-1,PGH-1);navBuildings(1)}}
+// (terra replaces MAP.rocks when a save is loaded: a new list means a full rebuild too)
+function navEnsure(){if(NV.pn!==PN)navAlloc();if(NV.map!==MAP||(MAP&&NV.rk!==MAP.rocks)){NV.map=MAP;NV.rk=MAP?MAP.rocks:null;NV.sl=navStatics();NV.fb.fill(0);NV.grp.clear();navStatic(0,0,PGW-1,PGH-1);navBuildings(1)}}
 // static flags (rocks, mounds, pools) for cells cx0..cx1, cy0..cy1
 function navStatic(cx0,cy0,cx1,cy1){const F=NV.fs,CS=NV.cs;
  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){F[cy*PGW+cx]=0;CS[cy*PGW+cx]=null}
@@ -70,7 +71,12 @@ function navStatic(cx0,cy0,cx1,cy1){const F=NV.fs,CS=NV.cs;
 // building flags from scratch (fences, gates, buildings of both teams); only changed cells are re-derived.
 // all=1: derive everything (map change)
 function navBuildings(all){const B=NV.fb,O=NV.tmp,E=NV.ent,K=NV.bk;O.set(B);B.fill(0);E.fill(null);
- for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?NF_GATE:NF_FENCE):(e.t===1?NF_B1:NF_B0),bc=Math.min(200,NAVBRK+((e.hp/20)|0));
+ for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;
+  // a hive blister (07g_terra, d.ovl) has no footprint of its own: its overgrown rock is a mound cell (brood walk on it,
+  // VERTX are blocked). Its cells point at it so VERTX attack orders breach it like an enemy building.
+  if(e.d.ovl){const R=e.r+3;for(let cy=Math.max(0,((e.y-R)/PG)|0);cy<=Math.min(PGH-1,((e.y+R)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-R)/PG)|0);cx<=Math.min(PGW-1,((e.x+R)/PG)|0);cx++){
+    const i=cy*PGW+cx;if((NV.fs[i]&NF_MOUND)&&dd(cx*PG+PG/2,cy*PG+PG/2,e.x,e.y)<R*R){E[i]=e;K[i]=Math.min(200,NAVBRK+((e.hp/20)|0))}}continue}
+  const r=e.r+2,wb=e.d.wall?(e.d.gate?NF_GATE:NF_FENCE):(e.t===1?NF_B1:NF_B0),bc=Math.min(200,NAVBRK+((e.hp/20)|0));
   for(let cy=Math.max(0,((e.y-r)/PG)|0);cy<=Math.min(PGH-1,((e.y+r)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-r)/PG)|0);cx<=Math.min(PGW-1,((e.x+r)/PG)|0);cx++){
    const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16){const i=cy*PGW+cx;B[i]|=wb;E[i]=e;K[i]=bc}}}
  if(all){navDerive(0,0,PGW-1,PGH-1);return}
@@ -95,7 +101,7 @@ function navShapeGap(a,b){if(a===b)return 0;const aw=a.d.wall,bw=b.d.wall;let d;
 function navDerive(cx0,cy0,cx1,cy1){cx0=Math.max(0,cx0-1);cy0=Math.max(0,cy0-1);cx1=Math.min(PGW-1,cx1+1);cy1=Math.min(PGH-1,cy1+1);
  const FS=NV.fs,FB=NV.fb;
  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const i=cy*PGW+cx,f=FS[i]|FB[i];
-  BLK[i]=f&(NF_ROCK|NF_MOUND)?1:0;BLKS[i]=f&(NF_B0|NF_B1)?1:0;BLKW[i]=(f&NF_FENCE?1:0)|(f&NF_GATE?2:0);
+  BLK[i]=(f&NF_ROCK?1:0)|(f&NF_MOUND?2:0);BLKS[i]=f&(NF_B0|NF_B1)?1:0;BLKW[i]=(f&NF_FENCE?1:0)|(f&NF_GATE?2:0);
   for(let m=0;m<3;m++){const b=f&NMB[m]?1:0;NV.nb[m][i]=b;NV.br[m][i]=b&&(f&NMBR[m])&&!(f&NMB[m]&~NMBR[m])?1:0;NV.nl[m][i]=b|(m===1&&(f&NF_POOL)?2:0)}}
  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){let v=0;for(let oy=-1;oy<=1&&!v;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){const nx=cx+ox;if(nx>=0&&nx<PGW&&(FS[ny*PGW+nx]&(NF_ROCK|NF_MOUND))){v=1;break}}}NV.nr[cy*PGW+cx]=v}
  for(let m=0;m<3;m++){const Bm=NV.nb[m],C=NV.nc[m],N=NV.nn[m],GQ=NV.gq[m];
@@ -281,7 +287,8 @@ function navPlan(e,tx,ty,br,fk,ox,oy){navEnsure();navComps();const m=navMode(e),
  const raw=NV.cg;raw.length=0;let c=end;while(c!==-1&&c!==s){raw.push(c);c=AC[c]}raw.reverse();
  if(!raw.length){if(partial)e.pend=2;return}
  // breach: stop in front of the first enemy structure on the way and break it
- for(let k=0;k<raw.length;k++){const q=raw[k];if(!B[q])continue;const b=NV.ent[q];if(!b||b.dead)continue;// just destroyed: open next rebuild
+ for(let k=0;k<raw.length;k++){const q=raw[k];if(!B[q])continue;const b=NV.ent[q];if(b&&b.dead)continue;// just destroyed: open next rebuild
+  if(!b){raw.length=k;partial=1;break}
   if(b.t!==e.t){e.brk=b;e.pend=1;e.path=k?navSmooth(sx,sy,raw,k,m,rad):null;return}if(sq)continue;raw.length=k;partial=1;break}
  if(partial){e.pend=1;e.path=navSmooth(sx,sy,raw,raw.length,m,rad);if(!e.path.length){e.path=null;e.pend=2}return}
  e.path=navSmooth(sx,sy,raw,raw.length,m,rad,tx,ty,er)}

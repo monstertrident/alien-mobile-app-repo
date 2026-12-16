@@ -6,7 +6,7 @@
 const DEF={
  queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
  egg:{t:0,nm:'EGG',hp:40,r:3,noatk:1,swarm:1},
- larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:1,noatk:1,swarm:1},
+ larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:0,noatk:1,swarm:1},
  cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
  drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:36,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
  skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},
@@ -96,7 +96,7 @@ function recalcEff(){
  // VERTX (team 1) stats are always computed, whoever plays that side
  const a=G&&G.h?G.h.arm:{wpn:0,arm:0,med:0};for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
   if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.spc&&(!b.bld&&!b.noatk||k==='medic'||k==='dropship'))e.hp=Math.round(b.hp*(1+.15*a.arm))}
-}
+ typeof frontEff==='function'&&frontEff()}
 function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m&&SPR[e.type+'_'+m]?e.type+'_'+m:e.type}
 // sprites for types the art pass has not drawn yet borrow an existing one (only fills names that are missing).
 // Runs once at boot right after buildSprites(); art defines its sprites before that (inside or from buildSprites).
