@@ -98,7 +98,7 @@ function blast(x,y,r,dmg,team,src,hitAir){const h=GHEAD[1-team];
 function killE(e,src,silent){if(e.dead)return;e.dead=1;e.hp=0;e.sel=0;if(e.d.bld)G.blkDirty=1;
  if(e.t===1)vxLost(e,silent);else broodLost(e,silent);brOnKill(e,src)}
 function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
- if(v){G.dna+=v;G.stats.dna+=v;addXP(v*.55);if(pb){floatT('+'+v,e.x,e.y-8-e.z,UIC.mg);sfx('dna',e.x,e.y)}}
+ if(v){G.dna+=v;G.stats.dna+=v;addXP(v*.55);if(pb){floatT('+'+Math.max(1,Math.round(v)),e.x,e.y-8-e.z,UIC.mg);sfx('dna',e.x,e.y)}}
  if(pb)G.stats.kills++;else G.stats.lost++;
  if(e.type==='dropship'&&e.cargo&&e.cargo.length){const n=e.cargo.length;let b=0;for(const c of e.cargo)b+=DEF[c].dnaV||0;G.dna+=b;G.stats.dna+=b;
   if(pb){G.stats.kills+=n;toast('DROPSHIP DOWN WITH '+n+' TROOPS! +'+b+' DNA',UIC.ac)}else{G.stats.lost+=n;toast('DROPSHIP SHOT DOWN - '+n+' TROOPS LOST',UIC.dn)}e.cargo=null}
@@ -109,7 +109,7 @@ function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
  if(e.type==='mother'){if(G.ms===e)G.ms=null;G.msDead=1}
  fxHumanDeath(e)}
 function broodLost(e,silent){const pb=!G.pt,hb=HBOUNTY[e.type],b=silent?0:(hb!==undefined?hb:3);
- if(b){G.h.cr+=b;if(!pb)floatT('+'+b,e.x,e.y-8-e.z,'#4fe3ff')}
+ if(b){G.h.cr+=b;if(!pb)floatT('+'+Math.max(1,Math.round(b)),e.x,e.y-8-e.z,'#4fe3ff')}
  if(pb)G.stats.lost++;else G.stats.kills++;
  // a dead queen is reborn at a living heart 75 s later (queenTick); heart AND queen dead = VERTX wins (matchCheck)
  if(e.type==='queen'){fxQueenDeath(e);if(G.queen===e)G.queen=null;const h=G.heart,hl=h&&!h.dead;G.qT=hl?75:-1;shake(5);
@@ -148,7 +148,7 @@ function updEnt(e,dt){
  if(e.raid){e.rtm-=dt;if(e.rtm<=0&&e.ord!=='move'){e.tgt=null;humanIdle(e)}}
  if(e.t===0){const bf=BRU[e.type];if(bf&&bf(e,dt))return}// brood behaviours (07d_brood.js)
  switch(e.type){
-  case'egg':e.tm-=dt;if(e.tm<=0){setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
+  case'egg':e.tm-=dt;if(e.tm<=0){if(!brTakeRoom()){e.tm=0;e.wt=1;return}e.wt=0;setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
   case'larva':updLarva(e,dt);return;
   case'cocoon':e.tm-=dt;if(e.tm<=0)hatchCaste(e);return;
   case'drone':updDrone(e,dt);return;
@@ -206,7 +206,7 @@ function updDrone(e,dt){const s=e.s;
  case'gather':{let n=e.node;
   if(e.carry>0){const dp=nearestDrop(e.x,e.y);if(!dp){e.st='idle';return}
    if(dd(e.x,e.y,dp.x,dp.y)<=(dp.r+e.r+3)*(dp.r+e.r+3)){G.bio+=e.carry;G.stats.bio+=e.carry;addXP(e.carry*.04);if(Math.random()<.25)sfx('bio',e.x,e.y);
-    if(CAM&&Math.random()<.35)floatT('+'+e.carry,dp.x+rr(-4,4),dp.y-dp.r-6,'#7cff4f');e.carry=0;e.ptx=NaN}
+    if(CAM&&Math.random()<.35)floatT('+'+Math.max(1,Math.round(e.carry)),dp.x+rr(-4,4),dp.y-dp.r-6,'#7cff4f');e.carry=0;e.ptx=NaN}
    else routeTo(e,dp.x,dp.y,dt,dp.r+e.r+2);return}
   if(!n||n.amt<1){n=e.node=nearestNode(e.x,e.y);e.ptx=NaN;if(!n){e.st='idle';return}}
   if(dd(e.x,e.y,n.x,n.y)<=(n.r+e.r+2)*(n.r+e.r+2)){stopMove(e);e.tm+=dt;if(((e.tm*6)|0)%3===0&&Math.random()<.2)part(n.x+rr(-3,3),n.y-3,rr(-6,6),-14,.4,'#7cff4f',1,1,20);

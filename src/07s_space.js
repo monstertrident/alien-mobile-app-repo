@@ -114,7 +114,7 @@ function spPod(units,x,y){x=clamp(x,14,WW-14);y=clamp(y,14,WH-14);spS().pods.pus
 // every 1.5 s for each side the player does not control (both sides with the autoplay bot) while SPAI is on; an AI
 // with its own orbit logic sets SPAI=0 and calls the API itself.
 let SPAI=1;
-function spAiTurn(team){const m=G.ms,S=spS();if(!G.vxOn||!m||m.dead||S.die>0)return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras;
+function spAiTurn(team){if(team===1&&typeof vxaOwnsSpace==='function'&&vxaOwnsSpace())return;const m=G.ms,S=spS();if(!G.vxOn||!m||m.dead||S.die>0)return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras;
  if(team===0){const h=G.heart;
   if(typeof hvOwnsSpace==='function'&&hvOwnsSpace())return;// the hive AI (07e_hiveai.js) makes its own orbit decisions
   if(up&&h&&!h.dead&&h.hp<h.mhp*.35&&T.ratio<.6){S.aiRet=G.t;spReturnAll(0);return}// the hive is dying and orbit is lost: come home
