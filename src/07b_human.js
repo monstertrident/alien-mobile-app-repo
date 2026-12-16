@@ -245,19 +245,21 @@ function hPanelLists(){const hs=G.h,ne=countType('engineer',1),r1=[['ARMY','army
  return[r1,r2]}
 
 // ---------- the Command Post ----------
-function hqRows(fr){const P=new Painter(30,24);
- P.ell(15,19.5,14.5,4.2,['s','t','T','t'],.08,7);
- for(let y=8;y<19;y++)for(let x=5;x<25;x++)P.px(x,y,x===5||x===24||y>=16?'t':'T');
- for(let x=4;x<26;x++)P.px(x,7,'u');for(let x=6;x<24;x++)P.px(x,6,'W');
- for(const wx of[8,12,17,21]){P.px(wx,10,'C');P.px(wx+1,10,'C');P.px(wx,11,'c');P.px(wx+1,11,'c')}
- for(let y=14;y<19;y++){P.px(14,y,'s');P.px(15,y,'s')}P.px(14,13,'u');P.px(15,13,'u');
- for(let x=6;x<24;x+=2)P.px(x,17,'f');
- P.ell(20,3,4,1.8,['t','T','u','W'],0,3);P.line(20,4,20,6,'t');P.px(20,1,fr?'x':'C');
- P.line(8,0,8,6,'T');P.px(8,0,fr?'C':'x');
- P.line(11,1,11,6,'u');P.px(12,1,'x');P.px(13,1,'x');P.px(12,2,'W');P.px(13,2,'W');
+function hqRows(fr){const P=new Painter(22,18);
+ P.ell(11,14.6,10.8,3,['s','t','T','t'],.08,7);
+ for(let x=1;x<21;x+=3){P.px(x,16,'f');P.px(x+1,16,'s')}
+ for(let y=7;y<15;y++)for(let x=4;x<18;x++)P.px(x,y,x===4?'t':x===17?'s':y>=13?'t':'T');
+ for(let x=3;x<19;x++)P.px(x,6,'u');for(let x=5;x<17;x++)P.px(x,5,'W');P.px(4,5,'u');P.px(17,5,'T');
+ for(const wx of[6,14]){P.px(wx,8,'C');P.px(wx+1,8,'k');P.px(wx,9,'c');P.px(wx+1,9,'C')}
+ for(let x=5;x<17;x++)P.px(x,11,x%4<2?'C':'c');
+ for(let y=12;y<15;y++){P.px(10,y,'s');P.px(11,y,'s')}P.px(10,9,'u');P.px(11,9,'u');P.px(10,10,'x');P.px(11,10,'x');
+ for(const sb of[[1,13],[2,12],[3,13],[18,13],[19,12],[20,13]])P.px(sb[0],sb[1],'b');P.px(2,13,'B');P.px(19,13,'B');P.px(1,14,'b');P.px(20,14,'b');
+ P.line(15,4,15,1,'T');P.px(15,0,fr?'x':'C');P.px(16,2,'t');
+ P.ell(7,3,2.6,1.1,['t','T','u','W'],0);P.line(7,4,7,4,'t');P.px(7,2,fr?'C':'k');
+ P.px(12,1,'C');P.px(13,1,'C');P.px(12,2,'k');P.px(13,2,'c');P.line(11,1,11,4,'u');
  return P.rows()}
 function drawHQ(e,x,y,t,wh){dS('hq',((t*2+e.id)|0)%2,x,y,false,wh);
- if(((t*2)|0)%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;const g=glowSpr(3,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x-7-gw/2),rnd(y-24-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
+ if(((t*2)|0)%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;const g=glowSpr(3,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x+4-gw/2),rnd(y-18-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 
 // ---------- the mothership screen ----------
 function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land=L.land&&W-SAFE.l-SAFE.r>=300;

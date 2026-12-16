@@ -91,7 +91,7 @@ function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();buildDecals();resize();MODE='title';SCR='main';
+function boot(){loadOpts();buildSprites();artBuild();buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
  cv.addEventListener('contextmenu',ev=>ev.preventDefault());
