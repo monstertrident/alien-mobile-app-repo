@@ -2,7 +2,7 @@
 // hiveAI(dt): called every battle tick while the player commands VERTX (G.pt===1), also during the pre-sim head start
 // (G.pre set, no VERTX yet). Uses the same brood functions as the player (layEgg, morphLarva, buyMut, aiBuild...).
 // G.hv holds its state (attack cadence). HDIF: per-difficulty army caps.
-const HDIF=[{cap:12,capN:2.5,gap:175},{cap:18,capN:3.5,gap:145},{cap:26,capN:5,gap:120}];
+const HDIF=[{cap:12,capN:2.5,gap:175},{cap:18,capN:3.5,gap:145},{cap:26,capN:5,gap:120},{cap:26,capN:5,gap:120}];
 function aiBuild(type,px,py){const h=G.heart;if(!h||h.dead)return false;const d=DEF[type];if(G.bio<d.cost||(d.max&&countType(type,0)>=d.max))return false;
  const a=Math.random()*TAU,r=type==='tower'?rr(20,36):rr(14,30),sp=px!==undefined?findBuildSpot(type,Math.round(px),Math.round(py)):findBuildSpot(type,Math.round(h.x+Math.cos(a)*r),Math.round(h.y+Math.sin(a)*r*.8));
  if(!sp||!canBuildAt(type,sp[0],sp[1]))return false;let dr=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.st!=='build'){const s=dd(e.x,e.y,sp[0],sp[1]);if(s<bs){bs=s;dr=e}}if(!dr)return false;

@@ -18,30 +18,30 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
 function fxReset(){PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
 function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1;sz=sz||MAPSZ.big;setWorld(sz[0],sz[1]);
- G={seed:seed,diff:clamp(diff|0,0,2),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
+ G={seed:seed,diff:clamp(diff|0,0,DIFF.length-1),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
   stats:{time:0,kills:0,lost:0,bio:0,dna:0,hatched:0,screams:0},won:0,slot:1,spd:1,t:0,sup:0,over:0,overT:0,bot:0,queen:null,heart:null,
   fungus:null,dir:null,blkDirty:0,mode:'brood',pt:0,tp:0,tutMoved:0,tutEggs:0,tutHatch:0,qAlertT:0,dAlertT:0,bAlertT:0,autoT:0,paused:0,creepT:0,supT:0,
-  vxT:HEADSTART,vxOn:0,vxHold:0,qT:-1,hq:null,ms:null,aeg:[],msDead:0,perks:{},carry:[],kind:'',foeG:0,pre:null,fightT:-99,size:'big'};
+  vxT:HEADSTART,vxOn:0,vxHold:0,qT:-1,hq:null,ms:null,aeg:[],msDead:0,perks:{0:{},1:{}},carry:[],kind:'',foeG:0,pre:null,fightT:-99,size:'big'};
  MAP=genMap(seed);renderTerrain();G.fungus=MAP.nodes;
  ENTS.length=0;SEL.length=0;EID=1;DRAW.length=0;fxReset();miniCv=null;
  G.h=hDefault();recalcEff();dirInit();spInit();
  UI.place='';UI.menu='';UI.rally=0;UI.info=null;UI.toasts.length=0;UI.banner=null;UI.press=null;UI.evo=null;UI.conf=null;CAM.vx=CAM.vy=0;
  return G}
-// newMatch(o): start a planet battle. o={side:0 brood|1 VERTX, diff:0-2, seed, size:'small'|'medium'|'big', slot:1-3,
-// perks:{id:level}, carry:[unit types], kind:'' (campaign battle kind), foeGrowth:0-5, tut:1 (brood tutorial), sync:1 (run the
+// newMatch(o): start a planet battle. o={side:0 brood|1 VERTX, diff:0-3 (3 = EXTREME), seed, size:'small'|'medium'|'big' (MAPSZ, default big), slot:1-3,
+// perks:{0:{id:level},1:{id:level}} (per team; read G.perks[team]), carry:[unit types], kind:'' (campaign battle kind), foeGrowth:0-5, tut:1 (brood tutorial), sync:1 (run the
 // VERTX-player pre-sim at once, for tests)}. Both sides get the same start: the hive (heart, queen, 3 drones, 2 royal brood)
-// grows unseen for the head start (HEADSTART s, +60 s per SHARDS perk level), then VERTX arrives (vxArrive).
+// grows unseen for the head start (HEADSTART s, +60 s per brood SHARDS perk level), then VERTX arrives (vxArrive).
 // Brood player: the countdown plays live (HUD VERTX IN m:ss). VERTX player: the hive AI fast-forwards through it behind
 // the SCANNING screen (MODE 'load'), then the player takes over at the arrival.
 function newMatch(o){o=o||{};const side=o.side?1:0;newG(o.diff|0,o.seed,MAPSZ[o.size]||MAPSZ.big);
- G.size=MAPSZ[o.size]?o.size:'big';G.slot=o.slot||1;G.perks=Object.assign({},o.perks||{});G.carry=(o.carry||[]).slice();G.kind=o.kind||'';G.foeG=o.foeGrowth|0;
+ G.size=MAPSZ[o.size]?o.size:'big';G.slot=o.slot||1;const pk=o.perks||{};G.perks={0:Object.assign({},pk[0]||{}),1:Object.assign({},pk[1]||{})};G.carry=(o.carry||[]).slice();G.kind=o.kind||'';G.foeG=o.foeGrowth|0;
  if(side){G.mode='human';G.pt=1}
  const hx=MAP.hx,hy=MAP.hy,h=spawn('heart',hx,hy);h.cr=h.d.creep;G.heart=h;
  const q=spawn('queen',hx,hy+17);G.queen=q;
  for(let i=0;i<3;i++){const a=-1+i*1.1,d=spawn('drone',hx+Math.cos(a)*16,hy+Math.sin(a)*14);d.st='gather';d.node=nearestNode(d.x,d.y)}
  for(let i=0;i<2;i++){const r=spawn('royal',hx+(i?14:-14),hy+27);r.gx=r.x;r.gy=r.y}
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
- G.vxT=HEADSTART+60*(G.perks.shards|0)+(side?60*G.foeG:0);
+ G.vxT=HEADSTART+60*(G.perks[0].shards|0)+(side?60*G.foeG:0);
  brInit();vxInit();
  G.tut=!side&&o.tut?0:-1;if(G.tut===0)G.vxHold=1;
  AU.battle=0;SCR='';

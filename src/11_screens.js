@@ -13,7 +13,7 @@ function mbtn(y,label,act,arg,fl,sub,subc){button(mX(),y,mW(),bH(),label,act,arg
 function hTitle(s,y,col){const sc=tw(s,2)<=W-8?2:1;txt(s,W>>1,y,col||UIC.ac,sc,1,UIC.sh);return y+(sc===2?14:8)}
 function fmtAgo(ms){const s=Math.max(0,(Date.now()-ms)/1000);return s<60?'JUST NOW':s<3600?Math.floor(s/60)+'M AGO':s<86400?Math.floor(s/3600)+'H AGO':Math.floor(s/86400)+'D AGO'}
 // one line describing a save slot (meta from slotMeta); old v1/v2 saves cannot be loaded any more
-function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';if(m.old)return'OLD VERSION SAVE';const a=ago&&m.at?' - '+fmtAgo(m.at):'',dn=DIFF[m.d|0].nm,
+function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';if(m.old)return'OLD VERSION SAVE';const a=ago&&m.at?' - '+fmtAgo(m.at):'',dn=DIFF[clamp(m.d|0,0,DIFF.length-1)].nm,
  lv=m.side?'T'+ROMAN[m.tech|0]:'LV'+(m.lv|0),sd=m.side?'VERTX':'BROOD',tm=fmtT(m.t|0),wn=m.won?' WON':'';
  let s=sd+' '+dn+' '+lv+' '+tm+wn+a;if(mw&&tw(s)>mw)s=sd+' '+dn.slice(0,3)+' '+lv+wn+a;if(mw&&tw(s)>mw)s=sd+' '+dn.slice(0,3)+a;return s}
 function confirmBox(a,b,yes,yl,danger){UI.conf={a:a,b:b||'',yes:yes,yl:yl||'YES',danger:!!danger};sfx('ui')}
@@ -33,22 +33,22 @@ function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+
  const fy=H-SAFE.b-(L.btnH>24?20:16);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V1.0  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
 function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle(hm?'NEW VANGUARD':'NEW BROOD',y);const x=mX(),w=mW(),g=3;
  txt('PLAY AS',x,y+2,UIC.dim);y+=10;{const b2=(w-g)>>1;button(x,y,b2,bH()+4,'THE BROOD','nmode','brood',hm?0:4,'ALIEN QUEEN',hm?UIC.dim:'#ff8fd0');button(x+b2+g,y,b2,bH()+4,'VERTX','nmode','human',hm?4:0,'THE CONSORTIUM',hm?'#4fe3ff':UIC.dim)}y+=bH()+10;
- txt('DIFFICULTY',x,y+2,UIC.dim);y+=10;const bw3=Math.floor((w-g*2)/3);
- for(let i=0;i<3;i++)button(x+i*(bw3+g),y,bw3,bH(),DIFF[i].nm,'diff',i,UI.newDiff===i?4:0);y+=bH()+4;
- const dl=wrap(DIFF[UI.newDiff].ds,w);dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff===2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+8;
+ txt('DIFFICULTY',x,y+2,UIC.dim);y+=10;const nd=DIFF.length,bw4=Math.floor((w-g*(nd-1))/nd),bw3=Math.floor((w-g*2)/3);
+ for(let i=0;i<nd;i++)button(x+i*(bw4+g),y,bw4,bH(),tw(DIFF[i].nm)<=bw4-4?DIFF[i].nm:DIFF[i].nm.slice(0,4),'diff',i,(UI.newDiff===i?4:0)|(DIFF[i].ext?16:0));y+=bH()+4;
+ const dl=wrap(DIFF[UI.newDiff].ds,w);dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff>=2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+8;
  if(hm){const il=wrap('THE BOARD GAVE YOU ONE MOTHERSHIP AND A BIG BUDGET. BUY TROOPS, DROP THEM ON O-187 AND KILL THE HIVE HEART AND THE QUEEN. THE HIVE HAD A HEAD START.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#4fe3ff'));y+=il.length*7+8}
  else{const il=wrap('A YOUNG QUEEN AND TWO ROYAL GUARDS. GROW THE HIVE BEFORE VERTX FINDS IT IN 6:00, THEN SHOOT DOWN THEIR MOTHERSHIP.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#ff8fd0'));y+=il.length*7+6;
  txt('TUTORIAL',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
  button(x,y,bw2,bH(),'TUTORIAL ON','tut',1,UI.newTut?4:0);button(x+bw2+g,y,bw2,bH(),'TUTORIAL OFF','tut',0,UI.newTut?0:4);y+=bH()+10}
  txt('SAVE SLOT',x,y+2,UIC.dim);y+=10;
- for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':m.old?'OLD':(m.side?'VX ':'BR ')+DIFF[m.d|0].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
+ for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':m.old?'OLD':(m.side?'VX ':'BR ')+DIFF[clamp(m.d|0,0,DIFF.length-1)].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
  y+=bH()+8;const om=slotMeta(SLOTK[UI.newSlot]);if(om)txt('SLOT '+UI.newSlot+' WILL BE OVERWRITTEN',W>>1,y,UIC.wa,1,1);y+=10;
  y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'BEGIN','begin',0,32,hm?'THE VANGUARD JUMPS IN':'THE QUEEN AWAKENS','#d4ff9a');mbtn(y,'BACK','back',0,0)}
 function scrLoad(){let y=L.top+10;y=hTitle('LOAD GAME',y);const x=mX(),w=mW(),sw=30,rows=[['xbA','AUTOSAVE'],['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']];
  txt('AUTOSAVE = YOUR LAST PLAYED GAME',W>>1,y,UIC.dim,1,1);y+=10;
  for(const[k,lb]of rows){const m=slotMeta(k),bw=w-(m?(sw+3)*2:0);
-  button(x,y,bw,bH()+4,lb,m&&!m.bad?'loadk':'none',k,m&&!m.bad?(k==='xbA'?32:0):1,metaStr(m,true,bw-6),m?(m.bad?UIC.dn:'#d4ff9a'):UIC.dk);
-  if(m){button(x+bw+3,y,sw,bH()+4,'EXP','exp',k,0,'CODE',UIC.dim);button(x+bw+3+sw+3,y,sw,bH()+4,'DEL','del',k,16)}y+=bH()+9}
+  const ok=m&&!m.bad&&!m.old;button(x,y,bw,bH()+4,lb,ok?'loadk':'none',k,ok?(k==='xbA'?32:0):1,metaStr(m,true,bw-6),m?(m.bad||m.old?UIC.dn:'#d4ff9a'):UIC.dk);
+  if(m){button(x+bw+3,y,sw,bH()+4,'EXP',ok?'exp':'none',k,ok?0:1,'CODE',UIC.dim);button(x+bw+3+sw+3,y,sw,bH()+4,'DEL','del',k,16)}y+=bH()+9}
  y+=2;y=mbtn(y,'IMPORT SAVE CODE','import',0,0,'PASTE A BACKUP CODE',UIC.dim);
  const sl=wrap(storageLabel()+'. EXPORT GIVES A TEXT CODE YOU CAN KEEP IN NOTES AS A BACKUP.',w);sl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=sl.length*7+6;
  y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
@@ -151,7 +151,7 @@ function endScreen(won){const vx=G.pt===1,T=ENDTX[(vx?'v':'b')+(won?1:0)];let y=
  mbtn(y,'CONTINUE','endcont',0,won?32:0)}
 // ---------- actions ----------
 function goTitle(){if(G&&MODE!=='title'&&!G.over&&!G.bot)autosave();MODE='title';SCR='main';UI.conf=null;UI.place='';UI.menu='';AU.battle=0;if(G)G.paused=1;selectOnly([])}
-function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa);return}
+function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa);return}const sm=slotMeta(k);if(sm&&sm.old){toast('OLD VERSION SAVE - IT CANNOT BE LOADED',UIC.wa);sfx('err');return}
  try{deserialize(s)}catch(err){console.error(err);MODE='title';SCR='load';toast('THAT SAVE IS DAMAGED',UIC.dn);sfx('err');return}
  const n=k==='xb1'?1:k==='xb2'?2:k==='xb3'?3:0;if(n)G.slot=n;else if(!(G.slot>=1&&G.slot<=3))G.slot=1;
  MODE='game';SCR='';UI.conf=null;UI.place='';UI.menu='';UI.toasts.length=0;checkpoint();

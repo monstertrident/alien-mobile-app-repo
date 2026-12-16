@@ -55,7 +55,7 @@ const MUTS={
  drone:[{id:'gorger',nm:'GORGER',ds:'BIG GUT SAC. CARRIES 80% MORE BIOMASS AND GATHERS FASTER.',cost:20},{id:'mender',nm:'MENDER',ds:'PULSING NODES HEAL NEARBY BROOD. BUILDS TWICE AS FAST.',cost:25}],
  skitter:[{id:'razor',nm:'RAZORLING',ds:'BONE SCYTHES. MUCH FASTER, SLASHES QUICKER.',cost:30},{id:'bloat',nm:'BLOATER',ds:'ACID BELLY. RUSHES IN AND BURSTS, MELTING GROUPS.',cost:30}],
  spitter:[{id:'lancer',nm:'LANCER',ds:'LONG NECK. HUGE RANGE, ACID PIERCES ARMOR.',cost:40},{id:'mortar',nm:'BILE MORTAR',ds:'LOBS BILE THAT SPLASHES CROWDS. CANNOT HIT AIR.',cost:40}],
- brute:[{id:'jugg',nm:'JUGGERNAUT',ds:'BONE PLATES. HUGE ARMOR AND DRAWS HUMAN FIRE.',cost:50},{id:'ravager',nm:'RAVAGER',ds:'HORNED. CHARGES IN AND STUNS ITS PREY.',cost:50}],
+ brute:[{id:'jugg',nm:'JUGGERNAUT',ds:'BONE PLATES. HUGE ARMOR AND DRAWS VERTX FIRE.',cost:50},{id:'ravager',nm:'RAVAGER',ds:'HORNED. CHARGES IN AND STUNS ITS PREY.',cost:50}],
  borer:[{id:'sapper',nm:'SAPPER',ds:'ACID SAC. BURSTS ON A STRUCTURE FOR HUGE DAMAGE.',cost:50},{id:'tremor',nm:'TREMOR',ds:'QUAKE HORNS. SURFACING STUNS NEARBY VERTX TROOPS.',cost:50}],
 };
 const UPG={chitin:{nm:'CHITIN',ds:'+12% BROOD HEALTH',cost:[20,45,80]},claws:{nm:'CLAWS',ds:'+15% MELEE DAMAGE',cost:[20,45,80]},acid:{nm:'ACIDS',ds:'+15% RANGED DAMAGE',cost:[20,45,80]}};
@@ -64,7 +64,9 @@ const UPG={chitin:{nm:'CHITIN',ds:'+12% BROOD HEALTH',cost:[20,45,80]},claws:{nm
 const DIFF=[
  {nm:'EASY',ds:'A SLOW, CARELESS OPPONENT.',aiT:.9,aiQ:.45},
  {nm:'NORMAL',ds:'THE INTENDED FIGHT. A LITTLE DIFFICULT.',aiT:.55,aiQ:.75},
- {nm:'HARD',ds:'A FAST, SHARP OPPONENT THAT PUNISHES MISTAKES.',aiT:.35,aiQ:1}];
+ {nm:'HARD',ds:'A FAST, SHARP OPPONENT THAT PUNISHES MISTAKES.',aiT:.35,aiQ:1},
+ // EXTREME plays like HARD; the campaign gives the enemy 3 conquered worlds, their perks and reinforcements
+ {nm:'EXTREME',ds:'THE ENEMY ALREADY HOLDS 3 WORLDS. YOU ARE NEXT.',aiT:.35,aiQ:1,ext:1}];
 // the hive grows unseen for HEADSTART seconds before VERTX finds it (same for both sides and every difficulty)
 const HEADSTART=360;
 const QXP=[0,45,130,280,500,800,1150,1600,99999],QMAX=8;

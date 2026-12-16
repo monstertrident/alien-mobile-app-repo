@@ -57,8 +57,8 @@ const SHOT = ROOT + '/test/shots/';
   await p.screenshot({ path: SHOT + 'title2.png' });
   await tapBtn('cont');
   const after = await st();
-  console.log('before', JSON.stringify({ w: before.wave, bio: before.bio, brood: before.brood }));
-  console.log('after ', JSON.stringify({ w: after.wave, bio: after.bio, brood: after.brood }));
+  console.log('before', JSON.stringify({ t: before.t, bio: before.bio, brood: before.brood }));
+  console.log('after ', JSON.stringify({ t: after.t, bio: after.bio, brood: after.brood }));
   await p.waitForTimeout(400);
   await p.screenshot({ path: SHOT + 'resumed.png' });
   // evolve screen

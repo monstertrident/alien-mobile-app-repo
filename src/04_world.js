@@ -1,12 +1,14 @@
 // ===================== WORLD =====================
-// The map size is set per game: new games use the big map, saves from v1 keep the original small one.
-let WW=432,WH=672;const MAPSZ={big:[432,672],small:[288,448]};
+// The map size is set per match (newMatch o.size: small|medium|big; O-187 and the default match are big).
+// Sizes are multiples of the 8 px path grid. Saves store the size (g.ww/g.wh) and restore it.
+let WW=544,WH=848;const MAPSZ={small:[384,592],medium:[464,720],big:[544,848]};
 let MAP=null,terrCv=null,creepCv=null,creepX=null,CREEP=null,NOISE=null;
 const CD={on:false,x0:0,y0:0,x1:0,y1:0,t:0};
 const PG=8;let PGW=WW/PG,PGH=WH/PG,PN=PGW*PGH;
 let BLK=new Uint8Array(PN),BLKS=new Uint8Array(PN);const OBS=[];
 function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;PGW=WW/PG;PGH=WH/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);
- AG=new Float32Array(PN);AF=new Float32Array(PN);AC=new Int32Array(PN);AS=new Int32Array(PN);ACL=new Int32Array(PN);AH=new Int32Array(PN*8);AST=0;gridAlloc();miniCv=null}
+ AG=new Float32Array(PN);AF=new Float32Array(PN);AC=new Int32Array(PN);AS=new Int32Array(PN);ACL=new Int32Array(PN);AH=new Int32Array(PN*8);AST=0;gridAlloc();miniCv=null;
+ if(typeof layout==='function')layout()}
 
 function makeNoise(seed){const R=mulberry32(seed),N=new Float32Array(WW*WH);
  for(const[sc,amp]of[[34,.58],[13,.3],[5,.12]]){const gw=Math.ceil(WW/sc)+2,gh=Math.ceil(WH/sc)+2,g=new Float32Array(gw*gh);for(let i=0;i<g.length;i++)g[i]=R();
@@ -14,56 +16,38 @@ function makeNoise(seed){const R=mulberry32(seed),N=new Float32Array(WW*WH);
    N[y*WW+x]+=amp*lerp(lerp(g[i0],g[i0+1],sx),lerp(g[i0+gw],g[i0+gw+1],sx),sy)}}}
  return N}
 
-function genMap(seed){return WW===288&&WH===448?genMapSmall(seed):genMapBig(seed)}
-function genMapSmall(seed){const R=mulberry32(seed);const m={seed:seed,rocks:[],pools:[],fields:[],nodes:[],cry:[],bones:[],craters:[],lz:{}};
- m.hx=Math.round(WW/2+(R()-.5)*24);m.hy=Math.round(WH*.57+(R()-.5)*20);
- m.lz.N={x:Math.round(WW/2+(R()-.5)*90),y:30};m.lz.S={x:Math.round(WW/2+(R()-.5)*90),y:WH-28};
- m.lz.W={x:24,y:Math.round(WH*.4+(R()-.5)*110)};m.lz.E={x:WW-24,y:Math.round(WH*.4+(R()-.5)*110)};
+// One generator for every map size. Counts and spreads scale with the map (sx, sy, ka vs the 432x672 v2 map).
+// The hive sits a little below the centre; the 4 landing zones sit on the edges, so VERTX always lands far away
+// (vxFarLZ picks the farthest). Bigger maps get extra fungus fields on the flanks and in the upper half.
+function genMap(seed){const R=mulberry32(seed);const m={seed:seed,rocks:[],pools:[],fields:[],nodes:[],cry:[],bones:[],craters:[],lz:{}};
+ const sx=WW/432,sy=WH/672,ka=sx*sy;
+ m.hx=Math.round(WW/2+(R()-.5)*36*sx);m.hy=Math.round(WH*.56+(R()-.5)*30*sy);
+ m.lz.N={x:Math.round(WW/2+(R()-.5)*150*sx),y:34};m.lz.S={x:Math.round(WW/2+(R()-.5)*150*sx),y:WH-32};
+ m.lz.W={x:28,y:Math.round(WH*.38+(R()-.5)*160*sy)};m.lz.E={x:WW-28,y:Math.round(WH*.38+(R()-.5)*160*sy)};
  const a0=R()*TAU;
  for(const[a,d]of[[a0,42],[a0+Math.PI*(.75+R()*.5),44]])m.fields.push({x:clamp(m.hx+Math.cos(a)*d,24,WW-24),y:clamp(m.hy+Math.sin(a)*d*.9,24,WH-24),n:3,amt:800,near:1});
- for(const[x,y]of[[46,84],[WW-46,100],[46,WH-100],[WW-48,WH-86]])m.fields.push({x:x+(R()-.5)*24,y:y+(R()-.5)*30,n:4,amt:700,near:0});
- m.fields.forEach((f,fi)=>{for(let i=0;i<f.n;i++){const a=i*TAU/f.n+R()*.6,d=5+R()*3;m.nodes.push({x:Math.round(f.x+Math.cos(a)*d),y:Math.round(f.y+Math.sin(a)*d*.8),f:fi,max:f.amt,amt:f.amt,r:4,n:0})}});
- const lzs=[m.lz.N,m.lz.S,m.lz.W,m.lz.E];
- for(let tries=0;tries<500&&m.rocks.length<16;tries++){const r=4+R()*8,x=10+R()*(WW-20),y=12+R()*(WH-24);
-  if(dd(x,y,m.hx,m.hy)<(64+r)*(64+r))continue;let ok=true;
-  for(const f of m.fields)if(dd(x,y,f.x,f.y)<(22+r)*(22+r))ok=false;
-  for(const l of lzs)if(dd(x,y,l.x,l.y)<(26+r)*(26+r))ok=false;
-  for(const k of m.rocks)if(dd(x,y,k.x,k.y)<(r+k.r+14)*(r+k.r+14))ok=false;
-  if(ok)m.rocks.push({x:x,y:y,r:r})}
- for(let tries=0;tries<300&&m.pools.length<4;tries++){const rx=8+R()*7,ry=5+R()*3,x=20+R()*(WW-40),y=30+R()*(WH-60);
-  if(dd(x,y,m.hx,m.hy)<70*70)continue;let ok=true;for(const f of m.fields)if(dd(x,y,f.x,f.y)<34*34)ok=false;
-  for(const k of m.rocks)if(dd(x,y,k.x,k.y)<(k.r+rx+6)*(k.r+rx+6))ok=false;for(const p of m.pools)if(dd(x,y,p.x,p.y)<50*50)ok=false;
-  if(ok)m.pools.push({x:x,y:y,rx:rx,ry:ry})}
- for(let i=0;i<14;i++)m.cry.push({x:R()*WW,y:R()*WH,h:3+R()*4|0,c:R()<.6?0:1,n:1+(R()*3|0)});
- for(let i=0;i<4;i++)m.bones.push({x:20+R()*(WW-40),y:20+R()*(WH-40),s:R()<.5?1:-1});
- for(let i=0;i<10;i++)m.craters.push({x:R()*WW,y:R()*WH,r:4+R()*9});
- return m}
-
-// Big map: more fungus fields, rock ridges with gaps that armies must route around, more pools.
-function genMapBig(seed){const R=mulberry32(seed);const m={seed:seed,rocks:[],pools:[],fields:[],nodes:[],cry:[],bones:[],craters:[],lz:{}};
- m.hx=Math.round(WW/2+(R()-.5)*36);m.hy=Math.round(WH*.56+(R()-.5)*30);
- m.lz.N={x:Math.round(WW/2+(R()-.5)*150),y:34};m.lz.S={x:Math.round(WW/2+(R()-.5)*150),y:WH-32};
- m.lz.W={x:28,y:Math.round(WH*.38+(R()-.5)*160)};m.lz.E={x:WW-28,y:Math.round(WH*.38+(R()-.5)*160)};
- const a0=R()*TAU;
- for(const[a,d]of[[a0,42],[a0+Math.PI*(.75+R()*.5),44]])m.fields.push({x:clamp(m.hx+Math.cos(a)*d,24,WW-24),y:clamp(m.hy+Math.sin(a)*d*.9,24,WH-24),n:3,amt:800,near:1});
- for(const[x,y]of[[62,112],[WW-62,128],[60,WH-128],[WW-64,WH-112],[WW*.5,96],[WW*.5,WH-80]])m.fields.push({x:Math.round(x+(R()-.5)*30),y:Math.round(y+(R()-.5)*34),n:4,amt:700,near:0});
+ const far=[[62,112],[WW-62,128],[60,WH-128],[WW-64,WH-112],[WW*.5,96],[WW*.5,WH-80]];
+ if(WW>=460)far.push([66,WH*.62],[WW-66,WH*.62]);
+ if(WW>=540)far.push([WW*.28,WH*.3],[WW*.72,WH*.3]);
+ for(const[x,y]of far)m.fields.push({x:Math.round(x+(R()-.5)*30),y:Math.round(y+(R()-.5)*34),n:4,amt:700,near:0});
  m.fields.forEach((f,fi)=>{for(let i=0;i<f.n;i++){const a=i*TAU/f.n+R()*.6,d=5+R()*3;m.nodes.push({x:Math.round(f.x+Math.cos(a)*d),y:Math.round(f.y+Math.sin(a)*d*.8),f:fi,max:f.amt,amt:f.amt,r:4,n:0})}});
  const lzs=[m.lz.N,m.lz.S,m.lz.W,m.lz.E];
  const okRock=(x,y,r,skip)=>{if(x<r+6||y<r+8||x>WW-r-6||y>WH-r-8)return false;if(dd(x,y,m.hx,m.hy)<(74+r)*(74+r))return false;
   for(const f of m.fields)if(dd(x,y,f.x,f.y)<(24+r)*(24+r))return false;for(const l of lzs)if(dd(x,y,l.x,l.y)<(34+r)*(34+r))return false;
   for(const k of m.rocks)if(k.g!==skip&&dd(x,y,k.x,k.y)<(r+k.r+14)*(r+k.r+14))return false;return true};
  // ridges: a wall of overlapping boulders with a gap
- for(let g=1,tries=0;g<=4&&tries<200;tries++){const x0=40+R()*(WW-80),y0=50+R()*(WH-100),a=R()*TAU,n=5+(R()*3|0),gap=1+(R()*(n-2)|0),pts=[];let px=x0,py=y0,ok=true;
+ const nRidge=Math.round(4*ka),nRock=Math.round(52*ka),nPool=Math.round(7*ka);
+ for(let g=1,tries=0;g<=nRidge&&tries<200*ka;tries++){const x0=40+R()*(WW-80),y0=50+R()*(WH-100),a=R()*TAU,n=5+(R()*3|0),gap=1+(R()*(n-2)|0),pts=[];let px=x0,py=y0,ok=true;
   for(let i=0;i<n;i++){const r=6+R()*3;if(i!==gap){if(!okRock(px,py,r,g)){ok=false;break}pts.push({x:px,y:py,r:r,g:g})}const st=i===gap-1||i===gap?r+9:r*1.45;px+=Math.cos(a)*st;py+=Math.sin(a)*st*.8}
   if(ok&&pts.length>=4){for(const p of pts)m.rocks.push(p);g++}}
- for(let tries=0;tries<900&&m.rocks.length<52;tries++){const r=4+R()*9,x=10+R()*(WW-20),y=12+R()*(WH-24);if(okRock(x,y,r,-1))m.rocks.push({x:x,y:y,r:r})}
- for(let tries=0;tries<500&&m.pools.length<7;tries++){const rx=8+R()*8,ry=5+R()*3,x=24+R()*(WW-48),y=30+R()*(WH-60);
+ for(let tries=0;tries<900*ka&&m.rocks.length<nRock;tries++){const r=4+R()*9,x=10+R()*(WW-20),y=12+R()*(WH-24);if(okRock(x,y,r,-1))m.rocks.push({x:x,y:y,r:r})}
+ for(let tries=0;tries<500*ka&&m.pools.length<nPool;tries++){const rx=8+R()*8,ry=5+R()*3,x=24+R()*(WW-48),y=30+R()*(WH-60);
   if(dd(x,y,m.hx,m.hy)<80*80)continue;let ok=true;for(const f of m.fields)if(dd(x,y,f.x,f.y)<34*34)ok=false;for(const l of lzs)if(dd(x,y,l.x,l.y)<30*30)ok=false;
   for(const k of m.rocks)if(dd(x,y,k.x,k.y)<(k.r+rx+6)*(k.r+rx+6))ok=false;for(const p of m.pools)if(dd(x,y,p.x,p.y)<60*60)ok=false;
   if(ok)m.pools.push({x:x,y:y,rx:rx,ry:ry})}
- for(let i=0;i<30;i++)m.cry.push({x:R()*WW,y:R()*WH,h:3+R()*4|0,c:R()<.6?0:1,n:1+(R()*3|0)});
- for(let i=0;i<8;i++)m.bones.push({x:20+R()*(WW-40),y:20+R()*(WH-40),s:R()<.5?1:-1});
- for(let i=0;i<22;i++)m.craters.push({x:R()*WW,y:R()*WH,r:4+R()*10});
+ for(let i=0,n=Math.round(30*ka);i<n;i++)m.cry.push({x:R()*WW,y:R()*WH,h:3+R()*4|0,c:R()<.6?0:1,n:1+(R()*3|0)});
+ for(let i=0,n=Math.round(8*ka);i<n;i++)m.bones.push({x:20+R()*(WW-40),y:20+R()*(WH-40),s:R()<.5?1:-1});
+ for(let i=0,n=Math.round(22*ka);i<n;i++)m.craters.push({x:R()*WW,y:R()*WH,r:4+R()*10});
  return m}
 
 function inPool(x,y){for(const p of MAP.pools){const nx=(x-p.x)/p.rx,ny=(y-p.y)/p.ry;if(nx*nx+ny*ny<1)return true}return false}
@@ -108,7 +92,7 @@ const HDGP=['#160b1b','#1c0f23','#22132b','#291833','#301d3b','#382244'].map(hex
 // rocks, pools, craters, bones and crystals, drawn at any detail level q (1 = the classic map)
 function terrainFeatures(x,q){const R=mulberry32(MAP.seed^0x1234),P=(px,py,w,h)=>{const ww=Math.round((w===undefined?1:w)*q)||1,hh=Math.round((h===undefined?1:h)*q)||1;x.fillRect(Math.round(px*q),Math.round(py*q),ww,hh)};
  const f=1/q;
- for(let i=0;i<60;i++){const c1=R()<.5;let cx=R()*WW,cy=R()*WH;const n=6+R()*10;for(let k=0;k<n;k++){x.fillStyle=c1?'#3a2646':'#120914';if(q>1){x.globalAlpha=.85;P(cx+.15,cy+.15,.7,.7);x.globalAlpha=1}else P(cx|0,cy|0);cx+=R()<.5?1:-1;cy+=R()<.6?1:0}}
+ for(let i=0,ns=Math.round(60*WW*WH/290304);i<ns;i++){const c1=R()<.5;let cx=R()*WW,cy=R()*WH;const n=6+R()*10;for(let k=0;k<n;k++){x.fillStyle=c1?'#3a2646':'#120914';if(q>1){x.globalAlpha=.85;P(cx+.15,cy+.15,.7,.7);x.globalAlpha=1}else P(cx|0,cy|0);cx+=R()<.5?1:-1;cy+=R()<.6?1:0}}
  for(const c of MAP.craters){for(let a=0;a<TAU;a+=.12*f){const px=c.x+Math.cos(a)*c.r,py=c.y+Math.sin(a)*c.r*.6;x.fillStyle=Math.sin(a)<0?'#3e2a4b':'#110812';if(q>1)P(px,py,f*1.6,f*1.6);else P(px|0,py|0)}
   x.fillStyle='#140a18';x.globalAlpha=.6;for(let k=0;k<c.r*1.5;k++)P(q>1?c.x+(R()-.5)*c.r*1.3:c.x+(R()-.5)*c.r*1.3|0,q>1?c.y+(R()-.5)*c.r*.7:c.y+(R()-.5)*c.r*.7|0,q>1?.8:1,q>1?.6:1);x.globalAlpha=1}
  for(const b of MAP.bones){x.fillStyle='#8a7a5a';for(let k=0;k<5;k++){const bx=b.x+k*4*b.s;for(let t=0;t<7*q;t++){const tt=t/q;P(q>1?bx+Math.sin(tt*.45)*3*b.s:bx+Math.sin(t*.45)*3*b.s|0,b.y-6+tt*2,q>1?f*1.5:1,q>1?f*1.5:1)}}
@@ -159,7 +143,7 @@ function findPath(sx,sy,tx,ty,force){
  const push=i=>{let k=hn++;AH[k]=i;while(k>0){const p=(k-1)>>1;if(AF[AH[p]]<=AF[AH[k]])break;const tmp=AH[p];AH[p]=AH[k];AH[k]=tmp;k=p}};
  const pop=()=>{const top=AH[0];hn--;if(hn>0){AH[0]=AH[hn];let k=0;for(;;){const l=k*2+1,r=l+1;let m=k;if(l<hn&&AF[AH[l]]<AF[AH[m]])m=l;if(r<hn&&AF[AH[r]]<AF[AH[m]])m=r;if(m===k)break;const tmp=AH[m];AH[m]=AH[k];AH[k]=tmp;k=m}}return top};
  AS[s]=AST;AG[s]=0;AF[s]=H(s);AC[s]=-1;push(s);let found=false,iter=0,best=s,bh=H(s);
- while(hn>0&&iter++<7000){const c=pop();if(c===t){found=true;break}if(ACL[c]===AST)continue;ACL[c]=AST;const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0;
+ while(hn>0&&iter++<Math.max(7000,PN*1.6)){const c=pop();if(c===t){found=true;break}if(ACL[c]===AST)continue;ACL[c]=AST;const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;
    if(ni!==t&&(BLK[ni]||BLKS[ni]))continue;if(ox&&oy&&(BLK[cy*PGW+nx]||BLK[ny*PGW+cx]))continue;
    const g=AG[c]+(ox&&oy?1.414:1);if(AS[ni]===AST&&g>=AG[ni])continue;AS[ni]=AST;AG[ni]=g;AF[ni]=g+H(ni);AC[ni]=c;push(ni)}}

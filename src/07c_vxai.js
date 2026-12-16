@@ -16,7 +16,8 @@ function vxAI(dt){if(!G.vxOn)return;const A=G.vai||(G.vai={t:0,c:0,push:0});A.t-
  // troops: keep 2 engineers, fill the manifest, launch it to the base
  let nEng=0;for(const e of ENTS){if(e.dead||e.t!==1)continue;if(e.type==='engineer')nEng++;else if(e.type==='dropship'&&e.cargo)for(const c of e.cargo)if(c==='engineer')nEng++}
  for(const u of hs.man)if(u==='engineer')nEng++;
- const res=!hq&&countType('hq',1)<1?HBLD.hq.cost:0;// save up for the first command post
+ let asup=0;for(const e of ENTS)if(vxIsArmy(e)&&!e.s.noatk)asup+=HLOAD[e.type]||1;
+ const res=!hq&&countType('hq',1)<1&&asup>=8?HBLD.hq.cost:0;// save up for the first command post once there is an army to guard it
  if(nEng<2&&hs.cr>=HCOST.engineer+(nEng?res:0))vxBuy('engineer');
  for(let k=0;k<3;k++){const u=pick(VXAI_BUY);if(hs.tech>=HUTECH[u]&&hs.cr>=HCOST[u]+40+res)vxBuy(u)}
  if(hs.man.length&&(hLoad()>=4||hs.cr<40+res)&&hs.cd.drop<=0)vxLaunch(bx,by);
