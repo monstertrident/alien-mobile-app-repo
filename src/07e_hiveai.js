@@ -42,7 +42,8 @@
 // Test knob: G.hvd (0-3) makes hiveAI use that difficulty instead of G.diff.
 // State: G.hv (plain data, saved with the match): think timer t, action points ap, memory iv {u: units, b: buildings,
 //   z: zones, pg: pings}, army state st ('hold'|'push'|'back') with target tg and start power p0, threat thr, scout sc,
-//   orbit state (flT, fp0), reserves res. Entity field: hvr (role: 's' scout, 'd' drone sent to plant a pit; '' army).
+//   orbit state (flT, fp0), reserves res, last macro round mT. Entity fields: hvr (role: 's' scout; '' army), hvp/hvT on
+//   building sites (last progress seen and when, to send a second drone to a stuck site).
 
 // Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME uses HARD.
 // apm: actions per second; react: s before it answers a threat away from the heart; dpn: drones per mined fungus node;
