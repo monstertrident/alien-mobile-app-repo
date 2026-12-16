@@ -123,7 +123,7 @@ function broodLost(e,silent){const pb=!G.pt,hb=HBOUNTY[e.type],b=silent?0:(hb!==
 function doAttack(e,t){const s=e.s,dmg=s.dmg*dmgMul(e,t);
  if(s.flame){flameCone(e,t,s.dmg);return}
  if(s.burst){blast(e.x,e.y,s.bspl,s.burst*(G.frz>0?1.15:1),0,e);fxBurst(e.x,e.y);sfx('splat',e.x,e.y);killE(e,null,1);return}
- if(s.melee){hurt(t,dmg,e,s.pierce);fxSlash(t.x,t.y-2-t.z,e.face,e.t);sfx('bite',e.x,e.y);if(e.chg>0){if(!t.d.bld&&t.type!=='mother')t.stun=Math.max(t.stun,1.2);e.chg=0;fxStun(t)}return}
+ if(s.melee){if(s.spl)blast(t.x,t.y,s.spl,dmg,e.t,e,s.air);else hurt(t,dmg,e,s.pierce);fxSlash(t.x,t.y-2-t.z,e.face,e.t);sfx('bite',e.x,e.y);if(e.chg>0){if(!t.d.bld&&t.type!=='mother')t.stun=Math.max(t.stun,1.2);e.chg=0;fxStun(t)}return}
  if(s.pr==='rail'){hurt(t,dmg,e,1);fxBeam(e.x+e.face*3,e.y-4-e.z,t.x,t.y-2-t.z,e.t?'#ff3b4a':'#ff5fae',.18);sfx('rail',e.x,e.y);return}
  fireProj(e,t,s.pr,dmg,s.spl||0,s.pierce?1:0);
  if(e.t===1){fxMuzzle(e);sfx(s.pr==='shell'?'shell':'gun',e.x,e.y)}else sfx(s.pr==='dart'?'dart':s.pr==='spore'?'spore':'acid',e.x,e.y)}
@@ -144,6 +144,7 @@ function updEnt(e,dt){
  if(e.stun>0){e.stun-=dt;e.vx*=.8;e.vy*=.8;return}
  e.cd-=dt;
  if(e.raid){e.rtm-=dt;if(e.rtm<=0&&e.ord!=='move'){e.tgt=null;humanIdle(e)}}
+ if(e.t===0){const bf=BRU[e.type];if(bf&&bf(e,dt))return}// brood behaviours (07d_brood.js)
  switch(e.type){
   case'egg':e.tm-=dt;if(e.tm<=0){setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
   case'larva':updLarva(e,dt);return;
@@ -181,7 +182,7 @@ function updCombat(e,dt){const s=e.s;let t=e.tgt;
 function healAround(e,amt,r){for(const o of ENTS){if(o.dead||o.t!==e.t||o===e||o.hp>=o.mhp||o.sp)continue;if(dd(o.x,o.y,e.x,e.y)<(r+o.r)*(r+o.r)){o.hp=Math.min(o.mhp,o.hp+amt);if(Math.random()<.3)part(o.x+rr(-2,2),o.y-3-o.z,0,-12,.5,e.t?'#4fe3ff':'#ff5fae',1,1,0)}}}
 
 function updLarva(e,dt){
- if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()-1+d.sup<=supCap()){morphLarva(e,G.autoM,true);return}}
+ if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()-1+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
  e.tm-=dt;
  if(e.st==='move'){if(goTo(e,e.tx,e.ty,dt,3)){e.st='';e.gx=e.x;e.gy=e.y}return}
  if(e.st===''||e.st==='w'){e.idleT-=dt;if(e.idleT<=0){e.idleT=2+Math.random()*3;e.tx=e.gx+rr(-8,8);e.ty=e.gy+rr(-6,6);e.st='w'}if(goTo(e,e.tx,e.ty,dt,2))stopMove(e)}}
@@ -202,7 +203,7 @@ function updDrone(e,dt){const s=e.s;
  switch(e.st){
  case'gather':{let n=e.node;
   if(e.carry>0){const dp=nearestDrop(e.x,e.y);if(!dp){e.st='idle';return}
-   if(dd(e.x,e.y,dp.x,dp.y)<=(dp.r+e.r+3)*(dp.r+e.r+3)){G.bio+=e.carry;G.stats.bio+=e.carry;addXP(e.carry*.06);if(Math.random()<.25)sfx('bio',e.x,e.y);
+   if(dd(e.x,e.y,dp.x,dp.y)<=(dp.r+e.r+3)*(dp.r+e.r+3)){G.bio+=e.carry;G.stats.bio+=e.carry;addXP(e.carry*.04);if(Math.random()<.25)sfx('bio',e.x,e.y);
     if(CAM&&Math.random()<.35)floatT('+'+e.carry,dp.x+rr(-4,4),dp.y-dp.r-6,'#7cff4f');e.carry=0;e.ptx=NaN}
    else routeTo(e,dp.x,dp.y,dt,dp.r+e.r+2);return}
   if(!n||n.amt<1){n=e.node=nearestNode(e.x,e.y);e.ptx=NaN;if(!n){e.st='idle';return}}
@@ -220,7 +221,7 @@ function completeBld(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);addXP(8);fxHatch(b
  for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.site===b){e.st='gather';e.site=null;e.ptx=NaN}}
 
 function updBld(e,dt){
- if(e.prog<1){if(e.t===0){e.tm-=dt;if(e.tm<=0){e.tm=2;let has=false;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st==='build'&&o.site===e){has=true;break}
+ if(e.prog<1){if(e.t===0&&!e.rg){e.tm-=dt;if(e.tm<=0){e.tm=2;let has=false;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st==='build'&&o.site===e){has=true;break}
   if(!has){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st!=='build'){const s=dd(o.x,o.y,e.x,e.y);if(s<bs){bs=s;b=o}}if(b){b.st='build';b.site=e;b.ptx=NaN;b.carry=0}}}}return}
  if(e.t===0){
   if(e.d.creep&&e.cr<e.d.creep){const o=e.cr|0;e.cr=Math.min(e.d.creep,e.cr+dt*9);if((e.cr|0)!==o)creepMarkE(e,e.cr)}
@@ -248,14 +249,14 @@ function aiMove(list,x,y,mode){mode=mode||'amove';list.sort((a,b)=>dd(a.x,a.y,x,
 function movableSel(){return SEL.filter(e=>!e.dead&&!e.d.bld&&!e.sp&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='dropship'&&canCmd(e))}
 function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;us.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));
  let k=0;for(const e of us){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
-  if(e.type==='drone'||e.type==='larva'){e.st='move';e.tx=tx;e.ty=ty;e.site=null}else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer')e.site=null}
+  if(e.type==='drone'||e.type==='larva'){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer')e.site=null}
   e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}
  marker(x,y,mode==='move'?1:0);sfx('cmd')}
 function cmdAttack(t){const us=movableSel().filter(e=>!e.s.noatk&&canHit(e,t));if(!us.length)return false;
  for(const e of us){e.ord='attack';e.tgt=t;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
 function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer')e.site=null}e.vx=e.vy=0}sfx('cmd')}
-function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=n;e.ptx=NaN;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
-function cmdHelpBuild(b){let any=false;const wk=G.pt?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!G.pt)e.st='build';e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
+function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
+function cmdHelpBuild(b){let any=false;const wk=G.pt?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!G.pt){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
 function startBuild(type,x,y){const d=DEF[type];
  if(G.bio<d.cost){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err');return false}
  if(d.max&&countType(type,0)>=d.max){toast('ONLY ONE '+d.nm+' ALLOWED',UIC.wa);sfx('err');return false}
@@ -274,7 +275,6 @@ function layEgg(){const q=G.queen;if(!q||q.dead)return;
  const n=G.lv>=4?2:1;let laid=0;
  for(let i=0;i<n;i++){if(G.bio<10){if(!laid){toast('NEED 10 BIOMASS',UIC.wa);sfx('err')}break}
   if(countType('egg',0)>=brEggMax()){if(!laid){toast('TOO MANY EGGS - LET THEM HATCH',UIC.wa);sfx('err')}break}
-  if(supUsed()+1>supCap()){if(!laid){toast('SUPPLY FULL - BUILD A BROOD SAC',UIC.wa);sfx('err')}break}
   G.bio-=10;const ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clamp(q.y+rr(-2,4)+i*3,6,WH-6);const egg=spawn('egg',ex,ey);egg.tm=brHatchTime(egg);egg.gx=ex;egg.gy=ey;laid++;
   for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
  if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
@@ -296,10 +296,10 @@ function buyUpg(k){const l=G.up[k];if(l>=3)return false;const c=UPG[k].cost[l];i
 // ---------- physics ----------
 function physics(dt){
  for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp||e.type==='egg'||e.type==='cocoon'||e.type==='ucocoon')continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.type!=='dropship'&&e.type!=='mother')e.an+=Math.abs(e.vx)+Math.abs(e.vy)>4?dt*2:0}
- for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.type==='dropship')continue;const fly=e.z>3;
+ for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;
   const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1);
   for(let tm=0;tm<2;tm++){const h=GHEAD[tm];for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=GCH)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=GCW)continue;
-   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.type==='mother'||o.type==='dropship')continue;if(!o.d.bld&&jj<=i)continue;
+   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship')continue;if(!o.d.bld&&jj<=i)continue;
     if((o.z>3)!==fly)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
     const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
