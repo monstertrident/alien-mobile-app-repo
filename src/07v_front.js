@@ -366,7 +366,7 @@ function frImpact(m){const x=m.x,y=m.y,big=m.big;
 function frSeed(m){const F=G.fr,x=m.x,y=m.y,h=spawn('heart',x,y);h.cr=0;h.prog=1;G.heart=h;
  const q=spawn(DEF[m.q]&&DEF[m.q].t===0?m.q:'queen',x,clamp(y+17,8,WH-8));q.gx=q.x;q.gy=q.y;G.queen=q;G.qT=-1;
  let ri=0;for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;let p;if(t==='royal'){p=[x+(ri%2?14:-14)+(ri>1?(ri%2?8:-8):0),y+27];ri++}else p=frNear(x,y+8,10,26);frUnit(t,p[0],p[1])}
- MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);
+ MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);for(const f of MAP.fields)f.near=dd(f.x,f.y,x,y)<70*70?1:0;// the fungus by the new heart is its near fungus (dry hint, AIs)
  if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART TAKES ROOT - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','KILL THE HEART AND THE QUEEN',UIC.dn)}
 // craters: kept in G.fr.cr and painted into the terrain (classic and HD canvases), again after a load
 function frCrater(x,y,r){const F=G.fr;if(!F.cr)F.cr=[];const c={x:Math.round(x),y:Math.round(y),r:r,t:G.t};F.cr.push(c);
