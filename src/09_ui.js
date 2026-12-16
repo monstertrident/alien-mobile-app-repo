@@ -7,7 +7,7 @@ function rectO(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,1);ctx.fillRect(x,y
 function panel(x,y,w,h,bg,bd){x|=0;y|=0;w|=0;h|=0;ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,w+2,h+3);ctx.fillStyle=bg||UIC.pn;ctx.fillRect(x,y,w,h);rectO(x,y,w,h,bd||UIC.bd)}
 // flags: 1 disabled look, 2 tutorial highlight, 4 toggled on, 8 long-press, 16 danger, 32 primary, 64 auto badge, 256 invisible
 function button(x,y,w,h,label,act,arg,fl,sub,subc,cdf){fl=fl||0;
- if(G&&MODE==='game'&&G.tut>=0&&TUT[G.tut]&&(TUT[G.tut].hl===act||TUT[G.tut].hl2===act+':'+arg))fl|=2;
+ if(G&&MODE==='game'&&G.tut>=0&&!G.pre&&tutHL(act,arg))fl|=2;
  const b=BTN[nB]||(BTN[nB]={});nB++;b.x=x|0;b.y=(y|0)+BOY;b.w=w|0;b.h=h|0;b.act=act;b.arg=arg;b.fl=fl;if(UI.mTrack)UI.mY=Math.max(UI.mY,(y|0)+b.h);if(fl&256)return b;
  const P=UI.press,pr=P&&P.act===act&&P.arg===arg&&P.inside,dis=fl&1,X=b.x,Y=(y|0)+(pr?1:0),bw=b.w,bh=b.h-1;
  ctx.fillStyle=UIC.sh;ctx.fillRect(X-1,(y|0)-1,bw+2,b.h+2);
@@ -93,7 +93,7 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  const n=G.pt?null:pickNode(wx,wy);if(n&&hasDr){cmdGather(n);return}
  if(SEL.some(s=>!s.dead&&!s.d.bld)){cmdMove(wx,wy,'amove');if(hasArm)G.tutMoved=1;return}
  if(SEL.length){selectOnly([]);sfx('ui2')}}
-function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;if(e&&e.t!==G.pt&&cmdAttack(e))return;const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length)cmdMove(wx,wy,'amove')}
+function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;const arm=SEL.some(s=>!s.dead&&isArmy(s));if(e&&e.t!==G.pt&&cmdAttack(e)){if(arm)G.tutMoved=1;return}const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length){cmdMove(wx,wy,'amove');if(arm)G.tutMoved=1}}
 function boxSelect(x0,y0,x1,y1,add){if(Math.abs(x1-x0)<4&&Math.abs(y1-y0)<4){if(!selToggle(x0,y0))tapWorld(x1,y1);return}
  const ax=s2wx(Math.min(x0,x1)),bx=s2wx(Math.max(x0,x1)),ay=s2wy(Math.min(y0,y1)),by=s2wy(Math.max(y0,y1)),all=[];
  for(const e of ENTS)if(!e.dead&&!e.hid&&!e.sp&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&canCmd(e)&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
@@ -193,6 +193,7 @@ const KEYS={};
 const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop',KeyA:'autolay'};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
+ if(SCR==='help'&&helpKey(c)){ev.preventDefault();return}
  if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}
  if(MODE==='game'&&SCR==='sky'){if(c==='Equal'||c==='NumpadAdd'){doAct('skyz',1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){doAct('skyz',-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){skySetZ(1);return}}// K toggles the SKY view (07s_space)
  if(MODE==='title'&&cmpKey(c)){ev.preventDefault();return}
@@ -203,20 +204,109 @@ function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS
   const a=map[c];if(!a)return;ev.preventDefault();if(a[0]==='s'&&a.length===2){G.spd=+a[1];return}const p=a.split(':');doAct(p[0],p[1])}
  else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}}}
 // ---------- tutorial ----------
+// Two opt-in guides (NEW GAME > TUTORIAL ON, the first battle of a universe): TUT for the brood, VTUT for VERTX, picked by
+// the side the player commands. A step: t = text (string or function), p = the text while a controller is used (optional),
+// hl = the button(s) to highlight: 'act' (any arg) or 'act:arg', an array of them in order of preference (the first that is
+// on screen gets the controller focus), or a function returning that. done() completes the step on the real action, enter()
+// runs when the step starts, ok:1 = the last step, closed with GOT IT. While a guide runs the enemy waits: the brood guide
+// holds the VERTX countdown, the VERTX guide holds the hive AI (for at most TUTHOLD s of battle time).
+// G fields (saved): tut (step, -1 = off), tutB {e:first entity id after the step began, sc:strike cooldown seen},
+// tutMoved / tutTog (a move order / a group add or remove since the step began), tutI (VERTX guide started), tutX (hold over).
 const TUT=[
- {t:'WELCOME, MY QUEEN. TAP EGG TO LAY AN EGG. EGGS COST 10 BIOMASS.',hl:'egg',done:()=>(G.tutEggs||0)>=1},
- {t:'THE EGG HATCHES INTO A LARVA. TAP LARVA, THEN TAP DRONE TO MORPH A WORKER.',hl:'larva',hl2:'morph:drone',done:()=>countType('drone',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='drone').length>=4},
- {t:'DRONES GATHER GLOWING BIOMASS ON THEIR OWN. LAY MORE EGGS AND MORPH 4 SKITTERS (SKITR).',hl:'egg',hl2:'morph:skitter',done:()=>countType('skitter',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='skitter').length>=4},
- {t:'TAP ARMY TO SELECT YOUR FIGHTERS, THEN TAP THE GROUND TO SEND THEM. TAP AN ENEMY TO ATTACK IT.',hl:'army',done:()=>!!G.tutMoved},
- {t:'GROUPS: TAP A UNIT TO PICK ONLY IT. HOLD A UNIT FOR A MOMENT, THEN LET GO, TO ADD IT TO THE GROUP OR TAKE IT OUT. HOLD AND DRAG TO GRAB A BOX. TRY HOLDING ONE NOW.',done:()=>!!G.tutTog},
- {t:'GROW THE HIVE: MORE DRONES, A BROOD SAC FOR SUPPLY (DRONE > BUILD > SAC) AND A GENE POOL TO EVOLVE. VERTX ARRIVES WHEN THE TIMER RUNS OUT. DEFEND THE HEART AND THE QUEEN.',ok:1,done:()=>false}];
-// the tutorial holds the VERTX countdown until it ends
-function tutEnd(){G.tut=-1;G.vxHold=0}
-function tutTick(){if(!G||G.tut<0)return;const s=TUT[G.tut];if(!s){tutEnd();return}if(s.done()){G.tut++;const n=TUT[G.tut];if(n){if(n.enter)n.enter();sfx('save')}else tutEnd()}}
-function drawTutorial(){if(!G||G.tut<0||!TUT[G.tut]||SCR)return;const s=TUT[G.tut],w=L.viewR-8-(L.land?SAFE.l:0),lines=wrap(s.t,w-12),hb=L.btnH-2,h=lines.length*7+hb+9,y=(L.land?H-SAFE.b-12:L.panelY)-h-4;
- panel(4,y,w,h,'#140a1f',UIC.ac2);txt('GUIDE '+(G.tut+1)+'/'+TUT.length,10,y+3+((hb-5)>>1),UIC.ac);
- const bw=48;button(w+4-bw-3,y+3,bw,hb,s.ok?'GOT IT':'SKIP',s.ok?'tutok':'tutskip',0,s.ok?32:0);
- lines.forEach((l,i)=>txt(l,10,y+hb+7+i*7,UIC.tx))}
+ {t:'WELCOME, MY QUEEN. TAP EGG TO LAY AN EGG. EGGS COST 10 BIOMASS.',p:'WELCOME, MY QUEEN. PRESS A ON EGG (OR X) TO LAY AN EGG. EGGS COST 10 BIOMASS.',hl:'egg',done:()=>(G.tutEggs||0)>=1},
+ {t:'THE EGG HATCHES INTO A LARVA. TAP LARVA, THEN TAP DRONE TO MORPH A WORKER.',hl:['morph:drone','larva'],done:()=>countType('drone',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='drone').length>=4},
+ {t:'DRONES GATHER GLOWING BIOMASS ON THEIR OWN. LAY MORE EGGS AND MORPH 4 SKITTERS (SKITR).',hl:['morph:skitter','egg'],done:()=>countType('skitter',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='skitter').length>=4},
+ {t:'TAP ARMY TO SELECT YOUR FIGHTERS, THEN TAP THE GROUND TO SEND THEM. TAP AN ENEMY TO ATTACK IT.',p:'PRESS Y (ARMY) TO SELECT YOUR FIGHTERS, THEN AIM THE CROSSHAIR WITH THE LEFT STICK AND PRESS A TO SEND THEM.',hl:'army',done:()=>!!G.tutMoved},
+ {t:'GROUPS: TAP A UNIT TO PICK ONLY IT. HOLD A UNIT FOR A MOMENT, THEN LET GO, TO ADD IT TO THE GROUP OR TAKE IT OUT. HOLD AND DRAG TO GRAB A BOX. TRY HOLDING ONE NOW.',
+  p:'GROUPS: AIM AT A UNIT, HOLD LT AND PRESS A TO ADD IT TO THE GROUP OR TAKE IT OUT. TRY IT NOW.',done:()=>!!G.tutTog},
+ {t:'GROW THE HIVE: MORE DRONES, A BROOD SAC FOR SUPPLY (DRONE > BUILD > SAC) AND A GENE POOL TO EVOLVE. VERTX ARRIVES WHEN THE TIMER RUNS OUT. DEFEND THE HEART AND THE QUEEN.',ok:1,hl:'tutok',done:()=>false}];
+const TUTHOLD=600;
+function tutRaid(sel){for(const e of sel?SEL:ENTS)if(!e.dead&&e.t===1&&e.type==='raider'&&!e.sp)return e;return null}
+// a raider anywhere: on the ground, in a dropship or in the manifest
+function tutRaidAny(){if(tutRaid())return true;if(G.h.man.indexOf('raider')>=0)return true;for(const e of ENTS)if(!e.dead&&e.type==='dropship'&&e.t===1&&e.cargo&&e.cargo.indexOf('raider')>=0)return true;return false}
+function tutArmySel(){return SEL.some(e=>!e.dead&&isArmy(e))}
+function tutShipNo(){return SCR!=='ship'}
+const VTUT=[
+ {t:'WELCOME, COMMANDER. THE HIVE WAITS WHILE THIS GUIDE RUNS. YOUR FIRST SQUAD IS LANDING. TAP SHIP TO OPEN THE MOTHERSHIP.',
+  p:'WELCOME, COMMANDER. THE HIVE WAITS WHILE THIS GUIDE RUNS. YOUR FIRST SQUAD IS LANDING. PRESS A ON SHIP (OR R3) TO OPEN THE MOTHERSHIP.',hl:'ship:0',done:()=>SCR==='ship'},
+ {t:()=>tutShipNo()?'TAP SHIP TO OPEN THE MOTHERSHIP.':(UI.shipTab||'drop')!=='drop'?'TAP THE DROP TAB.':'BUY TROOPS: TAP RAIDER (A FAST SCOUT) AND MARINE. THEY FILL THE MANIFEST, 6 SEATS. HOLD A TROOP TO READ WHAT IT DOES.',
+  p:()=>tutShipNo()?'PRESS A ON SHIP (OR R3) TO OPEN THE MOTHERSHIP.':(UI.shipTab||'drop')!=='drop'?'PRESS A ON THE DROP TAB.':'BUY TROOPS: PRESS A ON RAIDER (A FAST SCOUT), THEN ON MARINE. THEY FILL THE MANIFEST, 6 SEATS.',
+  hl:()=>tutShipNo()?'ship:0':(UI.shipTab||'drop')!=='drop'?'stab:drop':G.h.man.indexOf('raider')<0?'hbuy:raider':'hbuy:marine',done:()=>G.h.man.indexOf('raider')>=0&&G.h.man.length>=2},
+ {enter:()=>{G.tutB.e=EID},
+  t:()=>UI.strike===4?'TAP THE MAP WHERE THE DROPSHIP SHOULD LAND (NOT NEAR THE HIVE HEART), THEN TAP LAND.':tutShipNo()?'TAP SHIP, THEN LAUNCH YOUR TROOPS.':!G.h.man.length?'THE MANIFEST IS EMPTY: BUY A TROOP.'
+   :'LAUNCH FLIES THEM TO YOUR LANDING ZONE (OR RALLY POINT, OR COMMAND POST). PICK SPOT: YOU TAP WHERE THEY LAND. UP TO 3 DROPSHIPS FLY AT ONCE.',
+  hl:()=>UI.strike===4?'hfire':tutShipNo()?'ship:0':!G.h.man.length?'hbuy:marine':['hlaunch','hpick'],done:()=>ENTS.some(e=>!e.dead&&e.t===1&&e.type==='dropship'&&e.id>=G.tutB.e)},
+ {t:()=>!tutShipNo()?'THE DROPSHIP IS ON ITS WAY. TAP BACK TO BATTLE.':!ENTS.some(e=>isArmy(e))?'YOUR FIRST SQUAD IS STILL LANDING. WAIT A MOMENT.':'TAP ARMY TO SELECT ALL YOUR FIGHTERS.',
+  p:()=>!tutShipNo()?'THE DROPSHIP IS ON ITS WAY. PRESS A ON BACK TO BATTLE.':!ENTS.some(e=>isArmy(e))?'YOUR FIRST SQUAD IS STILL LANDING. WAIT A MOMENT.':'PRESS Y (OR A ON ARMY) TO SELECT ALL YOUR FIGHTERS.',
+  hl:()=>!tutShipNo()?'back':'army',done:()=>tutShipNo()&&tutArmySel()},
+ {enter:()=>{G.tutMoved=0},t:()=>tutArmySel()?'TAP THE GROUND TO MOVE THEM. THEY FIGHT ON THE WAY. TAP AN ENEMY TO ATTACK IT.':'TAP ARMY TO SELECT YOUR FIGHTERS.',
+  p:()=>tutArmySel()?'AIM THE CROSSHAIR WITH THE LEFT STICK, PRESS A (OR RT) TO MOVE THEM THERE. THEY FIGHT ON THE WAY.':'PRESS Y TO SELECT YOUR FIGHTERS.',
+  hl:()=>tutArmySel()?null:'army',done:()=>!!G.tutMoved},
+ {enter:()=>{G.tutTog=0},t:'GROUPS: TAP A TROOP TO PICK ONLY IT. HOLD A TROOP FOR A MOMENT, THEN LET GO, TO ADD IT TO THE GROUP OR TAKE IT OUT. HOLD AND DRAG ON THE GROUND TO GRAB A BOX. TRY HOLDING A TROOP NOW.',
+  p:'GROUPS: AIM AT A TROOP, HOLD LT AND PRESS A TO ADD IT TO THE GROUP OR TAKE IT OUT. TRY IT NOW.',done:()=>!!G.tutTog},
+ {t:()=>UI.strike===3?'THE RING MUST SIT 30 OR MORE FROM THE CREEP. TAP THE MAP TO MOVE IT, THEN TAP PURGE.':!SEL.some(vxArmed)?'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP ARMY, THEN CLEAR.'
+   :'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP CLEAR TO PLANT PURGE CHARGES.',
+  p:()=>UI.strike===3?'THE RING MUST SIT 30 OR MORE FROM THE CREEP. TO MOVE IT: STICK, THEN A ON THE MAP. THEN A ON PURGE.':null,
+  hl:()=>UI.strike===3?'hfire':!SEL.some(vxArmed)?'army':'vclear',done:()=>G.h.zones.length>0},
+ {t:()=>{const Z=G.h.zones;if(!Z.length)return'THE ZONE FIZZLED OUT. SELECT TROOPS AND TAP CLEAR AGAIN.';let z=Z[0];for(const q of Z)if(q.p>z.p)z=q;
+   return z.s===3?'THE CREEP REACHED THE ZONE. TAP CLEAR AGAIN FARTHER FROM IT.':z.s===2?'BROOD INSIDE THE ZONE! KILL THEM: THE PURGE WAITS WHILE THEY ARE THERE.'
+    :z.s===1?'HOLD THE ZONE: KEEP YOUR TROOPS INSIDE UNTIL THE PURGE BURNS IT CLEAN (ABOUT 25 S, FASTER WITH MORE TROOPS).':'MOVE 2 OR MORE ARMED TROOPS INTO THE RING TO START THE PURGE.'},
+  hl:()=>{const Z=G.h.zones;return!Z.length||Z.every(z=>z.s===3)?(SEL.some(vxArmed)?'vclear':'army'):null},done:()=>G.h.zones.some(z=>z.p>=1)},
+ {t:()=>UI.place==='hq'?'THE CURSOR JUMPED TO YOUR CLEARED GROUND. TAP ANOTHER SPOT THERE IF YOU LIKE, THEN PLACE.':G.h.cr<HBLD.hq.cost?'CLEARED! A COMMAND POST COSTS 300 CREDITS. THEY COME IN EVERY SECOND: WAIT A MOMENT.'
+   :UI.menu==='build'?'TAP CP: THE COMMAND POST.':'CLEARED! NOW A COMMAND POST: IT EARNS CREDITS AND YOU BUILD AROUND IT. '+(SEL.length&&!SEL.some(e=>!e.dead&&e.type==='engineer')?'TAP ENGNR, THEN BUILD.':'TAP BUILD.'),
+  hl:()=>UI.place==='hq'?'bok':UI.place?'bx':UI.menu==='build'?'bpick:hq':SEL.length&&!SEL.some(e=>!e.dead&&e.type==='engineer')?'hsel:eng':'build',
+  done:()=>ENTS.some(e=>!e.dead&&e.t===1&&e.type==='hq')},
+ {enter:()=>{G.tutMoved=0;const r=tutRaid();if(r)ping(r.x,r.y)},
+  t:()=>{const r=tutRaid(),s=tutRaid(1);return s?'NOW TAP FAR AWAY IN THE DARK FOG. GROUND YOUR RAIDER SEES STAYS LIT FOR 20 S. FIND THE HIVE.':r?'THE ENGINEERS BUILD THE POST (30 S). MEANWHILE, SCOUT: TAP YOUR RAIDER, THE FAST ONE, TO SELECT IT.'
+   :tutRaidAny()?'YOUR RAIDER IS ON ITS WAY DOWN. WAIT FOR IT.':'SCOUT: BUY A RAIDER ON THE SHIP AND LAND IT.'},
+  p:()=>tutRaid(1)?'AIM FAR AWAY IN THE DARK FOG AND PRESS A. GROUND YOUR RAIDER SEES STAYS LIT FOR 20 S. FIND THE HIVE.':tutRaid()?'SCOUT: AIM AT YOUR RAIDER, THE FAST ONE, AND PRESS A TO SELECT IT (AT THE MAP EDGE: Y FOR THE WHOLE ARMY).':null,
+  hl:()=>tutRaidAny()?null:'ship:0',done:()=>!!G.tutMoved&&(!!tutRaid(1)||!tutRaidAny())},
+ {enter:()=>{G.tutB.sc=G.h.cd.strike},
+  t:()=>UI.strike===1?'AIM: TAP THE MAP WHERE IT SHOULD HIT, THEN FIRE. BEST ON BROOD YOU HAVE FOUND.':G.h.cr<HORB.strike.cost&&G.h.cd.strike<=0?'AN ORBITAL STRIKE COSTS 80 CREDITS. WAIT FOR THEM.'
+   :SEL.length?'ORBITAL STRIKE: TAP X TO DROP THE SELECTION, THEN STRIKE.':'ORBITAL STRIKE (80 CREDITS): TAP STRIKE. IT BLASTS A CIRCLE FROM ORBIT AND LIGHTS UP THE FOG THERE.',
+  p:()=>UI.strike===1?'AIM WITH THE LEFT STICK, THEN PRESS A ON FIRE. BEST ON BROOD YOU HAVE FOUND.':null,
+  hl:()=>UI.strike===1?'hfire':UI.place||UI.strike||UI.rally?'bx':SEL.length?'clear':'horb:strike',
+  done:()=>{const c=G.h.cd.strike,f=c>(G.tutB.sc||0)+1;G.tutB.sc=c;return f}},
+ {t:'WELL DONE! TURRETS, FENCES AND GATES GO UP INSIDE THE COMMAND POST RING. TO WIN, KILL THE HIVE HEART AND THE QUEEN: SHE HATCHES AGAIN AT A LIVING HEART. LOSE THE MOTHERSHIP AND YOU LOSE. TAP GOT IT AND THE HIVE WAKES UP.',
+  p:'WELL DONE! TURRETS, FENCES AND GATES GO UP INSIDE THE COMMAND POST RING. TO WIN, KILL THE HIVE HEART AND THE QUEEN. LOSE THE MOTHERSHIP AND YOU LOSE. PRESS A ON GOT IT AND THE HIVE WAKES UP.',ok:1,hl:'tutok',done:()=>false}];
+function tutList(){return G&&G.pt?VTUT:TUT}
+function tutCur(){return G&&G.tut>=0?tutList()[G.tut]||null:null}
+// a guide for this battle? o.tut, or (VERTX) the first battle of a universe made with the tutorial on
+function tutWant(o,side){if(o&&o.tut)return true;try{const u=CMP.u;return!!(side&&CMP.next&&u&&u.tut&&u.bn===1)}catch(e){return false}}
+// the VERTX guide holds the hive AI until it ends (newMatch / aiTurn); the brood guide holds G.vxT instead
+function tutHoldAI(){return!!(G&&G.pt===1&&G.tut>=0&&!G.pre&&!G.tutX)}
+function tutEnd(){const v=G.pt===1&&G.tut>=0&&!G.tutX;G.tut=-1;G.vxHold=0;TUTH.pk='';if(PAD.fk===TUTH.pf)PAD.fk='';if(v)toast('THE HIVE WAKES UP - GOOD LUCK, COMMANDER',UIC.wa)}
+function tutTick(){if(!G||G.tut<0||G.pre)return;const L0=tutList();
+ if(G.pt&&!G.tutI){G.tutI=1;G.tutB=G.tutB||{};G.h.brief=4;const s0=L0[G.tut];if(s0&&s0.enter)s0.enter()}// the VERTX guide starts after the head-start scan
+ if(!G.tutB)G.tutB={};
+ if(G.pt&&!G.tutX&&G.stats.time>=TUTHOLD){G.tutX=1;toast('THE HIVE STIRS: IT WILL NOT WAIT ANY LONGER',UIC.wa)}
+ const s=L0[G.tut];if(!s){tutEnd();return}if(s.done()){G.tut++;const n=L0[G.tut];if(n){if(n.enter)n.enter();sfx('save')}else tutEnd()}}
+// the highlighted buttons of the current step, worked out once per frame (button() asks for every button it draws)
+const TUTH={n:-1,g:null,l:[],pk:'',pf:'',box:null};
+function tutHLC(){TUTH.n=NOW;TUTH.g=G;const s=tutCur();let h=s?s.hl:null;if(typeof h==='function')h=h();TUTH.l=h?(Array.isArray(h)?h:[h]):[]}
+function tutHL(act,arg){if(TUTH.n!==NOW||TUTH.g!==G)tutHLC();const l=TUTH.l;for(let i=0;i<l.length;i++){const h=l[i];if(h===act||h===act+':'+arg)return true}return false}
+// with a controller a step without its own pad text says PRESS A ON where the touch text says TAP (cached per text)
+const PADT=new Map();
+function padify(s){let r=PADT.get(s);if(r===undefined){r=s.replace(/TAP THE MAP/g,'AIM WITH THE LEFT STICK, PRESS A').replace(/TAP ANOTHER SPOT/g,'AIM AT ANOTHER SPOT, PRESS A').replace(/\bTAP\b/g,'PRESS A ON');PADT.set(s,r)}return r}
+function tutText(s){let t=UI.pad&&s.p?s.p:s.t;if(typeof t==='function')t=t();if(!t&&s.p){t=s.t;if(typeof t==='function')t=t()}t=t||'';return UI.pad?padify(t):t}
+// controller: the focus ring jumps to the highlighted button when the step (or what it points at) changes
+function tutPad(){if(!UI.pad)return;if(TUTH.n!==NOW||TUTH.g!==G)tutHLC();let k='',fb=null;
+ for(const h of TUTH.l){const i=h.indexOf(':'),a=i<0?h:h.slice(0,i),g=i<0?null:h.slice(i+1);for(let j=0;j<nB;j++){const b=BTN[j];if(!(b.fl&256)&&b.act===a&&(g===null||''+b.arg===g)){k=b.act+'|'+b.arg;fb=b;break}}if(k)break}
+ if(k===TUTH.pk)return;TUTH.pk=k;if(k)PAD.fk=k;else if(TUTH.pf&&PAD.fk===TUTH.pf)PAD.fk='';TUTH.pf=k;
+ // a scrolled screen (the SHIP): bring the button into view, below the guide box when they share a column
+ if(fb&&SCR&&UI.smax>0){const q=TUTH.box,top=q&&fb.x<q[0]+q[2]&&fb.x+fb.w>q[0]?q[1]+q[3]+4:L.top+10;
+  if(fb.y<top)UI.sy=clamp((UI.sy||0)-(top-fb.y),0,UI.smax);else if(fb.y+fb.h>H-SAFE.b-6)UI.sy=clamp((UI.sy||0)+(fb.y+fb.h-H+SAFE.b+6),0,UI.smax)}}
+// the guide box: a panel with GUIDE n/m, SKIP (GOT IT on the last step) and the text; taps on it do not reach the map
+function tutBox(x,y,w,s,top){const L0=tutList(),lines=wrap(tutText(s),w-12),hb=L.btnH-2,h=lines.length*7+hb+9;if(!top)y-=h;
+ button(x,y,w,h,'','none',0,256);panel(x,y,w,h,'#140a1f',G.pt?UIC.cy:UIC.ac2);txt('GUIDE '+(G.tut+1)+'/'+L0.length,x+6,y+3+((hb-5)>>1),G.pt?UIC.cy:UIC.ac);
+ const bw=48;button(x+w-bw-3,y+3,bw,hb,s.ok?'GOT IT':'SKIP',s.ok?'tutok':'tutskip',0,s.ok?32:0);
+ for(let i=0;i<lines.length;i++)txt(lines[i],x+6,y+hb+7+i*7,UIC.tx);return h}
+// (a menu over the battle resets the controller focus key, so the guide focuses its button again when it closes)
+function drawTutorial(){if(!G||G.tut<0||G.pre)return;if(SCR){if(SCR!=='ship')TUTH.pk='';return}tutTick();const s=tutCur();if(!s)return;const lx=L.land?SAFE.l:0;
+ tutBox(4+lx,(L.land?H-SAFE.b-12:L.panelY)-4,L.viewR-8-lx,s,0);tutPad()}
+// on the SHIP screen the guide sits at the top of its left column (over the space view), fixed while the screen scrolls
+function tutShip(){if(!G||G.tut<0||G.pre||!G.pt||UI.hInfoU)return;tutTick();const s=tutCur();if(!s||SCR!=='ship')return;let bk=null;for(let i=0;i<nB;i++)if(BTN[i].act==='back'){bk=BTN[i];break}if(!bk)return;
+ const by=BOY,mt=UI.mTrack;ctx.save();ctx.setTransform(1,0,0,1,0,0);BOY=0;UI.mTrack=0;try{const h=tutBox(bk.x,L.top+3,bk.w,s,1);TUTH.box=[bk.x,L.top+3,bk.w,h]}finally{ctx.restore();BOY=by;UI.mTrack=mt}tutPad()}
 // ---------- HUD ----------
 // menu, tactical pause and speed buttons at the top right; returns the x where other buttons can go
 function hudRight(y,bh){const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(rx-bh,y,bh,bh,'','menu',0,512);button(rx-bh*2-3,y,bh,bh,'','tpause',0,tp?(1024|(bl?4:0)):2048);

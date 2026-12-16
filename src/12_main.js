@@ -43,7 +43,7 @@ function newMatch(o){o=o||{};const side=o.side?1:0;newG(o.diff|0,o.seed,MAPSZ[o.
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
  G.vxT=HEADSTART+60*(G.perks[0].shards|0)+(side?60*G.foeG:0);
  brInit();vxInit();cmpMatchInit(o);
- G.tut=!side&&o.tut?0:-1;if(G.tut===0)G.vxHold=1;
+ G.tut=tutWant(o,side)?0:-1;if(G.tut===0&&!side)G.vxHold=1;// the VERTX guide starts after the head-start scan (tutTick)
  AU.battle=0;SCR='';
  if(side){G.pre={t0:G.vxT,real:0};MODE='load';if(o.sync)while(G.pre)preRun(1e9);return}
  centerOn(q.x,q.y-8);MODE='game';
@@ -87,7 +87,7 @@ function dryCheck(){if(G.pt)return;let a=0,m=0;for(const n of G.fungus)if(MAP.fi
  let b=null,bs=1e18;const h=G.heart||G.queen;if(h)for(const f of MAP.fields)if(!f.near){const s=dd(f.x,f.y,h.x,h.y);if(s<bs){bs=s;b=f}}
  toast('NEAR FUNGUS IS RUNNING DRY! PLANT A GUT PIT BY FAR FUNGUS',UIC.wa);if(b)ping(b.x,b.y);sfx('warn')}}
 // the AI opponent (throttled inside), plus the autoplay test bot for the player's side
-function aiTurn(dt){G.aiq=1;try{if(G.pt===1)hiveAI(dt);else if(G.vxOn)vxAI(dt);
+function aiTurn(dt){G.aiq=1;try{if(G.pt===1){if(!tutHoldAI())hiveAI(dt)}else if(G.vxOn)vxAI(dt);
   if(G.bot){if(G.pt===1){if(G.bot===2)vxAI(dt);else hBot(dt)}else botTick(dt)}}finally{G.aiq=0}}
 // a dead queen is reborn at the living heart when G.qT runs out (same for both controllers)
 function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=dt;if(G.qT>0)return;G.qT=-1;const h=G.heart;if(!h||h.dead)return;
