@@ -17,7 +17,7 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  const fb=PAD.fk?padBtn(PAD.fk):null;if(PAD.fk&&!fb)PAD.fk='';
  if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();tapWorld(c[0],c[1])}else padMove([0,1])}
  if(hit(1)){if(UI.conf)doAct('cno');else if(game){if(PAD.fk)PAD.fk='';else if(UI.place||UI.menu||UI.rally||UI.strike)doAct('bx');else if(SEL.length)doAct('clear')}
-  else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back');else if(MODE==='summary')doAct('continue')}
+  else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back')}
  if(!game)return;
  if(hit(2))doAct(G.mode==='human'?'hsel':'egg');if(hit(3))doAct('army');
  if(hit(4))zoomStep(-1);if(hit(5))zoomStep(1);

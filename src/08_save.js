@@ -23,22 +23,22 @@ function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(cons
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
 const SLOTK={A:'xbA',1:'xb1',2:'xb2',3:'xb3',C:'xbC'};
-const SF=['prog','cr','tm','into','wave','raid','rtm','gar','ph','lx','ly','ex','ey','gx','gy','tx','ty','ord','carry','untarg','shield','cyc','spT','job','st','face','z','heal','cd','rise','idleT'];
+const SF=['prog','cr','tm','into','raid','rtm','gar','ph','lx','ly','ex','ey','gx','gy','tx','ty','ord','carry','untarg','shield','cyc','spT','job','st','face','z','heal','cd','rise','idleT'];
 function serEnt(e){const o={k:e.type,x:+e.x.toFixed(1),y:+e.y.toFixed(1),h:+e.hp.toFixed(1),m:Math.round(e.mhp),i:e.id};
  for(const f of SF){const v=e[f];if(v===0||v===''||v==null||v!==v||v===false)continue;o[f]=typeof v==='number'?+v.toFixed(2):v}
  if(e.cargo&&e.cargo.length)o.cg=e.cargo.slice();if(e.site&&!e.site.dead)o.si=e.site.id;if(e.node)o.nd=G.fungus.indexOf(e.node);if(e.pyl)o.py=e.pyl;return o}
 function serialize(){const D=G.dir;
  return JSON.stringify({v:2,
-  meta:{w:G.pt?G.h.sw.n:D.wave,md:G.pt?1:0,ph:D.ph,d:G.diff,lv:G.pt?G.h.tech:G.lv,t:Math.round(G.stats.time),at:Date.now(),k:G.stats.kills,end:G.endless?1:0,won:G.won?1:0,slot:G.slot,army:supUsed()},
+  meta:{side:G.pt,md:G.pt,d:G.diff,lv:G.lv,tech:G.h.tech,t:Math.round(G.stats.time),at:Date.now(),k:G.stats.kills,won:G.won?1:0,slot:G.slot,army:supUsed()},
   g:{seed:G.seed,diff:G.diff,ww:WW,wh:WH,bio:Math.floor(G.bio),dna:Math.floor(G.dna),xp:+G.xp.toFixed(1),lv:G.lv,mut:G.mut,up:G.up,layCd:G.layCd,scrCd:G.scrCd,frzCd:G.frzCd,frz:G.frz,rally:G.rally,autoM:G.autoM,tut:G.tut,
-   stats:G.stats,ws:G.ws,dryW:G.dryW||0,endless:G.endless,won:G.won,best:G.best,eid:EID,cam:[Math.round(CAM.x),Math.round(CAM.y)],slot:G.slot,spd:G.spd,t:+G.t.toFixed(2),mode:G.mode,h:G.pt?G.h:null,bios:G.botS?{ev:G.botS.ev|0}:null},
+   stats:G.stats,dryW:G.dryW||0,won:G.won,eid:EID,cam:[Math.round(CAM.x),Math.round(CAM.y)],slot:G.slot,spd:G.spd,t:+G.t.toFixed(2),mode:G.mode,h:G.h,bios:G.botS?{ev:G.botS.ev|0}:null},
   f:G.fungus.map(n=>Math.round(n.amt)),e:ENTS.filter(e=>!e.dead&&!e.gone).map(serEnt),
-  dir:{wave:D.wave,ph:D.ph,tm:+D.tm.toFixed(2),intel:D.intel,raidT:D.raidT,outT:D.outT,outCd:D.outCd,scoutT:D.scoutT,strikeT:D.strikeT,act:D.act,mo:D.mo,seen:D.seen,comp:D.comp,q:D.q,hold:D.hold,boomT:D.boomT,boomX:D.boomX,boomY:D.boomY,push:D.push}})}
+  dir:{q:D.q}})}
 function deserialize(str){const o=JSON.parse(str);if(!o||(o.v!==1&&o.v!==2)||!o.g||!Array.isArray(o.e))throw new Error('BAD SAVE');
  const g=o.g;newG(g.diff|0,g.seed,o.v===1||!(g.ww>0)?MAPSZ.small:[g.ww|0,g.wh|0]);
- if(g.mode==='human'){G.mode='human';G.pt=1;G.h=hLoadState(g.h)}if(g.bios)G.botS={t:0,c:0,ev:g.bios.ev|0};
- for(const k of['bio','dna','xp','lv','layCd','scrCd','frzCd','frz','rally','autoM','tut','endless','won','best','slot','spd','t','dryW'])if(g[k]!==undefined)G[k]=g[k];
- G.mut=g.mut||{};G.up=Object.assign({chitin:0,claws:0,acid:0},g.up||{});G.stats=Object.assign(G.stats,g.stats||{});G.ws=g.ws||null;G.tut=g.tut===undefined?-1:g.tut;
+ if(g.mode==='human'){G.mode='human';G.pt=1}G.h=hLoadState(g.h);if(g.bios)G.botS={t:0,c:0,ev:g.bios.ev|0};
+ for(const k of['bio','dna','xp','lv','layCd','scrCd','frzCd','frz','rally','autoM','tut','won','slot','spd','t','dryW'])if(g[k]!==undefined)G[k]=g[k];
+ G.mut=g.mut||{};G.up=Object.assign({chitin:0,claws:0,acid:0},g.up||{});G.stats=Object.assign(G.stats,g.stats||{});G.tut=g.tut===undefined?-1:g.tut;
  if(!(G.spd>=1&&G.spd<=3))G.spd=1;
  recalcEff();if(Array.isArray(o.f))o.f.forEach((a,i)=>{if(G.fungus[i])G.fungus[i].amt=a});
  const idm={};let maxId=0;
@@ -48,11 +48,11 @@ function deserialize(str){const o=JSON.parse(str);if(!o||(o.v!==1&&o.v!==2)||!o.
   if(e.type==='queen')G.queen=e;if(e.type==='heart')G.heart=e;if(e.type==='hq')G.hq=e}
  for(const e of ENTS){if(e._si)e.site=idm[e._si]||null;delete e._si;e.ptx=NaN;if((e.t===0||G.pt)&&!e.d.bld&&e.type!=='queen'){e.mhp=e.s.hp;e.hp=Math.min(e.hp,e.mhp)}}
  EID=Math.max(g.eid||0,maxId)+1;
- Object.assign(G.dir,o.dir||{});G.dir.plan=null;G.dir.strikes=[];if(!Array.isArray(G.dir.q))G.dir.q=[];
+ G.dir.q=o.dir&&Array.isArray(o.dir.q)?o.dir.q:[];
  if(G.queen){const q=G.queen;q.mhp=q.s.hp;q.hp=Math.min(q.hp,q.mhp);q.r=q.s.r}
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();
  if(g.cam){CAM.x=g.cam[0];CAM.y=g.cam[1]}clampCam();
- AU.battle=G.dir.ph==='active'?1:0;G.sup=supUsed();return true}
+ AU.battle=0;G.sup=supUsed();return true}
 function saveTo(k){if(!G||G.over)return false;try{const s=serialize();sSet(k,s);SAVEST.lastSave=Date.now();return true}catch(e){toast('SAVE FAILED',UIC.dn);return false}}
 function autosave(){if(!G||G.over||G.bot)return;saveTo(SLOTK[G.slot]||'xb1');saveTo('xbA');G.autoT=Date.now()}
 function checkpoint(){if(!G||G.over||G.bot)return;saveTo('xbC')}

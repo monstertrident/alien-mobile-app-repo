@@ -15,7 +15,7 @@ const HBOUNTY={drone:5,skitter:4,spitter:6,brute:14,flyer:10,larva:1,egg:1,cocoo
 const HDIF=[{bio:.3,first:260,gap:175,feral:.6,bonus:25,cap:12,capN:2.5},{bio:.6,first:220,gap:145,feral:1,bonus:45,cap:18,capN:3.5},{bio:1,first:180,gap:120,feral:1.4,bonus:70,cap:26,capN:5}];
 const ROMAN=['0','I','II','III','IV'];
 const HKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyZ:'army',KeyE:'hsel:eng',KeyQ:'hq',KeyT:'ship',KeyB:'build',KeyH:'hold',KeyX:'stop',KeyF:'stim',KeyR:'horb:strike',KeyC:'horb:pod',KeyV:'horb:medevac',KeyG:'rally'};
-const HHINTS=['DESTROY THE HIVE HEART TO WIN.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','DROPSHIPS LAND AT YOUR RALLY POINT.','ENGINEERS BUILD TURRETS AND OUTPOSTS OFF THE CREEP.','OUTPOSTS RAISE INCOME AND THE TROOP LIMIT.','KILL THE QUEEN TO STALL THE HIVE FOR 75 SECONDS.','RAID FAR GUT PITS TO STARVE THE BROOD.','SPITTERS, WINGLINGS AND TOWERS SHOOT DROPSHIPS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
+const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','DROPSHIPS LAND AT YOUR RALLY POINT.','ENGINEERS BUILD TURRETS AND OUTPOSTS OFF THE CREEP.','OUTPOSTS RAISE INCOME AND THE TROOP LIMIT.','A DEAD QUEEN IS REBORN AT THE HEART IN 75 SECONDS.','RAID FAR GUT PITS TO STARVE THE BROOD.','SPITTERS AND TOWERS SHOOT DROPSHIPS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
 function hDefault(){return{cr:220,tech:1,arm:{wpn:0,arm:0,med:0},cd:{strike:0,pod:0,medevac:0,drop:0,stim:0},man:[],sw:{n:0,t:HDIF[G.diff].first,ph:'wait',a:0,s0:0,warn:0,ck:0},qT:0,inc:0,hitT:-99,hb:0,def:0}}
 function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k]!==undefined)d[k]=o[k];d.arm=Object.assign(hDefault().arm,o.arm||{});d.cd=Object.assign(hDefault().cd,o.cd||{});d.sw=Object.assign(hDefault().sw,o.sw||{});if(!Array.isArray(d.man))d.man=[];return d}
 
@@ -44,9 +44,8 @@ function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld)continue;co
 
 // ---------- per-frame ----------
 // VERTX economy, cooldowns and orbital effects: runs in both modes (player or AI commands VERTX).
-function hUpdate(dt){const hs=G.h,D=G.dir;
- if(G.pt)for(let i=D.strikes.length-1;i>=0;i--){const s=D.strikes[i],o=s.t;s.t-=dt;if(((o*3)|0)!==((s.t*3)|0))sfx('strike');if(s.t<=0){strikeHit(s);D.strikes.splice(i,1)}}
- if(G.pt)for(let i=D.q.length-1;i>=0;i--){const it=D.q[i];it.t-=dt;if(it.k==='pod'&&Math.random()<.5)part(it.x+rr(-2,2),it.y-it.t*50,0,30,.2,'#4fe3ff',1,1,0);if(it.t<=0){D.q.splice(i,1);hSpawnItem(it)}}
+function hUpdate(dt){const hs=G.h;
+ vxFieldTick(dt);
  for(const k in hs.cd)if(hs.cd[k]>0)hs.cd[k]=Math.max(0,hs.cd[k]-dt);
  hs.inc+=dt;if(hs.inc>=1){hs.inc-=1;const v=hIncome();hs.cr+=v;if(G.pt)G.bio+=HDIF[G.diff].bio;
   if(hs.arm.med)for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.hurt<=0&&e.hp<e.mhp)e.hp=Math.min(e.mhp,e.hp+e.mhp*.012*hs.arm.med)}
@@ -122,7 +121,7 @@ function hFire(){const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
  if(!UI.sok){toast('PODS NEED CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost||hs.cd[k]>0){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
  hs.cr-=o.cost;hs.cd[k]=o.cd;const x=UI.sx,y=UI.sy;UI.strike=0;
- if(k==='strike'){const hv=hs.tech>=4;G.dir.strikes.push({x:x,y:y,t:2.2,r:hv?22:18,m:hv?1.6:1});toast('ORBITAL STRIKE INBOUND',UIC.cy)}
+ if(k==='strike')vxStrike(x,y,hs.tech>=4);
  else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});toast('TURRET POD INBOUND',UIC.cy);ping(x,y)}
  sfx('beam')}
 
@@ -261,18 +260,3 @@ function hBot(dt){const B=G.hbS||(G.hbS={t:0,c:0});B.t-=dt;if(B.t>0)return;B.t=.
   if(thr)aiMove(army,thr.x,thr.y);else if(h&&!h.dead&&sup>=14+hs.tech*4)aiMove(army,h.x,h.y);else aiMove(army.filter(e=>dd(e.x,e.y,c.x,c.y+30)>50*50),c.x,c.y+30)}
  if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost+20&&army.filter(e=>e.hp<e.mhp*.5).length>=5)hOrb('medevac');
  const h=G.heart;if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+40&&h&&!h.dead&&army.some(e=>dd(e.x,e.y,h.x,h.y)<90*90)){UI.strike=1;UI.sx=h.x;UI.sy=h.y;UI.sok=1;hFire()}}
-
-// ---------- end screens ----------
-function hOver(y){if(((UI.sumT*2)|0)%2||UI.sumT>3)y=hTitle('COMMAND POST',y,UIC.dn);else y+=14;y=hTitle('DESTROYED',y,UIC.dn);y+=4;
- const l=wrap('THE SWARM OVERRUNS YOUR BASE. THE INVASION HAS FAILED.',mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
- panel(mX(),y,mW(),8*4+6,'#140a1f',UIC.bd);y+=4;
- y=statRow(y,'SWARMS FACED',G.h.sw.n,UIC.wa,1);y=statRow(y,'ALIENS SLAIN',G.stats.kills,'#4fe3ff',1);y=statRow(y,'TROOPS LOST',G.stats.lost,'#ff8f9a',1);y=statRow(y,'TIME',fmtT(G.stats.time));y+=12;
- const c=slotMeta('xbC'),a=slotMeta('xbA');
- if(c&&!c.bad&&c.md)y=mbtn(y,'RETRY','retry',0,32,'FROM THE LAST CHECKPOINT','#d4ff9a');
- if(a&&!a.bad)y=mbtn(y,'LOAD AUTOSAVE','loadk','xbA',0,metaStr(a,true,mW()-6),UIC.dim);
- y=mbtn(y,'NEW GAME','new2',0,0);mbtn(y,'TITLE','title',0,0)}
-function hWin(){
- let y=L.top+Math.round(H*.1);y=hTitle('THE HIVE',y,'#4fe3ff');y=hTitle('IS ASH',y,'#4fe3ff');y+=4;
- const l=wrap('THE HIVE HEART BURSTS. THE BROOD SCATTERS INTO THE DARK. THIS WORLD BELONGS TO HUMANITY.',mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
- panel(mX(),y,mW(),8*4+6,'#140a1f',UIC.bd);y+=4;y=statRow(y,'DIFFICULTY',DIFF[G.diff].nm,UIC.wa);y=statRow(y,'ALIENS SLAIN',G.stats.kills,'#4fe3ff',1);y=statRow(y,'TROOPS LOST',G.stats.lost,'#ff8f9a',1);y=statRow(y,'TOTAL TIME',fmtT(G.stats.time));y+=12;
- y=mbtn(y,'MOP UP','endless',0,32,'HUNT DOWN THE LAST OF THE BROOD','#d4ff9a');mbtn(y,'TITLE','title',0,0)}

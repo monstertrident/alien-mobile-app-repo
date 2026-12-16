@@ -10,7 +10,7 @@ const FORM=[];for(let ring=0,k=0;k<240;ring++){const n=ring===0?1:ring*6;for(let
 function spawn(type,x,y){const d=DEF[type],s=EFF[type]||d;
  const e={id:EID++,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:Math.random()*4,
   ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:Math.random()*.4,scan:Math.random()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
-  path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',wave:0,raid:0,rtm:0,gar:0,
+  path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,
   cargo:null,ph:'',lx:0,ly:0,ex:0,ey:0,untarg:0,shield:0,aim:0,aimT:null,chg:0,chcd:0,tunA:null,tunB:null,spT:0,heal:0,cyc:0,job:0,slow:0,inPool:0,idleT:0,gone:0,stim:0};
  ENTS.push(e);return e}
 function setType(e,type){e.type=type;e.d=DEF[type];e.s=EFF[type]||e.d;e.mhp=e.s.hp;e.hp=e.mhp;e.r=e.s.r;e.z=e.d.fly?10:0;e.ptx=NaN}
@@ -97,7 +97,6 @@ function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
  if(pb){if(e.type==='pylon')toast('SHIELD PYLON DOWN',UIC.ac);if(e.type==='probe')toast('SCOUT PROBE DESTROYED - THE HUMANS ARE BLIND',UIC.ac)}
  else if(e.d.bld&&e.type!=='hq')toast(e.d.nm+' LOST',UIC.dn);
  if(e.type==='hq'&&G.pt){fxHumanDeath(e);fxBoom(e.x,e.y,20);gameOver();return}
- if(e.type==='mother')motherDead(e);
  fxHumanDeath(e)}
 function broodLost(e,silent){const pb=!G.pt,b=silent?0:(HBOUNTY[e.type]||3);
  if(b){G.h.cr+=b;if(!pb)floatT('+'+b,e.x,e.y-8-e.z,'#4fe3ff')}
@@ -138,7 +137,6 @@ function updEnt(e,dt){
   case'drone':updDrone(e,dt);return;
   case'dropship':updDropship(e,dt);return;
   case'probe':updProbe(e,dt);return;
-  case'mother':updMother(e,dt);return;
   case'medic':updMedic(e,dt);return;
   case'engineer':if(updEngineer(e,dt))return;break;
  }
@@ -178,7 +176,7 @@ function morphLarva(e,caste,quiet){const d=DEF[caste];
  if(G.bio<d.cost){if(!quiet){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err')}return false}
  if(supUsed()-1+d.sup>supCap()){if(!quiet){toast('SUPPLY BLOCKED - BUILD A BROOD SAC',UIC.wa);sfx('err')}return false}
  G.bio-=d.cost;const wasSel=e.sel;setType(e,'cocoon');e.into=caste;e.tm=d.mt;e.sel=wasSel;sfx('morph',e.x,e.y);fxMorph(e.x,e.y);G.sup=supUsed();return true}
-function hatchCaste(e){const c=e.into;setType(e,c);e.into='';G.stats.hatched++;if(G.ws)G.ws.hatched++;addXP(c==='brute'?5:c==='drone'?1.5:2.5);fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
+function hatchCaste(e){const c=e.into;setType(e,c);e.into='';G.stats.hatched++;addXP(c==='brute'?5:c==='drone'?1.5:2.5);fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
  if(c==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y)}
  else if(G.rally&&!G.pt){const k=(Math.random()*20)|0;e.ord='amove';e.tx=G.rally.x+FORM[k*2];e.ty=G.rally.y+FORM[k*2+1];e.gx=e.tx;e.gy=e.ty;planTunnel(e,e.tx,e.ty)}
  else{e.ord='idle';e.gx=e.x;e.gy=e.y}
@@ -190,7 +188,7 @@ function updDrone(e,dt){const s=e.s;
  switch(e.st){
  case'gather':{let n=e.node;
   if(e.carry>0){const dp=nearestDrop(e.x,e.y);if(!dp){e.st='idle';return}
-   if(dd(e.x,e.y,dp.x,dp.y)<=(dp.r+e.r+3)*(dp.r+e.r+3)){G.bio+=e.carry;G.stats.bio+=e.carry;if(G.ws)G.ws.bio+=e.carry;addXP(e.carry*.06);if(Math.random()<.25)sfx('bio',e.x,e.y);
+   if(dd(e.x,e.y,dp.x,dp.y)<=(dp.r+e.r+3)*(dp.r+e.r+3)){G.bio+=e.carry;G.stats.bio+=e.carry;addXP(e.carry*.06);if(Math.random()<.25)sfx('bio',e.x,e.y);
     if(CAM&&Math.random()<.35)floatT('+'+e.carry,dp.x+rr(-4,4),dp.y-dp.r-6,'#7cff4f');e.carry=0;e.ptx=NaN}
    else routeTo(e,dp.x,dp.y,dt,dp.r+e.r+2);return}
   if(!n||n.amt<1){n=e.node=nearestNode(e.x,e.y);e.ptx=NaN;if(!n){e.st='idle';return}}
@@ -208,7 +206,7 @@ function completeBld(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);addXP(8);fxHatch(b
  for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.site===b){e.st='gather';e.site=null;e.ptx=NaN}}
 
 function updBld(e,dt){
- if(e.prog<1){if(e.t===1&&e.type==='outpost')outpostBuild(e,dt);else if(e.t===0){e.tm-=dt;if(e.tm<=0){e.tm=2;let has=false;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st==='build'&&o.site===e){has=true;break}
+ if(e.prog<1){if(e.t===0){e.tm-=dt;if(e.tm<=0){e.tm=2;let has=false;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st==='build'&&o.site===e){has=true;break}
   if(!has){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'&&o.st!=='build'){const s=dd(o.x,o.y,e.x,e.y);if(s<bs){bs=s;b=o}}if(b){b.st='build';b.site=e;b.ptx=NaN;b.carry=0}}}}return}
  if(e.t===0){
   if(e.d.creep&&e.cr<e.d.creep){const o=e.cr|0;e.cr=Math.min(e.d.creep,e.cr+dt*9);if((e.cr|0)!==o)creepMarkE(e,e.cr)}
@@ -216,7 +214,7 @@ function updBld(e,dt){
  if(e.s.dmg&&e.s.rng){e.cd-=dt;e.scan-=dt;let t=e.tgt;if(t&&(!canHit(e,t)||dd(e.x,e.y,t.x,t.y)>(e.s.rng+t.r+2)*(e.s.rng+t.r+2)))t=e.tgt=null;
   if(!t&&e.scan<=0){e.scan=.3;t=e.tgt=findTarget(e,e.s.rng)}
   if(t&&e.cd<=0){doAttack(e,t);e.cd=e.s.cd;e.face=t.x<e.x?-1:1}}
- if(e.type==='outpost'){if(G.pt)hOutpost(e,dt);else outpostUpd(e,dt)}}
+ if(e.type==='outpost')hOutpost(e,dt)}
 
 function updMedic(e,dt){let t=e.tgt;
  if(e.scan<=0||!t||t.dead||t.hp>=t.mhp){e.scan=.4;t=null;let bs=1e9;for(const o of ENTS){if(o.dead||o.t!==1||o===e||o.d.bld||o.d.fly||o.hp>=o.mhp)continue;const d=dd(e.x,e.y,o.x,o.y);if(d<60*60){const sc=d*.02+o.hp/o.mhp*100;if(sc<bs){bs=sc;t=o}}}e.tgt=t}
