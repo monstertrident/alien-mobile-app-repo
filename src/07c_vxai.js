@@ -326,11 +326,13 @@ function vxaSafeLZ(A){const l=G.h.lz,iv=A.iv,now=G.t,hx=iv.h?iv.h[0]:WW/2,hy=iv.
   const dh=Math.hypot(p[0]-hx,p[1]-hy);s+=dh<220?8:0;s-=dh*.002;if(s<bs){bs=s;best=p}}return[best[0]|0,best[1]|0]}
 // launch the manifest when it is worth a flight (full-ish, out of credits, or urgent); several dropships can be in the air
 function vxaLaunch(A,urg){const hs=G.h;if(!hs.man.length||!vxCanLaunch())return false;const ld=hLoad();
+ // nothing left on the ground: a lone engineer or a couple of troops only feed the hive, so wait for a real flight
+ if(A.weak&&!VXA.cps.length&&!VXA.army.length&&ld<Math.min(5,hCap()-1)&&!(ld>=2&&hs.cr<20&&G.t-(A.svT||0)>150)){if(!A.svT)A.svT=G.t;return false}A.svT=0;
  if(!(urg||ld>=4||(ld>=2&&hs.cr<35)||(hs.man.indexOf('engineer')>=0&&!VXA.eng.length)||(hs.man.indexOf('raider')>=0&&!A.sc.id)||(A.at<20&&ld>=1)))return false;
  const p0=vxaLand(A),p=vxDropFix(p0[0],p0[1]);if(!vxLaunch(p[0],p[1]))return false;A.ap-=1;return true}
 function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VXA.cps.length;W.length=0;
  const apop=VXA.army.length+(VXA.have.mech|0)*2,cap=hCap(),floor=Math.min(cap-3,8+at/40),def=A.thr&&G.t-A.thS>=Q.react;
- A.weak=apop<floor*.65?1:0;// the army is broken: rebuild it before another post
+ A.weak=apop<floor*.65?1:0;// the army is broken: rebuild it before another post (and, with no post left, before ship levels or the armory)
  if(A.wantScout&&(!A.iv.h||!A.weak))W.push([A.iv.h?66:92,HCOST.raider,'u','raider']);
  if(A.wantPick&&!A.weak)W.push([A.inc||A.thr?60:74,HCOST.raider,'u','raider']);// lookouts (fog of war)
  // engineers: 2, +1 at the second and the fourth post
@@ -338,8 +340,8 @@ function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VX
  // ship level and armory
  const tl=hs.tech,sbK=G.t-A.iv.sb<300||(G.ms&&!G.ms.dead&&typeof spThreat==='function'&&spThreat().brood>0);
  if(tl<HTECH.length){const due=VXTECH[tl+1]*Q.techD*(sbK&&tl>=3?.6:1),okCP=tl<=2?VXA.cpa.length>=1||at>120:tl===3?ncp>=1:ncp>=2||sbK;
-  if(at>=due&&okCP)W.push([tl<=2?88:tl===3?(sbK?88:84):sbK?92:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
- if(tl>=2){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
+  if(at>=due&&okCP&&!(A.weak&&!ncp))W.push([tl<=2?88:tl===3?(sbK?88:84):sbK?92:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
+ if(tl>=2&&!(A.weak&&!ncp)){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
  // warhawks at ship level V (the space turn picks how many)
  if(tl>=5&&A.whWant>spWhCount())W.push([A.whUrg?90:57,SPWHC,'wh']);
  // the base plan is the slow part (placement checks): it is worked out every 2 s and reused in between

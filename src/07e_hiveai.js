@@ -12,7 +12,7 @@
 // where VERTX starts purging the rootmat, ground that was cleared, drop pods, orbital strike markers) and the SKY view of
 // the orbit (mothership, aegis, warhawks up there). Command posts, fences, gates, turrets and troops must be scouted.
 // Difficulty only changes how fast and how well it decides: DIFF[d].aiT (think interval) and HVQ (APM and quality).
-// EXTREME plays at HARD quality; its extra strength is the campaign (perks and reinforcements newMatch gives the brood).
+// EXTREME plays at its own sharpest row of HVQ; on top of that comes the campaign (perks and reinforcements newMatch gives the brood).
 //
 // What it does (DESIGN 4 + 6):
 //  - head start: a greedy economy while nobody knows the hive (drones, auto-lay, brood sacs ahead of supply, the gene
@@ -45,7 +45,7 @@
 //   orbit state (flT, fp0), reserves res, last macro round mT. Entity fields: hvr (role: 's' scout; '' army), hvp/hvT on
 //   building sites (last progress seen and when, to send a second drone to a stuck site).
 
-// Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME uses HARD.
+// Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME has its own, sharpest row.
 // apm: actions per second; react: s before it answers a threat away from the heart; dpn: drones per mined fungus node;
 // dmax: most drones; sacM: free supply it keeps (sac timing); eggT: larvae + eggs it keeps ready; pool: s into the match
 // for the gene pool; pitAt: near fungus share left when it expands; tw: spore towers (+1 per 6 min); bur: burrows;
@@ -59,12 +59,14 @@
 // before its first push; pcd: s it regroups after a push; armyF: share of the army that pushes (the rest holds home);
 // tAsc: s after VERTX arrives before it starts the ascension path (0: whenever the queen allows, even in the head start);
 // planT: s after VERTX arrives from when it keeps supply free for the super broods (0: already in the head start).
+// rows: EASY, NORMAL, HARD, EXTREME (the sharpest: full speed, no supply ceiling, an early ascension)
 const HVQ=[
  {apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
  {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
+ {apm:2.5,att:4,react:1.2,dpn:2.2,dmax:22,sacM:6,sacX:16,eggT:7,pool:130,pitAt:.7,tw:3,twX:5,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:30,armyF:1,tAsc:1150,planT:0},
  {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
-function hvQ(){return HVQ[Math.min(hvD(),2)]}
+function hvQ(){return HVQ[Math.min(hvD(),3)]}
 // rough fighting value of a unit or defence, for strength estimates (both sides)
 const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,turret:2.6,pylon:3.5,hq:3,
  skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4};
@@ -80,7 +82,7 @@ function hvAct(A,c){if(A.ap<c)return false;A.ap-=c;return true}
 
 // ---------------- the turn ----------------
 function hiveAI(dt){if(G.over)return;hvCache();const A=hvState();A.t-=dt;if(A.t>0)return;
- const d=hvD(),Q=HVQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+3);
+ const d=hvD(),Q=HVQ[Math.min(d,3)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+3);
  if(G.rf&&G.rf[0])G.rf[0].hold=Q.rf;
  hvFrame(A);
  if(G.t-A.seeT>=.8){A.seeT=G.t;hvSee(A)}
