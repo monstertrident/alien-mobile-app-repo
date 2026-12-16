@@ -51,7 +51,7 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 ### Playing the Brood
 
 - The hive gets a head start of about 6 minutes before VERTX arrives. Two **Royal Brood** guards circle the queen. They have 3 times normal health and deflect the first 15 shots they take. The queen deflects her first 20 shots while a royal is near her.
-- **Eggs** cost biomass but no supply. Hatch time is random. You can keep 10 eggs (+2 per queen level), and laying past 10 slows hatching. An egg hatches early as a weaker larva if VERTX hurts it or comes close. **AUTO-LAY** (A) keeps eggs coming.
+- **Eggs** cost biomass but no supply. Hatch time is random. You can keep 10 eggs (+2 per queen level), and laying past 10 slows hatching. A ready egg waits until its larva fits in your supply, then hatches right away. An egg hatches early as a weaker larva if VERTX hurts it or comes close. **AUTO-LAY** (A) keeps eggs coming.
 - Larvae and drones flee from VERTX and try to stay on creep. The **Borer** digs under fences and gates.
 - **Ascension:** upgrade the Gene Pool (needs a high queen level), then evolve the Hive Heart (more health, much more range). That unlocks 3 flying super broods: **Skyreavers** (swooping melee swarms that also fly up to hit the mothership), **Void Lancers** (slow, heavy ranged fire, shielded by reavers) and one **Ultra Brood** (very expensive, very long cocoon, upgradable).
 - **Win** by shooting down the VERTX mothership. It can repair at most 25% of its health, has turrets, and is guarded by 2 **Aegis** shield ships that drop troops when destroyed.
@@ -68,6 +68,7 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 
 ### Both sides
 
+- **Selecting:** tap a unit to select only it. Double-tap selects every unit of that kind on screen, and hold then drag selects a box. **Hold a unit for a moment, then let go, to add it to the group, or take it out if it is already in.** The info bar at the bottom shows the health of what you selected. Keyboard: Shift+click adds or removes one, Shift+drag adds a box. Controller: hold LT and press A.
 - **Tactical pause** (Space) freezes the battle but still takes orders. **Pinch** to zoom smoothly; zoomed in, the art switches to high detail. 1X (or 0) resets.
 - Turn the phone sideways for the landscape layout. Music and sound have separate volume sliders.
 - **Controller:** left stick pans, right stick or LB/RB zooms, A acts, B cancels, D-pad moves between buttons, START pauses, SELECT opens the menu.

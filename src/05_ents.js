@@ -148,7 +148,7 @@ function updEnt(e,dt){
  if(e.raid){e.rtm-=dt;if(e.rtm<=0&&e.ord!=='move'){e.tgt=null;humanIdle(e)}}
  if(e.t===0){const bf=BRU[e.type];if(bf&&bf(e,dt))return}// brood behaviours (07d_brood.js)
  switch(e.type){
-  case'egg':e.tm-=dt;if(e.tm<=0){setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
+  case'egg':e.tm-=dt;if(e.tm<=0){if(!brTakeRoom()){e.tm=0;e.wt=1;return}e.wt=0;setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
   case'larva':updLarva(e,dt);return;
   case'cocoon':e.tm-=dt;if(e.tm<=0)hatchCaste(e);return;
   case'drone':updDrone(e,dt);return;

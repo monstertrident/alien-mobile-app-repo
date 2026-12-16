@@ -47,7 +47,9 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  const z=ZM.z;
  for(const f of FT){if(f.t<=0)continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,(f.x-cx)*z,(f.y-cy)*z,f.c,1,1,UIC.sh)}ctx.globalAlpha=1;
  if(G.mode!=='human'||G.vxOn)brDrawUI(cx,cy,z);
- if(PT.mode==='box'){const x0=Math.min(PT.sx,PT.x)|0,y0=Math.min(PT.sy,PT.y)|0,w=Math.abs(PT.x-PT.sx)|0,h=Math.abs(PT.y-PT.sy)|0;ctx.globalAlpha=.15;ctx.fillStyle='#7cff4f';ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;rectO(x0,y0,Math.max(1,w),Math.max(1,h),'#7cff4f')}
+ if(PT.mode==='box'&&Math.abs(PT.x-PT.sx)<4&&Math.abs(PT.y-PT.sy)<4&&MODE==='game'&&G){const e=selCand(PT.sx,PT.sy),r=6+((NOW*8)|0)%3,c=e?(e.sel?UIC.wa:'#7cff4f'):UIC.dim;ctx.fillStyle=c;for(let i=0;i<24;i++){const a=i/24*TAU;ctx.fillRect(Math.round(PT.sx+Math.cos(a)*r),Math.round(PT.sy+Math.sin(a)*r),1,1)}
+  txt(e?(e.sel?'- REMOVE ':'+ ADD ')+nameOf(e):'DRAG FOR A BOX',PT.sx,PT.sy-r-9,c,1,1,UIC.sh)}
+ else if(PT.mode==='box'){const x0=Math.min(PT.sx,PT.x)|0,y0=Math.min(PT.sy,PT.y)|0,w=Math.abs(PT.x-PT.sx)|0,h=Math.abs(PT.y-PT.sy)|0;ctx.globalAlpha=.15;ctx.fillStyle='#7cff4f';ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;rectO(x0,y0,Math.max(1,w),Math.max(1,h),'#7cff4f')}
  if(PT.mode==='pend'&&!PT.moved){const p=(performance.now()-PT.t0)/320;if(p>.35){ctx.fillStyle='#7cff4f';circDraw(PT.sx,PT.sy,2+p*6,1)}}
  for(const p of PING)if(p.t>0)edgeArrow(p.x,p.y,'#ffe14d');
  if(FLASH.t>0){FLASH.t-=dt;ctx.globalAlpha=Math.min(.7,FLASH.t*2);ctx.fillStyle=FLASH.c;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
