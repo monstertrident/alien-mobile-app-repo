@@ -21,7 +21,7 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
   else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back')}
  if(MODE==='game'&&SCR==='sky'){if(ry)skySetZ(skyZoom()*Math.exp(-ry*Math.abs(ry)*dt*1.6));if(hit(4))doAct('skyz',-1);if(hit(5))doAct('skyz',1)}
  if(!game)return;
- if(hit(2))doAct(G.mode==='human'?'hsel':'egg');if(hit(3))doAct('army');
+ if(hit(2)){if(now[6]&&typeof bldPadSell==='function'&&bldPadSell())PAD.ltU=1;else doAct(G.mode==='human'?'hsel':'egg')}if(hit(3))doAct('army');
  if(hit(4))zoomStep(-1);if(hit(5))zoomStep(1);
  if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]&&!now[6]&&!PAD.ltU)doAct('clear');
  if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11)&&G.mode==='human')doAct('ship')}
