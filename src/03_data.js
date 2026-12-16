@@ -5,10 +5,10 @@
 // buildings / vs mothership+aegis), wall (fence/gate segment), gate (lets VERTX through). Same stats whoever controls a side.
 const DEF={
  queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
- egg:{t:0,nm:'EGG',hp:40,r:3,sup:1,noatk:1,swarm:1},
- larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sup:1,noatk:1,swarm:1},
+ egg:{t:0,nm:'EGG',hp:40,r:3,noatk:1,swarm:1},
+ larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:1,noatk:1,swarm:1},
  cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
- drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:24,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
+ drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:36,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
  skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},
  spitter:{t:0,nm:'SPITTER',hp:46,dmg:9,rng:40,cd:1.25,spd:24,r:3,sight:52,sup:2,cost:35,mt:7,pr:'acid',air:1,lv:2},
  brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
@@ -17,7 +17,7 @@ const DEF={
  reaver:{t:0,nm:'SKYREAVER',hp:95,dmg:11,rng:4,cd:.8,spd:46,r:3,sight:52,sup:2,cost:90,mt:11,melee:1,fly:1,air:1,sb:1,asc:1},
  lancer:{t:0,nm:'VOID LANCER',hp:150,ar:1,dmg:60,rng:84,cd:4,chg:3.5,spd:22,r:4,sight:90,sup:3,cost:140,mt:15,pr:'rail',air:1,fly:1,sb:1,asc:1},
  ultra:{t:0,nm:'ULTRA BROOD',hp:3750,ar:5,dmg:45,spl:20,rng:10,cd:1.6,spd:18,r:9,sight:56,sup:6,cost:600,dna:150,melee:1,air:1,fly:1,big:1,lv:7,sb:1,asc:1,one:1,vsMs:2},
- ucocoon:{t:0,nm:'ULTRA COCOON',hp:1500,ar:4,r:10,noatk:1,big:1},
+ ucocoon:{t:0,nm:'ULTRA COCOON',hp:1500,ar:4,r:10,sup:6,noatk:1,big:1},
  heart:{t:0,nm:'HIVE HEART',bld:1,hp:1500,ar:2,r:10,creep:48,drop:1,addsup:6},
  sac:{t:0,nm:'BROOD SAC',bld:1,hp:340,ar:1,r:6,creep:26,addsup:6,cost:60,bt:14},
  pit:{t:0,nm:'GUT PIT',bld:1,hp:300,ar:1,r:6,creep:30,drop:1,cost:50,bt:12,anyw:1},
@@ -46,6 +46,7 @@ const DEF={
  aegis:{t:1,nm:'AEGIS',hp:2500,ar:3,dmg:10,rng:60,cd:.8,r:14,sight:80,pr:'bullet',air:1,fly:1,big:1,spc:1,dnaV:120},
 };
 const PACE=1.6;for(const k in DEF){const d=DEF[k];if(d.mt)d.mt*=PACE;if(d.bt)d.bt*=PACE;if(d.gt)d.gt*=PACE}
+DEF.heart.bt=60;// a regrowing heart (07d_brood.js) grows in 60 s; drones sent to help speed it up
 DEF.ultra.mt=240;// the ultra cocoon takes 240 s flat
 const CASTES=['drone','skitter','spitter','brute','borer'];
 const BLDS=['sac','pit','tower','pool','burrow'];
@@ -70,7 +71,7 @@ const DIFF=[
 // the hive grows unseen for HEADSTART seconds before VERTX finds it (same for both sides and every difficulty)
 const HEADSTART=360;
 const QXP=[0,45,130,280,500,800,1150,1600,99999],QMAX=8;
-const QPERK=['','SPIT, LAY EGGS, PSYCHIC SCREAM','SPITTER CASTE UNLOCKED','BRUTE CASTE + FRENZY ABILITY','BORER CASTE + DOUBLE CLUTCH','CORROSIVE SPIT + ASCENDANT POOL','EMPRESS AURA: BROOD +15% DAMAGE','ULTRA BROOD UNLOCKED','THE BROOD GROWS +20% HEALTH'];
+const QPERK=['','SPIT, LAY EGGS, PSYCHIC SCREAM','SPITTER CASTE UNLOCKED','BRUTE CASTE + FRENZY ABILITY','BORER CASTE + DOUBLE CLUTCH','CORROSIVE SPIT + ASCENDANT POOL','EMPRESS AURA: BROOD +15% DAMAGE','ULTRA BROOD (NEEDS ASCENDED HEART)','THE BROOD GROWS +20% HEALTH'];
 const EFF={};
 function recalcEff(){
  const lv=G?G.lv:1,mut=G?G.mut:{},up=G?G.up:{chitin:0,claws:0,acid:0};
@@ -90,6 +91,7 @@ function recalcEff(){
   if(!b.bld&&k!=='queen'){e.hp=Math.round(e.hp*(1+.12*up.chitin)*(lv>=8?1.2:1));if(up.chitin>=3)e.ar=(e.ar||0)+1}
   if(e.dmg){if(e.melee)e.dmg*=1+.15*up.claws;else e.dmg*=1+.15*up.acid}
   if(e.burst)e.burst*=1+.15*up.claws;
+  brEff(k,e);
  }
  // VERTX (team 1) stats are always computed, whoever plays that side
  const a=G&&G.h?G.h.arm:{wpn:0,arm:0,med:0};for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
