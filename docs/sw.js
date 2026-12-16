@@ -1,5 +1,5 @@
 // XENOBROOD offline cache. The first visit stores the game; after that it runs with no internet.
-const CACHE = 'xenobrood-434f125520';
+const CACHE = 'xenobrood-0e7701b49d';
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

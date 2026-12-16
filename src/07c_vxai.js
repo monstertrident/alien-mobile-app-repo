@@ -47,14 +47,14 @@
 // chance to use orbital support when it should; wall: fence stages (1 arc, 2 wide arc, 3 ring); techD: tech timing
 // factor; arm: armory diligence; scout: s between scouting runs; noise: misjudgement of the hive strength.
 const VXQ=[
- {apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,99999],maxCP:2,pushK:.95,retK:.3,orb:.4,wall:1,techD:1.4,arm:.6,scout:240,noise:.35},
+ {apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,1500],maxCP:3,pushK:1.05,retK:.38,orb:.4,wall:1,techD:1.35,arm:.6,scout:240,noise:.3},
  {apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
  {apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
 function vxaD(){const d=G.vxd!==undefined&&G.vxd!==null?G.vxd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function vxaQ(){return VXQ[Math.min(vxaD(),2)]}
 // rough fighting value of a unit, for strength estimates (both sides)
 const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,
- skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,ucocoon:0,queen:4,tower:2.2,drone:0};
+ skitter:.8,spitter:1.5,brute:4.5,borer:2.6,royal:12,reaver:3,lancer:4.5,ultra:30,ucocoon:0,queen:4,tower:3.2,drone:0};
 // ship level schedule (s after arrival per level, scaled by VXQ.techD) and the armory order with its times
 const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['wpn',420],['arm',480],['wpn',660],['arm',720],['med',800],['med',1000]];
 // module caches (not saved; rebuilt when G changes)
@@ -63,7 +63,7 @@ function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear(
 function vxaOwnsSpace(){return!!G&&(G.pt===0||G.bot===2)}
 function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap:2,seeT:-99,res:0,
   iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-999,ph:0,wp:null},
-  zid:0,zT:0,zbad:[],siteT:-99,st:'hold',sT:0,ordT:-99,p0:0,pCd:0,pH:1,pHT:0,thr:null,thS:0,thL:-99,fT:-99,rcT:0,spD:-99,spT:0,estN:1,estT:-99,wr:{},ns:{},myP:0,est:0,pushes:0,whWant:0,whUrg:0};
+  zid:0,zT:0,zbad:[],siteT:-99,st:'hold',sT:0,ordT:-99,p0:0,pCd:0,pH:1,pHT:0,thr:null,thS:0,thL:-99,inc:null,miT:0,dots:0,fT:-99,rcT:0,spD:-99,spT:0,estN:1,estT:-99,wr:{},ns:{},rsK:'',rsT:0,myP:0,est:0,pushes:0,whWant:0,whUrg:0};
  if(!A.ns)A.ns={};return A}
 
 // ---------------- the turn ----------------
@@ -71,7 +71,7 @@ function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=d
  const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
  const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
  if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
- vxaFrame(A);vxaThreat(A);vxaScout(A);vxaClear(A);vxaEcon(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
+ vxaFrame(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaClear(A);vxaEcon(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
  if(now-A.spT>=1.5){A.spT=now;vxaSpace(A)}
  vxaReinf(A)}
 // spend part of the action budget (APM); false when the commander has no hands free this turn
@@ -83,6 +83,8 @@ function vxaVis(){const n=GCW*GCH;if(!VXA.vis||VXA.vis.length!==n)VXA.vis=new Ui
  for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.asc||e.type==='mother'||e.type==='aegis')continue;const s=e.s.sight||(e.d.wall?18:e.d.bld?32:e.type==='dropship'?40:30);
   const cx=(e.x/GC)|0,cy=(e.y/GC)|0,k=Math.ceil(s/GC),r2=(s+GC*.5)*(s+GC*.5);
   for(let y=Math.max(0,cy-k);y<=Math.min(GCH-1,cy+k);y++)for(let x=Math.max(0,cx-k);x<=Math.min(GCW-1,cx+k);x++){const px=(x+.5)*GC-e.x,py=(y+.5)*GC-e.y;if(px*px+py*py<=r2)V[y*GCW+x]=1}}}
+// a spot as the minimap shows it (one minimap pixel is about 15 px of the map)
+function vxaMiniP(x,y){const m=Math.max(WW/36,WH/56);return[Math.floor(x/m)*m+m/2|0,Math.floor(y/m)*m+m/2|0]}
 function vxaSees(x,y){const V=VXA.vis;if(!V||V.length!==GCW*GCH)return false;return V[clamp((y/GC)|0,0,GCH-1)*GCW+clamp((x/GC)|0,0,GCW-1)]===1}
 // refresh sightings: what is in sight now goes into memory (G.vai.iv); memories of things seen gone, or not seen for
 // 150 s, are dropped. The heart and the queen positions are only known from sightings.
@@ -95,7 +97,11 @@ function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.lengt
   else if(ty!=='egg'&&ty!=='larva'&&ty!=='cocoon'&&ty!=='drone'){iv.u[o.id]=[ty,o.x|0,o.y|0,now];if(o.d.sb)iv.sb=now}}
  for(const k in iv.u){const r=iv.u[k];if(now-r[3]>150||(!idm.has(+k)&&vxaSees(r[1],r[2])))delete iv.u[k]}
  for(const k in iv.b){const r=iv.b[k];if(!idm.has(+k)&&vxaSees(r[1],r[2]))delete iv.b[k]}
- if(iv.h&&!idm.has(iv.h[3])&&vxaSees(iv.h[0],iv.h[1]))iv.h=null;// seen gone (the HUD shows ASH too)
+ if(iv.h&&((!idm.has(iv.h[3])&&vxaSees(iv.h[0],iv.h[1]))||!G.heart||G.heart.dead||G.heart.id!==iv.h[3]))iv.h=null;// seen gone, or the HUD says the heart died
+ // the minimap: once the heart is gone the queen's blinking dot is easy to pick out, and so is a new heart she plants
+ const H=G.heart,q=G.queen,hGone=!H||H.dead||(H.rg&&H.prog<1);
+ if(hGone&&q&&!q.dead&&!q.sp&&!(iv.q&&iv.q[2]===now)){const m=vxaMiniP(q.x,q.y);iv.q=[m[0],m[1],now-2,q.id]}
+ if(H&&!H.dead&&H.rg&&!iv.h)iv.hx=vxaMiniP(H.x,H.y);
  if(iv.uc&&((!idm.has(iv.uc[3])&&vxaSees(iv.uc[0],iv.uc[1]))||now-iv.uc[2]>240))iv.uc=null;
  // a good look at the hive (the heart and most of its surroundings in sight) refreshes the strength estimate
  if(iv.h&&vxaSees(iv.h[0],iv.h[1])&&vxaSees(iv.h[0]+40,iv.h[1])+vxaSees(iv.h[0]-40,iv.h[1])+vxaSees(iv.h[0],iv.h[1]+40)+vxaSees(iv.h[0],iv.h[1]-40)>=2)iv.scT=now}
@@ -103,11 +109,13 @@ function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.lengt
 function vxaComp(A){const c=VXA.comp,f=VXA.cf;for(const k in c)c[k]=0;const iv=A.iv;
  for(const k in iv.u){const t=iv.u[k][0];c[t]=(c[t]||0)+1}let tw=0;for(const k in iv.b)if(iv.b[k][0]==='tower')tw++;c.tower=tw;
  const sk=c.skitter|0,sp=c.spitter|0,br=c.brute|0,bo=c.borer|0,ro=c.royal|0,rv=c.reaver|0,la=c.lancer|0,ul=c.ultra|0,T=Math.max(6,sk+2*sp+3*br+2*bo+3*ro+2*rv+3*la+8*ul+2*tw);
- f.sw=(sk+1.5*rv)/T;f.big=(3*br+1.5*bo+4*ro+8*ul)/T;f.rg=2*sp/T;f.air=(2*rv+3*la+6*ul)/T;f.tw=2*tw/T;f.mel=(sk+3*br+2*bo+3*ro)/T;f.aa=(2*sp+2*rv+3*la+2*tw)/T;
- let p=0;for(const k in c)p+=(VXPOW[k]||0)*c[k];f.pow=p;return f}
-// estimated strength of the hive defence: what was seen, the queen (HUD), plus what a player assumes grew unseen
-function vxaHivePow(A){const iv=A.iv,now=G.t,Q=vxaQ();let p=VXA.cf.pow||0;if(G.queen&&!G.queen.dead)p+=2+G.lv*1.2;
- const prior=10+.06*now,fresh=now-iv.scT<75;p=fresh?Math.max(p,prior*.5):Math.max(p*1.1,prior*.8);
+ f.sw=(sk+1.5*rv)/T;f.big=(3*br+1.5*bo+4*ro+8*ul)/T;f.ul=8*ul/T;f.rg=2*sp/T;f.air=(2*rv+3*la+6*ul)/T;f.tw=2*tw/T;f.mel=(sk+3*br+2*bo+3*ro)/T;f.aa=(2*sp+2*rv+3*la+2*tw)/T;
+ let p=0,n=0;for(const k in c)if(k!=='tower'){p+=(VXPOW[k]||0)*c[k];n+=c[k]}f.upow=p;f.n=n;f.twp=tw*VXPOW.tower;f.pow=p+f.twp;return f}
+// estimated strength of the hive defence: the brood units it remembers, or the red dots the minimap shows times the
+// average value of the brood it has seen (about 14 dots are workers, larvae and eggs), whichever is more, plus the towers
+// it has seen and the queen (HUD level)
+function vxaHivePow(A){const now=G.t,Q=vxaQ(),f=VXA.cf;const avg=f.n>=4?f.upow/f.n:1.2,dp=Math.max(0,(A.dots|0)-14)*avg;
+ let p=Math.max(f.upow||0,dp)+(f.twp||0);if(G.queen&&!G.queen.dead)p+=3+G.lv*1.5;
  if(now-A.estT>40){A.estT=now;A.estN=1+Q.noise*(Math.random()*2-1)}return p*A.estN}
 function vxaPow(list){let p=0;for(const e of list)if(!e.dead)p+=(VXPOW[e.type]||1)*(.4+.6*e.hp/e.mhp);const a=G.h.arm;return p*(1+.12*a.wpn+.1*a.arm)}
 // the planet units / buildings of VERTX this turn (one pass)
@@ -126,9 +134,21 @@ function vxaById(id){if(!id)return null;for(const e of ENTS)if(e.id===id)return 
 // unit vector from x,y toward the hive (its known spot, else the map centre where hives grow)
 function vxaHiveDir(A,x,y){const h=A.iv.h||A.iv.hx,tx=h?h[0]:WW/2,ty=h?h[1]:WH*.55,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]}
 function vxaZone(A){return A.zid?G.h.zones.find(z=>z.id===A.zid)||null:null}
-function vxaRally(A){const c=VXA.front;if(c){const d=vxaHiveDir(A,c.x,c.y);return[c.x+d[0]*22,c.y+d[1]*22]}const z=vxaZone(A);if(z)return[z.x,z.y];const l=G.h.lz;return l?[l.x,l.y+10]:[WW/2,60]}
+function vxaRally(A){const i=A.inc;if(i&&G.t-i.t<12){const c=VXA.cps.find(o=>o.id===i.id);if(c){const dx=i.x-c.x,dy=i.y-c.y,d=Math.hypot(dx,dy)||1;return[c.x+dx/d*20,c.y+dy/d*20]}}
+ const c=VXA.front;if(c){const d=vxaHiveDir(A,c.x,c.y);return[c.x+d[0]*22,c.y+d[1]*22]}const z=vxaZone(A);if(z)return[z.x,z.y];const l=G.h.lz;return l?[l.x,l.y+10]:[WW/2,60]}
 function vxaNear(l,x,y,f){let b=null,bs=1e18;for(const e of l){if(e.dead||(f&&!f(e)))continue;const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;b=e}}return b}
 function vxaBusy(e){const s=e.site;return!!s&&!s.dead&&(s.prog<1||s.hp<s.mhp*.97)}
+
+// ---------------- the minimap: early warning ----------------
+// A player sees a swarm of red dots leave the creep and head for a post on the minimap long before it is in sight.
+// Every 2 s: brood dots off the creep within 230 px of a post; 6 or more = an attack is coming (A.inc): the army
+// gathers at that post and no new clearing starts.
+function vxaMini(A){const now=G.t;if(now-(A.miT||0)<2)return;A.miT=now;let best=null,bn=0,nd=0;
+ for(const o of ENTS)if(!o.dead&&o.t===0&&!o.d.bld&&!o.sp&&!o.hid&&!o.gone&&o.type!=='queen')nd++;A.dots=nd;
+ for(const c of VXA.cps){let n=0,sx=0,sy=0;for(const o of ENTS){if(o.dead||o.t!==0||o.d.bld||o.sp||o.hid||o.type==='egg'||o.type==='larva')continue;
+   if(dd(o.x,o.y,c.x,c.y)>230*230||onCreep(o.x,o.y))continue;n++;sx+=o.x;sy+=o.y}
+  if(n>bn){bn=n;best=[c,sx/n,sy/n]}}
+ if(best&&bn>=6){const p=vxaMiniP(best[1],best[2]);A.inc={x:p[0],y:p[1],n:bn,id:best[0].id,t:now}}else if(A.inc&&now-A.inc.t>12)A.inc=null}
 
 // ---------------- threats to command posts, the clearing and the builders ----------------
 // A threat is visible brood fighters near something VERTX holds. The AI answers once it has lasted VXQ.react seconds.
@@ -197,7 +217,7 @@ function vxaClear(A){const now=G.t,Q=vxaQ();let z=vxaZone(A);const armed=VXA.arm
   if(sq.length<Math.min(need,armed.length)){const add=armed.filter(e=>e.vq!=='c').sort((a,b)=>dd(a.x,a.y,z.x,z.y)-dd(b.x,b.y,z.x,z.y));for(const e of add){if(sq.length>=need)break;e.vq='c';sq.push(e)}}
   if(A.c%6===0&&sq.some(e=>dd(e.x,e.y,z.x,z.y)>(z.r-8)*(z.r-8))&&vxaAct(A,.5))vxClearStart(sq,z.x,z.y);return}
  if(VXA.cpa.length>=vxaWantCP(A)||vxaFreeZone()||now-A.siteT<6)return;
- if(VXA.cpa.length&&(armed.length<8||A.st==='siege'||A.st==='stage'||A.st==='retreat'||(A.thr&&now-A.thS>=Q.react)))return;
+ if(VXA.cpa.length&&(armed.length<8||A.weak||A.inc||A.st==='siege'||A.st==='stage'||A.st==='retreat'||(A.thr&&now-A.thS>=Q.react)))return;
  if(!VXA.cpa.length&&armed.length<2)return;
  A.siteT=now;const p=vxaSite(A);if(!p)return;
  const sq=armed.slice().sort((a,b)=>dd(a.x,a.y,p[0],p[1])-dd(b.x,b.y,p[0],p[1])).slice(0,VXA.cpa.length?6:armed.length);
@@ -230,14 +250,15 @@ function vxaCount(c,type,r){let n=0;const r2=(r||VXCPR)*(r||VXCPR);for(const e o
 // what the base wants built: pushes [priority, cost, kind, ...] onto W (kinds: 'b' type post angle r0 r1 | 'b' 'hq' x y |
 // 'wl' post cells | 'rp' building to repair)
 function vxaBasePlan(A,W){const hs=G.h,Q=vxaQ(),at=A.at,iv=A.iv,front=VXA.front;
- const fz=vxaFreeZone();if(fz){const sp=hFindSpot('hq',fz.x,fz.y);if(sp)W.push([100,HBLD.hq.cost,'b','hq',sp[0],sp[1]]);else{A.zbad.push([fz.x,fz.y,G.t]);hs.zones.splice(hs.zones.indexOf(fz),1)}}
- const out=countType('outpost',1),wantOut=hs.tech>=2?Math.min(5,Math.max(1,VXA.cps.length*2-(at<420?1:0))):0,capped=hPop()>=hCap()-2;let outQ=0;
+ const fz=vxaFreeZone();if(fz){const sp=hFindSpot('hq',fz.x,fz.y);if(sp)W.push([!VXA.cps.length||!A.weak?100:70,HBLD.hq.cost,'b','hq',sp[0],sp[1]]);else{A.zbad.push([fz.x,fz.y,G.t]);hs.zones.splice(hs.zones.indexOf(fz),1)}}
+ const out=countType('outpost',1),wantOut=hs.tech>=2?Math.min(5,VXA.cps.length*2):0,capped=hPop()>=hCap()-2;let outQ=0;
  for(const c of VXA.cps){const d=vxaHiveDir(A,c.x,c.y),a0=Math.atan2(d[1],d[0]),isF=c===front,hit=c.hp<c.mhp*.9||(A.thr&&A.thr.id===c.id);
-  const nt=vxaCount(c,'turret'),np=vxaCount(c,'pylon'),wantT=(isF?(hs.tech>=3?4:3):2)+(hit?1:0);
-  if(nt<Math.min(2,wantT))W.push([hit?93:76,HBLD.turret.cost,'b','turret',c,a0+(nt?.55:-.55),24,34]);
-  else if(nt<wantT)W.push([hit?80:53,HBLD.turret.cost,'b','turret',c,a0+(nt%2?.95:-.95)*(nt>2?.4:1),24,34]);
+  const nt=vxaCount(c,'turret'),np=vxaCount(c,'pylon'),wantT=(isF?(hs.tech>=3?4:3):2)+(hit?1:0)+(A.behind&&(isF||hit)?2:0);// outgunned: turrets (no troop limit, cheap per gun)
+  // the first two turrets come early (a first wave arrives soon after landing), before ship level II
+  if(nt<Math.min(2,wantT))W.push([hit||A.inc?93:VXA.cps.length===1?90:80,HBLD.turret.cost,'b','turret',c,a0+(nt?.55:-.55),24,34]);
+  else if(nt<wantT)W.push([hit?80:A.behind?74:53,HBLD.turret.cost,'b','turret',c,a0+(nt%2?.95:-.95)*(nt>2?.4:1)+(nt>4?Math.PI*.5:0),24,36]);
   if(hs.tech>=3&&np<(isF?1:0)+(at>900&&isF?1:0))W.push([51,HBLD.pylon.cost,'b','pylon',c,a0+(np?.35:-.35),24,32]);
-  const no=vxaCount(c,'outpost');if(!outQ&&out<wantOut&&no<2&&!(G.t-(A.ns[c.id+'outpost']||-99)<60)){outQ=1;W.push([capped?88:out<2&&at<900?81:68,HBLD.outpost.cost,'b','outpost',c,a0+Math.PI+(no?.95:0),24,30])}
+  const no=vxaCount(c,'outpost');if(!outQ&&out<wantOut&&no<2&&!(G.t-(A.ns[c.id+'outpost']||-99)<60)){outQ=1;W.push([capped?90:out<2&&at<900?86:68,HBLD.outpost.cost,'b','outpost',c,a0+Math.PI+(no?.95:0),24,30])}
   // walls: they need the hive direction and a couple of turrets first
   if((iv.h||iv.hx)&&nt>=2){const stage=Math.min(Q.wall,isF?(at>720?3:at>360?2:1):(at>900?2:1));const P=vxaWallPlan(A,c,stage),miss=[];
    for(let i=0;i<P.L.length;i++){const q=P.L[i];if(vxWallWhy('fence',q[0],q[1]))continue;miss.push([q[0],q[1],q[2],i===P.g||i===P.g2?1:0])}
@@ -262,9 +283,10 @@ function vxaEngIdle(A){if(A.c%4)return;for(const e of VXA.eng){if(vxaBusy(e))con
 // ---------------- economy: what to buy, what to save for ----------------
 // the army make-up it wants (weights), from what it has seen of the brood (VXQ.counter = how much it reacts to it)
 function vxaWant(A){const t=G.h.tech,f=VXA.cf,k=vxaQ().counter,w={marine:3,arc:0,flamer:0,sniper:0,mech:0,gunship:0};
- const sw=f.sw||0,big=f.big||0,rg=f.rg||0,air=f.air||0,tw=f.tw||0,mel=f.mel||0,aa=f.aa||0;
- if(t>=2){w.arc=.9+k*(3*sw+4*air);w.flamer=Math.max(.2,.7+k*(4*sw-3*air));w.sniper=.7+k*(5*big+1.5*air);w.marine=2+k*(1.5*rg+2*air)}
- if(t>=3)w.mech=.9+k*(3*tw+2*rg+2*big);
+ const sw=f.sw||0,big=f.big||0,rg=f.rg||0,air=f.air||0,tw=f.tw||0,mel=f.mel||0,aa=f.aa||0,ul=f.ul||0;
+ // (walkers, flamers and gunships cannot hit fliers: skyreavers, void lancers, the ultra brood)
+ if(t>=2){w.arc=.9+k*(3*sw+4*air);w.flamer=Math.max(.2,.7+k*(4*sw-3*air));w.sniper=.7+k*(5*big+1.5*air+4*ul);w.marine=2+k*(1.5*rg+2*air-2*ul)}
+ if(t>=3)w.mech=Math.max(.3,.9+k*(3*tw+2*rg+2*(big-ul)-2*air));
  if(t>=4)w.gunship=Math.max(0,.4+k*(3*mel-3*aa));
  return w}
 // the next unit to buy: the biggest gap between the wanted share and what it has (on the planet, in dropships, manifest)
@@ -285,32 +307,36 @@ function vxaLaunch(A,urg){const hs=G.h;if(!hs.man.length||!vxCanLaunch())return 
  const p=vxaLand(A);if(!vxLaunch(p[0],p[1]))return false;A.ap-=1;return true}
 function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VXA.cps.length;W.length=0;
  const apop=VXA.army.length+(VXA.have.mech|0)*2,cap=hCap(),floor=Math.min(cap-3,8+at/40),def=A.thr&&G.t-A.thS>=Q.react;
- if(A.wantScout)W.push([92,HCOST.raider,'u','raider']);
+ A.weak=apop<floor*.65?1:0;// the army is broken: rebuild it before another post
+ if(A.wantScout&&(!A.iv.h||!A.weak))W.push([A.iv.h?66:92,HCOST.raider,'u','raider']);
  // engineers: 2, +1 at the second and the fourth post
  const nE=VXA.have.engineer|0,wantE=Math.min(4,2+(ncp>=2?1:0)+(ncp>=4?1:0));if(nE<wantE)W.push([nE?72:101,HCOST.engineer,'u','engineer']);
  // ship level and armory
- const tl=hs.tech;if(tl<HTECH.length){const due=VXTECH[tl+1]*Q.techD,okCP=tl<=2?VXA.cpa.length>=1||at>120:tl===3?ncp>=1:ncp>=2;if(at>=due&&okCP)W.push([tl<=2?88:tl===3?84:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
+ const tl=hs.tech,sbK=G.t-A.iv.sb<300||(G.ms&&!G.ms.dead&&typeof spThreat==='function'&&spThreat().brood>0);
+ if(tl<HTECH.length){const due=VXTECH[tl+1]*Q.techD*(sbK&&tl>=3?.6:1),okCP=tl<=2?VXA.cpa.length>=1||at>120:tl===3?ncp>=1:ncp>=2||sbK;
+  if(at>=due&&okCP)W.push([tl<=2?88:tl===3?(sbK?88:84):sbK?92:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
  if(tl>=2){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
  // warhawks at ship level V (the space turn picks how many)
  if(tl>=5&&A.whWant>spWhCount())W.push([A.whUrg?90:57,SPWHC,'wh']);
  if(VXA.eng.length||(VXA.have.engineer|0))vxaBasePlan(A,W);// nothing to build with: do not save for buildings
  // the army: a floor that grows with time comes first; the rest of the credits go to troops after the other wants
  W.push([def?95:apop<floor*.65?87:apop<floor?71:fund?62:40,0,'army']);
- W.sort((a,b)=>b[0]-a[0]);let res=0,resd=0,rp=0;const inc20=hIncome()*20;
+ W.sort((a,b)=>b[0]-a[0]);let res=0,resd=0,rp=0,rk='';const inc20=hIncome()*20;
  for(const w of W){const k=w[2];
-  // fairly urgent wants may dip into the savings as long as the saved-for item stays ~20 s of income away (never into
-  // savings for something critical: the first engineer, a command post)
-  const r2=w[0]>=60&&rp<95?Math.max(0,res-Math.min(inc20,res*.5)):res;
+  // urgent wants may dip into the savings (the saved-for item stays ~20 s of income away) for a while; never into
+  // savings for something critical (the first engineer, a command post); defence always may
+  const dip=rp<95&&(w[0]>=95||(w[0]>=80&&G.t-A.rsT<30));
+  const r2=dip?Math.max(0,res-Math.min(inc20,res*.5)):res;
   if(k==='army'){vxaBuyArmy(A,r2);continue}
-  if(hs.cr-r2<w[1]){if(!resd&&w[0]>=50){res+=w[1];resd=1;rp=w[0]}continue}
+  if(hs.cr-r2<w[1]){if(!resd&&w[0]>=50){res+=w[1];resd=1;rp=w[0];rk=k+(typeof w[3]==='string'?w[3]:'')}continue}
   let ok=0;
   if(k==='u')ok=vxaBuyOne(A,w[3],r2);
   else if(k==='tech'){if(vxaAct(A,1))ok=vxTech()}
   else if(k==='arm'){if(vxaAct(A,1))ok=vxArmory(w[3])}
   else if(k==='wh'){if(vxaAct(A,1))ok=!!spBuyWarhawk()}
   else{VXA.bres=r2;ok=vxaBuild(A,w)}
-  if(!ok&&w[0]>=97&&!resd){res+=w[1];resd=1;rp=w[0]}}
- A.res=res;vxaLaunch(A,def&&hLoad()>=2)}
+  if(!ok&&w[0]>=97&&!resd){res+=w[1];resd=1;rp=w[0];rk=k}}
+ if(rk!==A.rsK){A.rsK=rk;A.rsT=G.t}A.res=res;vxaLaunch(A,def&&hLoad()>=2)}
 function vxaBuyArmy(A,res){const room=hCap()-((VXA.have.engineer|0)?0:1);// keep a seat for an engineer when none is left
  for(let i=0;i<6;i++){if(A.ap<.35)break;const u=vxaNextUnit(A);if(hPop()+(HLOAD[u]||1)>room||!vxaBuyOne(A,u,res))break}}
 
@@ -331,20 +357,24 @@ function vxaExposed(A){const q=G.queen;if(!q||q.dead||!vxaSees(q.x,q.y))return f
  for(const o of VXA.seen)if(!o.dead&&o.type==='royal'&&dd(o.x,o.y,q.x,q.y)<40*40)return false;return true}
 // the local fight around the army: visible brood value within 75 px of its centre vs the army value there
 function vxaLocal(main){const c=vxaCen(main);if(!c)return[0,0];let b=0,m=0;
- for(const o of VXA.seen)if(!o.dead&&!o.hid&&(!o.d.bld||o.type==='tower')&&dd(o.x,o.y,c[0],c[1])<75*75)b+=(o.type==='queen'?2+G.lv*1.2:VXPOW[o.type]||0)*(.4+.6*o.hp/o.mhp);
+ for(const o of VXA.seen)if(!o.dead&&!o.hid&&(!o.d.bld||o.type==='tower')&&dd(o.x,o.y,c[0],c[1])<75*75)b+=(o.type==='queen'?3+G.lv*1.5:VXPOW[o.type]||0)*(.4+.6*o.hp/o.mhp);
  for(const e of main)if(dd(e.x,e.y,c[0],c[1])<75*75)m+=(VXPOW[e.type]||1)*(.4+.6*e.hp/e.mhp);return[m,b]}
 function vxaCanPush(A,myP,est){const Q=vxaQ(),iv=A.iv,now=G.t;if(now<A.pCd||(!iv.h&&!iv.hx&&!iv.q))return false;if(VXA.main.length<10)return false;
  const qWin=!(G.queen&&!G.queen.dead)&&G.qT>25&&G.heart&&!G.heart.dead&&iv.h;// the HUD shows the queen dead: the heart is open
- if(qWin&&myP>=est*.6)return true;if(myP>=est*Q.pushK)return true;
+ if(qWin&&myP>=est*.6)return true;
+ const H=G.heart,hunt=G.queen&&!G.queen.dead&&(!H||H.dead||(H.rg&&H.prog<1))&&iv.q;// the heart is gone: hunt the queen before she regrows it
+ if(hunt&&myP>=est*.5)return true;if(myP>=est*Q.pushK)return true;
  if(hPop()>=hCap()-3&&myP>=est*.95)return true;
  return!(G.heart&&!G.heart.dead)&&myP>=est*.8}
 function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const e of VXA.army)if(!e.vq)main.push(e);
- const myP=vxaPow(main),est=vxaHivePow(A);A.myP=Math.round(myP*10)/10;A.est=Math.round(est*10)/10;
+ const myP=vxaPow(main),est=vxaHivePow(A);A.myP=Math.round(myP*10)/10;A.est=Math.round(est*10)/10;A.behind=est>myP*1.3+4?1:0;
  const th=A.thr,react=th&&now-A.thS>=Q.react;let st=A.st;
  if(react&&st!=='retreat'){if(st==='hold'||st==='def')st='def';else if(th.k>=2){const sp=vxaStatic(th.cx,th.cy);if(th.p>sp*1.3+3&&!(G.heart&&G.heart.hp<G.heart.mhp*.3))st='def'}}
  if(st==='def'&&(!th||now-A.thL>5))st='hold';
  if(st==='hold'&&vxaCanPush(A,myP,est)){st='stage';A.p0=myP;A.pushes++;A.rfP=1}
- if(st==='stage'||st==='siege'){const lc=vxaLocal(main);if((myP<A.p0*Q.retK&&lc[1]>lc[0]*.8)||main.length<4)st='retreat';
+ if(st==='stage'||st==='siege'){const lc=vxaLocal(main);
+  // pull out when the push has bled too much, sooner when the fight in front of it is clearly lost
+  if((myP<A.p0*Q.retK&&lc[1]>lc[0]*.8)||(myP<A.p0*(Q.retK+.25)&&lc[1]>lc[0]*1.25)||main.length<4)st='retreat';
   // a stalled siege: the heart is not going down and the army is bleeding
   if(st==='siege'&&G.heart&&!G.heart.dead){const f=G.heart.hp/G.heart.mhp;if(f<A.pH-.04){A.pH=f;A.pHT=now}else if(now-A.pHT>70&&myP<A.p0*.75)st='retreat'}}
  if(st!==A.st){A.st=st;A.sT=now;A.ordT=-99;if(st==='retreat')A.pCd=now+35;if(st==='siege'){A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}
@@ -356,11 +386,14 @@ function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const
  const c=vxaCen(main),mx=c?c[0]:rp[0],my=c?c[1]:rp[1],hk=VXA.hawks.filter(e=>e.stance==='strike');
  switch(A.st){
  case'hold':{const far=main.filter(e=>dd(e.x,e.y,rp[0],rp[1])>42*42&&e.ord!=='attack');vxaGo(A,far,rp[0],rp[1],'amove',force);break}
- case'def':if(th)vxaGo(A,main.slice(),th.x,th.y,'amove',1);break;
+ // defend: charge a weaker attack; against a stronger one fight at the post, under its gun and the turrets
+ case'def':if(th){let x=th.x,y=th.y;if(th.id&&th.p>myP*.7+vxaStatic(th.cx,th.cy)*.5){x=th.cx+(th.x-th.cx)*.3;y=th.cy+(th.y-th.cy)*.3}vxaGo(A,main.slice(),x,y,'amove',1)}break;
  case'stage':vxaGo(A,main.concat(hk),A.sx,A.sy,'amove',force);break;
  case'siege':{const tg=vxaTarget(A);if(!tg){A.st='hold';break}vxaGo(A,main.filter(e=>e.ord!=='attack'||!e.tgt||e.tgt.dead).concat(hk),tg[0],tg[1],'amove',force);
   // walkers break buildings: send them at the heart / towers in sight
-  const t=vxaSiegeBld(A,tg);if(t)vxaAtkL(A,main.filter(e=>e.type==='mech'),t);break}
+  const t=vxaSiegeBld(A,tg);if(t)vxaAtkL(A,main.filter(e=>e.type==='mech'),t);
+  // snipers outrange spore towers: they pick off the nearest tower in sight
+  if(Q.micro){const sn=main.filter(e=>e.type==='sniper'&&(!e.tgt||e.tgt.dead||e.tgt.d.bld));const c2=vxaCen(sn);if(c2){let tw=null,ts=1e18;for(const o of VXA.seen){if(o.dead||o.type!=='tower')continue;const d2=dd(o.x,o.y,c2[0],c2[1]);if(d2<ts){ts=d2;tw=o}}if(tw&&ts<110*110)vxaAtkL(A,sn,tw)}}break}
  case'retreat':vxaGo(A,main.slice(),rp[0],rp[1],'move',1);break}
  // medics stay a little behind the troops
  if(med.length){const d=vxaHiveDir(A,mx,my),bx=clamp(mx-d[0]*14,6,WW-6),by=clamp(my-d[1]*14,6,WH-6),far=med.filter(e=>dd(e.x,e.y,bx,by)>30*30);if(far.length&&vxaAct(A,.5))aiMove(far,bx,by,A.st==='retreat'?'move':'amove')}}
@@ -379,7 +412,7 @@ function vxaMicro(A){const Q=vxaQ(),now=G.t,main=VXA.main,hs=G.h;if(!main.length
   e.vq='w';e.ord='move';e.tx=clamp(m.x+rr(-4,4),4,WW-4);e.ty=clamp(m.y+rr(-4,4),4,WH-4);e.gx=e.tx;e.gy=e.ty;e.tgt=null;e.ptx=NaN;A.ap-=.4}
  // focus fire: the most valuable visible enemy that can be killed fast (deflecting royals are a waste of shots)
  if(now-A.fT>(Q.micro>=2?1.2:2.4)){A.fT=now;const c=vxaCen(main);let best=null,bs=0;
-  for(const o of VXA.seen){if(o.dead||o.hid||o.untarg||o.d.bld||o.s.noatk||o.sp||dd(o.x,o.y,c[0],c[1])>85*85)continue;let v=(o.type==='queen'?2+G.lv*1.2:VXPOW[o.type]||.5)/(o.hp+15);
+  for(const o of VXA.seen){if(o.dead||o.hid||o.untarg||o.d.bld||o.s.noatk||o.sp||dd(o.x,o.y,c[0],c[1])>85*85)continue;let v=(o.type==='queen'?3+G.lv*1.5:VXPOW[o.type]||.5)/(o.hp+15);
    if(o.dfl>0)v*=.2;if(o.type==='lancer'||o.type==='spitter')v*=1.4;if(v>bs){bs=v;best=o}}
   if(best){const sh=main.filter(e=>!e.s.noatk&&!e.s.flame&&e.type!=='mech'&&canHit(e,best)&&dd(e.x,e.y,best.x,best.y)<(e.s.rng+25)*(e.s.rng+25)).sort((a,b)=>dd(a.x,a.y,best.x,best.y)-dd(b.x,b.y,best.x,best.y)).slice(0,Q.micro>=2?7:4);vxaAtkL(A,sh,best)}}
  // stim in a real fight
@@ -388,8 +421,8 @@ function vxaMicro(A){const Q=vxaQ(),now=G.t,main=VXA.main,hs=G.h;if(!main.length
 // ---------------- orbital support ----------------
 // the best strike spot: a clump of visible brood that is standing still (the strike lands 2.2 s later)
 function vxaClump(A){const S=VXA.seen,R=G.h.tech>=4?21:17;let best=null,bs=0,n=0;
- for(const a of S){if(a.dead||a.hid||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0;
-  for(const o of S){if(o.dead||o.hid||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1;s+=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5))*v}
+ for(const a of S){if(a.dead||a.hid||a.untarg||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0;
+  for(const o of S){if(o.dead||o.hid||o.untarg||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1;s+=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5))*v}
   if(s>bs){bs=s;best=[a.x,a.y,s]}}return best}
 function vxaOrbital(A){const hs=G.h,Q=vxaQ(),now=G.t;if(A.c%2||Math.random()>Q.orb)return;
  if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+A.res*.25){const t=vxaClump(A);if(t&&t[2]>=5&&vxaAct(A,1)){vxOrb('strike',t[0],t[1]);return}}
