@@ -71,20 +71,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
     // only the tower and the buildings see: no units, no raider trails, no strike reveals
     for (const e of ENTS) if (e.t === 1 && !e.d.bld && !e.sp) e.dead = 1;
     XBT.sim(.1); FOG.lin.fill(0); FOG.tmp.length = 0; fogUpd(); const pop0 = hPop(), cap0 = hCap();
-    let a = 0; for (let dt = 1.2; dt < 4.6; dt += .2) { a = watchAng(t, G.t + dt); if (clear(t.x + Math.cos(a) * 140, t.y + Math.sin(a) * 140)) break }
-    // a skitter in the tower sight, a brute out in the dark where the beam will pass in 1.5 s
-    const s = spawn('skitter', t.x + 60, t.y); s.ord = 'hold'; const bx = t.x + Math.cos(a) * 140, by = t.y + Math.sin(a) * 140, br = spawn('brute', bx, by); br.ord = 'hold'; br.stun = 30;
+    let a = 0, D = 140, found = 0; for (const d of [140, 125, 155, 112, 170]) { for (let dt = 1.2; dt < 4.6; dt += .2) { a = watchAng(t, G.t + dt); if (clear(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d)) { D = d; found = 1; break } } if (found) break }
+    // a skitter in the tower sight, a brute out in the dark where the beam will pass in 1.2-4.6 s
+    const s = spawn('skitter', t.x + 60, t.y); s.ord = 'hold'; const bx = t.x + Math.cos(a) * D, by = t.y + Math.sin(a) * D, br = spawn('brute', bx, by); br.ord = 'hold'; br.stun = 30;
     const seen0 = fogVisE(1, br); let seenAt = -1, spotAt = -1, lit = 0, hp0 = br.hp;
     for (let i = 0; i < 240; i++) { XBT.sim(1 / 30); if (seenAt < 0 && fogVisE(1, br)) seenAt = i; if (spotAt < 0 && br.spot > G.t) spotAt = i; if (FOG.v[1][fogCell(bx, by)]) lit++ }
-    return { pop0, pop: hPop(), cap0, cap: hCap(), skDead: s.dead, gcd: t.gcd.length, seen0, seenAt, spotAt, lit, brHit: hp0 - (br.dead ? 0 : br.hp), spot: Math.round((br.spot - G.t) * 10) / 10 }
+    return { found, D, pop0, pop: hPop(), cap0, cap: hCap(), skDead: s.dead, gcd: t.gcd.length, seen0, seenAt, spotAt, lit, brHit: hp0 - (br.dead ? 0 : br.hp), spot: Math.round((br.spot - G.t) * 10) / 10 }
   }, T1);
   ok(r.pop === r.pop0 && r.cap === r.cap0 && r.gcd === 2, 'the 2 garrison snipers take no troop limit: pop ' + r.pop0 + ' -> ' + r.pop);
   ok(r.skDead, 'the snipers shoot a skitter in sight');
-  ok(!r.seen0 && r.seenAt > 0 && r.spotAt > 0, 'the searchlight reveals a brute in the dark (seen at tick ' + r.seenAt + ', spotted at ' + r.spotAt + ')');
+  ok(!r.seen0 && r.seenAt > 0 && r.spotAt > 0, 'the searchlight reveals a brute in the dark (' + (r.found ? r.D + ' px out' : 'NO DARK SPOT FOUND') + ', seen at tick ' + r.seenAt + ', spotted at ' + r.spotAt + ')');
   ok(r.lit > 0 && r.lit < 60, 'the beam lights its cell for a moment, not the whole time: ' + r.lit + '/240 ticks');
   ok(r.brHit > 0, 'the snipers shoot what the beam shows: brute lost ' + Math.round(r.brHit)); 
-  r = await run((id) => { const t = byId(id); for (const k of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.3, -2.3]) { const a = watchAng(t, G.t) + Math.PI + k, x = t.x + Math.cos(a) * 150, y = t.y + Math.sin(a) * 150; if (x < 8 || y < 8 || x > WW - 8 || y > WH - 8 || ENTS.some(e => !e.dead && e.t === 1 && e !== t && !e.hid && !e.sp && dd(e.x, e.y, x, y) < ((e.s.sight || 40) + 24) ** 2)) continue; fogUpd(); return FOG.v[1][fogCell(x, y)] } return -1 }, T1);
-  ok(r === 0, 'behind the beam, 150 out, stays dark: ' + r);
+  r = await run((id) => { const t = byId(id), K = []; for (const d of [150, 130, 110]) for (let k = 0; k <= 2.6; k += .2) K.push([k, d], [-k, d]); for (const [k, d] of K) { const a = watchAng(t, G.t) + Math.PI + k, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d; if (x < 8 || y < 8 || x > WW - 8 || y > WH - 8 || ENTS.some(e => !e.dead && e.t === 1 && e !== t && !e.hid && !e.sp && dd(e.x, e.y, x, y) < ((e.s.sight || 40) + 24) ** 2)) continue; fogUpd(); return FOG.v[1][fogCell(x, y)] } return -1 }, T1);
+  ok(r === 0, 'behind the beam, out of the tower sight, stays dark: ' + r);
 
   // ================= MK II =================
   r = await run((id) => {
@@ -256,10 +256,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
     const inside = async (acts, lab) => { const v = await p.evaluate(() => XBT.view()); const bs = (await p.evaluate(() => XBT.btns())).filter(x => !(x.fl & 256) && acts.includes(x.act));
       const out = bs.filter(x => x.x < 0 || x.y < 0 || x.x + x.w > v.W || x.y + x.h > v.H); ok(bs.length >= acts.length - 1 && !out.length, lab + ' ' + n + ': ' + bs.length + ' buttons inside ' + v.W + 'x' + v.H); return bs };
     const labelsFit = () => run(() => { const bad = []; for (let i = 0; i < nB; i++) { const b2 = BTN[i]; if (b2.fl & 256) continue } return bad });
-    await run((B) => { const j = spawn('jeep', B.zb.x, B.zb.y + 20); for (const u of ['marine', 'medic', 'sniper', 'engineer']) jeepBoard(spawn(u, j.x, j.y), j); const m = spawn('marine', j.x - 14, j.y); XBT.sim(.1); selectOnly([j, m]); centerOn(j.x, j.y); UI.selT = 0 }, B);
+    await run((B) => { const j = spawn('jeep', B.zb.x, B.zb.y + 20); for (const u of ['marine', 'medic', 'sniper', 'engineer']) jeepBoard(spawn(u, j.x, j.y), j); const m = spawn('marine', j.x - 14, j.y); XBT.sim(.1); selectOnly([j, m]); centerOn(j.x, j.y); UI.selT = 0; UI.banner = null; UI.toasts.length = 0 }, B);
     await live(); await p.waitForTimeout(150); await shot('watch_jeep_' + n);
     await inside(['jload', 'junload', 'stop', 'hold', 'retreat', 'clear'], 'jeep panel');
-    await run((B) => { const t = spawn('watch', B.zb.x, B.zb.y - 12); t.prog = 1; hBuildDone(t); selectOnly([t]); centerOn(t.x, t.y); UI.selT = 0 }, B);
+    await run((B) => { const t = spawn('watch', B.zb.x + (B.zb.x > WW / 2 ? -50 : 50), B.zb.y + (B.zb.y > WH / 2 ? -40 : 40)); t.prog = 1; hBuildDone(t); selectOnly([t]); centerOn(t.x, t.y); UI.selT = 0; UI.banner = null; UI.toasts.length = 0 }, B);
     await live(); await p.waitForTimeout(150); await shot('watch_tower_' + n);
     await inside(['wup', 'bfix', 'build', 'bsell', 'clear'], 'tower panel');
     await run((B) => { const e = byId(B.eng); selectOnly([e]); UI.menu = 'build'; UI.place = '' }, B);
@@ -294,9 +294,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   ok(r.site && r.eng && r.n === 3 && r.a === 3 && r.u === 3 && r.b === 0, 'watchBuild starts a tower with the nearest engineer, jeepLoad / jeepUnload work for the AI: ' + JSON.stringify(r));
 
   // ================= art: normal and HD =================
-  await run((B) => { const t = spawn('watch', B.zb.x - 20, B.zb.y); t.prog = 1; hBuildDone(t); const t2 = spawn('watch', B.zb.x + 22, B.zb.y + 4); t2.prog = 1; t2.wlv = 2; hBuildDone(t2);
-    const j = spawn('jeep', B.zb.x - 16, B.zb.y + 30), j2 = spawn('jeep', B.zb.x + 18, B.zb.y + 32); j2.wlv = 2; j2.face = -1; for (const u of ['marine', 'medic', 'engineer', 'flamer']) jeepBoard(spawn(u, j.x, j.y), j);
-    XBT.sim(.4); selectOnly([]); UI.banner = null; UI.toasts.length = 0; window.__wc = [B.zb.x, B.zb.y + 14] }, B);
+  await run((B) => { const X = clamp(B.zb.x, 90, WW - 90), Y = clamp(B.zb.y, 90, WH - 90); for (const e of ENTS) if (!e.dead && (e.type === 'watch' || e.type === 'jeep' || (e.t === 1 && !e.d.bld && dd(e.x, e.y, X, Y) < 70 * 70))) e.dead = 1; XBT.sim(.1);
+    const t = spawn('watch', X - 20, Y); t.prog = 1; hBuildDone(t); const t2 = spawn('watch', X + 22, Y + 4); t2.prog = 1; t2.wlv = 2; hBuildDone(t2);
+    const j = spawn('jeep', X - 16, Y + 30), j2 = spawn('jeep', X + 18, Y + 32); j2.wlv = 2; j2.face = -1; for (const u of ['marine', 'medic', 'engineer', 'flamer']) jeepBoard(spawn(u, j.x, j.y), j);
+    XBT.sim(.4); selectOnly([]); UI.banner = null; UI.toasts.length = 0; window.__wc = [X, Y + 14] }, B);
   for (const hd of [0, 1]) { await run((hd) => { OPT.hd = hd; setZoomK(ZM.R * 2); centerOn(window.__wc[0], window.__wc[1]); G.tp = 1; SCR = ''; MODE = 'game'; lastTs = 0 }, hd); await p.waitForTimeout(700);
     await run(() => { SCR = ''; centerOn(window.__wc[0], window.__wc[1]); UI.toasts.length = 0 }); await p.waitForTimeout(150); await shot('watch_art_' + (hd ? 'hd' : 'px')) }
   await run(() => { OPT.hd = 0; setZoomK(Math.round(ZM.R)) });
