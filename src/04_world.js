@@ -5,8 +5,11 @@ let WW=544,WH=848;const MAPSZ={small:[384,592],medium:[464,720],big:[544,848]};
 let MAP=null,terrCv=null,creepCv=null,creepX=null,CREEP=null,NOISE=null;
 const CD={on:false,x0:0,y0:0,x1:0,y1:0,t:0};
 const PG=8;let PGW=WW/PG,PGH=WH/PG,PN=PGW*PGH;
-let BLK=new Uint8Array(PN),BLKS=new Uint8Array(PN);const OBS=[];
-function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;PGW=WW/PG;PGH=WH/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);
+let BLK=new Uint8Array(PN),BLKS=new Uint8Array(PN),BLKW=new Uint8Array(PN);const OBS=[];
+// BLKW: VERTX wall cells, bit 1 = fence (blocks everyone), bit 2 = gate (blocks the brood only). Path queries take a team:
+// tm 1 (VERTX) walks through gates, tm 2 (a burrowed borer) ignores walls, anything else (brood, default) is blocked by both.
+function wallMask(tm){return tm===1?1:tm===2?0:3}
+function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;PGW=WW/PG;PGH=WH/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);BLKW=new Uint8Array(PN);
  AG=new Float32Array(PN);AF=new Float32Array(PN);AC=new Int32Array(PN);AS=new Int32Array(PN);ACL=new Int32Array(PN);AH=new Int32Array(PN*8);AST=0;gridAlloc();miniCv=null;
  if(typeof layout==='function')layout()}
 
@@ -126,17 +129,18 @@ function onCreep(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<WW&&y<WH&&CREEP[y*WW+x]>0}
 
 // ---- path grid ----
 function rebuildObs(){OBS.length=0;if(MAP)for(const k of MAP.rocks)OBS.push(k);for(const e of ENTS)if(!e.dead&&e.d.bld)OBS.push(e)}
-function rebuildBlockS(){BLKS.fill(0);rebuildObs();for(const e of ENTS){if(e.dead||!e.d.bld)continue;const r=e.r+2;
+function rebuildBlockS(){BLKS.fill(0);BLKW.fill(0);rebuildObs();for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?2:1):0;
  for(let cy=Math.max(0,((e.y-r)/PG)|0);cy<=Math.min(PGH-1,((e.y+r)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-r)/PG)|0);cx<=Math.min(PGW-1,((e.x+r)/PG)|0);cx++){
-  const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16)BLKS[cy*PGW+cx]=1}}}
-function blockedAt(x,y){const cx=(x/PG)|0,cy=(y/PG)|0;if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;const i=cy*PGW+cx;return BLK[i]||BLKS[i]}
+  const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16){if(wb)BLKW[cy*PGW+cx]|=wb;else BLKS[cy*PGW+cx]=1}}}}
+function blockedAt(x,y,tm){const cx=(x/PG)|0,cy=(y/PG)|0;if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;const i=cy*PGW+cx;return BLK[i]||BLKS[i]||(BLKW[i]&wallMask(tm))}
 // A straight line is clear when no blocked cell lies on it. Blocked cells right at the start are ignored
 // until the line has left them (a unit standing next to a wall); er lets the line end inside a blocked target.
-function lineClear(x0,y0,x1,y1,er){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy),n=Math.ceil(d/3);let free=0;er=er||4;
- for(let k=1;k<n;k++){const t=k/n,x=x0+dx*t,y=y0+dy*t;if(blockedAt(x,y)){if(!free&&t*d<10)continue;if((1-t)*d<er)continue;return false}free=1}return true}
+function lineClear(x0,y0,x1,y1,er,tm){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy),n=Math.ceil(d/3);let free=0;er=er||4;
+ for(let k=1;k<n;k++){const t=k/n,x=x0+dx*t,y=y0+dy*t;if(blockedAt(x,y,tm)){if(!free&&t*d<10)continue;if((1-t)*d<er)continue;return false}free=1}return true}
 let AG=new Float32Array(PN),AF=new Float32Array(PN),AC=new Int32Array(PN),AS=new Int32Array(PN),ACL=new Int32Array(PN),AH=new Int32Array(PN*8),AST=0;
-function findPath(sx,sy,tx,ty,force){
- tx=clamp(tx,1,WW-1);ty=clamp(ty,1,WH-1);const er=blockedAt(tx,ty)?14:4;if(!force&&lineClear(sx,sy,tx,ty,er))return null;
+// tm: the mover's path team (see wallMask): the brood cannot path through fences or gates, VERTX walks through its gates
+function findPath(sx,sy,tx,ty,force,tm){const wm=wallMask(tm);
+ tx=clamp(tx,1,WW-1);ty=clamp(ty,1,WH-1);const er=blockedAt(tx,ty,tm)?14:4;if(!force&&lineClear(sx,sy,tx,ty,er,tm))return null;
  const s=clamp((sy/PG)|0,0,PGH-1)*PGW+clamp((sx/PG)|0,0,PGW-1),t=clamp((ty/PG)|0,0,PGH-1)*PGW+clamp((tx/PG)|0,0,PGW-1);if(s===t)return null;
  AST++;let hn=0;const tcx=t%PGW,tcy=(t/PGW)|0;
  const H=i=>{const dx=Math.abs(i%PGW-tcx),dy=Math.abs(((i/PGW)|0)-tcy);return dx+dy-.59*Math.min(dx,dy)};
@@ -145,13 +149,13 @@ function findPath(sx,sy,tx,ty,force){
  AS[s]=AST;AG[s]=0;AF[s]=H(s);AC[s]=-1;push(s);let found=false,iter=0,best=s,bh=H(s);
  while(hn>0&&iter++<Math.max(7000,PN*1.6)){const c=pop();if(c===t){found=true;break}if(ACL[c]===AST)continue;ACL[c]=AST;const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;
-   if(ni!==t&&(BLK[ni]||BLKS[ni]))continue;if(ox&&oy&&(BLK[cy*PGW+nx]||BLK[ny*PGW+cx]))continue;
+   if(ni!==t&&(BLK[ni]||BLKS[ni]||(BLKW[ni]&wm)))continue;if(ox&&oy&&(BLK[cy*PGW+nx]||BLK[ny*PGW+cx]))continue;
    const g=AG[c]+(ox&&oy?1.414:1);if(AS[ni]===AST&&g>=AG[ni])continue;AS[ni]=AST;AG[ni]=g;AF[ni]=g+H(ni);AC[ni]=c;push(ni)}}
  let end=t;if(!found){if(best===s)return null;end=best}
  const pts=[];let c=end;while(c!==-1&&c!==s){pts.push((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2);c=AC[c]}if(!pts.length)return null;
  const rev=[];for(let i=pts.length-2;i>=0;i-=2)rev.push(pts[i],pts[i+1]);if(found){rev[rev.length-2]=tx;rev[rev.length-1]=ty}
  const out=[];let cx=sx,cy=sy,i=0;const n=rev.length/2;
- while(i<n){let j=n-1;while(j>i&&!lineClear(cx,cy,rev[j*2],rev[j*2+1],j===n-1?er:4))j--;out.push(rev[j*2],rev[j*2+1]);cx=rev[j*2];cy=rev[j*2+1];i=j+1}
+ while(i<n){let j=n-1;while(j>i&&!lineClear(cx,cy,rev[j*2],rev[j*2+1],j===n-1?er:4,tm))j--;out.push(rev[j*2],rev[j*2+1]);cx=rev[j*2];cy=rev[j*2+1];i=j+1}
  return out}
 
 function nearestNode(x,y,avoid){let best=null,bs=1e18;for(const n of G.fungus){if(n.amt<3)continue;const s=dd(x,y,n.x,n.y)+n.n*n.n*90+(avoid&&n===avoid?400:0);if(s<bs){bs=s;best=n}}return best}

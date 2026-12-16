@@ -62,6 +62,7 @@ function sfx(name,wx,wy){if(G&&G.pre)return;if(SPX&&wx!==undefined){if(NOW-SPVT>
  case'evolve':[392,523,659,784].forEach((f,i)=>osc('sawtooth',f,f*1.01,t+i*.07,.2,.05));nz(t,.4,.06,'bandpass',900,3000,null,5);break;
  case'drop':osc('sawtooth',90,60,t,.6,.08*v);nz(t,.6,.12*v,'lowpass',500,200);break;
  case'dna':osc('square',1200,1800,t,.04,.035*v);break;
+ case'zap':nz(t,.12,.16*v,'bandpass',5200,1800,null,2);osc('square',1400,700,t,.07,.04*v);osc('sawtooth',2200,900,t+.02,.05,.025*v);break;
  case'bio':osc('triangle',900,1200,t,.04,.03*v);break;
  case'strike':osc('sawtooth',1800,1800,t,.08,.05);osc('sawtooth',1800,1800,t+.15,.08,.05);break;
  case'beam':nz(t,.8,.4,'lowpass',3000,100);osc('sawtooth',60,40,t,.8,.2);break;
