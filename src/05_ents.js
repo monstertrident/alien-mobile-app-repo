@@ -11,7 +11,7 @@ const FORM=[];for(let ring=0,k=0;k<240;ring++){const n=ring===0?1:ring*6;for(let
 function mkEnt(type,x,y){const d=DEF[type],s=EFF[type]||d;
  const e={id:0,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:Math.random()*4,
   ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:Math.random()*.4,scan:Math.random()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
-  path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,
+  path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,pend:0,brk:null,otg:null,eng:null,eT:0,pv:0,pvd:0,fk:0,fkx:0,fky:0,grp:0,garr:0,stF:0,sd:0,gu:0,gh:0,sq:0,
   cargo:null,sp:d.spc?1:0,ph:'',lx:0,ly:0,ex:0,ey:0,untarg:0,shield:0,aim:0,aimT:null,chg:0,chcd:0,tunA:null,tunB:null,spT:0,heal:0,cyc:0,job:0,slow:0,inPool:0,idleT:0,gone:0,stim:0};
  return e}
 function spawn(type,x,y){const e=mkEnt(type,x,y);e.id=EID++;ENTS.push(e);return e}
@@ -27,40 +27,91 @@ function findTarget(e,range){const h=GHEAD[1-e.t],s=e.s;let best=null,bs=1e18;
  const x0=clamp(((e.x-range-8)/GC)|0,0,GCW-1),x1=clamp(((e.x+range+8)/GC)|0,0,GCW-1),y0=clamp(((e.y-range-8)/GC)|0,0,GCH-1),y1=clamp(((e.y+range+8)/GC)|0,0,GCH-1);
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!canHit(e,o))continue;
   const d=dd(e.x,e.y,o.x,o.y),rr2=range+o.r;if(d>rr2*rr2)continue;let sc=d;
-  if(o.d.bld)sc+=2600;
+  // walls (fences, gates) and hive blisters: moving units only break the one in their way (goTo); idle units hit one in reach
+  if(o.d.bld){if(o.d.wall||o.d.ovl){if(e.ord==='amove'||e.ord==='attack')continue;const rc=(s.rng||0)+e.r+o.r+3;if(d>rc*rc)continue}sc+=2600}
   if(e.t===1){if(o.s.taunt)sc-=2000;if(s.vsBig&&o.s.big&&o.type!=='queen')sc-=1600;if(s.flame&&o.d.swarm)sc-=500;if(o.type==='egg'||o.type==='larva'||o.type==='cocoon')sc+=350;if(e.raid&&o.type==='drone')sc-=3500}
   else{if(o.type==='medic')sc-=200;if(o.type==='engineer'&&o.job)sc-=200;if(o.type==='mother')sc-=1500}
   if(o===e.tgt)sc-=200;if(sc<bs){bs=sc;best=o}}}
  return best}
 function spdOf(e){let v=e.s.spd||0;if(e.sp)return v;if(e.t===0){if(G.frz>0)v*=1.25;if(!e.d.fly&&onCreep(e.x,e.y))v*=1.15}else{if(!e.d.fly&&onCreep(e.x,e.y))v*=.82;if(e.slow>0)v*=.55;if(e.stim>0)v*=1.3}return v}
+// Steering toward tx,ty. Ground units feel ahead on the nav grid: when the next few px are blocked for their side they
+// turn (keeping the side they chose, so they slide along a wall instead of jittering); the last stretch to a target
+// is left to the physics (a building or wall target is blocked itself).
 function steer(e,tx,ty,dt,mul){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy);if(d<.6){e.vx*=.6;e.vy*=.6;return true}
  const sp=spdOf(e)*(mul||1);if(sp<=0)return false;let ux=dx/d,uy=dy/d;
- if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e||(rk.d&&rk.d.gate&&e.t===1)||(rk.ovg&&e.t===0))continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
-   const tr=rk.r+e.r+3;if(dd(tx,ty,rk.x,rk.y)<tr*tr)continue;
-   const proj=rx*ux+ry*uy;if(proj<0||proj>d+rk.r)continue;const lat=ux*ry-uy*rx,need=rk.r+e.r+2;if(Math.abs(lat)>=need)continue;
-   const side=lat>0?1:-1,str=(need-Math.abs(lat))/need*1.6,ax=uy*side,ay=-ux*side;ux+=ax*str;uy+=ay*str;
-   const n=Math.sqrt(ux*ux+uy*uy)||1;ux/=n;uy/=n}}
+ if(!e.d.fly&&!e.bur&&d>e.r+14){const a=steerFeel(e,ux,uy,d);if(a){const c=Math.cos(a),s=Math.sin(a),nx=ux*c-uy*s,ny=ux*s+uy*c;ux=nx;uy=ny}}
  const k=Math.min(1,dt*12);e.vx+=(ux*sp-e.vx)*k;e.vy+=(uy*sp-e.vy)*k;if(Math.abs(e.vx)>1.5)e.face=e.vx<0?-1:1;return false}
+const FEELA=[.45,-.45,.9,-.9,1.35,-1.35,1.75,-1.75];
+function steerFeel(e,ux,uy,d){const m=navMode(e),L=Math.min(d-4,e.r+5);if(L<2)return 0;
+ if(!navBlocked(e.x+ux*L,e.y+uy*L,m)){if(e.sd&&Math.random()<.02)e.sd=0;return 0}
+ const sd=e.sd||((e.id&1)?1:-1);
+ for(let k=0;k<FEELA.length;k++){const a=FEELA[k]*sd,c=Math.cos(a),s=Math.sin(a),px=ux*c-uy*s,py=ux*s+uy*c;if(!navBlocked(e.x+px*L,e.y+py*L,m)){e.sd=a>0?1:-1;return a}}
+ return 0}
 function stopMove(e){e.vx*=.7;e.vy*=.7}
-// Path following. A new order (ptx NaN) always re-plans; a moving target re-plans only when it has moved
-// 8px or every 0.8s, so chasing stays cheap. Stuck units re-plan on the grid, then side-step, then give up.
-function goTo(e,tx,ty,dt,arrive){
- const fresh=e.ptx!==e.ptx;e.pT+=dt;
- if(fresh||(e.ptx-tx)*(e.ptx-tx)+(e.pty-ty)*(e.pty-ty)>64||(e.pT>.8&&(e.ptx!==tx||e.pty!==ty))){
-  e.ptx=tx;e.pty=ty;e.pT=0;e.path=e.d.fly?null:findPath(e.x,e.y,tx,ty,e.stk>=2,e.t);e.pi=0;e.lk=.3;if(fresh){e.stk=0;e.stkT=0;e.stkD=1e9;e.dT=0}}
- const ar=arrive||3;const d2=dd(e.x,e.y,tx,ty);if(d2<ar*ar){stopMove(e);e.stk=0;return true}
- e.stkT+=dt;if(e.stkT>1){e.stkT=0;const dn=Math.sqrt(d2);
-  if(dn>e.stkD-1.5){e.stk++;
-   if(e.stk>=2&&e.t===0&&!e.d.fly&&vxWallBlock(e))return false;
-   if(e.stk===2&&!e.d.fly){e.path=findPath(e.x,e.y,tx,ty,1,e.t);e.pi=0}
-   if(e.stk===4||e.stk===8){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.random()<.5?1.57:-1.57);for(let k=0;k<4;k++){const sx=e.x+Math.cos(a+k*.4)*16,sy=e.y+Math.sin(a+k*.4)*16;if(!blockedAt(sx,sy,e.t)){e.dtx=sx;e.dty=sy;e.dT=1.1;break}}}
-   if((e.stk>=6&&d2<48*48)||e.stk>=12){stopMove(e);e.stk=0;return true}}
-  else if(e.stk>0)e.stk--;e.stkD=dn}
- if(e.dT>0){e.dT-=dt;if(e.dT<=0){e.ptx=tx+.01;e.pT=1}steer(e,e.dtx,e.dty,dt,1);return false}
+// may this unit break through enemy structures on its way (attack orders only, units that can fight on the ground)
+function navBreachOK(e){return!e.s.noatk&&!e.d.fly&&e.type!=='borer'&&(e.ord==='amove'||e.ord==='attack')}
+// remaining walking distance along the current path
+function navRem(e,tx,ty){const P=e.path;if(!P||e.pi>=P.length)return Math.sqrt(dd(e.x,e.y,tx,ty));return Math.sqrt(dd(e.x,e.y,P[e.pi],P[e.pi+1]))+navLen(P,e.pi)}
+// plan (or re-plan) the way to tx,ty now
+function goPlan(e,tx,ty){e.ptx=tx;e.pty=ty;e.pT=0;e.pvd=.3+Math.random()*.9;e.lk=.25;
+ const own=tx===e.fkx&&ty===e.fky&&e.fk;let fk=0;
+ if(own){fk=e.fk;if(!navFieldFind(fk)){const c=(fk/8)|0;navField((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2,(fk>>1)&3,fk&1)}}
+ const l0=NV.st.los;navPlan(e,tx,ty,navBreachOK(e),fk);NV.bud-=(NV.st.los-l0)*NAVLOS;e.stkD=navRem(e,tx,ty);e.stkT=0}
+// a unit in front of the enemy structure that blocks its way attacks it (the order and its target are kept)
+function navEngage(e,b){if(e.tgt&&e.tgt!==b&&!e.tgt.dead)e.otg=e.tgt;e.tgt=b;e.eng=b;e.eT=.5;if(e.ord!=='move'&&e.ord!=='hold')e.ord='attack';e.brk=null;e.stk=0;e.stF=0;e.aim=0;e.path=null;e.pend=0;e.ptx=NaN}
+// stuck next to an enemy structure: attack it (any order that may fight; brood and VERTX alike)
+function navWallBlock(e){if(!navBreachOK(e)&&!(e.t===0&&e.ord!=='hold'&&!e.s.noatk&&!e.d.fly&&e.type!=='borer'))return false;
+ const R=e.r+12,h=GHEAD[1-e.t];let b=null,bs=R*R;
+ const x0=clamp(((e.x-R)/GC)|0,0,GCW-1),x1=clamp(((e.x+R)/GC)|0,0,GCW-1),y0=clamp(((e.y-R)/GC)|0,0,GCH-1),y1=clamp(((e.y+R)/GC)|0,0,GCH-1);
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||!o.d.bld||o.sp||!canHit(e,o))continue;const lim=R+o.r,s=dd(e.x,e.y,o.x,o.y);if(s<lim*lim&&s<bs+o.r*o.r){bs=s;b=o}}}
+ if(!b||e.tgt===b)return false;if(e.ord==='idle'){e.tx=e.x;e.ty=e.y}navEngage(e,b);return true}
+// Path following for ground units (fliers go straight). A new order (ptx NaN) always plans at once; a moving target
+// re-plans when it moved 8 px or every 0.8 s, a changed nav grid re-plans lazily, all of that within the per-tick
+// search budget. Progress is measured along the path (a detour is not "stuck"); without progress the unit re-plans
+// (1.5 s), side-steps (3 s), breaks an enemy structure in its way (4.5 s), settles when its group is mostly there,
+// and gives up after three long tries. Returns true on arrival (or when no closer spot can be reached).
+function goTo(e,tx,ty,dt,arrive){const ar=arrive||3,d2=dd(e.x,e.y,tx,ty);
+ if(e.d.fly){if(d2<ar*ar){stopMove(e);e.stk=0;return true}steer(e,tx,ty,dt,1);return false}
+ navTick();const fresh=e.ptx!==e.ptx;e.pT+=dt;
+ if(fresh){e.stk=0;e.stF=0;e.gu=0;e.dT=0;e.otg=e.otg&&e.otg.dead?null:e.otg;
+  // plan budget spent this tick: a group unit takes a step down its group field and plans on a later tick
+  const fs=NV.bud<=0&&d2>256?navFieldStep(e,tx,ty):null;if(fs){steer(e,fs[0],fs[1],dt,1);return false}
+  goPlan(e,tx,ty)}
+ else{const mv=(e.ptx-tx)*(e.ptx-tx)+(e.pty-ty)*(e.pty-ty);
+  if((mv>64||(e.pT>.8&&mv>0)||(e.pv!==NV.ver&&e.pT>e.pvd))&&NV.bud>0)goPlan(e,tx,ty)}
+ if(d2<ar*ar){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+ const m=navMode(e),rad=e.r,b=e.brk;if(e.sq){navComps();navSqueeze(e,m)}
+ if(b){if(b.dead||b.hid){e.brk=null;goPlan(e,tx,ty)}
+  else{const rc=(e.s.rng||0)+e.r+b.r+1.5;if(dd(e.x,e.y,b.x,b.y)<=rc*rc){navEngage(e,b);stopMove(e);return false}}}
+ // progress = beating the best remaining distance so far (crowd jostling back and forth is no progress)
+ e.stkT+=dt;if(e.stkT>=.5){const rem=navRem(e,tx,ty),exp=spdOf(e)*e.stkT;
+  if(e.stkD-rem<exp*.25)e.stk+=e.stkT;else{e.stkD=rem;e.stk=Math.max(0,e.stk-e.stkT*2)}e.stkT=0;if(e.stk<=0)e.stF=0;
+  if(e.stk>=1.5&&!(e.stF&1)){e.stF|=1;goPlan(e,tx,ty)}
+  if(e.stk>=2.5&&navGroupDone(e)){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+  if(e.stk>=3&&!(e.stF&2)){e.stF|=2;const P=e.path,wx=P&&e.pi<P.length?P[e.pi]:tx,wy=P&&e.pi<P.length?P[e.pi+1]:ty,a=Math.atan2(wy-e.y,wx-e.x);let sd=e.sd||(Math.random()<.5?1:-1);
+   for(let k=0;k<2;k++){const q=a+sd*1.4,sx=e.x+Math.cos(q)*12,sy=e.y+Math.sin(q)*12;if(!navBlocked(sx,sy,m)&&navLOS(e.x,e.y,sx,sy,m,4,e.r)){e.dtx=sx;e.dty=sy;e.dT=.6;e.sd=sd;break}sd=-sd}}
+  // still stuck: break an enemy wall touching us, else slip through own units and buildings for a moment
+  // (a jam in a packed base, a unit boxed in by buildings placed around it)
+  if(e.stk>=4.5&&!(e.stF&4)){e.stF|=4;if(navWallBlock(e))return false;e.gh=2.5}
+  if(e.stk>=6&&d2<40*40&&navLOS(e.x,e.y,tx,ty,m,16,0)){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+  if(e.stk>=9){e.gu++;e.stk=0;e.stF=0;if(e.gu>=3){stopMove(e);return true}goPlan(e,tx,ty)}}
+ if(e.dT>0){e.dT-=dt;steer(e,e.dtx,e.dty,dt,1);if(e.dT<=0)goPlan(e,tx,ty);return false}
+ // no closer spot exists (target walled off, nothing to break): done
+ if(e.pend===2&&!e.brk&&e.pv!==NV.ver)goPlan(e,tx,ty);
+ if(e.pend===2&&!e.brk){stopMove(e);if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
  let wx=tx,wy=ty;const P=e.path;
- if(P&&e.pi<P.length){e.lk-=dt;if(e.lk<=0){e.lk=.3;while(e.pi<P.length-2&&lineClear(e.x,e.y,P[e.pi+2],P[e.pi+3],4,e.t))e.pi+=2}
-  wx=P[e.pi];wy=P[e.pi+1];if(dd(e.x,e.y,wx,wy)<30&&e.pi<P.length-2){e.pi+=2;wx=P[e.pi];wy=P[e.pi+1]}
-  if(e.pi>=P.length-2&&dd(wx,wy,tx,ty)<100){wx=tx;wy=ty}}
+ if(P&&e.pi<P.length){e.lk-=dt;
+  if(e.lk<=0){e.lk=.25+Math.random()*.1;const inB=NV.nb[m][navCell(e.x,e.y)];while(!inB&&e.pi<P.length-2&&navLOS(e.x,e.y,P[e.pi+2],P[e.pi+3],m,e.pi+4>=P.length&&!e.pend?16:4,rad))e.pi+=2;
+   // a wall went up on the way: re-plan
+   if(e.pT>.3&&!navLOS(e.x,e.y,P[e.pi],P[e.pi+1],m,e.pi+2>=P.length&&!e.pend?16:4,rad)&&NV.bud>-NAVB)goPlan(e,tx,ty)}
+  const Q=e.path;if(Q&&e.pi<Q.length){wx=Q[e.pi];wy=Q[e.pi+1];const w2=dd(e.x,e.y,wx,wy);
+   // big units round corners only once the next leg is clear (they need more room than the cell next to a wall)
+   if(w2<(e.r+2)*(e.r+2)+4&&e.pi<Q.length-2&&(e.r<5||w2<9||navLOS(e.x,e.y,Q[e.pi+2],Q[e.pi+3],m,4,rad))){e.pi+=2;wx=Q[e.pi];wy=Q[e.pi+1]}}}
+ // the end of a path that stops short: break the structure in the way, or settle there
+ if(e.pend&&(!e.path||(e.pi>=e.path.length-2&&dd(e.x,e.y,wx,wy)<25))){
+  if(e.brk){const q=e.brk;if(!q.dead){steer(e,q.x,q.y,dt,1);return false}}
+  else if(e.pv!==NV.ver)goPlan(e,tx,ty);// the grid changed (a wall fell?): look again before settling
+  else{stopMove(e);if(tx===e.tx&&ty===e.ty)navArrived(e);return true}}
  steer(e,wx,wy,dt,1);return false}
 function routeTo(e,tx,ty,dt,arr){
  if(e.tunA){const a=e.tunA,b=e.tunB;if(a.dead||b.dead||a.prog<1||b.prog<1){e.tunA=e.tunB=null}else{
@@ -165,6 +216,10 @@ function updEnt(e,dt){
 
 function updCombat(e,dt){const s=e.s;let t=e.tgt;
  if(t&&!canHit(e,t))t=e.tgt=null;
+ if(!t&&e.otg){const o=e.otg;e.otg=null;if(canHit(e,o)){t=e.tgt=o;e.ptx=NaN}}
+ // a structure we broke into because it blocked the way: stop once the way is open (another unit made a gap)
+ if(t&&t===e.eng&&!e.d.fly){e.eT-=dt;if(e.eT<=0){e.eT=.6;const o=e.otg&&!e.otg.dead?e.otg:null;if(navReach(e.x,e.y,o?o.x:e.tx,o?o.y:e.ty,navMode(e))){e.eng=null;t=e.tgt=null;if(e.ord==='attack'&&!o)e.ord='amove';e.ptx=NaN}}}
+ else if(e.eng&&t!==e.eng)e.eng=null;
  e.scan-=dt;
  if(e.scan<=0){e.scan=.22+Math.random()*.12;
   if(e.ord!=='move'&&!(e.ord==='attack'&&t)){const range=e.ord==='hold'?(s.rng||0)+e.r+3:(s.sight||40);const n=findTarget(e,range);if(n)t=e.tgt=n;else if(e.ord==='attack')e.ord='amove'}}
@@ -176,7 +231,7 @@ function updCombat(e,dt){const s=e.s;let t=e.tgt;
    if(s.vsBig){if(e.aim>0){e.aim-=dt;if(e.aim<=0){if(e.aimT===t&&canHit(e,t))doAttack(e,t);e.cd=s.cd;e.aimT=null}}else if(e.cd<=0){e.aim=.55;e.aimT=t}}
    else if(e.cd<=0){doAttack(e,t);if(!e.dead)e.cd=s.cd*(e.t===0&&G.frz>0?.7:1)*(e.stim>0?.55:1)}}
   else{e.aim=0;if(e.ord!=='hold'){let mul=1;if(s.charge&&e.chcd<=0&&dist<56&&dist>14){e.chg=.7;e.chcd=7;fxDust(e.x,e.y)}if(e.chg>0)mul=2.8;
-    let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=lineClear(e.x,e.y,t.x,t.y,t.d.bld?t.r+8:5,e.t)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
+    let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=navLOS(e.x,e.y,t.x,t.y,navMode(e),t.d.bld?t.r+8:5,e.r)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
     if(pathy&&e.chg<=0)goTo(e,t.x,t.y,dt,1);else steer(e,t.x,t.y,dt,mul)}else stopMove(e)}
   return}
  e.aim=0;
@@ -246,18 +301,23 @@ function updMedic(e,dt){let t=e.tgt;
 function isBrood(e){return e.t===0&&!e.d.bld&&!e.dead&&!e.sp&&e.type!=='drone'&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='queen'&&brCommandable(e)}
 // can the player give this unit orders? (brood: brCommandable; VERTX: always)
 function canCmd(e){return e.t===0?brCommandable(e):true}
-// AI helper: send a group to x,y in formation (skips units already headed there)
-function aiMove(list,x,y,mode){mode=mode||'amove';list.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));let k=0;
- for(const e of list){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
-  if(e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
+// AI helper: send a group to x,y in formation (skips units already headed there). Same slots as the player's orders.
+function aiMove(list,x,y,mode){navOrder(list,x,y,mode||'amove',1)}
+// a group order: formation slots on reachable cells (navSlots), a shared flow field for bigger ground groups,
+// arrival bookkeeping per group. ai=1 keeps units that already go to (about) the same spot untouched.
+function navOrder(list,x,y,mode,ai){if(!list.length)return;const sl=navSlots(list,x,y),gid=navGroup(list,x,y,mode),cnt=[0,0,0];
+ for(const e of list)if(!e.d.fly)cnt[navMode(e)]++;
+ for(let i=0;i<list.length;i++){const e=list[i],tx=sl[i][0],ty=sl[i][1],wk=e.type==='drone'||e.type==='larva';
+  if(ai&&!wk&&e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;
+  if(wk&&!ai){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}
+  else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.otg=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer'&&!ai)e.site=null}
+  const m=navMode(e);e.grp=gid;e.garr=0;e.brk=null;e.fk=0;
+  if(!e.d.fly&&cnt[m]>=4){e.fk=navFieldKey(x,y,m,navBreachOK(e)?1:0);e.fkx=tx;e.fky=ty}
+  e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
 function movableSel(){return SEL.filter(e=>!e.dead&&!e.d.bld&&!e.sp&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='dropship'&&canCmd(e))}
-function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;us.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));
- let k=0;for(const e of us){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
-  if(e.type==='drone'||e.type==='larva'){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer')e.site=null}
-  e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}
- marker(x,y,mode==='move'?1:0);sfx('cmd')}
+function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;navOrder(us,x,y,mode,0);marker(x,y,mode==='move'?1:0);sfx('cmd')}
 function cmdAttack(t){const us=movableSel().filter(e=>!e.s.noatk&&canHit(e,t));if(!us.length)return false;
- for(const e of us){e.ord='attack';e.tgt=t;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
+ for(const e of us){e.ord='attack';e.tgt=t;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
 function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer')e.site=null}e.vx=e.vy=0}sfx('cmd')}
 function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
 function cmdHelpBuild(b){let any=false;const wk=G.pt?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!G.pt){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
@@ -298,17 +358,25 @@ function buyUpg(k){const l=G.up[k];if(l>=3)return false;const c=UPG[k].cost[l];i
  G.dna-=c;G.up[k]++;recalcEff();applyHp();sfx('evolve');toast(UPG[k].nm+' '+['I','II','III'][l]+' GROWN',UIC.ac);addXP(6);return true}
 
 // ---------- physics ----------
-function physics(dt){
- for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp||e.type==='egg'||e.type==='cocoon'||e.type==='ucocoon')continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.type!=='dropship'&&e.type!=='mother')e.an+=Math.abs(e.vx)+Math.abs(e.vy)>4?dt*2:0}
- for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;
+// Units move by velocity, then overlaps are pushed apart (units, buildings, walls, ground obstacles). A ground unit is
+// never pushed INTO a wall cell it may not cross (fences; gates for the brood): that move is undone on the axis that
+// caused it, so crowds cannot squeeze each other through a fence. VERTX squeeze past the fence posts beside their gates.
+let PHX=new Float32Array(1024),PHY=new Float32Array(1024);
+function physics(dt){navEnsure();if(PHX.length<ENTS.length){PHX=new Float32Array(ENTS.length*2);PHY=new Float32Array(ENTS.length*2)}
+ for(let i=0;i<ENTS.length;i++){const e=ENTS[i];PHX[i]=e.x;PHY[i]=e.y;if(e.dead||e.d.bld||e.hid||e.sp||e.type==='egg'||e.type==='cocoon'||e.type==='ucocoon')continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.gh>0)e.gh-=dt;if(e.type!=='dropship'&&e.type!=='mother')e.an+=Math.abs(e.vx)+Math.abs(e.vy)>4?dt*2:0}
+ for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;let gn=-1;
   const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1);
   for(let tm=0;tm<2;tm++){const h=GHEAD[tm];for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=GCH)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=GCW)continue;
    let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship'||(o.d.ovl&&e.t===0))continue;if(!o.d.bld&&jj<=i)continue;
-    if((o.z>3)!==fly)continue;
+    if((o.z>3)!==fly)continue;if((e.gh>0||(o.gh>0&&!o.d.bld))&&o.t===e.t&&!o.d.wall)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
     const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
-    if(o.d.wall){if(!(o.d.gate&&e.t===1))wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
+    if(o.d.wall){if(e.t===1&&(o.d.gate||(gn<0?(gn=navGateNear(e)?1:0):gn)))continue;wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
     else{const we=e.s.big?.25:(e.type==='egg'||e.type==='cocoon')?.15:.5,wo=o.s.big?.25:(o.type==='egg'||o.type==='cocoon')?.15:.5,tw2=we+wo;
      e.x-=nx*ov*(we/tw2);e.y-=ny*ov*(we/tw2);o.x+=nx*ov*(wo/tw2);o.y+=ny*ov*(wo/tw2)}}}}}}
- for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp)continue;if(e.z<=3){for(let k=0;k<MAP.rocks.length;k++){const rk=MAP.rocks[k];if(rk.ovg&&e.t===0)continue;const dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
-  e.x=clamp(e.x,3,WW-3);e.y=clamp(e.y,3,WH-3)}}}
+ const SL=NV.sl,NR=NV.nr,FB=NV.fb;
+ for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.d.bld||e.hid||e.sp)continue;
+  if(e.z<=3){const c=navCell(e.x,e.y);if(NR[c])for(let k=0;k<SL.length;k++){const rk=SL[k];if(rk.off||(rk.ovg&&e.t===0))continue;const dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
+   e.x=clamp(e.x,3,WW-3);e.y=clamp(e.y,3,WH-3);
+   if(!e.bur&&e.type!=='dropship'){const wb=navWallBits(e.t===1?1:0);if(wb&&(FB[navCell(e.x,e.y)]&wb)){const px=PHX[i],py=PHY[i];
+    if(!(FB[navCell(px,py)]&wb)){if(!(FB[navCell(e.x,py)]&wb))e.y=py;else if(!(FB[navCell(px,e.y)]&wb))e.x=px;else{e.x=px;e.y=py}}}}}}}
