@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const r = await p.evaluate(() => XBT.run(String(() => {
     const out = [];
     for (const nd of [3, 6, 10, 16]) {
-      XBT.start(1, 7, 0); G.dir.hold = 1; G.dir.tm = 9999;
+      XBT.start(1, 7, 0); G.vxHold = 1;
       for (let i = 3; i < nd; i++) { const d = spawn('drone', G.heart.x + rr(-10, 10), G.heart.y + 14); d.st = 'gather'; d.node = nearestNode(d.x, d.y) }
       const b0 = G.stats.bio, g0 = G.bio; const st = {};
       for (let t = 0; t < 120; t += 1 / 30) { update(1 / 30); if (Math.abs(t - 60) < .02) for (const e of ENTS) if (e.type === 'drone') st[e.st] = (st[e.st] || 0) + 1 }

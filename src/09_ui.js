@@ -24,8 +24,14 @@ function button(x,y,w,h,label,act,arg,fl,sub,subc,cdf){fl=fl||0;
  if(fl&64){ctx.fillStyle=UIC.ac;ctx.fillRect(X+bw-6,Y+1,5,7);txt('A',X+bw-5,Y+2,UIC.sh)}
  return b}
 function hitBtn(x,y){for(let i=nB-1;i>=0;i--){const b=BTN[i];if(x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h)return b}return null}
-function toast(s,c){if(G&&(G.bot||G.aiq))return;UI.lt={s:s,c:c||UIC.tx,t:NOW};for(const t of UI.toasts)if(t.s===s&&t.t>1){t.t=2.6;return}UI.toasts.push({s:s,c:c||UIC.tx,t:2.6});if(UI.toasts.length>4)UI.toasts.shift()}
-function banner(a,b,c){if(G&&(G.bot||G.aiq))return;UI.banner={a:a,b:b||'',c:c||UIC.ac,t:3.4}}
+function toast(s,c){if(G&&(G.bot||G.aiq||G.pre))return;UI.lt={s:s,c:c||UIC.tx,t:NOW};for(const t of UI.toasts)if(t.s===s&&t.t>1){t.t=2.6;return}UI.toasts.push({s:s,c:c||UIC.tx,t:2.6});if(UI.toasts.length>4)UI.toasts.shift()}
+function banner(a,b,c){if(G&&(G.bot||G.aiq||G.pre))return;UI.banner={a:a,b:b||'',c:c||UIC.ac,t:3.4}}
+// warnP: a toast the PLAYER must see even when raised from inside an AI turn (G.aiq); still silent for test bots and the pre-sim
+function warnP(s,c){if(!G||G.bot||G.pre)return;const q=G.aiq;G.aiq=0;toast(s,c);G.aiq=q}
+// Registries for feature modules (so they need not edit the shared switch statements):
+// ACTS[act](arg,longPress,doubleTap) handles a button/key action (return false to fall through to the built-in handling);
+// SCRS[name](dt) draws an in-game overlay screen opened with SCR=name (e.g. SCRS.sky for the brood SKY view).
+const ACTS={},SCRS={};
 function layout(){const land=W>H*1.15;L.land=land?1:0;L.top=SAFE.t+(OPT.topPad|0);L.btnH=clamp(Math.ceil(44*DPR/S),20,28);L.hudB=L.top+L.btnH+1;L.infoH=10;L.viewT=L.hudB;
  L.ms=Math.max(WW/36,WH/56);L.mw=Math.round(WW/L.ms);L.mh=Math.round(WH/L.ms);
  if(land){const rows=Math.max(3,Math.floor((H-L.hudB-6-SAFE.b)/(L.btnH+3))),cols=Math.ceil(12/rows),bw=clamp(Math.floor(W*.09),34,46);
@@ -47,7 +53,9 @@ function zoomStep(d,ax,ay){const k=Math.round(uxZoomTarget());uxZoomTo(uxCrisp(d
 function zoomReset(){uxZoomTo(uxCrisp(Math.round(ZM.R)));sfx('ui2')}
 // ---------- selection ----------
 function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of list)if(!e.dead){e.sel=1;SEL.push(e)}UI.menu='';UI.selT=0}
-function isArmy(e){if(G.pt)return e.t===1&&!e.dead&&!e.d.bld&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'&&e.type!=='mother';return isBrood(e)}
+// the player's army: VERTX fighters on the planet, or commandable brood fighters (isBrood)
+function isArmy(e){if(G.pt)return vxIsArmy(e);return isBrood(e)}
+function vxIsArmy(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.sp&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
 function selArmy(){const a=ENTS.filter(isArmy);if(!a.length){toast('NO ARMY YET - MORPH LARVAE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
 function selDrones(){const a=ENTS.filter(e=>!e.dead&&e.type==='drone');if(!a.length){toast('NO DRONES',UIC.wa);return}selectOnly(a);sfx('sel')}
 function selLarva(){const a=ENTS.filter(e=>!e.dead&&e.type==='larva');if(!a.length){toast('NO LARVAE - TAP EGG TO LAY ONE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
@@ -56,8 +64,7 @@ function centroid(list){let x=0,y=0,n=0;for(const e of list)if(!e.dead){x+=e.x;y
 function selKind(){if(G.pt){let en=0,arm=0,bld=0;for(const e of SEL){if(e.dead)continue;if(e.type==='engineer')en++;else if(e.d.bld)bld++;else if(isArmy(e))arm++}return arm?'army':en?'eng':bld?'bld':''}
  let lar=0,dr=0,arm=0,q=0,bld=0,other=0;for(const e of SEL){if(e.dead)continue;if(e.type==='larva')lar++;else if(e.type==='drone')dr++;else if(e.type==='queen')q++;else if(e.d.bld)bld++;else if(isArmy(e))arm++;else other++}
  return lar?'larva':dr&&!arm?'drone':arm||(q&&!bld)?'army':bld?'bld':other?'other':''}
-function pickAt(wx,wy){let best=null,bs=1e9;for(const e of ENTS){if(e.dead||e.hid||e.gone)continue;const cy=e.y-(e.d.bld?e.r*.6:e.r)-e.z,rad=e.d.bld?e.r+3:Math.max(8,e.r+5),d=dd(wx,wy,e.x,cy);
- if(e.type==='mother'){if(e.untarg)continue;if(Math.abs(wx-e.x)<40&&Math.abs(wy-(e.y-e.z))<16){const s=100;if(s<bs){bs=s;best=e}}continue}
+function pickAt(wx,wy){let best=null,bs=1e9;for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp)continue;const cy=e.y-(e.d.bld?e.r*.6:e.r)-e.z,rad=e.d.bld?e.r+3:Math.max(8,e.r+5),d=dd(wx,wy,e.x,cy);
  if(d>rad*rad)continue;const s=d+(e.d.bld?30:0);if(s<bs){bs=s;best=e}}return best}
 function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd(wx,wy,n.x,n.y-2);if(d<bs&&n.amt>=1){bs=d;b=n}}return b}
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
@@ -66,10 +73,10 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
  const e=pickAt(wx,wy),hasDr=SEL.some(s=>!s.dead&&s.type===(G.pt?'engineer':'drone')),hasArm=SEL.some(s=>!s.dead&&(isArmy(s)||s.type==='queen'));
  if(e){if(e.t===G.pt){
-   if(e.type==='dropship'||e.type==='mother'){UI.info=e;UI.infoT=4;sfx('ui');return}
+   if(e.type==='dropship'||!canCmd(e)){UI.info=e;UI.infoT=4;sfx('ui');return}
    if(e.d.bld&&hasDr&&(e.prog<1||(G.pt&&e.hp<e.mhp*.97))){cmdHelpBuild(e);return}
    const now=NOW;if(UI.lastTapE&&UI.lastTapE.type===e.type&&now-UI.lastTapT<.4&&!e.d.bld&&e.type!=='queen'){
-    const vis=ENTS.filter(o=>!o.dead&&o.type===e.type&&inView(o));selectOnly(vis);toast('SELECTED '+vis.length+' '+nameOf(e)+(vis.length>1?'S':''),UIC.ac)}
+    const vis=ENTS.filter(o=>!o.dead&&o.type===e.type&&o.t===e.t&&!o.sp&&inView(o));selectOnly(vis);toast('SELECTED '+vis.length+' '+nameOf(e)+(vis.length>1?'S':''),UIC.ac)}
    else selectOnly([e]);UI.lastTapE=e;UI.lastTapT=now;sfx('sel');return}
   if(hasArm&&cmdAttack(e)){G.tutMoved=1;return}
   UI.info=e;UI.infoT=4;sfx('ui');return}
@@ -79,11 +86,12 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
 function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;if(e&&e.t!==G.pt&&cmdAttack(e))return;const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length)cmdMove(wx,wy,'amove')}
 function boxSelect(x0,y0,x1,y1){if(Math.abs(x1-x0)<4&&Math.abs(y1-y0)<4){tapWorld(x1,y1);return}
  const ax=s2wx(Math.min(x0,x1)),bx=s2wx(Math.max(x0,x1)),ay=s2wy(Math.min(y0,y1)),by=s2wy(Math.max(y0,y1)),all=[];
- for(const e of ENTS)if(!e.dead&&!e.hid&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
+ for(const e of ENTS)if(!e.dead&&!e.hid&&!e.sp&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&canCmd(e)&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
  const arm=all.filter(e=>isArmy(e)||e.type==='queen');selectOnly(arm.length?arm:all);if(SEL.length){sfx('sel');toast(SEL.length+' SELECTED',UIC.ac)}}
 // ---------- actions ----------
 function doAct(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.lastAct=a;UI.lastActT=NOW;
  if(a!=='rally'&&a!=='bok'&&a!=='bx'&&MODE==='game')UI.rally=0;
+ if(ACTS[a]&&ACTS[a](arg,lng,tap2)!==false)return;
  if(G&&G.pt&&MODE==='game'&&hAct(a,arg,lng,tap2))return;
  switch(a){
  case'army':if(tap2&&SEL.length){const c=centroid(SEL);if(c)centerOn(c[0],c[1])}else selArmy();break;
@@ -112,9 +120,8 @@ function doAct(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.la
  case'tpause':G.tp=G.tp?0:1;if(G.tp){toast('PAUSED - GIVE ORDERS, THEY START ON RESUME',UIC.cy);sfx('ui')}else{toast('RESUMED',UIC.ac);sfx('cmd')}break;
  case'zin':zoomStep(1);break;case'zout':zoomStep(-1);break;case'zreset':zoomReset();break;
  case'speed':G.spd=G.spd%3+1;sfx('ui');break;
- case'call':{const D=G.dir;if(D.ph==='prep'&&D.tm>13&&!D.hold){const b=Math.floor(D.tm-12);G.bio+=b;D.tm=12.5;toast('WAVE CALLED EARLY +'+b+' BIOMASS',UIC.ac);sfx('warn')}break}
- case'tutskip':G.tut=-1;G.dir.hold=0;if(G.dir.tm>60)G.dir.tm=60;sfx('ui2');break;
- case'tutok':G.tut=-1;sfx('ui');break;
+ case'tutskip':tutEnd();sfx('ui2');break;
+ case'tutok':tutEnd();sfx('ui');break;
  default:menuAct(a,arg)}}
 // ---------- input ----------
 const PT={id:null,sx:0,sy:0,x:0,y:0,t0:0,mode:'',moved:0,lx:0,ly:0,vx:0,vy:0,lt:0};const PTRS=new Map();
@@ -163,25 +170,28 @@ function inputTick(dt){const now=performance.now();
  if(MODE==='game'&&!SCR){const sp=180*dt/z;if(KEYS.ArrowLeft||KEYS.KeyA&&!KEYS.cmd)CAM.x-=sp;if(KEYS.ArrowRight)CAM.x+=sp;if(KEYS.ArrowUp||KEYS.KeyW)CAM.y-=sp;if(KEYS.ArrowDown||KEYS.KeyS)CAM.y+=sp;if(KEYS.ArrowLeft||KEYS.ArrowRight||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.KeyW||KEYS.KeyS)clampCam()}
  padTick(dt);uxTick(dt)}
 const KEYS={};
+// brood keyboard map (key code -> action[:arg]); feature modules may add keys
+const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop'};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
- if(MODE==='game'&&!SCR){const map=G.mode==='human'?HKEYS:{Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop',KeyC:'call'};
+ if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}
   if(c==='Enter'&&UI.place){doAct('bok');return}
   const a=map[c];if(!a)return;ev.preventDefault();if(a[0]==='s'&&a.length===2){G.spd=+a[1];return}const p=a.split(':');doAct(p[0],p[1])}
- else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}else if(MODE==='summary'){doAct('continue');ev.preventDefault()}}}
+ else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}}}
 // ---------- tutorial ----------
 const TUT=[
  {t:'WELCOME, MY QUEEN. TAP EGG TO LAY AN EGG. EGGS COST 10 BIOMASS.',hl:'egg',done:()=>(G.tutEggs||0)>=1},
  {t:'THE EGG HATCHES INTO A LARVA. TAP LARVA, THEN TAP DRONE TO MORPH A WORKER.',hl:'larva',hl2:'morph:drone',done:()=>countType('drone',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='drone').length>=4},
  {t:'DRONES GATHER GLOWING BIOMASS ON THEIR OWN. LAY MORE EGGS AND MORPH 4 SKITTERS (SKITR).',hl:'egg',hl2:'morph:skitter',done:()=>countType('skitter',0)+ENTS.filter(e=>!e.dead&&e.type==='cocoon'&&e.into==='skitter').length>=4},
- {t:'TAP ARMY TO SELECT YOUR FIGHTERS, THEN TAP THE GROUND TO SEND THEM. TAP A HUMAN TO ATTACK IT.',hl:'army',done:()=>!!G.tutMoved},
- {t:'THE HUMANS ARE COMING. THE RED WARNING SHOWS WHERE THEY WILL LAND. DEFEND THE HIVE!',done:()=>G.dir.wave>=1&&G.dir.ph==='prep',enter:()=>{G.dir.hold=0;G.dir.tm=Math.min(G.dir.tm,50)}},
- {t:'WAVE REPELLED! BUILD A BROOD SAC FOR SUPPLY AND A GENE POOL TO EVOLVE (DRONE > BUILD). DRAG TO PAN, HOLD + DRAG TO BOX-SELECT.',ok:1,done:()=>false}];
-function tutTick(){if(!G||G.tut<0)return;const s=TUT[G.tut];if(!s){G.tut=-1;return}if(s.done()){G.tut++;const n=TUT[G.tut];if(n){if(n.enter)n.enter();sfx('save')}else G.tut=-1}}
+ {t:'TAP ARMY TO SELECT YOUR FIGHTERS, THEN TAP THE GROUND TO SEND THEM. TAP AN ENEMY TO ATTACK IT.',hl:'army',done:()=>!!G.tutMoved},
+ {t:'GROW THE HIVE: MORE DRONES, A BROOD SAC FOR SUPPLY (DRONE > BUILD > SAC) AND A GENE POOL TO EVOLVE. VERTX ARRIVES WHEN THE TIMER RUNS OUT. DEFEND THE HEART AND THE QUEEN.',ok:1,done:()=>false}];
+// the tutorial holds the VERTX countdown until it ends
+function tutEnd(){G.tut=-1;G.vxHold=0}
+function tutTick(){if(!G||G.tut<0)return;const s=TUT[G.tut];if(!s){tutEnd();return}if(s.done()){G.tut++;const n=TUT[G.tut];if(n){if(n.enter)n.enter();sfx('save')}else tutEnd()}}
 function drawTutorial(){if(!G||G.tut<0||!TUT[G.tut]||SCR)return;const s=TUT[G.tut],w=L.viewR-8-(L.land?SAFE.l:0),lines=wrap(s.t,w-12),hb=L.btnH-2,h=lines.length*7+hb+9,y=(L.land?H-SAFE.b-12:L.panelY)-h-4;
- panel(4,y,w,h,'#140a1f',UIC.ac2);txt('QUEEN\'S GUIDE '+(G.tut+1)+'/'+TUT.length,10,y+3+((hb-5)>>1),UIC.ac);
+ panel(4,y,w,h,'#140a1f',UIC.ac2);txt('GUIDE '+(G.tut+1)+'/'+TUT.length,10,y+3+((hb-5)>>1),UIC.ac);
  const bw=48;button(w+4-bw-3,y+3,bw,hb,s.ok?'GOT IT':'SKIP',s.ok?'tutok':'tutskip',0,s.ok?32:0);
  lines.forEach((l,i)=>txt(l,10,y+hb+7+i*7,UIC.tx))}
 // ---------- HUD ----------
@@ -191,25 +201,24 @@ function hudRight(y,bh){const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(
 function drawZoomBtns(){const b=L.zb,x=L.zx;let y=L.zy;const kd=Math.max(1,Math.round(ZM.R)),one=ZM.k===kd,zr=zoomRange();
  button(x,y,b,b,'+','zin',0,ZM.k>=zr[1]?1:0);y+=b+3;button(x,y,b,b,'-','zout',0,ZM.k<=zr[0]?1:0);y+=b+3;button(x,y,b,b,one?'1X':(Math.round(ZM.k/kd*10)/10)+'X','zreset',0,one?0:4);
  if(ZM.hd&&!HDT.done&&((NOW*3)|0)%2)txt('HD',x+(b>>1),y+b+3,UIC.dim,1,1)}
-function drawHUD(){if(G.mode==='human'){hHUD();return}const D=G.dir,y=L.top,bh=L.btnH;
+function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
  hudBar();
  const x0=3+SAFE.l,ty=y+3;let x=x0;
  ctx.drawImage(SPR.i_bio.f[0],x,ty-1);x+=9;const bs=''+Math.floor(G.bio);txt(bs,x,ty,'#7cff4f');x+=tw(bs)+5;
  ctx.drawImage(SPR.i_dna.f[0],x,ty-2);x+=8;const ds=''+Math.floor(G.dna);txt(ds,x,ty,'#ff8fd0');x+=tw(ds)+5;
  ctx.drawImage(SPR.i_sup.f[0],x,ty-1);x+=7;const cap=supCap(),us=G.sup,ss=us+'/'+cap;txt(ss,x,ty,us>=cap?(((NOW*3)|0)%2?UIC.dn:UIC.wa):'#e8d7a8');
- let ws,wc=UIC.dim;
- if(D.mo){const m=ENTS.find(e=>e.type==='mother'&&!e.dead);ws='MOTHERSHIP '+(m?Math.ceil(m.hp/m.mhp*100):0)+'%'+(m&&m.shield?' SHIELDED':'');wc=UIC.dn}
- else if(D.ph==='active'){ws='WAVE '+D.wave+': '+waveAlive()+' INVADERS';wc=UIC.dn}
- else if(D.hold){ws='WAVE 1: AWAITING';wc=UIC.dim}
- else{ws='WAVE '+(D.wave+1)+(G.endless||D.wave>=20?'':'/20')+' IN '+fmtT(D.tm);wc=D.tm<=12?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.tx}
- txt(ws,x0,ty+8,wc);
  const rx=hudRight(y,bh);
- if(D.ph==='prep'&&D.tm>13&&!D.hold&&D.wave>=1){const cw=32;button(rx-cw,y,cw,bh,'CALL','call',0,0,'+'+Math.floor(D.tm-12),'#7cff4f')}
+ // line 2: the head-start countdown until VERTX arrives, then the match clock + the mothership hp bar
+ if(!G.vxOn){const ws='VERTX IN '+fmtT(Math.max(0,G.vxT)),warn=G.vxT<=60&&!G.vxHold;txt(ws,x0,ty+8,warn?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.wa)}
+ else{const cs2=fmtT(G.stats.time);txt(cs2,x0,ty+8,UIC.dim);const m=G.ms,mx=x0+tw(cs2)+5,mw=Math.min(40,rx-mx-14);
+  if(m&&!m.dead&&mw>12){txt('MS',mx,ty+8,'#4fe3ff');ctx.fillStyle='#0a1a2a';ctx.fillRect(mx+10,ty+9,mw,3);const f=m.hp/m.mhp;ctx.fillStyle=m.fl>0?'#fff':f>.25?'#4fe3ff':'#ff3b4a';ctx.fillRect(mx+10,ty+9,Math.ceil(mw*f),3)}}
  // queen bar
- const q=G.queen;if(q&&!q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);ctx.drawImage(SPR.i_crown.f[0],qx+2,qy+2);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
+ const q=G.queen;
+ if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa)}
+ else{const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);ctx.drawImage(SPR.i_crown.f[0],qx+2,qy+2);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
   const hp=q.hp/q.mhp;ctx.fillStyle='#2a0a1a';ctx.fillRect(qx+2,qy+8,48,2);ctx.fillStyle=hp>.5?'#ff5fae':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(qx+2,qy+8,Math.ceil(48*hp),2);
-  const xn=G.lv<6?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;ctx.fillStyle='#2a2208';ctx.fillRect(qx+2,qy+11,48,1);ctx.fillStyle='#ffe14d';ctx.fillRect(qx+2,qy+11,Math.ceil(48*clamp(xn,0,1)),1);
-  txt(G.lv<6?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
+  const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;ctx.fillStyle='#2a2208';ctx.fillRect(qx+2,qy+11,48,1);ctx.fillStyle='#ffe14d';ctx.fillRect(qx+2,qy+11,Math.ceil(48*clamp(xn,0,1)),1);
+  txt(G.lv<QMAX?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
   if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,qy+16,UIC.dn)}
  drawMinimap();drawZoomBtns()}
 function hudBar(){ctx.fillStyle='rgba(12,6,20,.9)';ctx.fillRect(0,0,W,L.hudB);ctx.fillStyle=UIC.bd;ctx.fillRect(0,L.hudB-1,W,1)}
@@ -218,10 +227,9 @@ function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv
  ctx.fillStyle=UIC.sh;ctx.fillRect(x-2,y-2,w+4,h+4);ctx.globalAlpha=.85;ctx.drawImage(miniCv,x,y);ctx.drawImage(creepCv,0,0,WW,WH,x,y,w,h);ctx.globalAlpha=1;
  for(const n of G.fungus)if(n.amt>5){ctx.fillStyle='#2fa83f';ctx.fillRect(x+(n.x/M|0),y+(n.y/M|0),1,1)}
  const pt=G.pt||0,bl=((NOW*4)|0)%2;
- for(const e of ENTS){if(e.dead||e.hid||e.gone)continue;const px=x+(e.x/M|0),py=y+((e.y-(e.type==='mother'?e.z:0))/M|0);if(px<x||py<y||px>=x+w||py>=y+h)continue;
+ for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp)continue;const px=x+(e.x/M|0),py=y+(e.y/M|0);if(px<x||py<y||px>=x+w||py>=y+h)continue;
   if(e.t===pt){ctx.fillStyle=e.type==='queen'||e.type==='hq'?'#ffe14d':e.d.bld?(pt?'#4fe3ff':'#ff5fae'):e.sel?'#ffffff':'#7cff4f';const s=e.d.bld||e.type==='queen'||e.type==='mech'?2:1;ctx.fillRect(px,py,s,s)}
-  else{ctx.fillStyle=(bl&&(e.d.bld||e.type==='queen'))?'#ffffff':'#ff3b4a';const s=e.type==='mother'?4:e.d.bld||e.type==='mech'||e.type==='dropship'||e.type==='queen'?2:1;ctx.fillRect(px,py,s,s)}}
- const D=G.dir;if(D&&D.plan&&((NOW*3)|0)%2)for(const g of D.plan.groups){ctx.fillStyle='#ff3b4a';const px=x+(g.lx/M|0),py=y+(g.ly/M|0);ctx.fillRect(px-1,py-1,3,3)}
+  else{ctx.fillStyle=(bl&&(e.d.bld||e.type==='queen'))?'#ffffff':'#ff3b4a';const s=e.d.bld||e.type==='mech'||e.type==='dropship'||e.type==='queen'?2:1;ctx.fillRect(px,py,s,s)}}
  for(const p of PING)if(p.t>0){ctx.fillStyle=((NOW*6)|0)%2?'#ffe14d':'#ff3b4a';circDraw(x+p.x/M,y+p.y/M,2+(3-p.t)*1.5,1)}
  const z=ZM.z,rx=Math.round(CAM.x/M),ry=Math.round((CAM.y+L.viewT/z)/M),rw=Math.round(L.viewR/z/M),rh=Math.round((L.viewB-L.viewT)/z/M);
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();rectO(x+rx,y+ry,Math.max(2,rw),Math.max(2,rh),'rgba(255,255,255,.7)');ctx.restore();rectO(x-1,y-1,w+2,h+2,UIC.bd2)}
@@ -232,8 +240,8 @@ function selSummary(){if(UI.selT>0)return UI.selStr;UI.selT=.4;const c={};let n=
   else if(e.type==='queen')s+=' - XP '+Math.floor(G.xp);return UI.selStr=s}
  UI.selStr=Object.keys(c).map(k=>k+' X'+c[k]).join('  ');if(tw(UI.selStr)>infoW())UI.selStr=n+' SELECTED';return UI.selStr}
 function infoW(){return(L.land?L.viewR-SAFE.l:W)-8}
-const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','HUMANS WADING IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS GIVE 40 DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
-function drawPanel(){const D=G.dir,hm=G.mode==='human';
+const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
+function drawPanel(){const hm=G.mode==='human';
  let info,ic=UIC.dim;
  if(UI.place){const d=DEF[UI.place];info=hm?'TAP CLEAR GROUND OFF THE CREEP: '+d.nm+(UI.pok?'':' (BAD SPOT)'):(d.anyw?'TAP ANY CLEAR GROUND: ':'TAP CREEP TO PLACE ')+d.nm+(UI.pok?'':' (BAD SPOT)');ic=UI.pok?UIC.ac:UIC.wa}
  else if(UI.strike){info='TAP THE GROUND TO AIM THE ORBITAL STRIKE';ic=UIC.cy}
@@ -241,10 +249,9 @@ function drawPanel(){const D=G.dir,hm=G.mode==='human';
  else if(UI.info&&!UI.info.dead&&UI.infoT>0){const e=UI.info;info=nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp)+' HP'+(e.d.fly?' - FLYING':'')+(e.shield?' - SHIELDED':'');ic='#ff8f9a'}
  else if(G.tp){info='TACTICAL PAUSE - ORDERS RUN WHEN YOU RESUME';ic=UIC.cy}
  else if(SEL.length){info=selSummary();ic=UIC.tx}
- else if(!hm&&D.plan&&D.comp){info='INTEL: '+D.comp;ic=UIC.wa}
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length]}else info='';
  const iw=infoW();if(tw(info)>iw)info=info.slice(0,Math.floor(iw/4));
- const lists=hm?hPanelLists():aPanelLists();
+ const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);txt(info,cx,iy,ic,1,1)}
@@ -267,7 +274,7 @@ function aPanelLists(){const nl=countType('larva',0),r1=[['ARMY','army',0,0],['D
  else{const fl=G.lv<3,hasPool=liveBlds('pool').length>0;r2=[eggT(),screamT(),['FRENZY','frenzy',0,fl||G.frzCd>0?1:0,fl?'LV3':G.frzCd>0?Math.ceil(G.frzCd)+'S':'READY',fl?UIC.wa:G.frzCd>0?UIC.dim:UIC.ac,fl?0:G.frzCd/50],
   ['BUILD','build',0,0],['EVOLV','evolve',0,hasPool&&G.dna>=20?4:0,hasPool?Math.floor(G.dna)+'':'POOL',hasPool?'#ff8fd0':UIC.dim]]}
  return[r1,r2]}
-function eggT(){const can=G.bio>=10&&G.sup<supCap()&&G.layCd<=0;return['EGG','egg',0,can?0:1,G.sup>=supCap()?'FULL':'10',G.sup>=supCap()?UIC.dn:G.bio>=10?'#7cff4f':UIC.dn,G.layCd>0?G.layCd/1.5:0]}
+function eggT(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',UIC.dn];const can=G.bio>=10&&G.sup<supCap()&&G.layCd<=0;return['EGG','egg',0,can?0:1,G.sup>=supCap()?'FULL':'10',G.sup>=supCap()?UIC.dn:G.bio>=10?'#7cff4f':UIC.dn,G.layCd>0?G.layCd/1.5:0]}
 function screamT(){return['SCREAM','scream',0,G.scrCd>0?1:0,G.scrCd>0?Math.ceil(G.scrCd)+'S':'READY',G.scrCd>0?UIC.dim:UIC.mg,G.scrCd/30]}
 function drawToasts(dt){let y=L.hudB+20;const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
  for(let i=Math.max(0,UI.toasts.length-3);i<UI.toasts.length;i++){const t=UI.toasts[i],lines=wrap(t.s,Math.min(VW-70,240));ctx.globalAlpha=Math.min(1,t.t*2);

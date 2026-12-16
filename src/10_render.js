@@ -1,8 +1,8 @@
 // ===================== WORLD RENDER =====================
 let DRAW=[];
-function drawListSync(){let j=0;for(let i=0;i<DRAW.length;i++){const e=DRAW[i];if(!e.dead)DRAW[j++]=e;else e.inD=0}DRAW.length=j;
- for(const e of ENTS)if(!e.inD&&!e.dead){e.inD=1;DRAW.push(e)}
- for(const e of DRAW)e.sk=e.y+(e.z>3?1000+e.z:0)+(e.type==='mother'?5000:0);
+function drawListSync(){let j=0;for(let i=0;i<DRAW.length;i++){const e=DRAW[i];if(!e.dead&&!e.sp)DRAW[j++]=e;else e.inD=0}DRAW.length=j;
+ for(const e of ENTS)if(!e.inD&&!e.dead&&!e.sp){e.inD=1;DRAW.push(e)}
+ for(const e of DRAW)e.sk=e.y+(e.z>3?1000+e.z:0);
  for(let i=1;i<DRAW.length;i++){const e=DRAW[i],k=e.sk;let j=i-1;while(j>=0&&DRAW[j].sk>k){DRAW[j+1]=DRAW[j];j--}DRAW[j+1]=e}}
 function blitWorld(img,cx,cy,q){q=q||1;const x0=Math.max(0,Math.floor(cx+VX0)),y0=Math.max(0,Math.floor(cy+VY0)),x1=Math.min(WW,Math.ceil(cx+VX1)),y1=Math.min(WH,Math.ceil(cy+VY1));
  if(x1>x0&&y1>y0)ctx.drawImage(img,x0*q,y0*q,(x1-x0)*q,(y1-y0)*q,x0-cx,y0-cy,x1-x0,y1-y0)}
@@ -26,7 +26,6 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
   dS(nm,((NOW*1.5+n.x)|0)%2,x,y+3,false)}
  for(const s of D.strikes){const x=s.x-cx,y=s.y-cy,p=s.t/2.7;ctx.fillStyle=((NOW*8)|0)%2?'#ff3b4a':'#ffc23d';circDraw(x,y,s.r,.6);circDraw(x,y,Math.max(1,s.r*p),.6);ctx.fillRect((x-s.r-3)|0,y|0,5,1);ctx.fillRect((x+s.r-1)|0,y|0,5,1);ctx.fillRect(x|0,(y-4)|0,1,9);
   ctx.globalAlpha=.25*(1-p);ctx.fillRect((x-2)|0,VY0,5,y-VY0);ctx.globalAlpha=1}
- if(D.plan)for(const g of D.plan.groups){const x=g.lx-cx,y=g.ly-cy;ctx.fillStyle=((NOW*4)|0)%2?'#ff3b4a':'#8a1424';circDraw(x,y,9,.6);ctx.fillRect((x-3)|0,y|0,7,1);ctx.fillRect(x|0,(y-2)|0,1,5)}
  if(G.rally){const x=G.rally.x-cx,y=G.rally.y-cy;ctx.fillStyle='#ffe14d';circDraw(x,y,3,.6);dS('flag',0,x+2,y,false)}
  drawListSync();
  for(const e of DRAW)drawUnder(e,cx,cy);
@@ -44,10 +43,8 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  if(G.tp){const a=.5+.5*Math.sin(NOW*4);ctx.fillStyle='rgba(79,227,255,'+(.25+.35*a).toFixed(2)+')';ctx.fillRect(0,L.viewT,W,1);ctx.fillRect(0,L.viewB-1,W,1);ctx.fillRect(0,L.viewT,1,L.viewB-L.viewT);ctx.fillRect(L.viewR-1,L.viewT,1,L.viewB-L.viewT)}
  const z=ZM.z;
  for(const f of FT){if(f.t<=0)continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,(f.x-cx)*z,(f.y-cy)*z,f.c,1,1,UIC.sh)}ctx.globalAlpha=1;
- if(D.plan)for(const g of D.plan.groups){const x=(g.lx-cx)*z,y=(g.ly-cy)*z;if(x>-10&&x<W+10&&y>L.viewT&&y<L.viewB)txt(Math.ceil(D.tm)+'',x,y-Math.max(8,12*z),'#ff3b4a',1,1,UIC.sh)}
  if(PT.mode==='box'){const x0=Math.min(PT.sx,PT.x)|0,y0=Math.min(PT.sy,PT.y)|0,w=Math.abs(PT.x-PT.sx)|0,h=Math.abs(PT.y-PT.sy)|0;ctx.globalAlpha=.15;ctx.fillStyle='#7cff4f';ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;rectO(x0,y0,Math.max(1,w),Math.max(1,h),'#7cff4f')}
  if(PT.mode==='pend'&&!PT.moved){const p=(performance.now()-PT.t0)/320;if(p>.35){ctx.fillStyle='#7cff4f';circDraw(PT.sx,PT.sy,2+p*6,1)}}
- if(D.plan)for(const g of D.plan.groups)edgeArrow(g.lx,g.ly,'#ff3b4a');
  for(const p of PING)if(p.t>0)edgeArrow(p.x,p.y,'#ffe14d');
  if(FLASH.t>0){FLASH.t-=dt;ctx.globalAlpha=Math.min(.7,FLASH.t*2);ctx.fillStyle=FLASH.c;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
 // orders queued during a tactical pause: dotted lines from each selected unit to where it will go
@@ -62,16 +59,14 @@ function edgeArrow(wx,wy,col){const z=ZM.z,sx=(wx-CAM.x)*z,sy=(wy-CAM.y)*z,top=L
  if(((NOW*4)|0)%2)return;const a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);ctx.fillStyle=UIC.sh;ctx.fillRect(ax-3,ay-3,7,7);ctx.fillStyle=col;
  for(let i=0;i<4;i++){const w=3-i;for(let j=-w;j<=w;j++)ctx.fillRect((ax+ux*(i-1)-uy*j*.6)|0,(ay+uy*(i-1)+ux*j*.6)|0,1,1)}}
 function drawUnder(e,cx,cy){if(e.hid)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-60||x>VX1+60||y<VY0-40||y>VY1+40)return;
- if(e.type==='mother'){dImg(ellSpr(44,9,'#000000',false,.3),rnd(x-44),rnd(y-9));return}
  if(!e.d.bld){if(e.z>3){const rx=Math.max(2,e.r),ry=Math.max(1,(e.r*.4)|0);dImg(ellSpr(rx,ry,'#000000',false,.22),rnd(x-rx),rnd(y-ry))}
   else{const rx=e.r+1,ry=Math.max(1,(e.r*.45)|0);dImg(ellSpr(rx,ry,'#000000',false,.35),rnd(x-rx),rnd(y-ry+1))}}
  if(e.sel||UI.info===e){const rx=e.r+(e.d.bld?4:2),ry=Math.ceil(rx*.55),c=e.t===G.pt?'#7cff4f':'#ff3b4a';dImg(ellSpr(rx,ry,c,true,1),rnd(x-rx),rnd(y-ry+1))}}
 function drawEnt(e,cx,cy,t){if(e.hid||e.dead)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-60||y>VY1+70)return;const left=e.face<0,wh=e.fl>0;
  switch(e.type){
- case'mother':drawMother(e,x,y,t);return;
  case'dropship':{const yy=y-e.z;dS('dropship',e.ph==='unload'?1:0,x,yy+5,left,wh);if(RUN&&e.z>1&&Math.random()<.8){part(e.x-6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0);part(e.x+6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0)}return}
  case'turret':{dS('turret',0,x,y+3,false,wh);const tg=e.tgt;let a=e.face<0?Math.PI:0;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y,tg.x-e.x);ctx.fillStyle='#a9c1d9';if(hdOn()){ctx.fillRect(x-.5,y-3.5,1,1);ctx.strokeStyle='#a9c1d9';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+Math.cos(a)*5.5,y-3+Math.sin(a)*3.9);ctx.stroke()}else for(let i=1;i<6;i++)ctx.fillRect((x+Math.cos(a)*i)|0,(y-3+Math.sin(a)*i*.7)|0,1,1);return}
- case'pylon':{dS('pylon',((t*5+e.id)|0)%2,x,y+3,false,wh);const m=ENTS.find(o=>o.type==='mother'&&!o.dead);if(m&&((t*12+e.id)|0)%3){ctx.globalAlpha=.4;ctx.fillStyle='#4fe3ff';lineDraw(x,y-14,m.x-cx+(e.x<m.x?-20:20),m.y-m.z-cy+8);ctx.globalAlpha=1}return}
+ case'pylon':dS('pylon',((t*5+e.id)|0)%2,x,y+3,false,wh);return;
  }
  if(e.d.bld){const n=SPR[e.d.spr||e.type].f.length,fr=e.type==='heart'?((t*2.2)|0)%4:((t*2+e.id)|0)%n,fy=y+Math.round(e.r*.5)+1,sn=e.d.spr||e.type;
   if(e.prog<1){ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle=e.t===0?'#d8c9a0':'#4fe3ff';const s=SPR[sn];
@@ -89,15 +84,10 @@ function drawEnt(e,cx,cy,t){if(e.hid||e.dead)return;const x=e.x-cx,y=e.y-cy;if(x
  if(e.stun>0&&((t*6)|0)%2){ctx.fillStyle='#ffb3dc';ctx.fillRect((x-2)|0,(yy-e.r*2-4)|0,1,1);ctx.fillRect((x+2)|0,(yy-e.r*2-5)|0,1,1)}
  if(e.aim>0&&e.aimT&&!e.aimT.dead){ctx.globalAlpha=.6;ctx.fillStyle='#ff3b4a';lineDraw(x+e.face*3,yy-3,e.aimT.x-cx,e.aimT.y-cy-2-e.aimT.z);ctx.globalAlpha=1}
  if(e.inPool){e.inPool=0;if(RUN&&Math.random()<.3)part(e.x+rr(-2,2),e.y-2,0,-12,.4,'#7cff4f',1,1,0)}}
-function drawMother(e,x,y,t){const s=SPR.mother,yy=y-e.z;
- if(e.shield){ctx.globalAlpha=.25+.15*Math.sin(t*5);ctx.fillStyle='#4fe3ff';const hs=hdOn()?.6:1;for(let i=0;i<90;i++){const a=i/90*TAU+t*.3;if(((i+((t*8)|0))%3)===0)continue;const px=x+Math.cos(a)*66,py=yy-16+Math.sin(a)*26;ctx.fillRect(hs<1?px:px|0,hs<1?py:py|0,hs,hs)}ctx.globalAlpha=1}
- dS('mother',((t*3)|0)%2,x,yy+4,false,e.fl>0);
- if(!e.shield){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5+.3*Math.sin(t*10);const g=glowSpr(9,'#ff3b4a');dImg(g,rnd(x-9),rnd(yy-23));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- if(RUN&&Math.random()<.5)part(e.x+pick([-48,-28,28,48]),e.y-e.z+2,rr(-4,4),rr(15,30),.25,pick(['#ff7a1a','#ffc23d']),1,1,0)}
-function drawBars(e,cx,cy){if(e.hid||e.dead)return;const show=e.sel||e.hurt>0||(e.d.bld&&(e.hp<e.mhp*.995||e.prog<1))||e.type==='mother'||(e.t===1&&e.d.bld);if(!show)return;
+function drawBars(e,cx,cy){if(e.hid||e.dead)return;const show=e.sel||e.hurt>0||(e.d.bld&&(e.hp<e.mhp*.995||e.prog<1))||(e.t===1&&e.d.bld);if(!show)return;
  if(e.type==='egg'&&!e.sel&&e.hurt<=0)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-30||x>VX1+30||y<VY0-60||y>VY1+20)return;
  const hd=hdOn(),u=hd?clamp(1.6/ZM.z,.45,1):1,o=hd?u*.5:1;
- const w=e.type==='mother'?60:e.d.bld?e.r*2+2:Math.max(6,e.r*2+1),top=e.type==='mother'?y-e.z-42:y-e.z-(e.d.bld?e.r*1.7+7:e.r*2+6),bx=hd?rnd(x-w/2):(x-w/2)|0,by=hd?rnd(top+2-2*u):top|0,f=clamp(e.hp/e.mhp,0,1);
+ const w=e.d.bld?e.r*2+2:Math.max(6,e.r*2+1),top=y-e.z-(e.d.bld?e.r*1.7+7:e.r*2+6),bx=hd?rnd(x-w/2):(x-w/2)|0,by=hd?rnd(top+2-2*u):top|0,f=clamp(e.hp/e.mhp,0,1);
  ctx.fillStyle=UIC.sh;ctx.fillRect(bx-o,by-o,w+o*2,u*2+o*2);ctx.fillStyle=e.t===0?'#2a0a1a':'#0a1a2a';ctx.fillRect(bx,by,w,u*2);
  ctx.fillStyle=e.shield?'#4fe3ff':f>.55?(e.t===0?'#7cff4f':'#4fe3ff'):f>.28?'#ffc23d':'#ff3b4a';ctx.fillRect(bx,by,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),u*2);
  if(e.prog<1){ctx.fillStyle='#ffe14d';ctx.fillRect(bx,by+u*3,hd?w*e.prog:Math.ceil(w*e.prog),u)}

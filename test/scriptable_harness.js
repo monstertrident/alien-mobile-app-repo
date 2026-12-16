@@ -83,7 +83,7 @@ async function runScript(onPresent) {
     await page.evaluate(() => XBT.act('cont'));
     const s = await page.evaluate(() => XBT.state());
     const b = globalThis.stateBefore;
-    assert(s.mode === 'game' && s.wave === b.wave && s.bio === b.bio && JSON.stringify(s.brood) === JSON.stringify(b.brood), 'continued game matches saved state (bio ' + s.bio + ', ' + JSON.stringify(s.brood) + ')');
+    assert(s.mode === 'game' && s.t === b.t && s.bio === b.bio && JSON.stringify(s.brood) === JSON.stringify(b.brood), 'continued game matches saved state (bio ' + s.bio + ', ' + JSON.stringify(s.brood) + ')');
     // delete slot 1 through the game and make sure the file goes away
     await page.evaluate(() => XBT.run(String(() => sSet('xb3', 'x'))));
     await page.waitForTimeout(1200);

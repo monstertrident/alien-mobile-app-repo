@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright');
   await p.goto('file://' + ROOT + '/xenobrood.html'); await p.waitForTimeout(300);
   await p.evaluate(() => XBT.start(1, 77, 0));
   // give the hive 6 skitters + 2 larvae
-  await p.evaluate(() => XBT.run(String(() => { G.dir.hold = 1; G.bio = 500; const h = G.heart; for (let i = 0; i < 6; i++) spawn('skitter', h.x - 20 + i * 6, h.y + 30); for (let i = 0; i < 2; i++) spawn('larva', h.x + 15, h.y + 10 + i * 4); centerOn(h.x, h.y + 20) })));
+  await p.evaluate(() => XBT.run(String(() => { G.vxHold = 1; G.bio = 500; const h = G.heart; for (let i = 0; i < 6; i++) spawn('skitter', h.x - 20 + i * 6, h.y + 30); for (let i = 0; i < 2; i++) spawn('larva', h.x + 15, h.y + 10 + i * 4); centerOn(h.x, h.y + 20) })));
   await p.waitForTimeout(100);
   const sel = () => p.evaluate(() => XBT.run(String(() => SEL.map(e => e.type).join(','))));
   const scr = (x, y) => p.evaluate(([x, y]) => XBT.world(x, y), [x, y]);

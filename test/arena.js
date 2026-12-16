@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
     const r = await p.evaluate(([src, args]) => XBT.run(src, args), [String((A, Hh, lv, muts) => {
       const res = { win: 0, aL: 0, hL: 0, t: 0 }; const N = 6;
       for (let k = 0; k < N; k++) {
-        XBT.start(1, 100 + k, 0); G.dir.hold = 1; G.dir.tm = 9999; G.lv = lv || 1; G.mut = muts || {}; recalcEff();
+        XBT.start(1, 100 + k, 0); G.vxHold = 1; G.lv = lv || 1; G.mut = muts || {}; recalcEff();
         for (const e of ENTS) e.dead = 1; update(1 / 60); G.queen = null; G.heart = null;
         const al = [], hu = [];
         for (const [ty, n] of Object.entries(A)) for (let i = 0; i < n; i++) { const e = spawn(ty, 120 + (i % 6) * 6, 300 + Math.floor(i / 6) * 6); al.push(e) }

@@ -18,31 +18,63 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
 function fxReset(){PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
 function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1;sz=sz||MAPSZ.big;setWorld(sz[0],sz[1]);
- G={seed:seed,diff:clamp(diff|0,0,2),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
-  stats:{time:0,kills:0,lost:0,bio:0,dna:0,hatched:0,screams:0},ws:null,endless:0,won:0,best:0,slot:1,spd:1,t:0,sup:0,over:0,overT:0,bot:0,queen:null,heart:null,
-  fungus:null,dir:null,blkDirty:0,mode:'brood',pt:0,tp:0,tutMoved:0,tutEggs:0,tutHatch:0,qAlertT:0,dAlertT:0,bAlertT:0,sum:null,autoT:0,paused:0,creepT:0,supT:0};
+ G={seed:seed,diff:clamp(diff|0,0,DIFF.length-1),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
+  stats:{time:0,kills:0,lost:0,bio:0,dna:0,hatched:0,screams:0},won:0,slot:1,spd:1,t:0,sup:0,over:0,overT:0,bot:0,queen:null,heart:null,
+  fungus:null,dir:null,blkDirty:0,mode:'brood',pt:0,tp:0,tutMoved:0,tutEggs:0,tutHatch:0,qAlertT:0,dAlertT:0,bAlertT:0,autoT:0,paused:0,creepT:0,supT:0,
+  vxT:HEADSTART,vxOn:0,vxHold:0,qT:-1,hq:null,ms:null,aeg:[],msDead:0,perks:{0:{},1:{}},carry:[],kind:'',foeG:0,pre:null,fightT:-99,size:'big'};
  MAP=genMap(seed);renderTerrain();G.fungus=MAP.nodes;
  ENTS.length=0;SEL.length=0;EID=1;DRAW.length=0;fxReset();miniCv=null;
- recalcEff();dirInit();
+ G.h=hDefault();recalcEff();dirInit();spInit();
  UI.place='';UI.menu='';UI.rally=0;UI.info=null;UI.toasts.length=0;UI.banner=null;UI.press=null;UI.evo=null;UI.conf=null;CAM.vx=CAM.vy=0;
  return G}
-function newGame(diff,tut,slot,seed){newG(diff,seed);G.slot=slot||1;const hx=MAP.hx,hy=MAP.hy;
- const h=spawn('heart',hx,hy);h.cr=h.d.creep;G.heart=h;
- const q=spawn('queen',hx,hy+17);q.hp=q.mhp=q.s.hp;G.queen=q;
+// newMatch(o): start a planet battle. o={side:0 brood|1 VERTX, diff:0-3 (3 = EXTREME), seed, size:'small'|'medium'|'big' (MAPSZ, default big), slot:1-3,
+// perks:{0:{id:level},1:{id:level}} (per team; read G.perks[team]), carry:[unit types], kind:'' (campaign battle kind), foeGrowth:0-5, tut:1 (brood tutorial), sync:1 (run the
+// VERTX-player pre-sim at once, for tests)}. Both sides get the same start: the hive (heart, queen, 3 drones, 2 royal brood)
+// grows unseen for the head start (HEADSTART s, +60 s per brood SHARDS perk level), then VERTX arrives (vxArrive).
+// Brood player: the countdown plays live (HUD VERTX IN m:ss). VERTX player: the hive AI fast-forwards through it behind
+// the SCANNING screen (MODE 'load'), then the player takes over at the arrival.
+function newMatch(o){o=o||{};const side=o.side?1:0;newG(o.diff|0,o.seed,MAPSZ[o.size]||MAPSZ.big);
+ G.size=MAPSZ[o.size]?o.size:'big';G.slot=o.slot||1;const pk=o.perks||{};G.perks={0:Object.assign({},pk[0]||{}),1:Object.assign({},pk[1]||{})};G.carry=(o.carry||[]).slice();G.kind=o.kind||'';G.foeG=o.foeGrowth|0;
+ if(side){G.mode='human';G.pt=1}
+ const hx=MAP.hx,hy=MAP.hy,h=spawn('heart',hx,hy);h.cr=h.d.creep;G.heart=h;
+ const q=spawn('queen',hx,hy+17);G.queen=q;
  for(let i=0;i<3;i++){const a=-1+i*1.1,d=spawn('drone',hx+Math.cos(a)*16,hy+Math.sin(a)*14);d.st='gather';d.node=nearestNode(d.x,d.y)}
+ for(let i=0;i<2;i++){const r=spawn('royal',hx+(i?14:-14),hy+27);r.gx=r.x;r.gy=r.y}
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
- if(tut){G.tut=0;G.dir.hold=1}else G.tut=-1;
- centerOn(q.x,q.y-8);MODE='game';SCR='';AU.battle=0;
+ G.vxT=HEADSTART+60*(G.perks[0].shards|0)+(side?60*G.foeG:0);
+ brInit();vxInit();
+ G.tut=!side&&o.tut?0:-1;if(G.tut===0)G.vxHold=1;
+ AU.battle=0;SCR='';
+ if(side){G.pre={t0:G.vxT,real:0};MODE='load';if(o.sync)while(G.pre)preRun(1e9);return}
+ centerOn(q.x,q.y-8);MODE='game';
  checkpoint();autosave();
- banner('THE BROOD AWAKENS',DIFF[G.diff].nm+' - SURVIVE 20 WAVES',UIC.ac)}
-function update(dt){G.t+=dt;G.stats.time+=dt;
+ banner('THE BROOD AWAKENS',DIFF[G.diff].nm+' - VERTX ARRIVES IN '+fmtT(G.vxT),UIC.ac)}
+// v2-style entry points, kept as thin wrappers
+function newGame(diff,tut,slot,seed){newMatch({side:0,diff:diff,tut:tut,slot:slot,seed:seed})}
+function newInvasion(diff,slot,seed){newMatch({side:1,diff:diff,slot:slot,seed:seed})}
+// VERTX-player pre-sim: advance the match in 1/30 s steps for up to ms milliseconds of real time; the hive AI plays its
+// head start until VERTX arrives. Returns true when finished (the player then takes over).
+function preRun(ms){const P=G.pre,t0=performance.now();if(!P)return true;
+ while(!G.vxOn&&!G.over){update(1/30);if(performance.now()-t0>ms)return false}
+ G.pre=null;G.stats.time=0;fxReset();UI.toasts.length=0;MODE='game';SCR='';const lz=G.h.lz;if(lz)centerOn(lz.x,lz.y+10);
+ checkpoint();autosave();
+ banner('THE VANGUARD IS IN ORBIT',DIFF[G.diff].nm+' - KILL THE HIVE HEART AND THE QUEEN',UIC.cy);toast('TAP SHIP TO ORDER MORE TROOPS',UIC.cy);sfx('level');return true}
+// the SCANNING O-187 loading screen shown while the pre-sim runs
+function drawLoad(dt){const P=G.pre;ctx.fillStyle='#03040c';ctx.fillRect(0,0,W,H);
+ for(let i=0;i<50;i++){const sx=((i*97.31+NOW*(2+(i%4)*3))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
+ const f=P?clamp(1-G.vxT/P.t0,0,1):1,cy=H>>1,w=Math.min(W-40,160),x=(W-w)>>1;
+ txt('SCANNING O-187'+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
+ panel(x,cy-4,w,7,'#0a1a2a',UIC.bd);ctx.fillStyle='#4fe3ff';ctx.fillRect(x+1,cy-3,Math.round((w-2)*f),5);
+ txt(Math.floor(f*100)+'%',x+w,cy+8,UIC.dim,1,2);txt('THE HIVE HAD A HEAD START',W>>1,cy+20,UIC.dim,1,1)}
+// one simulation step. Both sides run the same systems every tick; then the AI plays the side the player does not command.
+function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  if(G.layCd>0)G.layCd-=dt;if(G.scrCd>0)G.scrCd-=dt;if(G.frzCd>0)G.frzCd-=dt;if(G.frz>0)G.frz-=dt;
  if(G.qAlertT>0)G.qAlertT-=dt;if(G.dAlertT>0)G.dAlertT-=dt;if(G.bAlertT>0)G.bAlertT-=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);
- if(!G.over){if(G.pt)hUpdate(dt);else dirUpdate(dt)}
- if(G.bot&&!G.over){if(G.pt)hBot(dt);else botTick(dt)}
+ if(!G.over){queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);matchCheck()}
+ AU.battle=G.t-G.fightT<8?1:0;
  for(const n of G.fungus)if(n.amt<n.max)n.amt=Math.min(n.max,n.amt+dt*.12);
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
  if(G.blkDirty){G.blkDirty=0;rebuildBlockS()}
@@ -54,9 +86,21 @@ function update(dt){G.t+=dt;G.stats.time+=dt;
 function dryCheck(){if(G.pt)return;let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}if(m&&a/m<.3&&!G.dryW&&countType('pit',0)===0){G.dryW=1;
  let b=null,bs=1e18;const h=G.heart||G.queen;if(h)for(const f of MAP.fields)if(!f.near){const s=dd(f.x,f.y,h.x,h.y);if(s<bs){bs=s;b=f}}
  toast('NEAR FUNGUS IS RUNNING DRY! PLANT A GUT PIT BY FAR FUNGUS',UIC.wa);if(b)ping(b.x,b.y);sfx('warn')}}
-function onWaveCleared(){if(G.bot)return;autosave();checkpoint();MODE='summary';SCR='';UI.sumT=0;UI.place='';UI.menu='';sfx('win')}
-function gameOver(){if(G.over)return;G.over=1;G.overT=2.8;AU.battle=0;UI.place='';UI.menu='';UI.rally=0;UI.strike=0;banner(G.pt?'COMMAND POST DESTROYED':'THE QUEEN IS DEAD','',UIC.dn);shake(6);flash('#ff3b4a',.4)}
-function victory(){G.won=1;G.endless=1;MODE='victory';SCR='';UI.sumT=0;AU.battle=0;if(!G.bot){autosave();sfx('win')}}
+// the AI opponent (throttled inside), plus the autoplay test bot for the player's side
+function aiTurn(dt){G.aiq=1;try{if(G.pt===1)hiveAI(dt);else if(G.vxOn)vxAI(dt);
+  if(G.bot){if(G.pt===1)vxAI(dt);else botTick(dt)}}finally{G.aiq=0}}
+// a dead queen is reborn at the living heart when G.qT runs out (same for both controllers)
+function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=dt;if(G.qT>0)return;G.qT=-1;const h=G.heart;if(!h||h.dead)return;
+ const q=spawn('queen',h.x,h.y+17);G.queen=q;fxHatch(q.x,q.y);fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d');ping(q.x,q.y);
+ if(G.pt)toast('A NEW QUEEN HAS HATCHED IN THE HIVE',UIC.wa);else banner('A NEW QUEEN IS BORN','LONG LIVE THE QUEEN',UIC.ac);sfx('level')}
+// win/lose (DESIGN 1): VERTX wins when the heart and the queen are both dead and no heart is regrowing; the brood wins when the mothership dies
+function matchCheck(){if(G.over)return;const h=G.heart,q=G.queen;
+ if((!h||h.dead)&&(!q||q.dead)&&!brHeartRegrowing()){endMatch(G.pt===1);return}
+ if(G.msDead||(G.ms&&G.ms.dead))endMatch(G.pt===0)}
+// the battle is decided: won=1 if the PLAYER won. Shows the banner, then the end screen (tick); tells the campaign.
+function endMatch(won){if(G.over)return;G.over=1;G.won=won?1:0;G.overT=2.8;AU.battle=0;UI.place='';UI.menu='';UI.rally=0;UI.strike=0;
+ const vx=G.pt===1,T=ENDTX[(vx?'v':'b')+(won?1:0)];banner(T[0]+' '+T[1],'',T[2]);shake(won?8:6);flash(won?'#ffffff':'#ff3b4a',won?.5:.4);
+ cmpOnBattleEnd(G.won)}
 function bgPause(){if(MODE==='game'&&G&&!G.over&&!G.bot){if(!SCR)SCR='pause';autosave()}try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend()}catch(e){}}
 // ---------- loop ----------
 let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frameN=0,szW=-1,szH=-1,szD=-1;const STEP=1/60;
@@ -76,13 +120,14 @@ function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&docume
 // Called by the Scriptable launcher once the game is on screen. Returns a short status line for its log.
 window.__xbKick=function(){try{watchdog(true)}catch(e){}
  return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
-function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(!G.pt&&G.dir&&G.dir.mo)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
+function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(MODE==='load')return'hcalm';if(G.ms&&!G.ms.dead&&G.ms.hurt>0)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
 function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
+ else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;
   if(MODE==='game'){if(G.over)G.tp=0;G.paused=SCR||G.tp?1:0;
    if(!SCR&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
-   if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE='over';SCR='';UI.sumT=0;sfx('lose');selectOnly([])}}}
+   if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
   if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial()}
   if(MODE==='game')drawToasts(dt);
@@ -91,7 +136,7 @@ function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();artBuild();buildDecals();resize();MODE='title';SCR='main';
+function boot(){loadOpts();buildSprites();artBuild();sprFallback();buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
  cv.addEventListener('contextmenu',ev=>ev.preventDefault());
