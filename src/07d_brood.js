@@ -17,6 +17,7 @@
 //  brOrderAscend(list)        super broods of list that are on the planet fly up to space (spAscend). Returns how many.
 //  brOrderReturn(list,x,y)    brood units of list that are in space come down at x,y (spDescend). Returns how many.
 //  brCanAscend()              '' or why super broods cannot go up yet (no mothership in orbit)
+//  brInSpace()/brSpaceN()     brood units in orbit (list / count)
 //  brRegrowHeart(x,y)         the queen plants a new heart (heart dead, queen alive, 250 bio, grows 60 s). x,y optional.
 //  brCanRegrow()
 //  brBuyUp(k)/brCanBuyUp(k)   ROYAL line 'car','fang','bond' and ULTRA line 'plat','maw','wing' (3 levels each, DNA)
@@ -28,7 +29,8 @@
 // Entity fields: dfl (deflect charges left: royal 15, queen 20), dft (float throttle), bur (borer underground; untarg is
 // set with it), bcd (re-burrow delay), fle/fpx/fpy/flT/flq (fleeing), nf (a move order overrides fleeing for nf s),
 // flS/flSt (last VERTX attacker and until when it counts), tm0 (egg hatch time), bAsc/bAscT (pool or heart ascended /
-// seconds left; e.asc/e.ascT are the space layer's rise/land transition of units), rg (a heart the queen is regrowing), lnc/lnT/lnS (void lancer charge), spr (building sprite override),
+// seconds left; e.asc/e.ascT are the space layer's rise/land transition of units), rg (a heart the queen is regrowing),
+// lnc/lnT/lnS (void lancer charge time / target / scan timer), bwT (borer wall check), spr (building sprite override),
 // ri (royal guard slot).
 
 const BRC={hatch:9.6,early:22,pool:{bio:220,dna:60,t:45,lv:5},heart:{bio:320,dna:100,t:60},regrow:{bio:250,t:60},
@@ -51,8 +53,9 @@ const BRINFO={
 let BRT=0,BRA=0,BRRN=0,BRREG=0,BRFE=-9;const BRLAB=[],BRTH=[],BRG=[];
 function brU(){return G.brUp||(G.brUp=Object.assign({},BRUP0))}
 function brPk(k){return(G&&G.perks&&G.perks[0]&&G.perks[0][k])|0}
-// player-facing news: a brood line for the brood player, an intel line for the VERTX player (silent for bots / pre-sim)
-function brNote(b,v,big){if(!G.pt){if(big)banner(b,'',UIC.ac);else toast(b,UIC.ac)}else if(v)toast(v,UIC.wa)}
+// player-facing news: a brood line for the brood player, an intel line for the VERTX player (also from hive AI turns;
+// silent for bots and the pre-sim)
+function brNote(b,v,big){if(!G.pt){if(big)banner(b,'',UIC.ac);else toast(b,UIC.ac)}else if(v)warnP(v,UIC.wa)}
 
 // ===================== hooks called by the shared code =====================
 // brInit(): once per match after the starting hive exists. Applies the brood campaign perks (G.perks[0]).
