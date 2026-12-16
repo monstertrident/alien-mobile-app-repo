@@ -73,23 +73,61 @@ function rowsToCanvas(rows,outline){rows=padRows(rows);const h=rows.length,w=row
  x.putImageData(img,0,0);return c}
 function flipC(c){const n=mkCv(c.width,c.height),x=cx2d(n);x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);return n}
 function tintC(c,col){const n=mkCv(c.width,c.height),x=cx2d(n);x.drawImage(c,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return n}
-function defS(name,outline,frames){const f=frames.map(r=>rowsToCanvas(r,outline));const s={f:f,l:f.map(flipC),wf:null,wl:null,w:f[0].width,h:f[0].height};
+function defS(name,outline,frames){const f=frames.map(r=>rowsToCanvas(r,outline));const s={f:f,l:f.map(flipC),wf:null,wl:null,w:f[0].width,h:f[0].height,ol:outline||null,hd:null};
  s.wf=f.map(c=>tintC(c,'#ffffff'));s.wl=s.wf.map(flipC);SPR[name]=s;return s}
+// ---- zoom + HD state (world layer) ----
+// k: world-canvas pixels per world pixel (always whole). z: UI pixels per world pixel (k/R).
+// hd: zoomed in far enough that sprites, shadows and terrain switch to their high-detail versions.
+const ZM={k:3,R:3,z:1,hd:0,ox:0,oy:0,want:1};let wctx=null,VX0=0,VX1=180,VY0=0,VY1=320;
+function rnd(v){return ZM.hd&&ctx===wctx?Math.round(v*ZM.k)/ZM.k:Math.round(v)}
+function hdOn(){return ZM.hd&&ctx===wctx}
+function dImg(c,x,y){if(c.lw)ctx.drawImage(c,x,y,c.lw,c.lh);else ctx.drawImage(c,x,y)}
+// HD sprite: the pixel sprite is doubled twice with Scale2x (rounds off staircase edges), then shaded:
+// a light bevel on upper-left edges, shade on lower-right, fine grain, and a thinner outline.
+function scale2x(src,w,h){const out=new Uint32Array(w*h*4),W2=w*2;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=src[y*w+x],A=y>0?src[(y-1)*w+x]:P,B=x<w-1?src[y*w+x+1]:P,C=x>0?src[y*w+x-1]:P,D=y<h-1?src[(y+1)*w+x]:P;
+  let e0=P,e1=P,e2=P,e3=P;if(C===A&&C!==D&&A!==B)e0=A;if(A===B&&A!==C&&B!==D)e1=B;if(D===C&&D!==B&&C!==A)e2=C;if(B===D&&B!==A&&D!==C)e3=D;
+  const o=y*2*W2+x*2;out[o]=e0;out[o+1]=e1;out[o+W2]=e2;out[o+W2+1]=e3}return out}
+function hdUp(c,outline){const w=c.width,h=c.height,id=cx2d(c).getImageData(0,0,w,h);let px=new Uint32Array(id.data.buffer.slice(0));
+ px=scale2x(px,w,h);px=scale2x(px,w*2,h*2);const W4=w*4,H4=h*4,n=W4*H4,o=mkCv(W4,H4),ox=cx2d(o),img=ox.createImageData(W4,H4),D=img.data,P8=new Uint8Array(px.buffer);
+ let oc=-1;if(outline){const r=hex2rgb(outline);oc=r[0]|r[1]<<8|r[2]<<16}
+ const body=i=>{const v=px[i];return(v>>>24)>0&&(v&0xffffff)!==oc};
+ for(let y=0;y<H4;y++)for(let x=0;x<W4;x++){const i=y*W4+x,v=px[i],a=v>>>24,j=i*4;if(!a)continue;
+  if((v&0xffffff)===oc){let near=false;for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W4&&yy<H4&&body(yy*W4+xx)){near=true;break}}
+   if(near){D[j]=P8[j];D[j+1]=P8[j+1];D[j+2]=P8[j+2];D[j+3]=255}continue}
+  let r=P8[j],g=P8[j+1],b=P8[j+2];const ul=x<2||y<2||!body((y-2)*W4+x-2),dr=x>=W4-2||y>=H4-2||!body((y+2)*W4+x+2);
+  let m=1+(hsh(x*7+w,y*13+h)-.5)*.1;if(ul&&!dr){r+=(255-r)*.24;g+=(255-g)*.24;b+=(255-b)*.24}else if(dr&&!ul)m*=.72;else if(ul&&dr)m*=1.06;
+  D[j]=clamp(r*m,0,255);D[j+1]=clamp(g*m,0,255);D[j+2]=clamp(b*m,0,255);D[j+3]=a}
+ ox.putImageData(img,0,0);o.lw=w;o.lh=h;return o}
+function hdS(s,fr,left,white){const key=(left?2:0)+(white?1:0),A=s.hd||(s.hd=[[],[],[],[]]),arr=A[key];let c=arr[fr];if(c)return c;
+ if(key===0)c=hdUp(s.f[fr],s.ol);else if(white){c=tintC(hdS(s,fr,left,false),'#ffffff');c.lw=s.w;c.lh=s.h}else{c=flipC(hdS(s,fr,false,false));c.lw=s.w;c.lh=s.h}
+ return arr[fr]=c}
 // draw sprite anchored at feet (bottom-center)
 function dS(name,fr,x,y,left,white){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;
+ if(hdOn()){ctx.drawImage(hdS(s,fr,left,white),rnd(x-s.w/2),rnd(y-s.h+1),s.w,s.h);return}
  const img=white?(left?s.wl[fr]:s.wf[fr]):(left?s.l[fr]:s.f[fr]);ctx.drawImage(img,Math.round(x-s.w/2),Math.round(y-s.h+1))}
 // centered draw
-function dSc(name,fr,x,y,left){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;ctx.drawImage(left?s.l[fr]:s.f[fr],Math.round(x-s.w/2),Math.round(y-s.h/2))}
+function dSc(name,fr,x,y,left){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;
+ if(hdOn()){ctx.drawImage(hdS(s,fr,left,false),rnd(x-s.w/2),rnd(y-s.h/2),s.w,s.h);return}ctx.drawImage(left?s.l[fr]:s.f[fr],Math.round(x-s.w/2),Math.round(y-s.h/2))}
+// any small canvas drawn in the world (decals): doubled twice when HD
+function hdC(c){if(!hdOn())return c;if(!c.hdc)c.hdc=hdUp(c,null);return c.hdc}
 
 // cached ellipses (shadows, selection rings, glows)
-const ellC={};
-function ellSpr(rx,ry,col,ring,alpha){const k=rx+'_'+ry+'_'+col+'_'+(ring?1:0)+'_'+alpha;let c=ellC[k];if(c)return c;
+const ellC={},ellH={};
+function ellSpr(rx,ry,col,ring,alpha){const k=rx+'_'+ry+'_'+col+'_'+(ring?1:0)+'_'+alpha;let c;
+ if(hdOn()){c=ellH[k];if(c)return c;const q=4,w=rx*2+1,h=ry*2+1;c=mkCv(w*q,h*q);const x=c.getContext('2d');x.globalAlpha=alpha||1;x.beginPath();x.ellipse(w*q/2,h*q/2,(rx+.3)*q-(ring?2:0),(ry+.3)*q-(ring?2:0),0,0,TAU);
+  if(ring){x.strokeStyle=col;x.lineWidth=3;x.stroke();x.globalAlpha=(alpha||1)*.18;x.fillStyle=col;x.fill()}else{x.fillStyle=col;x.fill()}
+  c.lw=w;c.lh=h;return ellH[k]=c}
+ c=ellC[k];if(c)return c;
  const w=rx*2+1,h=ry*2+1;c=mkCv(w,h);const x=cx2d(c);x.fillStyle=col;x.globalAlpha=alpha||1;
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){const nx=(i-rx)/(rx+.3),ny=(y-ry)/(ry+.3),d=nx*nx+ny*ny;
   if(ring){const nx2=(i-rx)/(rx-.9),ny2=(y-ry)/(ry-.9),d2=nx2*nx2+ny2*ny2;if(d<=1&&d2>1)x.fillRect(i,y,1,1)}else if(d<=1)x.fillRect(i,y,1,1)}
  return ellC[k]=c}
-const glowC={};
-function glowSpr(r,col){const k=r+col;let c=glowC[k];if(c)return c;const w=r*2+1;c=mkCv(w,w);const x=cx2d(c);x.fillStyle=col;
+const glowC={},glowH={};
+function glowSpr(r,col){const k=r+col;let c;
+ if(hdOn()){c=glowH[k];if(c)return c;const q=4,w=(r*2+1)*q;c=mkCv(w,w);const x=c.getContext('2d'),g=x.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);const rgb=hex2rgb(col).join(',');
+  g.addColorStop(0,'rgba('+rgb+',.6)');g.addColorStop(.35,'rgba('+rgb+',.42)');g.addColorStop(.7,'rgba('+rgb+',.16)');g.addColorStop(1,'rgba('+rgb+',0)');x.fillStyle=g;x.fillRect(0,0,w,w);c.lw=c.lh=r*2+1;return glowH[k]=c}
+ c=glowC[k];if(c)return c;const w=r*2+1;c=mkCv(w,w);const x=cx2d(c);x.fillStyle=col;
  for(let y=0;y<w;y++)for(let i=0;i<w;i++){const d=Math.sqrt((i-r)*(i-r)+(y-r)*(y-r))/r;if(d>1)continue;
   const a=d<.35?.55:d<.65?.3:.14;const dith=((i+y)&1)?1:.8;x.globalAlpha=a*dith;x.fillRect(i,y,1,1)}
  return glowC[k]=c}

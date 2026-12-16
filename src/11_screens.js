@@ -2,12 +2,18 @@
 function mW(){return Math.min(W-14-SAFE.l-SAFE.r,170)}
 function mX(){return((W-mW())>>1)+((SAFE.l-SAFE.r)>>1)}
 function bH(){return L.btnH+4}
-function dimBg(a,c){ctx.fillStyle=c||'#07030b';ctx.globalAlpha=a;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
+function dimBg(a,c){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=c||'#07030b';ctx.globalAlpha=a;ctx.fillRect(0,0,W,H);ctx.restore()}
+// menus taller than the screen (landscape) scroll: drag, mouse wheel or D-pad
+function menuScroll(fn,dt){const key=MODE+'|'+SCR;if(UI.sk!==key){UI.sk=key;UI.sy=0;UI.smax=0}
+ const sy=Math.round(UI.sy||0);UI.mTrack=1;UI.mY=0;BOY=-sy;ctx.save();ctx.translate(0,-sy);try{fn(dt)}finally{ctx.restore();BOY=0;UI.mTrack=0}
+ UI.smax=Math.max(0,UI.mY+6+SAFE.b-H);if(UI.sy>UI.smax)UI.sy=UI.smax;
+ if(UI.smax>0){const th=Math.max(12,H*H/(H+UI.smax)),ty=(UI.sy/UI.smax)*(H-th);ctx.fillStyle='rgba(122,74,176,.8)';ctx.fillRect(W-3-SAFE.r,ty,2,th);
+  if(UI.sy<UI.smax-2&&((NOW*2)|0)%2){const x=W-12-SAFE.r,y=H-SAFE.b-8;ctx.fillStyle=UIC.wa;for(let i=0;i<4;i++)ctx.fillRect(x-3+i,y+i,7-i*2,1)}}}
 function mbtn(y,label,act,arg,fl,sub,subc){button(mX(),y,mW(),bH(),label,act,arg,fl,sub,subc);return y+bH()+5}
 function hTitle(s,y,col){const sc=tw(s,2)<=W-8?2:1;txt(s,W>>1,y,col||UIC.ac,sc,1,UIC.sh);return y+(sc===2?14:8)}
 function fmtAgo(ms){const s=Math.max(0,(Date.now()-ms)/1000);return s<60?'JUST NOW':s<3600?Math.floor(s/60)+'M AGO':s<86400?Math.floor(s/3600)+'H AGO':Math.floor(s/86400)+'D AGO'}
 function waveOf(m){return m.ph==='active'?m.w:m.w+1}
-function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';const e=m.end||m.won?' ENDLESS':'',a=ago&&m.at?' - '+fmtAgo(m.at):'';let s='WAVE '+waveOf(m)+' '+DIFF[m.d|0].nm+' LV'+m.lv+e+a;
+function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';if(m.md){const a=ago&&m.at?' - '+fmtAgo(m.at):'';let s='INVASION '+DIFF[m.d|0].nm+' SWARM '+(m.w|0)+(m.won?' WON':'')+a;if(mw&&tw(s)>mw)s='INV '+DIFF[m.d|0].nm.slice(0,3)+' S'+(m.w|0)+a;return s}const e=m.end||m.won?' ENDLESS':'',a=ago&&m.at?' - '+fmtAgo(m.at):'';let s='WAVE '+waveOf(m)+' '+DIFF[m.d|0].nm+' LV'+m.lv+e+a;
  if(mw&&tw(s)>mw)s='W'+waveOf(m)+' '+DIFF[m.d|0].nm+' LV'+m.lv+a;if(mw&&tw(s)>mw)s='W'+waveOf(m)+' '+DIFF[m.d|0].nm.slice(0,3)+a;return s}
 function confirmBox(a,b,yes,yl,danger){UI.conf={a:a,b:b||'',yes:yes,yl:yl||'YES',danger:!!danger};sfx('ui')}
 function drawConfirm(){const c=UI.conf;dimBg(.75);const w=mW(),x=mX(),lines=wrap(c.b,w-12),h=24+lines.length*7+bH(),y=((H-h)>>1);
@@ -20,30 +26,36 @@ function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+
  txt('YOU ARE THE MONSTER',W>>1,y,'#ff5fae',1,1,UIC.sh);y+=8;txt('RAISE THE BROOD. DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
  y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
  if(m&&!m.bad)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
- y=mbtn(y,'NEW BROOD','new',0,m&&!m.bad?0:32,'START A NEW HIVE',UIC.dim);
- y=mbtn(y,'LOAD BROOD','load',0,0,'3 SLOTS + AUTOSAVE',UIC.dim);
+ y=mbtn(y,'NEW GAME','new',0,m&&!m.bad?0:32,'PLAY THE BROOD OR THE INVASION',UIC.dim);
+ y=mbtn(y,'LOAD GAME','load',0,0,'3 SLOTS + AUTOSAVE',UIC.dim);
  const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);
  const fy=H-SAFE.b-(L.btnH>24?20:16);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V1.0  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
-function scrNew(){let y=L.top+10;y=hTitle('NEW BROOD',y);const x=mX(),w=mW(),g=3;
+function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle(hm?'NEW INVASION':'NEW BROOD',y);const x=mX(),w=mW(),g=3;
+ txt('PLAY AS',x,y+2,UIC.dim);y+=10;{const b2=(w-g)>>1;button(x,y,b2,bH()+4,'THE BROOD','nmode','brood',hm?0:4,'ALIEN QUEEN',hm?UIC.dim:'#ff8fd0');button(x+b2+g,y,b2,bH()+4,'THE HUMANS','nmode','human',hm?4:0,'INVASION FORCE',hm?'#4fe3ff':UIC.dim)}y+=bH()+10;
  txt('DIFFICULTY',x,y+2,UIC.dim);y+=10;const bw3=Math.floor((w-g*2)/3);
  for(let i=0;i<3;i++)button(x+i*(bw3+g),y,bw3,bH(),DIFF[i].nm,'diff',i,UI.newDiff===i?4:0);y+=bH()+4;
  const dl=wrap(DIFF[UI.newDiff].ds,w);dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff===2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+8;
- txt('GUIDED FIRST WAVE',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
- button(x,y,bw2,bH(),'TUTORIAL ON','tut',1,UI.newTut?4:0);button(x+bw2+g,y,bw2,bH(),'TUTORIAL OFF','tut',0,UI.newTut?0:4);y+=bH()+10;
+ if(hm){const il=wrap('COMMAND THE HUMANS. BUY TROOPS ON YOUR MOTHERSHIP, DROP THEM IN AND BURN OUT THE HIVE HEART. THE BROOD FIGHTS BACK IN SWARMS.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#4fe3ff'));y+=il.length*7+8}
+ else{txt('GUIDED FIRST WAVE',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
+ button(x,y,bw2,bH(),'TUTORIAL ON','tut',1,UI.newTut?4:0);button(x+bw2+g,y,bw2,bH(),'TUTORIAL OFF','tut',0,UI.newTut?0:4);y+=bH()+10}
  txt('SAVE SLOT',x,y+2,UIC.dim);y+=10;
- for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':'W'+waveOf(m)+' '+DIFF[m.d|0].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
+ for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':(m.md?'INV ':'W'+waveOf(m)+' ')+DIFF[m.d|0].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
  y+=bH()+8;const om=slotMeta(SLOTK[UI.newSlot]);if(om)txt('SLOT '+UI.newSlot+' WILL BE OVERWRITTEN',W>>1,y,UIC.wa,1,1);y+=10;
- y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'BEGIN','begin',0,32,'THE QUEEN AWAKENS','#d4ff9a');mbtn(y,'BACK','back',0,0)}
-function scrLoad(){let y=L.top+10;y=hTitle('LOAD BROOD',y);const x=mX(),w=mW(),sw=30,rows=[['xbA','AUTOSAVE'],['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']];
- txt('AUTOSAVE = YOUR LAST PLAYED BROOD',W>>1,y,UIC.dim,1,1);y+=10;
+ y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'BEGIN','begin',0,32,hm?'DROP INTO THE HOT ZONE':'THE QUEEN AWAKENS','#d4ff9a');mbtn(y,'BACK','back',0,0)}
+function scrLoad(){let y=L.top+10;y=hTitle('LOAD GAME',y);const x=mX(),w=mW(),sw=30,rows=[['xbA','AUTOSAVE'],['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']];
+ txt('AUTOSAVE = YOUR LAST PLAYED GAME',W>>1,y,UIC.dim,1,1);y+=10;
  for(const[k,lb]of rows){const m=slotMeta(k),bw=w-(m?(sw+3)*2:0);
   button(x,y,bw,bH()+4,lb,m&&!m.bad?'loadk':'none',k,m&&!m.bad?(k==='xbA'?32:0):1,metaStr(m,true,bw-6),m?(m.bad?UIC.dn:'#d4ff9a'):UIC.dk);
   if(m){button(x+bw+3,y,sw,bH()+4,'EXP','exp',k,0,'CODE',UIC.dim);button(x+bw+3+sw+3,y,sw,bH()+4,'DEL','del',k,16)}y+=bH()+9}
  y+=2;y=mbtn(y,'IMPORT SAVE CODE','import',0,0,'PASTE A BACKUP CODE',UIC.dim);
  const sl=wrap(storageLabel()+'. EXPORT GIVES A TEXT CODE YOU CAN KEEP IN NOTES AS A BACKUP.',w);sl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=sl.length*7+6;
  y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
+function volRow(y,lb,k){const x=mX(),w=mW(),b=bH(),v=auLv(k),bx=x+b+4,bw=w-b*2-8,seg=Math.floor((bw-12)/10);
+ button(x,y,b,b,'-','vol',k+':-1',v<=0?1:0);button(x+w-b,y,b,b,'+','vol',k+':1',v>=10?1:0);panel(bx,y,bw,b,'#140a1f',UIC.bd);
+ txt(lb+': '+(v?v+'/10':'OFF'),bx+(bw>>1),y+4,v?UIC.tx:UIC.dim,1,1);for(let i=0;i<10;i++){ctx.fillStyle=i<v?(k==='mus'?'#ff5fae':'#7cff4f'):'#2a1a3a';ctx.fillRect(bx+6+i*seg,y+b-8,Math.max(1,seg-1),3)}return y+b+5}
 function scrOptions(){if(MODE!=='title')dimBg(.88);let y=L.top+10;y=hTitle('OPTIONS',y);const on=v=>v?'ON':'OFF';
- y=mbtn(y,'SOUND FX: '+on(OPT.sfx),'opt','sfx',OPT.sfx?4:0);y=mbtn(y,'MUSIC: '+on(OPT.mus),'opt','mus',OPT.mus?4:0);
+ y=volRow(y,'MUSIC','mus');y=volRow(y,'SOUND FX','sfx');
+ y=mbtn(y,'HD ART WHEN ZOOMED: '+on(OPT.hd),'opt','hd',OPT.hd?4:0,'SMOOTH HIGH-DETAIL SPRITES AND GROUND',UIC.dim);y=mbtn(y,'SCREEN QUALITY: '+(OPT.hq?'HIGH':'BATTERY'),'opt','hq',OPT.hq?4:0,OPT.hq?'SHARPEST PICTURE':'FEWER PIXELS, LESS BATTERY',UIC.dim);
  y=mbtn(y,'CRT SCANLINES: '+on(OPT.crt),'opt','crt',OPT.crt?4:0);y=mbtn(y,'SCREEN SHAKE: '+on(OPT.shake),'opt','shake',OPT.shake?4:0);
  y=mbtn(y,'HINT LINE: '+on(OPT.tips),'opt','tips',OPT.tips?4:0);y=mbtn(y,'HUD TOP MARGIN: '+(OPT.topPad|0),'toppad',0,0,'RAISE IF A CLOSE BUTTON COVERS THE TOP BAR',UIC.dim);
  const nl=wrap('IPHONE SILENT SWITCH MAY MUTE GAME SOUND.',mW());nl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=nl.length*7+8;
@@ -56,6 +68,7 @@ const HELP=[
  {t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR.'],['pool','GENE POOL: UNLOCKS EVOLUTION. ONLY ONE.'],['burrow','BURROW: BUILD TWO. YOUR BROOD TUNNELS BETWEEN THEM.'],['','ALL OTHER STRUCTURES MUST GROW ON CREEP. SELECT A DRONE, TAP BUILD.']]},
  {t:'COMMANDS',l:[['skitter','TAP A UNIT TO SELECT. DOUBLE-TAP: ALL OF ITS KIND ON SCREEN.'],['flag','TAP GROUND: MOVE AND FIGHT ON THE WAY. TAP A HUMAN TO ATTACK IT.'],['','DRAG TO PAN. HOLD, THEN DRAG TO BOX-SELECT. TWO FINGERS ALSO PAN.'],['','TAP THE MINIMAP TO JUMP. HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.'],['flag','RALLY: NEW FIGHTERS MARCH TO THE RALLY POINT.'],['queen2','SCREAM STUNS NEARBY HUMANS. FRENZY (LV3) MAKES THE BROOD RAGE.']]},
  {t:'THE INVADERS',l:[['marine','MARINES SHOOT. FLAMERS BURN SWARMS. MEDICS HEAL.'],['sniper','SNIPERS PICK OFF BIG BEASTS LIKE BRUTES AND THE QUEEN.'],['mech','WALKERS AND GUNSHIPS JOIN LATER WAVES.'],['outpost','ENGINEERS BUILD OUTPOSTS AND TURRETS. RAZE THEM FOR BIG DNA.'],['probe','SCOUT PROBES SPY ON YOU. THE COMMANDER COUNTERS WHAT IT SEES.'],['i_skull','FROM WAVE 12: ORBITAL STRIKES. RUN FROM THE RED CIRCLES.']]},
+ {t:'INVASION MODE',l:[['hq','PLAY THE HUMANS: KEEP THE COMMAND POST ALIVE AND DESTROY THE HIVE HEART.'],['dropship','TAP SHIP: BUY TROOPS, FILL THE MANIFEST, LAUNCH. DROPSHIPS LAND AT YOUR RALLY POINT.'],['engineer','ENGINEERS BUILD TURRETS, OUTPOSTS (MORE INCOME + TROOPS) AND PYLONS OFF CREEP.'],['mech','RESEARCH TECH FOR FLAMERS, SNIPERS, WALKERS AND GUNSHIPS. ARMORY UPGRADES ALL TROOPS.'],['i_skull','ORBITAL STRIKE, TURRET POD AND MEDEVAC CALL DOWN FROM ORBIT.'],['heart','THE HIVE SENDS SWARMS. KILL ITS QUEEN TO STALL IT FOR 75 SECONDS.']]},
  {t:'KEYS + SAVES',l:[['','SPACE PAUSE. 1 2 3 SPEED. ARROWS PAN. RIGHT-CLICK MOVE/ATTACK.'],['','E EGG. R SCREAM. F FRENZY. Q QUEEN. B BUILD. V EVOLVE.'],['','Z ARMY. D DRONES. L LARVAE. H HOLD. X STOP. C CALL WAVE.'],['','SHIFT+DRAG BOX-SELECT. ESC CANCEL. ENTER PLACE.'],['i_crown','3 SAVE SLOTS. AUTOSAVE EVERY WAVE AND ON PAUSE.'],['','LOAD BROOD > EXP GIVES A BACKUP CODE. KEEP IT IN NOTES.']]}];
 function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];let y=L.top+8;y=hTitle(p.t,y);txt((UI.helpPg+1)+' / '+HELP.length,W>>1,y,UIC.dim,1,1);y+=12;
  const x=mX(),w=mW();for(const[sp,t]of p.l){const lines=wrap(t,w-(sp?22:4)),h=Math.max(lines.length*7,sp&&SPR[sp]?Math.min(SPR[sp].h,22):0);
@@ -65,10 +78,11 @@ function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];
 // ---------- in-game overlays ----------
 function drawOverlay(dt){
  if(MODE==='summary'){scrSummary(dt);return}if(MODE==='over'){scrOver(dt);return}if(MODE==='victory'){scrVictory(dt);return}
- switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break}}
+ switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break}}
 function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);const D=G.dir;
- txt(DIFF[G.diff].nm+' - WAVE '+(D.ph==='active'?D.wave:D.wave+1)+(G.endless||G.won?' (ENDLESS)':'/20')+' - '+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
- txt('SLAIN '+G.stats.kills+'  HATCHED '+G.stats.hatched+'  QUEEN LV'+G.lv,W>>1,y,UIC.dim,1,1);y+=14;
+ if(G.pt){txt(DIFF[G.diff].nm+' INVASION - SWARM '+G.h.sw.n+' - '+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;txt('SLAIN '+G.stats.kills+'  LOST '+G.stats.lost+'  TECH '+ROMAN[G.h.tech],W>>1,y,UIC.dim,1,1);y+=14}
+ else{txt(DIFF[G.diff].nm+' - WAVE '+(D.ph==='active'?D.wave:D.wave+1)+(G.endless||G.won?' (ENDLESS)':'/20')+' - '+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
+ txt('SLAIN '+G.stats.kills+'  HATCHED '+G.stats.hatched+'  QUEEN LV'+G.lv,W>>1,y,UIC.dim,1,1);y+=14}
  y=mbtn(y,'RESUME','resume',0,32);
  y=mbtn(y,'SAVE TO SLOT '+G.slot,'save',0,0,UI.saveFlash>0?'SAVED!':'AUTOSAVE IS ON',UI.saveFlash>0?UIC.ac:UIC.dim);
  y=mbtn(y,'SAVE TO ANOTHER SLOT','saveas',0,0);
@@ -128,6 +142,7 @@ function scrSummary(dt){dimBg(.86);const S2=G.sum;if(!S2){MODE='game';return}con
  y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'CONTINUE','continue',0,32);
  const hw=(mW()-4)>>1,hasPool=liveBlds('pool').length>0;button(mX(),y,hw,bH(),'EVOLVE','sumevo',0,hasPool?(G.dna>=20?4:0):1,hasPool?Math.floor(G.dna)+' DNA':'NO POOL',hasPool?'#ff8fd0':UIC.dk);button(mX()+mW()-hw,y,hw,bH(),'SAVE + QUIT','quit',0,0)}
 function scrOver(dt){dimBg(.8,'#1a0208');UI.sumT+=dt;let y=L.top+Math.round(H*.12);
+ if(G.pt){hOver(y);return}
  if(((UI.sumT*2)|0)%2||UI.sumT>3)y=hTitle('THE QUEEN',y,UIC.dn);else y+=14;y=hTitle('HAS FALLEN',y,UIC.dn);y+=4;
  const l=wrap('THE BROOD WITHERS. THE HUMANS PLANT THEIR FLAG ON YOUR WORLD.',mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
  const D=G.dir,surv=D.ph==='active'?D.wave-1:D.wave;panel(mX(),y,mW(),8*4+6,'#140a1f',UIC.bd);y+=4;
@@ -136,9 +151,9 @@ function scrOver(dt){dimBg(.8,'#1a0208');UI.sumT+=dt;let y=L.top+Math.round(H*.1
  if(c&&!c.bad)y=mbtn(y,'RETRY WAVE','retry',0,32,'FROM THE START OF WAVE '+waveOf(c),'#d4ff9a');
  if(a&&!a.bad)y=mbtn(y,'LOAD AUTOSAVE','loadk','xbA',0,metaStr(a,true,mW()-6),UIC.dim);
  y=mbtn(y,'NEW BROOD','new2',0,0);mbtn(y,'TITLE','title',0,0)}
-function scrVictory(dt){dimBg(.7,'#0a1a08');UI.sumT+=dt;
+function scrVictory(dt){dimBg(.7,G.pt?'#04101a':'#0a1a08');UI.sumT+=dt;
  if(Math.random()<.25){const x=CAM.x+rr(10,W-10),y=CAM.y+rr(L.viewT+10,H*.5),c=pick(['#7cff4f','#ff5fae','#ffe14d','#4fe3ff']);for(let i=0;i<24;i++){const a=i/24*TAU;part(x,y,Math.cos(a)*rr(20,40),Math.sin(a)*rr(20,40),rr(.6,1.1),c,1,1,30)}if(Math.random()<.5)sfx('splat')}
- partsUpd(dt);ctx.globalCompositeOperation='lighter';partsDraw(CAM.x|0,CAM.y|0,true);ctx.globalCompositeOperation='source-over';
+ partsUpd(dt);ctx.globalCompositeOperation='lighter';partsDraw(CAM.x|0,CAM.y|0,true);ctx.globalCompositeOperation='source-over';if(G.pt){hWin();return}
  let y=L.top+Math.round(H*.1);y=hTitle('THE PLANET',y,'#ffe14d');y=hTitle('IS YOURS',y,'#ffe14d');y+=4;
  const l=wrap('THE MOTHERSHIP BURNS ACROSS THE SKY. YOUR BROOD RULES THIS WORLD. ALL HAIL THE QUEEN.',mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
  panel(mX(),y,mW(),8*4+6,'#140a1f',UIC.bd);y+=4;y=statRow(y,'DIFFICULTY',DIFF[G.diff].nm,UIC.wa);y=statRow(y,'INVADERS SLAIN',G.stats.kills,'#ff8f9a',1);y=statRow(y,'BROOD HATCHED',G.stats.hatched,UIC.tx,1);y=statRow(y,'TOTAL TIME',fmtT(G.stats.time));y+=12;
@@ -149,8 +164,8 @@ function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa
  try{deserialize(s)}catch(err){console.error(err);MODE='title';SCR='load';toast('THAT SAVE IS DAMAGED',UIC.dn);sfx('err');return}
  const n=k==='xb1'?1:k==='xb2'?2:k==='xb3'?3:0;if(n)G.slot=n;else if(!(G.slot>=1&&G.slot<=3))G.slot=1;
  MODE='game';SCR='';UI.conf=null;UI.place='';UI.menu='';UI.toasts.length=0;checkpoint();const D=G.dir;
- banner('THE BROOD STIRS','WAVE '+(D.ph==='active'?D.wave:D.wave+1)+' - '+DIFF[G.diff].nm,UIC.ac);sfx('level')}
-function beginNew(){OPT.firstRun=0;saveOpts();newGame(UI.newDiff,UI.newTut,UI.newSlot);sfx('level')}
+ if(G.pt)banner('THE INVASION RESUMES','SWARM '+G.h.sw.n+' - '+DIFF[G.diff].nm,UIC.cy);else banner('THE BROOD STIRS','WAVE '+(D.ph==='active'?D.wave:D.wave+1)+' - '+DIFF[G.diff].nm,UIC.ac);sfx('level')}
+function beginNew(){if(UI.newMode==='human')newInvasion(UI.newDiff,UI.newSlot);else{OPT.firstRun=0;saveOpts();newGame(UI.newDiff,UI.newTut,UI.newSlot)}sfx('level')}
 function menuAct(a,arg){switch(a){
  case'none':break;
  case'cyes':{const f=UI.conf&&UI.conf.yes;UI.conf=null;if(f)f();sfx('ui');break}
@@ -163,6 +178,7 @@ function menuAct(a,arg){switch(a){
  case'hpg':UI.helpPg=clamp(UI.helpPg+arg,0,HELP.length-1);sfx('ui');break;
  case'diff':UI.newDiff=arg;sfx('ui');break;
  case'tut':UI.newTut=arg;sfx('ui');break;
+ case'nmode':UI.newMode=arg;sfx('ui');break;
  case'slot':UI.newSlot=arg;sfx('ui');break;
  case'begin':{const m=slotMeta(SLOTK[UI.newSlot]);if(m)confirmBox('OVERWRITE SLOT '+UI.newSlot+'?',metaStr(m)+' WILL BE REPLACED BY THE NEW BROOD.',beginNew,'OVERWRITE',true);else beginNew();break}
  case'loadk':startLoaded(arg);break;
@@ -177,12 +193,13 @@ function menuAct(a,arg){switch(a){
   if(m&&n!==G.slot)confirmBox('OVERWRITE SLOT '+n+'?',metaStr(m)+' WILL BE REPLACED.',go,'OVERWRITE',true);else go();break}
  case'quit':goTitle();sfx('ui2');break;
  case'title':MODE='title';SCR='main';AU.battle=0;sfx('ui2');break;
- case'opt':OPT[arg]=OPT[arg]?0:1;saveOpts();auApplyOpts();applyCRT();sfx('ui');break;
+ case'opt':OPT[arg]=OPT[arg]?0:1;saveOpts();auApplyOpts();applyCRT();if(arg==='hq'){szW=-1;resize()}if(arg==='hd'&&G&&ZM.k)setZoomK(ZM.k);sfx('ui');break;
+ case'vol':{const p=(''+arg).split(':'),k=p[0],v=clamp(auLv(k)+(+p[1]),0,10);OPT[k+'Vol']=v;OPT[k]=v>0?1:0;saveOpts();auApplyOpts();sfx(k==='sfx'?'egg':'ui');break}
  case'toppad':OPT.topPad=((OPT.topPad|0)+4)%28;saveOpts();layout();if(G)clampCam();sfx('ui');break;
  case'evsel':{const s=''+arg;if(s.startsWith('u:'))UI.evo={k:'u',u:s.slice(2)};else{const p=s.split(':');UI.evo={k:'m',c:p[0],i:+p[1]}}sfx('ui');break}
  case'evbuy':{const E=UI.evo;if(!E)break;if(!liveBlds('pool').length){toast('BUILD A GENE POOL FIRST',UIC.wa);sfx('err');break}if(E.k==='m')buyMut(E.c,E.i);else buyUpg(E.u);break}
  case'continue':if(MODE==='summary'){MODE='game';SCR='';sfx('ui')}break;
  case'sumevo':MODE='game';SCR='evolve';UI.evoBack='';UI.evo=null;sfx('ui');break;
  case'retry':startLoaded('xbC');break;
- case'endless':G.endless=1;MODE='game';SCR='';autosave();banner('ENDLESS SWARM','THE HUMANS NEVER STOP COMING',UIC.mg);sfx('frenzy');break;
+ case'endless':G.endless=1;MODE='game';SCR='';autosave();if(G.pt)banner('MOP UP','HUNT DOWN THE LAST OF THE BROOD',UIC.cy);else banner('ENDLESS SWARM','THE HUMANS NEVER STOP COMING',UIC.mg);sfx('frenzy');break;
  }}

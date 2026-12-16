@@ -5,7 +5,7 @@ import json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 ORDER = ['00-globals.js', '00_core.js', '01_sprites.js', '02_audio.js', '03_data.js', '04_world.js', '05_ents.js',
-         '06_fx.js', '07_director.js', '08_save.js', '09_ui.js', '10_render.js', '11_screens.js', '12_main.js', '13_test.js']
+         '06_fx.js', '07_director.js', '07b_human.js', '08_save.js', '09_ui.js', '09b_pad.js', '10_render.js', '11_screens.js', '12_main.js', '13_test.js']
 
 
 def js_bundle():

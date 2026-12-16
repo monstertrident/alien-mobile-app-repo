@@ -6,7 +6,7 @@ function edgePt(x,y){const e=nearestEdge(x,y);return e==='N'?[x,5]:e==='S'?[x,WH
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
 function wpick(w){let s=0;for(const k in w)s+=Math.max(0,w[k]);let r=Math.random()*s;for(const k in w){r-=Math.max(0,w[k]);if(r<=0)return k}return'marine'}
 function byId(id){for(const e of ENTS)if(e.id===id&&!e.dead)return e;return null}
-function prepTime(n){return(n===1?100:40+Math.min(n,14)*1.6)*DIFF[G.diff].prep}
+function prepTime(n){return(n===1?150:62+Math.min(n,14)*2.4)*DIFF[G.diff].prep}
 function isMotherWave(n){return n===20||(n>20&&n%10===0)}
 function outpostsAlive(){return countType('outpost',1)}
 function dirInit(){G.dir={wave:0,ph:'prep',tm:prepTime(1),plan:null,intel:{sw:.6,lg:.05,rg:.2,air:0,ml:.6,tw:0,tot:4},hold:0,q:[],raidT:-1,outT:-1,outCd:0,scoutT:-1,strikeT:20,strikes:[],act:0,chk:1,adapt:'',boomT:0,boomX:0,boomY:0,mo:0,seen:0,comp:''}}
@@ -74,9 +74,9 @@ function updDropship(e,dt){
   if(e.job&&!e.site){const o=spawn('outpost',e.gx,e.gy);o.prog=.02;o.hp=o.mhp*.1;e.site=o;G.blkDirty=1}
   if(e.cargo&&e.cargo.length){const ty=e.cargo.shift(),u=spawn(ty,e.x+rr(-6,6),e.y+5);u.wave=e.job?0:e.wave;u.face=e.face;
    if(e.job&&e.site){u.site=ty==='engineer'?e.site:null;u.gar=ty==='engineer'?0:e.site.id}
-   humanIdle(u);e.tm=.3}else{e.ph='out';e.tm=.8;e.wave=0}}break;
+   if(G.pt)hLanded(u,e);else humanIdle(u);e.tm=.3}else{e.ph='out';e.tm=.8;e.wave=0}}break;
  case'out':e.tm-=dt;if(e.tm<=0){e.z=Math.min(26,e.z+dt*22);if(flyTo(e,e.ex,e.ey,e.s.spd,dt)||e.x<-20||e.x>WW+20||e.y<-20||e.y>WH+20){e.dead=1;e.gone=1}}break}}
-function humanIdle(e){
+function humanIdle(e){if(G.pt)return;
  if(e.raid){if(e.rtm>0){const t=raidTarget(e);if(t){e.ord='amove';e.tx=t.x;e.ty=t.y;e.ptx=NaN;return}}
   const p=edgePt(e.x,e.y);if(dd(e.x,e.y,p[0],p[1])<100){e.dead=1;e.gone=1;return}e.ord='move';e.tx=p[0];e.ty=p[1];e.ptx=NaN;return}
  if(e.gar>0){const o=byId(e.gar);if(o){e.ord='amove';e.tx=clamp(o.x+rr(-18,18),4,WW-4);e.ty=clamp(o.y+rr(-12,16),4,WH-4);e.ptx=NaN;return}e.gar=0}
@@ -86,8 +86,8 @@ function objective(e){if(G.diff===2&&Math.random()<.3){let b=null,bs=1e18;for(co
  if(G.heart&&!G.heart.dead)return G.heart;return G.queen&&!G.queen.dead?G.queen:null}
 function raidTarget(e){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'){const s=dd(e.x,e.y,o.x,o.y);if(s<bs){bs=s;b=o}}return b}
 function updEngineer(e,dt){const s=e.site;if(!s||s.dead){e.site=null;return false}
- if(s.prog>=1&&s.hp>=s.mhp*.97)return false;if(e.hurt>2.6)return false;
- if(dd(e.x,e.y,s.x,s.y)<=(s.r+e.r+4)*(s.r+e.r+4)){stopMove(e);if(s.prog<1){s.prog=Math.min(1,s.prog+dt/18);s.hp=Math.min(s.mhp,s.hp+s.mhp*.9*dt/18);if(s.prog>=1)outpostDone(s)}else s.hp=Math.min(s.mhp,s.hp+6*dt);
+ if(s.prog>=1&&s.hp>=s.mhp*.97){if(G.pt)e.site=null;return false}if(e.hurt>2.6)return false;
+ if(dd(e.x,e.y,s.x,s.y)<=(s.r+e.r+4)*(s.r+e.r+4)){stopMove(e);if(s.prog<1){const bt=G.pt&&HBLD[s.type]?HBLD[s.type].bt*PACE:18;s.prog=Math.min(1,s.prog+dt/bt);s.hp=Math.min(s.mhp,s.hp+s.mhp*.9*dt/bt);if(s.prog>=1){if(G.pt)hBuildDone(s);else outpostDone(s)}}else s.hp=Math.min(s.mhp,s.hp+6*dt);
   if(Math.random()<.25)part(s.x+rr(-s.r,s.r),s.y-rr(0,s.r),rr(-10,10),-15,.3,'#4fe3ff',1,1,20)}else goTo(e,s.x,s.y,dt,s.r+e.r+3);return true}
 function outpostBuild(e,dt){}
 function outpostDone(o){o.prog=1;o.spT=10;o.tm=0;o.cyc=0;o.heal=50;G.blkDirty=1;toast('A HUMAN OUTPOST IS ONLINE - DESTROY IT FOR DNA',UIC.dn);ping(o.x,o.y);sfx('warn')}
@@ -113,7 +113,7 @@ function launchOutpost(){let site=null;for(let k=0;k<80&&!site;k++){const a=Math
 function orbital(){let tx=0,ty=0;const q=G.queen;
  if(q&&!q.dead&&Math.random()<.35){tx=q.x;ty=q.y}else{let best=-1;const al=ENTS.filter(e=>!e.dead&&e.t===0&&!e.d.bld&&e.type!=='egg');for(let s=0;s<30&&al.length;s++){const a=pick(al);let c=0;for(const b of al)if(dd(a.x,a.y,b.x,b.y)<20*20)c++;if(c>best){best=c;tx=a.x;ty=a.y}}if(best<0)return}
  G.dir.strikes.push({x:tx,y:ty,t:2.7,r:18});toast('ORBITAL STRIKE INCOMING - SCATTER!',UIC.dn)}
-function strikeHit(s){for(const o of ENTS){if(o.dead||o.t!==0||o.hid||o.z>3)continue;if(dd(o.x,o.y,s.x,s.y)<(s.r+o.r)*(s.r+o.r))hurt(o,o.d.bld?32:62,null,1)}
+function strikeHit(s){for(const o of ENTS){if(o.dead||o.t!==0||o.hid||o.z>3)continue;if(dd(o.x,o.y,s.x,s.y)<(s.r+o.r)*(s.r+o.r))hurt(o,(o.d.bld?32:62)*(s.m||1),null,1)}
  for(let i=0;i<5;i++)fxBeam(s.x+rr(-3,3),s.y-120,s.x+rr(-3,3),s.y,pick(['#ffffff','#4fe3ff','#c9f8ff']),.35);fxBoom(s.x,s.y,12);decal(s.x,s.y,2,true);shake(5);sfx('beam')}
 function pylonSpots(){const r=[],a0=Math.random()*TAU;for(let i=0;i<3;i++){let a=a0+i*TAU/3,x=0,y=0;for(let k=0;k<12;k++){const d=rr(80,104);x=clamp(MAP.hx+Math.cos(a)*d,20,WW-20);y=clamp(MAP.hy+Math.sin(a)*d*.9,40,WH-24);let ok=true;for(const q of MAP.rocks)if(dd(x,y,q.x,q.y)<(q.r+8)*(q.r+8))ok=false;if(ok)break;a+=.3}r.push({x:Math.round(x),y:Math.round(y)})}return r}
 function spawnMother(){const D=G.dir,dif=DIFF[G.diff],cyc=Math.max(1,Math.floor(D.wave/10)-1),m=spawn('mother',WW/2,-70);

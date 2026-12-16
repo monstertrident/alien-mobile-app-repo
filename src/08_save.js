@@ -18,8 +18,8 @@ window.__xbBridge={
 function storageLabel(){return NATIVE?'SAVES: IPHONE FILES (SCRIPTABLE)':LS_OK?'SAVES: THIS BROWSER':'SAVES: THIS SESSION ONLY - USE EXPORT'}
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1};
-function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k]}}catch(e){}}
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8};
+function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
 const SLOTK={A:'xbA',1:'xb1',2:'xb2',3:'xb3',C:'xbC'};
@@ -28,14 +28,15 @@ function serEnt(e){const o={k:e.type,x:+e.x.toFixed(1),y:+e.y.toFixed(1),h:+e.hp
  for(const f of SF){const v=e[f];if(v===0||v===''||v==null||v!==v||v===false)continue;o[f]=typeof v==='number'?+v.toFixed(2):v}
  if(e.cargo&&e.cargo.length)o.cg=e.cargo.slice();if(e.site&&!e.site.dead)o.si=e.site.id;if(e.node)o.nd=G.fungus.indexOf(e.node);if(e.pyl)o.py=e.pyl;return o}
 function serialize(){const D=G.dir;
- return JSON.stringify({v:1,
-  meta:{w:D.wave,ph:D.ph,d:G.diff,lv:G.lv,t:Math.round(G.stats.time),at:Date.now(),k:G.stats.kills,end:G.endless?1:0,won:G.won?1:0,slot:G.slot,army:supUsed()},
-  g:{seed:G.seed,diff:G.diff,bio:Math.floor(G.bio),dna:Math.floor(G.dna),xp:+G.xp.toFixed(1),lv:G.lv,mut:G.mut,up:G.up,layCd:G.layCd,scrCd:G.scrCd,frzCd:G.frzCd,frz:G.frz,rally:G.rally,autoM:G.autoM,tut:G.tut,
-   stats:G.stats,ws:G.ws,dryW:G.dryW||0,endless:G.endless,won:G.won,best:G.best,eid:EID,cam:[Math.round(CAM.x),Math.round(CAM.y)],slot:G.slot,spd:G.spd,t:+G.t.toFixed(2)},
+ return JSON.stringify({v:2,
+  meta:{w:G.pt?G.h.sw.n:D.wave,md:G.pt?1:0,ph:D.ph,d:G.diff,lv:G.pt?G.h.tech:G.lv,t:Math.round(G.stats.time),at:Date.now(),k:G.stats.kills,end:G.endless?1:0,won:G.won?1:0,slot:G.slot,army:supUsed()},
+  g:{seed:G.seed,diff:G.diff,ww:WW,wh:WH,bio:Math.floor(G.bio),dna:Math.floor(G.dna),xp:+G.xp.toFixed(1),lv:G.lv,mut:G.mut,up:G.up,layCd:G.layCd,scrCd:G.scrCd,frzCd:G.frzCd,frz:G.frz,rally:G.rally,autoM:G.autoM,tut:G.tut,
+   stats:G.stats,ws:G.ws,dryW:G.dryW||0,endless:G.endless,won:G.won,best:G.best,eid:EID,cam:[Math.round(CAM.x),Math.round(CAM.y)],slot:G.slot,spd:G.spd,t:+G.t.toFixed(2),mode:G.mode,h:G.pt?G.h:null,bios:G.botS?{ev:G.botS.ev|0}:null},
   f:G.fungus.map(n=>Math.round(n.amt)),e:ENTS.filter(e=>!e.dead&&!e.gone).map(serEnt),
   dir:{wave:D.wave,ph:D.ph,tm:+D.tm.toFixed(2),intel:D.intel,raidT:D.raidT,outT:D.outT,outCd:D.outCd,scoutT:D.scoutT,strikeT:D.strikeT,act:D.act,mo:D.mo,seen:D.seen,comp:D.comp,q:D.q,hold:D.hold,boomT:D.boomT,boomX:D.boomX,boomY:D.boomY,push:D.push}})}
-function deserialize(str){const o=JSON.parse(str);if(!o||o.v!==1||!o.g||!Array.isArray(o.e))throw new Error('BAD SAVE');
- const g=o.g;newG(g.diff|0,g.seed);
+function deserialize(str){const o=JSON.parse(str);if(!o||(o.v!==1&&o.v!==2)||!o.g||!Array.isArray(o.e))throw new Error('BAD SAVE');
+ const g=o.g;newG(g.diff|0,g.seed,o.v===1||!(g.ww>0)?MAPSZ.small:[g.ww|0,g.wh|0]);
+ if(g.mode==='human'){G.mode='human';G.pt=1;G.h=hLoadState(g.h)}if(g.bios)G.botS={t:0,c:0,ev:g.bios.ev|0};
  for(const k of['bio','dna','xp','lv','layCd','scrCd','frzCd','frz','rally','autoM','tut','endless','won','best','slot','spd','t','dryW'])if(g[k]!==undefined)G[k]=g[k];
  G.mut=g.mut||{};G.up=Object.assign({chitin:0,claws:0,acid:0},g.up||{});G.stats=Object.assign(G.stats,g.stats||{});G.ws=g.ws||null;G.tut=g.tut===undefined?-1:g.tut;
  if(!(G.spd>=1&&G.spd<=3))G.spd=1;
@@ -44,8 +45,8 @@ function deserialize(str){const o=JSON.parse(str);if(!o||o.v!==1||!o.g||!Array.i
  for(const s of o.e){if(!DEF[s.k])continue;const e=spawn(s.k,s.x,s.y);if(s.i){e.id=s.i;maxId=Math.max(maxId,s.i)}idm[e.id]=e;
   for(const f of SF)if(s[f]!==undefined)e[f]=s[f];if(s.m)e.mhp=s.m;e.hp=Math.min(e.mhp,s.h);if(s.cg)e.cargo=s.cg.slice();
   if(s.nd!==undefined&&s.nd>=0)e.node=G.fungus[s.nd]||null;e._si=s.si||0;if(s.py)e.pyl=s.py;
-  if(e.type==='queen')G.queen=e;if(e.type==='heart')G.heart=e}
- for(const e of ENTS){if(e._si)e.site=idm[e._si]||null;delete e._si;e.ptx=NaN;if(e.t===0&&!e.d.bld&&e.type!=='queen'){e.mhp=e.s.hp;e.hp=Math.min(e.hp,e.mhp)}}
+  if(e.type==='queen')G.queen=e;if(e.type==='heart')G.heart=e;if(e.type==='hq')G.hq=e}
+ for(const e of ENTS){if(e._si)e.site=idm[e._si]||null;delete e._si;e.ptx=NaN;if((e.t===0||G.pt)&&!e.d.bld&&e.type!=='queen'){e.mhp=e.s.hp;e.hp=Math.min(e.hp,e.mhp)}}
  EID=Math.max(g.eid||0,maxId)+1;
  Object.assign(G.dir,o.dir||{});G.dir.plan=null;G.dir.strikes=[];if(!Array.isArray(G.dir.q))G.dir.q=[];
  if(G.queen){const q=G.queen;q.mhp=q.s.hp;q.hp=Math.min(q.hp,q.mhp);q.r=q.s.r}
@@ -61,7 +62,7 @@ function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt
 function exportCode(k){const s=sGet(k);if(!s)return null;const b=btoa(unescape(encodeURIComponent(s)));return'XENOBROOD1:'+b.length.toString(36)+':'+b+':'+hashStr(b)}
 function importCode(code){code=(code||'').replace(/\s+/g,'');const m=code.match(/^XENOBROOD1:([0-9a-z]+):([A-Za-z0-9+\/=]+):([0-9a-z]+)$/);
  if(!m)throw new Error('NOT A XENOBROOD SAVE CODE');if(hashStr(m[2])!==m[3]||parseInt(m[1],36)!==m[2].length)throw new Error('CODE IS DAMAGED OR INCOMPLETE');
- const s=decodeURIComponent(escape(atob(m[2])));const o=JSON.parse(s);if(!o||o.v!==1||!o.meta||!Array.isArray(o.e))throw new Error('UNSUPPORTED SAVE VERSION');return s}
+ const s=decodeURIComponent(escape(atob(m[2])));const o=JSON.parse(s);if(!o||(o.v!==1&&o.v!==2)||!o.meta||!Array.isArray(o.e))throw new Error('UNSUPPORTED SAVE VERSION');return s}
 // ---- DOM dialog for export / import (text input needs real DOM) ----
 const DLG={open:false};
 function dlgShow(title,sub,text,readonly,btns){const d=document.getElementById('dlg');document.getElementById('dlgT').textContent=title;document.getElementById('dlgS').textContent=sub;

@@ -26,7 +26,7 @@ const SHOT = ROOT + '/test/shots/';
   console.log('after begin', JSON.stringify(await st()));
   await tapBtn('egg');
   console.log('egg tapped', (await st()).brood);
-  await p.evaluate(() => XBT.sim(6, 1 / 60));
+  await p.evaluate(() => XBT.sim(8, 1 / 60));
   console.log('after hatch', (await st()).brood);
   await tapBtn('larva'); await tapBtn('morph', 'drone');
   console.log('morph', (await st()).brood, 'tut', await p.evaluate(() => 0));
@@ -46,7 +46,7 @@ const SHOT = ROOT + '/test/shots/';
   await p.evaluate(() => { XBT.sim(1, 1/60) });
   await tapBtn('bx');
   // pause + save + options
-  await tapBtn('pause'); await p.screenshot({ path: SHOT + 'pause.png' });
+  await tapBtn('menu'); await p.screenshot({ path: SHOT + 'pause.png' });
   await tapBtn('save'); await tapBtn('opts'); await p.screenshot({ path: SHOT + 'options.png' });
   await tapBtn('opt', 'crt'); await tapBtn('opt', 'crt'); await tapBtn('back'); await tapBtn('help'); await p.screenshot({ path: SHOT + 'help1.png' });
   await tapBtn('hpg', 1); await tapBtn('hpg', 1); await p.screenshot({ path: SHOT + 'help3.png' }); await tapBtn('back');
@@ -65,7 +65,7 @@ const SHOT = ROOT + '/test/shots/';
   await p.evaluate(() => { XBT.act('evolve') }); await p.waitForTimeout(100);
   await tapBtn('evsel', 'skitter:0'); await p.screenshot({ path: SHOT + 'evolve.png' }); await tapBtn('back');
   // load screen
-  await tapBtn('pause'); await tapBtn('quit'); await tapBtn('load'); await p.screenshot({ path: SHOT + 'load.png' });
+  await tapBtn('menu'); await tapBtn('quit'); await tapBtn('load'); await p.screenshot({ path: SHOT + 'load.png' });
   await tapBtn('exp', 'xb1'); await p.waitForTimeout(100); await p.screenshot({ path: SHOT + 'export.png' });
   const code = await p.evaluate(() => document.getElementById('dlgX').value);
   console.log('export code len', code.length, code.slice(0, 30));
