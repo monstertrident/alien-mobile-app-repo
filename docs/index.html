@@ -2425,12 +2425,13 @@ const BRRM={t:-1,g:null,n:0};
 function brHatchRoom(){if(BRRM.t!==G.t||BRRM.g!==G){BRRM.t=G.t;BRRM.g=G;BRRM.n=brLarvaMax()-brLarvaCount()}return BRRM.n}
 function brTakeRoom(){if(brHatchRoom()<1)return false;BRRM.n--;return true}
 const BRLC={base:10,sac:1,nursery:2};
-function brLarvaMax(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='sac'&&e.prog>=1)n++;return BRLC.base+BRLC.sac*n+BRLC.nursery*brPk('nursery')}
+function brLarvaCap(sacs){return BRLC.base+BRLC.sac*sacs+BRLC.nursery*brPk('nursery')}
+function brLarvaMax(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='sac'&&e.prog>=1)n++;return brLarvaCap(n)}
 function brLarvaCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='larva')n++;return n}
 const BRCN={t:-1,f:-1,g:null,egg:0,lar:0,lmax:10,wt:0,cap:0,sup:0};
 function brCounts(){const c=BRCN,f=typeof NOW==='number'?NOW:0;if(c.t===G.t&&c.f===f&&c.g===G)return c;c.t=G.t;c.f=f;c.g=G;let eg=0,la=0,sa=0,wt=0;
 for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type;if(ty==='egg'){eg++;if(e.wt)wt++}else if(ty==='larva')la++;else if(ty==='sac'&&e.prog>=1)sa++}
-c.egg=eg;c.lar=la;c.wt=wt;c.lmax=BRLC.base+BRLC.sac*sa+BRLC.nursery*brPk('nursery');c.cap=supCap();c.sup=supUsed();return c}
+c.egg=eg;c.lar=la;c.wt=wt;c.lmax=brLarvaCap(sa);c.cap=supCap();c.sup=supUsed();return c}
 function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*rr(.65,1.5)*m;egg.tm0=t;return t}
 function brOverload(){const n=brEggCount();return n>=10?15*(1+Math.floor((n-10)/5)):0}
 function brOnHatch(egg,larva){BRCN.t=-1;addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
