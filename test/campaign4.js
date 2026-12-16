@@ -159,6 +159,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   u = await U();
   ok(u.b[1].includes(0) && u.tiers[0] === 'b' && u.dc[1] === 0 && u.turn === 1, 'O-187 taken: first conquest is BLACK, the VERTX Dreadcrown, VERTX moves first');
   ok((await scr()) === 'roll' && u.pend.roll && u.pend.roll.crown === 1, 'the black stamp + crowning screen shows');
+  { const x = await R(() => { const b = CMP.u.planets[0].base; return b && b.s === 1 ? b.x : null; });
+    ok(!(await R(() => typeof frontBaseX === 'function')) || (x && x.pm === 0 && x.tech >= 1), 'a won world saves the winner levels with its base (no built minutes after a conquest)'); }
   await rollOk();
   if ((await scr()) === 'tree') { const bi = await R(() => CTREE[1].findIndex(n => n.k === 'bonus')); await tap('cmptn', bi); await tap('cmptake'); }
   ok((await scr()) === 'sysmap', 'back on the map after roll + upgrade');
@@ -174,8 +176,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   await tap('cmpclaimok'); await wait(150);
   const front = await R(() => typeof frontMatchInit === 'function');
   if (front) { c = await toBattle(); ok(c && c.mode === 'settle' && c.settle && c.settle.min === 21 && c.att === -1, 'claim with the front module: a settle phase'); await tap('frauto'); await tap('frok'); if (await btn('cyes')) await tap('cyes'); await wait(200);
-    const bs = await R(f => { const b = CMP.u.planets[f].base; return b ? { s: b.s, n: b.b.length, hq: b.b.some(x => x[0] === 'hq') } : null; }, free);
-    ok(bs && bs.s === 1 && bs.n >= 2 && bs.hq, 'settle: AUTO + COMPLETE hand the built base to the world'); }
+    const bs = await R(f => { const b = CMP.u.planets[f].base; return b ? { s: b.s, n: b.b.length, hq: b.b.some(x => x[0] === 'hq'), x: b.x || null } : null; }, free);
+    ok(bs && bs.s === 1 && bs.n >= 2 && bs.hq, 'settle: AUTO + COMPLETE hand the built base to the world');
+    ok(bs && bs.x && bs.x.pm === 0 && bs.x.tech >= 1 && bs.x.arm, 'settle: the saved base keeps its ship level and armory'); }
   else { await tap('cmpskip', undefined, { inv: 1 }); for (let k = 0; k < 30 && (await scr()) === 'launch'; k++) await wait(100); }
   u = await U();
   ok(u.b[1].includes(free) && u.tiers[free] === 'b', 'claimed world is VERTX, black (2/3)');
@@ -262,9 +265,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
     u.pend = { inv: { pi: u.dc[0], src: -1, by: 1 } }; cmpGo('invade'); });
   d0 = (await U()).dc[0];
   await tap('cmpdef'); await toBattle();
-  await R(() => { window._es = typeof eliteState === 'function' ? eliteState : null; window.eliteState = () => ({ 0: { died: true }, 1: { died: false } }); });
+  // the stub replaces the bundle's eliteState when the elite module is built in (a window property would not shadow it)
+  await R(() => { window._es = typeof eliteState === 'function' ? eliteState : null; const f = () => ({ 0: { died: true }, 1: { died: false } }); if (window._es) eliteState = f; else window.eliteState = f; });
   await endBattle(1);
-  await R(() => { if (window._es) window.eliteState = window._es; else delete window.eliteState; });
+  await R(() => { if (window._es) eliteState = window._es; else delete window.eliteState; });
   for (let k = 0; k < 4 && ['roll', 'tree'].includes(await scr()); k++) { if ((await scr()) === 'roll') await rollOk(); else { await tap('cmptn', soil); await tap('cmptake'); } }
   u = await U();
   ok((await scr()) === 'crown' && u.pend && u.pend.crown && u.dc[0] === -1 && !u.dcl[0], 'SUCCESSION: the crown screen asks for a new home');

@@ -183,6 +183,29 @@ function frPlanVx(B,res){const hs=G.h;B=B||{};hs.cr+=B.cr|0;const tot=Math.max(0
  for(let g=0;g<140;g++){let u=frWPick(W);if(left<HCOST[u]||hPop()+(HLOAD[u]||1)>hCap())u='marine';if(hPop()+1>hCap()||!pay(HCOST[u]))break;
   const c=cps[g%cps.length],p=frNear(c.x,c.y+c.r+10,8,42);frUnit(u,p[0],p[1])}}
 
+// ---------- saved bases: the levels a side reached on a world ----------
+// frontBaseX(team): stored by cmpSnapBase with a base (as base.x) next to its buildings and units: pm = the progress minutes
+// already built into it (a holder that kept its world; 0 after a conquest or a settle), brood queen XP and level, upgrades,
+// mutations, pool upgrades and ascension; VERTX ship level and armory. Same for both sides, the player and the AI.
+function frontBaseX(team){if(!G)return null;const F=G.fr,x={pm:F&&F.hold===team&&F.mode!=='settle'?Math.round(F.tmin||0):0};
+ if(team===0){x.lv=G.lv;x.xp=Math.round(G.xp);x.up=Object.assign({},G.up);x.mut=Object.assign({},G.mut);if(G.brUp)x.bu=Object.assign({},G.brUp);x.asc=G.brHA?1:0}
+ else if(G.h){x.tech=G.h.tech|0;x.arm=Object.assign({},G.h.arm)}return x}
+// cmpMatchInit calls this right before it restores a saved base: the levels come back first, so supply, troop room and
+// stats count them, and the tier's extra capacity is open for the restore (frontMatchInit then applies the whole tier).
+function frontPreBase(N){if(!G||!N||!N.base)return;const h=N.hold;if(h!==0&&h!==1||N.base.s!==h)return;
+ frQuiet(()=>frBaseApply(h,N.base.x));const T=FRT[N.tier];if(T)FRM.cap[h]=T.cap}
+// put saved levels back on team (they only raise what the side has; unknown keys from other versions are skipped)
+function frBaseApply(team,x){if(!x||typeof x!=='object')return;
+ if(team===0){if(+x.xp>G.xp)addXP(+x.xp-G.xp);
+  for(const k in x.up||{})if(k in G.up)G.up[k]=Math.max(G.up[k]|0,clamp(x.up[k]|0,0,3));
+  for(const k in x.mut||{}){const id=x.mut[k];if(id&&!G.mut[k]&&MUTS[k]&&MUTS[k].some(m=>m.id===id))G.mut[k]=id}
+  if(x.bu&&typeof brU==='function'){const u=brU();for(const k in x.bu)if(k in u)u[k]=Math.max(u[k]|0,x.bu[k]|0)}
+  recalcEff();applyHp()}
+ else{const hs=G.h;if(!hs)return;if((x.tech|0)>hs.tech)hs.tech=Math.min(HTECH.length,x.tech|0);
+  for(const k in x.arm||{})if(k in hs.arm)hs.arm[k]=Math.max(hs.arm[k]|0,clamp(x.arm[k]|0,0,3));recalcEff();hApplyHp()}}
+// a saved ascended hive: the restored gene pool and the heart ascend again at once
+function frAscBack(){const h=G.heart;if(typeof brPool!=='function'||!h||h.dead)return;const pl=brPool();if(pl&&!pl.bAsc)brAscDone(pl);if(!G.brHA&&brPoolAsc())brAscDone(h)}
+
 // ---------- battle start ----------
 // frontMatchInit(N): N = the campaign hand-off (CMP.next) or a hand-made test object. Fields read: tier ('g'|'o'|'r'|'b'|null),
 // hold (0|1|null), tmin (holder progress minutes), home (the world is the holder's Dreadcrown), mode ('battle'|'settle'),
@@ -193,7 +216,8 @@ function frontMatchInit(N){if(!N||!G)return;
  const hold=N.hold===0||N.hold===1?N.hold:null;
  const F=G.fr={tier:FRT[N.tier]&&hold!==null?N.tier:null,hold:hold,tmin:Math.max(0,+N.tmin||0),home:N.home?1:0,mode:N.mode==='settle'?'settle':'battle',
   inv:'drop',src:frSrcTier(N),ms:N.ms|0,elite:{0:!!(N.elite&&N.elite[0]),1:!!(N.elite&&N.elite[1])},
-  ph:'',st:null,met:null,roll:{disc:0,roy:0},msg:[],intro:0,rT:0,cr:[]};
+  ph:'',st:null,met:null,roll:{disc:0,roy:0},msg:[],intro:0,rT:0,cr:[],pm:0};
+ const BX=N.base&&N.base.s===hold&&N.base.x;if(BX)F.pm=clamp(+BX.pm||0,0,F.tmin);
  if(G.h&&(hold===1||F.mode==='settle'))G.h.brief=4;// the O-187 landing brief does not fit a world VERTX already holds
  if(F.mode==='settle'){frSettleInit(N);return}
  F.inv=hold===1&&N.inv!=='drop'?'meteor':'drop';
@@ -201,12 +225,14 @@ function frontMatchInit(N){if(!N||!G)return;
  frQuiet(()=>{
   // 1. the tier: new stats for everything spawned from now on, then lift what already stands
   if(F.tier){recalcEff();frLift(hold)}
+  if(BX&&BX.asc&&hold===0)frAscBack();
   // 2. the Dreadcrown and its special unit
   if(F.home&&hold!==null&&typeof eliteSetup==='function')eliteSetup(hold);
   // 3. rolls (2.5): the commander discount (before the planner spends anything)
   if(F.elite[1]&&Math.random()<FRROLL.disc){F.roll.disc=1;if(typeof eliteDiscount==='function')eliteDiscount(1);F.msg.push(['t','COMMANDER DISCOUNT: VERTX BUILDINGS 40% CHEAPER HERE',UIC.cy])}
   // 4. progress: the AI holder builds at once; the player holder gets the FORTIFY phase with the same budget
-  if(hold!==null&&F.tmin>0){B=frBudget(hold,F.tmin,0);if(hold!==G.pt){frontAutoBuild(hold,B,FRRES);B=null}}
+  // (a saved base already holds F.pm of them: its buildings, units and levels came back in cmpMatchInit via frontPreBase)
+  const dm=Math.max(0,F.tmin-F.pm);if(hold!==null&&dm>0){B=frBudget(hold,dm,0);if(hold!==G.pt){frontAutoBuild(hold,B,FRRES);B=null}}
   // 5. the Empress roll: a 3rd (or 4th) royal guard for the queen
   if(F.elite[0]&&G.queen&&!G.queen.dead){const r=Math.random(),n=r<FRROLL.r4?4:r<FRROLL.r3?3:0;if(n){F.roll.roy=n;frRoyals(n);F.msg.push(['t',n===4?'THE EMPRESS SENDS TWO MORE ROYAL GUARDS':'THE EMPRESS SENDS A THIRD ROYAL GUARD',UIC.mg])}}
   // 6. how the attacker arrives
@@ -275,7 +301,7 @@ function frontSettleDone(){const F=G&&G.fr;if(!F||F.ph!=='settle')return null;co
  const s=frSnap(t);s.min=F.st.min;F.ph='';F.done=1;G.tp=0;FRLAST=s;
  if(!(typeof cmpSettleDone==='function'&&cmpSettleDone(t,s))){G.over=1;G.overT=1e9;if(!G.bot)goTitle()}return s}
 // snapshot: the 07u base format {s,b:[[type,x,y]],u:{type:n}} plus the side's progress and what is left unspent
-function frSnap(t){let s;if(typeof cmpSnapBase==='function')s=cmpSnapBase(t);else{const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==t||e.sp)continue;if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}u[e.type]=(u[e.type]|0)+1}s={s:t,b:b,u:u}}
+function frSnap(t){let s;if(typeof cmpSnapBase==='function')s=cmpSnapBase(t);else{const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==t||e.sp)continue;if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}u[e.type]=(u[e.type]|0)+1}s={s:t,b:b,u:u,x:frontBaseX(t)}}
  if(t===0){s.lv=G.lv;s.xp=Math.round(G.xp);s.mut=Object.assign({},G.mut);s.up=Object.assign({},G.up);s.asc=G.brHA?1:0;s.bio=Math.floor(G.bio);s.dna=Math.floor(G.dna)}
  else{const hs=G.h;s.tech=hs.tech;s.arm=Object.assign({},hs.arm);s.cr=Math.floor(hs.cr)}
  return s}
