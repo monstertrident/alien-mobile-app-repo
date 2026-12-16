@@ -88,7 +88,7 @@ function dryCheck(){if(G.pt)return;let a=0,m=0;for(const n of G.fungus)if(MAP.fi
  toast('NEAR FUNGUS IS RUNNING DRY! PLANT A GUT PIT BY FAR FUNGUS',UIC.wa);if(b)ping(b.x,b.y);sfx('warn')}}
 // the AI opponent (throttled inside), plus the autoplay test bot for the player's side
 function aiTurn(dt){G.aiq=1;try{if(G.pt===1)hiveAI(dt);else if(G.vxOn)vxAI(dt);
-  if(G.bot){if(G.pt===1)vxAI(dt);else botTick(dt)}}finally{G.aiq=0}}
+  if(G.bot){if(G.pt===1){if(G.bot===2)vxAI(dt);else hBot(dt)}else botTick(dt)}}finally{G.aiq=0}}
 // a dead queen is reborn at the living heart when G.qT runs out (same for both controllers)
 function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=dt;if(G.qT>0)return;G.qT=-1;const h=G.heart;if(!h||h.dead)return;
  const q=spawn('queen',h.x,h.y+17);G.queen=q;fxHatch(q.x,q.y);fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d');ping(q.x,q.y);
