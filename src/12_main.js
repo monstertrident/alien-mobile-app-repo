@@ -33,7 +33,7 @@ function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1
 // grows unseen for the head start (HEADSTART s, +60 s per brood SHARDS perk level), then VERTX arrives (vxArrive).
 // Brood player: the countdown plays live (HUD VERTX IN m:ss). VERTX player: the hive AI fast-forwards through it behind
 // the SCANNING screen (MODE 'load'), then the player takes over at the arrival.
-function newMatch(o){o=o||{};const side=o.side?1:0;newG(o.diff|0,o.seed,MAPSZ[o.size]||MAPSZ.big);
+function newMatch(o){o=o||{};const side=o.side?1:0;terPre(o);newG(o.diff|0,o.seed,MAPSZ[o.size]||MAPSZ.big);
  G.size=MAPSZ[o.size]?o.size:'big';G.slot=o.slot||1;const pk=o.perks||{};G.perks={0:Object.assign({},pk[0]||{}),1:Object.assign({},pk[1]||{})};G.carry=(o.carry||[]).slice();G.kind=o.kind||'';G.foeG=o.foeGrowth|0;
  if(side){G.mode='human';G.pt=1}
  const hx=MAP.hx,hy=MAP.hy,h=spawn('heart',hx,hy);h.cr=h.d.creep;G.heart=h;
@@ -75,7 +75,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
  if(!G.over){queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);matchCheck()}
  AU.battle=G.t-G.fightT<8?1:0;
- for(const n of G.fungus)if(n.amt<n.max)n.amt=Math.min(n.max,n.amt+dt*.12);
+ terUpdate(dt);// fungus regrowth, overgrow/demolish jobs, tree regrowth (07g_terra)
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
  if(G.blkDirty){G.blkDirty=0;rebuildBlockS()}
  let j=0,dead=0;for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead){dead=1;continue}ENTS[j++]=e}ENTS.length=j;

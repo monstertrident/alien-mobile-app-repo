@@ -35,7 +35,7 @@ function findTarget(e,range){const h=GHEAD[1-e.t],s=e.s;let best=null,bs=1e18;
 function spdOf(e){let v=e.s.spd||0;if(e.sp)return v;if(e.t===0){if(G.frz>0)v*=1.25;if(!e.d.fly&&onCreep(e.x,e.y))v*=1.15}else{if(!e.d.fly&&onCreep(e.x,e.y))v*=.82;if(e.slow>0)v*=.55;if(e.stim>0)v*=1.3}return v}
 function steer(e,tx,ty,dt,mul){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy);if(d<.6){e.vx*=.6;e.vy*=.6;return true}
  const sp=spdOf(e)*(mul||1);if(sp<=0)return false;let ux=dx/d,uy=dy/d;
- if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e||(rk.d&&rk.d.gate&&e.t===1))continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
+ if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e||(rk.d&&rk.d.gate&&e.t===1)||(rk.ovg&&e.t===0))continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
    const tr=rk.r+e.r+3;if(dd(tx,ty,rk.x,rk.y)<tr*tr)continue;
    const proj=rx*ux+ry*uy;if(proj<0||proj>d+rk.r)continue;const lat=ux*ry-uy*rx,need=rk.r+e.r+2;if(Math.abs(lat)>=need)continue;
    const side=lat>0?1:-1,str=(need-Math.abs(lat))/need*1.6,ax=uy*side,ay=-ux*side;ux+=ax*str;uy+=ay*str;
@@ -147,6 +147,7 @@ function updEnt(e,dt){
  e.cd-=dt;
  if(e.raid){e.rtm-=dt;if(e.rtm<=0&&e.ord!=='move'){e.tgt=null;humanIdle(e)}}
  if(e.t===0){const bf=BRU[e.type];if(bf&&bf(e,dt))return}// brood behaviours (07d_brood.js)
+ if(e.tj&&terWork(e,dt))return;// terrain work: drones overgrow, engineers demolish (07g_terra.js)
  switch(e.type){
   case'egg':e.tm-=dt;if(e.tm<=0){if(!brTakeRoom()){e.tm=0;e.wt=1;return}e.wt=0;setType(e,'larva');e.tm=1;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);G.sup=supUsed();brOnHatch(e,e)}return;
   case'larva':updLarva(e,dt);return;
@@ -301,12 +302,12 @@ function physics(dt){
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;
   const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1);
   for(let tm=0;tm<2;tm++){const h=GHEAD[tm];for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=GCH)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=GCW)continue;
-   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship')continue;if(!o.d.bld&&jj<=i)continue;
+   let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship'||(o.d.ovl&&e.t===0))continue;if(!o.d.bld&&jj<=i)continue;
     if((o.z>3)!==fly)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
     const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
     if(o.d.wall){if(!(o.d.gate&&e.t===1))wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
     else{const we=e.s.big?.25:(e.type==='egg'||e.type==='cocoon')?.15:.5,wo=o.s.big?.25:(o.type==='egg'||o.type==='cocoon')?.15:.5,tw2=we+wo;
      e.x-=nx*ov*(we/tw2);e.y-=ny*ov*(we/tw2);o.x+=nx*ov*(wo/tw2);o.y+=ny*ov*(wo/tw2)}}}}}}
- for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp)continue;if(e.z<=3){for(let k=0;k<MAP.rocks.length;k++){const rk=MAP.rocks[k],dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
+ for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp)continue;if(e.z<=3){for(let k=0;k<MAP.rocks.length;k++){const rk=MAP.rocks[k];if(rk.ovg&&e.t===0)continue;const dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
   e.x=clamp(e.x,3,WW-3);e.y=clamp(e.y,3,WH-3)}}}

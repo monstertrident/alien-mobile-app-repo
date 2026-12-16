@@ -78,6 +78,7 @@ function pickAt(wx,wy){let best=null,bs=1e9;const vt=fogView();for(const e of EN
  if(d>rad*rad)continue;const s=d+(e.d.bld?30:0);if(s<bs){bs=s;best=e}}return best}
 function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd(wx,wy,n.x,n.y-2);if(d<bs&&n.amt>=1){bs=d;b=n}}return b}
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
+ if(terTap(wx,wy))return;// aiming OVERGROW / DEMOLISH (07g_terra)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
@@ -335,7 +336,7 @@ function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
  drawMinimap();drawZoomBtns()}
 function hudBar(){ctx.fillStyle='rgba(12,6,20,.9)';ctx.fillRect(0,0,W,L.hudB);ctx.fillStyle=UIC.bd;ctx.fillRect(0,L.hudB-1,W,1)}
 let miniCv=null;
-function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv||miniCv.width!==w||miniCv.height!==h){miniCv=mkCv(w,h);const m=cx2d(miniCv);m.imageSmoothingEnabled=true;m.drawImage(terrCv,0,0,WW,WH,0,0,w,h)}
+function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv||miniCv.width!==w||miniCv.height!==h){miniCv=mkCv(w,h);const m=cx2d(miniCv);m.imageSmoothingEnabled=true;m.drawImage(terrCv,0,0,WW,WH,0,0,w,h);terMini(m,w,h)}
  ctx.fillStyle=UIC.sh;ctx.fillRect(x-2,y-2,w+4,h+4);ctx.globalAlpha=.85;ctx.drawImage(miniCv,x,y);ctx.drawImage(creepCv,0,0,WW,WH,x,y,w,h);ctx.globalAlpha=1;
  for(const n of G.fungus)if(n.amt>5){ctx.fillStyle='#2fa83f';ctx.fillRect(x+(n.x/M|0),y+(n.y/M|0),1,1)}
  if(G.vxOn)vxMini(x,y,M);
@@ -364,7 +365,7 @@ function infoW(){return(L.land?L.viewR-SAFE.l:W)-8}
 const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','SPREAD THE CREEP TO SEE FARTHER: THE HIVE SEES ALL OVER IT.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
 function drawPanel(){const hm=G.mode==='human';
  let info,ic=UIC.dim,hr=-1,hint=0;// hint: a rotating tip (one too wide for the bar scrolls: 1.4 s still, then 18 px/s)
- const hi=hm?hInfo():null;
+ const hi=terInfo()||(hm?hInfo():null);
  if(hi){info=hi[0];ic=hi[1]}
  else if(UI.place){const d=DEF[UI.place];info=hm?'TAP CLEAR GROUND OFF THE CREEP: '+d.nm+(UI.pok?'':' (BAD SPOT)'):(d.anyw?'TAP ANY CLEAR GROUND: ':'TAP CREEP TO PLACE ')+d.nm+(UI.pok?'':' (BAD SPOT)');ic=UI.pok?UIC.ac:UIC.wa}
  else if(UI.strike){info='TAP THE GROUND TO AIM THE ORBITAL STRIKE';ic=UIC.cy}
@@ -374,7 +375,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
- const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());if(typeof bldPanel==='function')bldPanel(lists,selKind());
+  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);infoTxt(info,cx,iy,ic,hr)}
