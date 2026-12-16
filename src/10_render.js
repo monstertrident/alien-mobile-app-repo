@@ -39,7 +39,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);
  if(UI.place&&!DEF[UI.place].wall){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
   if(d.rng){ctx.globalAlpha=.45;circDraw(x,y,d.rng,.75);ctx.globalAlpha=1}if(d.creep&&d.t===0){ctx.globalAlpha=.3;ctx.fillStyle='#ff5fae';circDraw(x,y,d.creep,.87);ctx.globalAlpha=1}}
- if(UI.strike&&UI.strike<3){const x=UI.sx-cx,y=UI.sy-cy;ctx.fillStyle=((NOW*6)|0)%2?'#4fe3ff':'#c9f8ff';circDraw(x,y,18,.6);circDraw(x,y,10,.6)}
+ if(UI.strike&&UI.strike<3){const x=UI.ax-cx,y=UI.ay-cy;ctx.fillStyle=((NOW*6)|0)%2?'#4fe3ff':'#c9f8ff';circDraw(x,y,18,.6);circDraw(x,y,10,.6)}
  uxWorldPost(dt);ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx=uctx;VX0=0;VY0=0;VX1=W;VY1=H;
  // ---- screen-space layer on the UI canvas ----
  ctx.clearRect(0,0,W,H);

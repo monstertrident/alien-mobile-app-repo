@@ -46,6 +46,16 @@ const HCOST={marine:25,raider:30,medic:35,engineer:40,flamer:45,arc:45,sniper:50
 const HUNITS=['marine','raider','medic','engineer','flamer','arc','sniper','mech','gunship'];
 const HLOAD={mech:3,gunship:3};
 const HUTECH={marine:1,raider:1,medic:1,engineer:1,flamer:2,arc:2,sniper:2,mech:3,gunship:4};
+// what each troop is for: [short role (buy button), full description (hold the button, help pages)]
+const HROLE={marine:['RIFLE','RIFLE TROOPER. CHEAP AND STEADY. SHOOTS GROUND AND FLYERS. THE CORE OF EVERY SQUAD.'],
+ raider:['SCOUT','FAST LIGHT SCOUT. SEES FAR AND SHOOTS FLYERS. FINDS THE HIVE AND HUNTS DRONES. WEAK IN A STRAIGHT FIGHT.'],
+ medic:['HEALER','HEALS HURT TROOPS NEAR IT. NO GUN, SO KEEP IT BEHIND THE LINE.'],
+ engineer:['BUILDER','BUILDS COMMAND POSTS, TURRETS, OUTPOSTS, PYLONS, FENCES AND GATES, AND REPAIRS THEM. WEAK PISTOL.'],
+ flamer:['VS SWARMS','SHORT-RANGE FIRE THAT MELTS SWARMS OF SMALL BROOD. ARMORED, BUT CANNOT HIT FLYERS.'],
+ arc:['CHAIN ZAP','LIGHTNING THAT JUMPS TO 3 TARGETS. GREAT VS SWARMS. HITS FLYERS.'],
+ sniper:['VS BIG','VERY LONG RANGE, SLOW, HUGE HITS. EXTRA DAMAGE TO BIG BEASTS LIKE BRUTES. HITS FLYERS.'],
+ mech:['TANK','HEAVY ARMORED WALKER. SPLASH SHELLS, HUGE HEALTH, SLOW. TAKES 3 SEATS.'],
+ gunship:['FLYER','FLYING GUN PLATFORM. FLIES OVER ROCKS AND FENCES. MELEE BROOD CANNOT REACH IT. TAKES 3 SEATS.']};
 const HTECH=[{nm:'TECH I',ds:'MARINES, MEDICS, TURRETS, FENCES'},{nm:'TECH II',cost:150,ds:'FLAMERS, ARCS, SNIPERS, OUTPOSTS'},{nm:'TECH III',cost:260,ds:'WALKERS, PYLONS, STIM PACKS'},
  {nm:'TECH IV',cost:400,ds:'GUNSHIPS, HEAVY STRIKES'},{nm:'TECH V',cost:520,ds:'WARHAWK BAY: COMBAT SHIPS'}];
 const HBLD={hq:{cost:300,bt:30,lv:1,lb:'CP'},turret:{cost:60,bt:10,lv:1,lb:'TURRET'},outpost:{cost:150,bt:22,lv:2,lb:'OUTPST'},pylon:{cost:130,bt:16,lv:3,lb:'PYLON'},
@@ -224,7 +234,7 @@ function hBuildDone(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);G.blkDirty=1;fxBoom
 function hOutpost(e,dt){e.heal-=dt;if(e.heal<=0){e.heal=1;healAround(e,3,40)}}
 // a tap on the map while aiming (strike / pod / clear) or placing a building. Returns true when handled.
 function hTap(wx,wy){
- if(UI.strike){UI.sx=Math.round(wx);UI.sy=Math.round(wy);UI.sok=UI.strike===3?(vxZoneAt(UI.sx,UI.sy)||!vxClearWhy(UI.sx,UI.sy)?1:0):UI.strike===2?(hCanBuild('turret',UI.sx,UI.sy,1)?1:0):1;sfx('ui');return true}
+ if(UI.strike){UI.ax=Math.round(wx);UI.ay=Math.round(wy);UI.sok=UI.strike===4?(vxDropWhy(UI.ax,UI.ay)?0:1):UI.strike===3?(vxZoneAt(UI.ax,UI.ay)||!vxClearWhy(UI.ax,UI.ay)?1:0):UI.strike===2?(hCanBuild('turret',UI.ax,UI.ay,1)?1:0):1;sfx('ui');return true}
  if(UI.place){if(DEF[UI.place].wall){const c=vxWallCell(wx,wy);UI.px=c[0];UI.py=c[1];UI.wb=null}else{UI.px=Math.round(wx);UI.py=Math.round(wy)}hPlaceCheck();sfx('ui');return true}
  return false}
 // re-check the placement preview (UI.pok, UI.pwhy; fences/gates: UI.wcells = [[x,y,o,why],...], UI.wn = valid cells)
@@ -273,26 +283,31 @@ function hPick(type){const b0=HBLD[type],hs=G.h;
 
 // ---------- mothership orders ----------
 // LAUNCH: up to G.h.dsMax dropships in the air at once; the SHIP screen stays open so the next manifest can go right away
-function hLaunch(){const hs=G.h,mx=hs.dsMax||3;if(!hs.man.length){toast('THE MANIFEST IS EMPTY - BUY TROOPS FIRST',UIC.wa);sfx('err');return}
+function hLaunch(px,py){const hs=G.h,mx=hs.dsMax||3,pick=px!==undefined;if(!hs.man.length){toast('THE MANIFEST IS EMPTY - BUY TROOPS FIRST',UIC.wa);sfx('err');return}
  if(vxDsActive()>=mx){toast('ALL '+mx+' DROPSHIPS ARE IN THE AIR',UIC.wa);sfx('err');return}
  if(hs.cd.drop>0){toast('DROPSHIP READY IN '+Math.ceil(hs.cd.drop)+'S',UIC.wa);sfx('err');return}
- const c=vxHQ(),lz=hs.lz;let lx,ly;if(G.rally){lx=G.rally.x;ly=G.rally.y}else if(c&&!c.dead){lx=c.x;ly=c.y+c.r+16}else if(lz){lx=lz.x;ly=lz.y}else{lx=WW/2;ly=60}
- if(!vxLaunch(lx,ly))return;sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP '+vxDsActive()+'/'+mx+' AWAY - TO THE '+(G.rally?'RALLY POINT':c?'COMMAND POST':'LANDING ZONE'),UIC.cy)}
+ const c=vxHQ(),lz=hs.lz;let lx,ly;if(pick){const w=vxDropWhy(px,py);if(w){toast(w,UIC.wa);sfx('err');return}lx=px;ly=py}
+ else{if(G.rally){lx=G.rally.x;ly=G.rally.y}else if(c&&!c.dead){lx=c.x;ly=c.y+c.r+16}else if(lz){lx=lz.x;ly=lz.y}else{lx=WW/2;ly=60}const f=vxDropFix(lx,ly);lx=f[0];ly=f[1]}
+ if(!vxLaunch(lx,ly))return;UI.strike=0;sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP '+vxDsActive()+'/'+mx+' AWAY - TO '+(pick?'YOUR CHOSEN SPOT':G.rally?'THE RALLY POINT':c?'THE COMMAND POST':'THE LANDING ZONE'),UIC.cy)}
+// pick a landing spot on the map (UI.strike 4): tap the ground, then LAND
+function hPickDrop(){const hs=G.h;if(!hs.man.length){toast('THE MANIFEST IS EMPTY - BUY TROOPS FIRST',UIC.wa);sfx('err');return}
+ SCR='';UI.strike=4;UI.place='';UI.menu='';UI.rally=0;const c=vxHQ(),p=G.rally?[G.rally.x,G.rally.y]:c?[c.x,c.y+c.r+16]:hs.lz?[hs.lz.x,hs.lz.y]:[s2wx(L.viewR/2),s2wy((L.viewT+L.viewB)/2)];
+ UI.ax=Math.round(p[0]);UI.ay=Math.round(p[1]);UI.sok=vxDropWhy(UI.ax,UI.ay)?0:1;centerOn(UI.ax,UI.ay);sfx('ui');toast('TAP WHERE THE DROPSHIP SHOULD LAND',UIC.cy)}
 function hOrb(k){const o=HORB[k],hs=G.h;
  if(hs.cd[k]>0){toast(o.nm+' RECHARGING '+Math.ceil(hs.cd[k])+'S',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
  if(k==='medevac'){const n=vxOrb('medevac')-1;toast('MEDEVAC: '+n+' TROOPS PATCHED UP',UIC.cy);sfx('level');SCR='';return}
- SCR='';UI.strike=k==='strike'?1:2;UI.place='';UI.menu='';UI.rally=0;UI.sx=Math.round(s2wx(L.viewR/2));UI.sy=Math.round(s2wy((L.viewT+L.viewB)/2));UI.sok=k==='pod'?(hCanBuild('turret',UI.sx,UI.sy,1)?1:0):1;sfx('ui')}
-function hFire(){if(UI.strike===3){hPurge();return}const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
+ SCR='';UI.strike=k==='strike'?1:2;UI.place='';UI.menu='';UI.rally=0;UI.ax=Math.round(s2wx(L.viewR/2));UI.ay=Math.round(s2wy((L.viewT+L.viewB)/2));UI.sok=k==='pod'?(hCanBuild('turret',UI.ax,UI.ay,1)?1:0):1;sfx('ui')}
+function hFire(){if(UI.strike===3){hPurge();return}if(UI.strike===4){hLaunch(UI.ax,UI.ay);return}const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
  if(!UI.sok){toast('PODS NEED CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost||hs.cd[k]>0){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
- const x=UI.sx,y=UI.sy;UI.strike=0;vxOrb(k,x,y);sfx('beam')}
+ const x=UI.ax,y=UI.ay;UI.strike=0;vxOrb(k,x,y);sfx('beam')}
 // ---------- clearing orders (player) ----------
 function hClearUnits(){return SEL.filter(vxArmed)}
 // CLEAR: aim the purge zone (starts at the group centre; tap the map to move it; PURGE confirms)
 function hClearAim(){const us=hClearUnits(),c=centroid(us);if(!c){toast('SELECT ARMED TROOPS TO CLEAR WITH',UIC.wa);sfx('err');return}
- UI.strike=3;UI.place='';UI.menu='';UI.rally=0;UI.sx=Math.round(c[0]);UI.sy=Math.round(c[1]);UI.sok=vxZoneAt(UI.sx,UI.sy)||!vxClearWhy(UI.sx,UI.sy)?1:0;sfx('ui')}
-function hPurge(){const us=hClearUnits(),x=UI.sx,y=UI.sy,ex=vxZoneAt(x,y);
+ UI.strike=3;UI.place='';UI.menu='';UI.rally=0;UI.ax=Math.round(c[0]);UI.ay=Math.round(c[1]);UI.sok=vxZoneAt(UI.ax,UI.ay)||!vxClearWhy(UI.ax,UI.ay)?1:0;sfx('ui')}
+function hPurge(){const us=hClearUnits(),x=UI.ax,y=UI.ay,ex=vxZoneAt(x,y);
  if(!us.length){toast('SELECT ARMED TROOPS TO CLEAR WITH',UIC.wa);sfx('err');return}
  if(ex&&ex.p>=1){toast('THIS GROUND IS ALREADY CLEAR',UIC.ac);sfx('err');return}
  const why=ex?'':vxClearWhy(x,y);if(why){toast(why,UIC.wa);sfx('err');return}
@@ -308,9 +323,9 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
  case'hq':{const c=vxHQ(),z=hs.lz;if(c){const all=liveBlds('hq');let n=c;if(tap2&&all.length>1){const i=all.indexOf(UI.hqC);n=all[(i+1)%all.length]}UI.hqC=n;centerOn(n.x,n.y);selectOnly([n])}else if(z)centerOn(z.x,z.y);sfx('ui');return true}
  case'queen':return hAct('hq');
  case'hqueen':{const q=G.queen;if(q&&!q.dead)centerOn(q.x,q.y);else if(G.heart&&!G.heart.dead)centerOn(G.heart.x,G.heart.y);sfx('ui');return true}
- case'ship':SCR='ship';UI.shipTab=arg||UI.shipTab||'drop';UI.place='';UI.menu='';UI.strike=0;UI.rally=0;sfx('ui');return true;
+ case'ship':SCR='ship';UI.hInfoU='';UI.shipTab=arg||UI.shipTab||'drop';UI.place='';UI.menu='';UI.strike=0;UI.rally=0;sfx('ui');return true;
  case'stab':UI.shipTab=arg;UI.sy=0;sfx('ui');return true;
- case'hbuy':{const u=arg,c=HCOST[u],need=HUTECH[u],ld=HLOAD[u]||1;
+ case'hbuy':{const u=arg,c=HCOST[u],need=HUTECH[u],ld=HLOAD[u]||1;if(lng){UI.hInfoU=u;sfx('ui');return true}if(UI.hInfoU)UI.hInfoU='';
   if(hs.tech<need){toast(HTECH[need-1].nm+' NEEDED',UIC.wa);sfx('err');return true}
   if(hLoad()+ld>6){toast('MANIFEST FULL - LAUNCH IT',UIC.wa);sfx('err');return true}
   if(hPop()+ld>hCap()){toast('TROOP LIMIT - BUILD OUTPOSTS OR RESEARCH TECH',UIC.wa);sfx('err');return true}
@@ -318,6 +333,8 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
   vxBuy(u);sfx('ui');return true}
  case'hrem':{const i=arg|0,u=hs.man[i];if(u){hs.man.splice(i,1);hs.cr+=HCOST[u];sfx('ui2')}return true}
  case'hlaunch':hLaunch();return true;
+ case'hpick':hPickDrop();return true;
+ case'hinfo':UI.hInfoU=arg||'';sfx('ui');return true;
  case'harm':{const l=hs.arm[arg];if(l>=3)return true;const c=HARM[arg].cost[l];if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
   vxArmory(arg);toast(HARM[arg].nm+' '+ROMAN[hs.arm[arg]]+' INSTALLED',UIC.cy);sfx('evolve');return true}
  case'horb':hOrb(arg);return true;
@@ -332,7 +349,7 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
   if(!b){toast('NOTHING NEEDS REPAIR',UIC.ac);return true}for(const e of en){e.site=b;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');return true}
  case'bpick':hPick(arg);return true;
  case'vclear':hClearAim();return true;
- case'vgroup':{const c=centroid(hClearUnits());if(c){UI.sx=Math.round(c[0]);UI.sy=Math.round(c[1]);UI.sok=vxZoneAt(UI.sx,UI.sy)||!vxClearWhy(UI.sx,UI.sy)?1:0}sfx('ui');return true}
+ case'vgroup':{const c=centroid(hClearUnits());if(c){UI.ax=Math.round(c[0]);UI.ay=Math.round(c[1]);UI.sok=vxZoneAt(UI.ax,UI.ay)||!vxClearWhy(UI.ax,UI.ay)?1:0}sfx('ui');return true}
  case'wrot':if(UI.place&&DEF[UI.place].wall){UI.wo=UI.wo?0:1;UI.wb=null;hPlaceCheck();sfx('ui')}return true;
  case'bok':if(UI.place&&DEF[UI.place].wall){hLayWall();return true}if(UI.place&&hStartBuild(UI.place,UI.px,UI.py)){UI.place='';UI.menu=''}return true;
  case'retreat':{const c=vxHQ(),z=hs.lz;if(c||z){const keep=SEL.slice();if(c)cmdMove(c.x,c.y+c.r+14,'move');else cmdMove(z.x,z.y,'move');selectOnly(keep)}return true}
@@ -369,6 +386,7 @@ function hPanelLists(){const hs=G.h,ne=countType('engineer',1),r1=[['ARMY','army
  if(UI.place&&DEF[UI.place].wall){const b=HBLD[UI.place],n=UI.wn|0,gate=UI.place==='gate';
   r2=[['PLACE','bok',0,UI.pok?32:1,gate?b.cost+' CR':n>1?n+'X'+b.cost+' CR':b.cost+' CR','#4fe3ff'],['ROTATE','wrot',0,0,UI.wo?'VERTICAL':'FLAT',UIC.dim],['CANCEL','bx',0,16]]}
  else if(UI.place)r2=[['PLACE','bok',0,UI.pok?32:1,HBLD[UI.place].cost+' CR','#4fe3ff'],['CANCEL','bx',0,16]];
+ else if(UI.strike===4){const ok=UI.sok&&vxCanLaunch();r2=[['LAND','hfire',0,ok?32:1,hLoad()+' SEATS','#4fe3ff'],['CANCEL','bx',0,16]]}
  else if(UI.strike===3){const n=hClearUnits().length;r2=[['PURGE','hfire',0,UI.sok&&n?32:1,n+' TROOPS',n>=2?'#ffc23d':UIC.dn],['GROUP','vgroup',0,0,'CENTRE',UIC.dim],['CANCEL','bx',0,16]]}
  else if(UI.strike){const o=HORB[UI.strike===1?'strike':'pod'];r2=[['FIRE','hfire',0,UI.sok?32:1,o.cost+' CR','#4fe3ff'],['CANCEL','bx',0,16]]}
  else if(UI.rally)r2=[['CLEAR RALLY','rallyclr',0,G.rally?0:1],['CANCEL','bx',0,16]];
@@ -379,7 +397,8 @@ function hPanelLists(){const hs=G.h,ne=countType('engineer',1),r1=[['ARMY','army
  return[r1,r2]}
 // the info line while aiming / placing (drawPanel); null = the default line
 function hInfo(){
- if(UI.strike===3){const ex=vxZoneAt(UI.sx,UI.sy);if(ex&&ex.p>=1)return['THIS GROUND IS ALREADY CLEAR',UIC.ac];const w=ex?'':vxClearWhy(UI.sx,UI.sy);return w?[w,UIC.wa]:['TAP A SPOT, THEN PURGE: TROOPS HOLD IT CLEAR',UIC.cy]}
+ if(UI.strike===4){const w=vxDropWhy(UI.ax,UI.ay),cd=G.h.cd.drop,full=vxDsActive()>=(G.h.dsMax||3);return w?[w+' - PICK ANOTHER SPOT',UIC.wa]:full?['ALL DROPSHIPS ARE IN THE AIR - WAIT',UIC.wa]:cd>0?['DROPSHIP READY IN '+Math.ceil(cd)+'S',UIC.wa]:['GOOD SPOT - TAP LAND, OR TAP ANOTHER SPOT',UIC.cy]}
+ if(UI.strike===3){const ex=vxZoneAt(UI.ax,UI.ay);if(ex&&ex.p>=1)return['THIS GROUND IS ALREADY CLEAR',UIC.ac];const w=ex?'':vxClearWhy(UI.ax,UI.ay);return w?[w,UIC.wa]:['TAP A SPOT, THEN PURGE: TROOPS HOLD IT CLEAR',UIC.cy]}
  if(UI.place){const t=UI.place,d=DEF[t];if(UI.pwhy)return[d.nm+': '+UI.pwhy,UIC.wa];
   if(t==='fence'){const nb=UI.wcells?UI.wcells.length-(UI.wn|0):0;return[UI.wb?'FENCE LINE: '+(UI.wn|0)+' SEGMENTS'+(nb?', '+nb+' BLOCKED':''):'FENCE: TAP A CELL. DRAG FROM IT FOR A LINE',nb?UIC.wa:UIC.ac]}
   if(t==='gate')return['GATE: YOUR TROOPS PASS, THE BROOD IS BLOCKED',UIC.ac];
@@ -440,7 +459,10 @@ function vxDrawTop(cx,cy){const hd=hdOn();
   ctx.globalAlpha=a;for(let i=1;i<=n;i++){const f=i/n,j=i<n?(R()-.5)*Math.min(6,L*.3):0,qx=b.x0+dx*f+nx*j-cx,qy=b.y0+dy*f+ny*j-cy;ctx.fillStyle='#4fe3ff';lineDraw(px,py+1,qx,qy+1);lineDraw(px+1,py,qx+1,qy);ctx.fillStyle=i%2?'#ffffff':'#c9f8ff';lineDraw(px,py,qx,qy);px=qx;py=qy}
   ctx.globalAlpha=1}
  if(G.pt!==1)return;
- if(UI.strike===3){const x=UI.sx-cx,y=UI.sy-cy,ex=vxZoneAt(UI.sx,UI.sy),ok=UI.sok;ctx.fillStyle=ok?(((NOW*4)|0)%2?'#ffc23d':'#ffe14d'):'#ff3b4a';vxDots(ex?ex.x-cx:x,ex?ex.y-cy:y,VXZR,3,NOW*.3);ctx.fillRect((x-1)|0,y|0,3,1);ctx.fillRect(x|0,(y-1)|0,1,3);
+ if(UI.strike===4){for(const h of ENTS)if(!h.dead&&h.t===0&&h.type==='heart'&&!h.sp){ctx.fillStyle='#ff3b4a';vxDots(h.x-cx,h.y-cy,VXDROPR,4,NOW*.2)}
+  const x=UI.ax-cx,y=UI.ay-cy,ok=UI.sok,c1=ok?(((NOW*4)|0)%2?'#4fe3ff':'#c9f8ff'):'#ff3b4a';ctx.fillStyle=c1;circDraw(x,y,12,.6);circDraw(x,y,6+((NOW*6)|0)%3,.6);ctx.fillRect((x-4)|0,y|0,9,1);ctx.fillRect(x|0,(y-4)|0,1,9);
+  txt(ok?'LAND HERE':'NO LANDING',x,y-16,c1,1,1,UIC.sh)}
+ if(UI.strike===3){const x=UI.ax-cx,y=UI.ay-cy,ex=vxZoneAt(UI.ax,UI.ay),ok=UI.sok;ctx.fillStyle=ok?(((NOW*4)|0)%2?'#ffc23d':'#ffe14d'):'#ff3b4a';vxDots(ex?ex.x-cx:x,ex?ex.y-cy:y,VXZR,3,NOW*.3);ctx.fillRect((x-1)|0,y|0,3,1);ctx.fillRect(x|0,(y-1)|0,1,3);
   ctx.globalAlpha=.4;ctx.fillStyle=ok?'#ffc23d':'#ff3b4a';vxDots(x,y,VXZCREEP,5,0);ctx.globalAlpha=1}
  if(UI.place&&DEF[UI.place].wall&&UI.wcells){const g=UI.place==='gate';for(const c of UI.wcells){const x=c[0]-cx,y=c[1]-cy,ok=!c[3],nm=g?(c[2]?'gate_cv':'gate_c'):(c[2]?'fence_v':'fence_h'),s=SPR[nm];
    ctx.globalAlpha=.5+.2*Math.sin(NOW*6);if(s)dS(nm,0,x,y+Math.ceil(s.h/2)-1,false);ctx.globalAlpha=.8;ctx.fillStyle=ok?'#7cff4f':'#ff3b4a';rectO2(x-4,y-4,8,8);ctx.globalAlpha=1}
@@ -454,7 +476,8 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
  for(let i=0;i<70;i++){const sx=((i*97.31+NOW*(3+(i%4)*4))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':i%4===0?'#c9f8ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
  let lx,lw,rx,rw;if(land){const aw=W-SAFE.l-SAFE.r-14;lw=Math.min(170,Math.floor((aw-10)*.45));rw=Math.min(210,aw-lw-10);lx=SAFE.l+7+((aw-lw-rw-10)>>1);rx=lx+lw+10}else{lx=rx=mX();lw=rw=mW()}
  const mb=(x,w,y,lb,a,g,fl,sub,sc2)=>{button(x,y,w,bH(),lb,a,g,fl,sub,sc2);return y+bH()+5},lc=lx+(lw>>1),rc=rx+(rw>>1);
- let y=L.top+6;const vh=clamp(Math.round(lw*.42),48,land?78:84);drawSpaceView(lx,y,lw,vh);rectO(lx-1,y-1,lw+2,vh+2,UIC.bd2);
+ let y=L.top+6;let vh=clamp(Math.round(lw*.42),48,land?78:84);
+ if(land){const st0=Math.floor(hs.cr)+' CREDITS - POP '+hPop()+'/'+hCap()+' - TECH '+ROMAN[hs.tech],need=33+(tw(st0)>lw?8:0)+(tab==='drop'?9+Math.floor((lw-15)/6)+5+9+bH()+5:0)+17+bH()+4;vh=clamp(Math.min(vh,H-SAFE.b-y-need),36,78)}drawSpaceView(lx,y,lw,vh);rectO(lx-1,y-1,lw+2,vh+2,UIC.bd2);
  y+=vh+7;txt('MOTHERSHIP VANGUARD',lc,y,'#4fe3ff',1,1,UIC.sh);y+=8;
  const st=Math.floor(hs.cr)+' CREDITS - POP '+hPop()+'/'+hCap()+' - TECH '+ROMAN[hs.tech];
  if(tw(st)<=lw)txt(st,lc,y,UIC.tx,1,1);else{txt(Math.floor(hs.cr)+' CREDITS',lc,y,UIC.tx,1,1);y+=8;txt('POP '+hPop()+'/'+hCap()+' - TECH '+ROMAN[hs.tech],lc,y,UIC.tx,1,1)}y+=10;
@@ -462,15 +485,18 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
  const tabs=[['DROP','drop'],['ARMORY','arm'],['ORBIT','orb'],['TECH','tech'],['FLEET','fleet']],nt=tabs.length,tb=Math.floor((rw-3*(nt-1))/nt);
  tabs.forEach((t,i)=>button(rx+i*(tb+3),ry,i===nt-1?rw-i*(tb+3):tb,L.btnH,t[0],'stab',t[1],tab===t[1]?4:0));ry+=L.btnH+6;
  const note=(m)=>{const l=wrap(m,rw);l.forEach((s2,i)=>txt(s2,rc,ry+i*7,UIC.dim,1,1));ry+=l.length*7+6};
- if(tab==='drop'){const bw=(rw-3)>>1,bh2=bH()+2,nr=Math.ceil(HUNITS.length/2);
+ if(tab==='drop'){const bw=(rw-3)>>1,bh2=land?bH():bH()+2,nr=Math.ceil(HUNITS.length/2);
   HUNITS.forEach((u,i)=>{const c=i%2,r=(i/2)|0,lock=hs.tech<HUTECH[u],ok=!lock&&hs.cr>=HCOST[u],last=i===HUNITS.length-1&&c===0;
-   button(rx+c*(bw+3),ry+r*(bh2+3),last?rw:bw,bh2,DEF[u].nm,'hbuy',u,ok?0:1,lock?'TECH '+ROMAN[HUTECH[u]]:HCOST[u]+' CR'+(HLOAD[u]?' - 3 SEATS':''),lock?UIC.wa:ok?'#4fe3ff':UIC.dn)});
+   const bw2=last?rw:bw;let sub=lock?'TECH '+ROMAN[HUTECH[u]]:HCOST[u]+' CR - '+HROLE[u][0];if(tw(sub)>bw2-4)sub=lock?'TECH '+ROMAN[HUTECH[u]]:HCOST[u]+' CR';
+   button(rx+c*(bw+3),ry+r*(bh2+3),bw2,bh2,DEF[u].nm,'hbuy',u,(ok?0:1)|8,sub,lock?UIC.wa:ok?'#4fe3ff':UIC.dn)});
   ry+=nr*(bh2+3)+3;let my2=land?y:ry;
-  txt('MANIFEST '+hLoad()+'/6',lx,my2,UIC.dim);txt('TAP A SEAT TO REFUND',lx+lw,my2,UIC.dk,1,2);my2+=9;
+  txt('MANIFEST '+hLoad()+'/6',lx,my2,UIC.dim);txt(hs.man.length?'TAP A SEAT TO REFUND':'HOLD A TROOP FOR INFO',lx+lw,my2,UIC.dk,1,2);my2+=9;
   const sb=Math.floor((lw-15)/6);for(let i=0;i<6;i++){const u=hs.man[i],bx=lx+i*(sb+3);if(u){button(bx,my2,sb,sb,'','hrem',i,0);const sp=SPR[u].f[0],k=Math.max(1,Math.min(3,Math.floor((sb-2)/Math.max(sp.width,sp.height))));ctx.drawImage(sp,bx+((sb-sp.width*k)>>1),my2+((sb-sp.height*k)>>1),sp.width*k,sp.height*k)}else{ctx.fillStyle='#0c0f1c';ctx.fillRect(bx,my2,sb,sb);rectO(bx,my2,sb,sb,'#1f2a44')}}
   my2+=sb+5;const cd=hs.cd.drop,na=vxDsActive(),mx=hs.dsMax||3,full=na>=mx;
   txt('DROPSHIPS '+na+'/'+mx+' IN THE AIR',lx,my2,full?UIC.wa:UIC.dim);for(let i=0;i<mx;i++){const px=lx+lw-(mx-i)*9;ctx.fillStyle=i<na?(full?UIC.wa:'#4fe3ff'):'#1f2a44';ctx.fillRect(px,my2,7,5)}my2+=9;
-  my2=mb(lx,lw,my2,'LAUNCH DROPSHIP','hlaunch',0,hs.man.length&&cd<=0&&!full?32:1,full?'WAIT FOR A DROPSHIP TO RETURN':cd>0?'NEXT DROPSHIP IN '+Math.ceil(cd)+'S':G.rally?'LANDS AT YOUR RALLY POINT':vxHQ()?'LANDS AT THE COMMAND POST':'LANDS AT THE LANDING ZONE',full||cd>0?UIC.wa:UIC.dim);
+  {const rdy=hs.man.length&&cd<=0&&!full,lw1=Math.round(lw*.56),lw2=lw-lw1-3;
+   button(lx,my2,lw1,bH(),'LAUNCH','hlaunch',0,rdy?32:1,full?'WAIT FOR A DROPSHIP':cd>0?'NEXT IN '+Math.ceil(cd)+'S':G.rally?'TO RALLY POINT':vxHQ()?'TO COMMAND POST':'TO LANDING ZONE',full||cd>0?UIC.wa:UIC.dim);
+   button(lx+lw1+3,my2,lw2,bH(),'PICK SPOT','hpick',0,hs.man.length?0:1,'TAP THE MAP','#4fe3ff');my2+=bH()+5}
   if(land)y=my2;else ry=my2}
  else if(tab==='arm'){for(const k in HARM){const a=HARM[k],l=hs.arm[k],mx2=l>=3,c=mx2?0:a.cost[l];
    ry=mb(rx,rw,ry,mx2?a.nm+' III':a.nm+' '+(l?ROMAN[l]+' > ':'')+ROMAN[l+1],'harm',k,mx2?4:hs.cr>=c?0:1,mx2?'FULLY UPGRADED':a.ds+' - '+c+' CR',mx2?UIC.ac:hs.cr>=c?'#4fe3ff':UIC.dn)}
@@ -483,8 +509,21 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
    else ry=mb(rx,rw,ry,'RESEARCH '+T.nm,next?'htech':'none',0,next?(hs.cr>=T.cost?32:0):1,T.ds+' - '+T.cost+' CR',next?(hs.cr>=T.cost?'#d4ff9a':UIC.dn):UIC.dk)}
   note('HIGHER TECH ALSO RAISES INCOME AND TROOP LIMIT')}
  else ry=spFleetTab(rx,ry,rw);// FLEET: warhawks (the space module draws the tab and returns the y below it)
- if(!land)y=ry;const lt=UI.lt,tm=Math.floor((lw-4)/4);if(lt&&NOW-lt.t<2.5)txt(lt.s.length>tm?lt.s.slice(0,tm):lt.s,lc,y,lt.c,1,1);y+=10;
- y=mb(lx,lw,y,'BACK TO BATTLE','back',0,32);if(land&&ry>y)UI.mY=Math.max(UI.mY||0,ry)}
+ if(!land)y=ry;const lt=UI.lt;if(lt&&NOW-lt.t<2.5)tip2(lt.s,lc,y,lw-4,lt.c);y+=17;
+ y=mb(lx,lw,y,'BACK TO BATTLE','back',0,32);if(land&&ry>y)UI.mY=Math.max(UI.mY||0,ry);hTroopCard()}
+// hold a troop button on the SHIP screen: a card with what it does, its numbers, BUY and CLOSE (tap outside closes too)
+function hTroopCard(){const u=UI.hInfoU;if(!u||!DEF[u]||(UI.shipTab||'drop')!=='drop')return;const d=DEF[u],hs=G.h,r=HROLE[u]||['',''],lock=hs.tech<HUTECH[u];
+ button(0,0,W,H,'','hinfo','',256);dimBg(.55);
+ const w=Math.min(W-SAFE.l-SAFE.r-16,230),x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),dl=wrap(r[1],w-12),st=[['HEALTH',''+d.hp]];
+ if(d.heal)st.push(['HEALS',d.heal+' EVERY '+d.cd+'S']);else if(d.dmg)st.push(['DAMAGE',d.dmg+' EVERY '+d.cd+'S'+(d.chain?' - CHAINS':d.spl?' - SPLASH':d.flame?' - BURNS':'')]);
+ if(d.rng)st.push(['RANGE',''+d.rng]);st.push(['SPEED',''+d.spd]);if(d.ar)st.push(['ARMOR',''+d.ar]);
+ const tags=[d.air||d.fly?'HITS FLYERS':'GROUND ONLY',d.fly?'FLIES':'',d.vsBig?'BONUS VS BIG':'',HLOAD[u]?'3 SEATS':'1 SEAT'].filter(Boolean).join(' - ');
+ const sp=SPR[u],f=sp?sp.f[0]:null,k=f?Math.max(2,Math.min(4,Math.floor(28/Math.max(f.width,f.height)))):1,ih=f?f.height*k:0,h=Math.max(ih,24)+10+st.length*7+12+dl.length*7+bH()+16,y=Math.max(L.top+4,(H-h)>>1);
+ panel(x,y,w,h,'#0c1020','#4fe3ff');let yy=y+6;if(f)ctx.drawImage(f,x+8,yy+((Math.max(ih,24)-ih)>>1),f.width*k,f.height*k);
+ const tx=x+8+(f?f.width*k+8:0);txt(d.nm,tx,yy+2,'#4fe3ff',tw(d.nm,2)<=x+w-tx-4?2:1);txt(r[0],tx,yy+15,UIC.wa);txt(lock?'NEEDS '+HTECH[HUTECH[u]-1].nm:HCOST[u]+' CREDITS',tx,yy+23,lock?UIC.wa:UIC.tx);
+ yy+=Math.max(ih,24)+8;for(const[l,v]of st){txt(l,x+8,yy,UIC.dim);txt(v,x+w-8,yy,UIC.tx,1,2);yy+=7}yy+=2;txt(tags,x+(w>>1),yy,UIC.cy,1,1);yy+=10;
+ dl.forEach((l,i)=>txt(l,x+6,yy+i*7,UIC.tx));yy+=dl.length*7+6;const hw=(w-15)>>1;
+ button(x+6,yy,hw,bH(),'BUY','hbuy',u,lock||hs.cr<HCOST[u]?1:32,lock?'LOCKED':HCOST[u]+' CR',lock?UIC.wa:'#4fe3ff');button(x+9+hw,yy,w-15-hw,bH(),'CLOSE','hinfo','',0)}
 
 // ---------- VERTX autoplay test bot (test/hbalance.js; G.bot=1 while the player side is VERTX) ----------
 // Plays VERTX only through the API above, exactly like a player: clears ground with troops, builds command posts on it,
@@ -517,7 +556,7 @@ function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:
  let fx=bx,fy=by;if(B.surge===2&&heart&&cps.length){let fc=null,fs=1e18;for(const c of cps){const s2=dd(c.x,c.y,heart.x,heart.y);if(s2<fs){fs=s2;fc=c}}fx=fc.x;fy=fc.y+fc.r+14}
  // no trickle: a short manifest only goes when credits are nearly gone and it holds at least 2 seats (or the only engineer)
  const lone=!eng.length&&hs.man.indexOf('engineer')>=0;
- if(hs.man.length&&(hLoad()>=(B.surge===2?3:4)||(hs.cr<25&&hLoad()>=2)||lone)&&vxLaunch(fx,fy))B.launches++;
+ if(hs.man.length&&(hLoad()>=(B.surge===2?3:4)||(hs.cr<25&&hLoad()>=2)||lone)&&vxLaunch(...vxDropFix(fx,fy)))B.launches++;
  B.dsPk=Math.max(B.dsPk,vxDsActive());
  // 3. command posts: clear a zone (first at the landing zone, then by far fungus away from the hive), then build the CP
  const want=Math.min(4,1+(now>240?1:0)+(now>600?1:0)+(now>960?1:0));

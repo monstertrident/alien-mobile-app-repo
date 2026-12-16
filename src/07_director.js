@@ -61,7 +61,13 @@ function vxDropCd(){return Math.max(.5,2*(1-.3*((G.perks[1]||{}).deploy|0)))}
 function vxDsMax(){return 3+((G.perks[1]||{}).bays|0)}
 function vxDsActive(){let n=0;for(const e of ENTS)if(!e.dead&&e.type==='dropship'&&e.t===1&&!e.sp)n++;return n}
 function vxCanLaunch(){const hs=G.h;return hs.man.length>0&&hs.cd.drop<=0&&vxDsActive()<(hs.dsMax||3)}
-function vxLaunch(lx,ly){const hs=G.h;if(!vxCanLaunch())return false;vxDrop(hs.man,lx,ly);hs.man=[];hs.cd.drop=vxDropCd();return true}
+// landing rule (same for the player and the AI): no dropship lands within VXDROPR of a hive heart (a growing one too)
+const VXDROPR=150;
+function vxDropWhy(x,y){if(x<8||y<8||x>WW-8||y>WH-8)return'OFF THE MAP';for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='heart'&&!e.sp&&dd(x,y,e.x,e.y)<VXDROPR*VXDROPR)return'TOO CLOSE TO THE HIVE HEART';return''}
+// the nearest legal landing spot to x,y (pushed out of any heart's no-landing ring)
+function vxDropFix(x,y){x=clamp(x,20,WW-20);y=clamp(y,24,WH-20);for(let k=0;k<3;k++){let h=null;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='heart'&&!e.sp&&dd(x,y,e.x,e.y)<VXDROPR*VXDROPR){h=e;break}if(!h)break;
+ const a=Math.atan2(y-h.y,x-h.x)||0;x=clamp(h.x+Math.cos(a)*(VXDROPR+6),20,WW-20);y=clamp(h.y+Math.sin(a)*(VXDROPR+6),24,WH-20)}return[x,y]}
+function vxLaunch(lx,ly){const hs=G.h;if(!vxCanLaunch()||vxDropWhy(lx,ly))return false;vxDrop(hs.man,lx,ly);hs.man=[];hs.cd.drop=vxDropCd();return true}
 // STIM: infantry in list fight harder for 7 s at the cost of 10% hp (ship level III, 20 s cooldown). Returns how many took it.
 function vxStim(list){const hs=G.h;if(hs.tech<3||hs.cd.stim>0)return 0;let n=0;
  for(const e of list)if(!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&!e.sp&&e.type!=='mech'&&e.hp>e.mhp*.3){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}

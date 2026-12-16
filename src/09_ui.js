@@ -55,6 +55,8 @@ function zoomReset(){uxZoomTo(uxCrisp(Math.round(ZM.R)));sfx('ui2')}
 function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of list)if(!e.dead){e.sel=1;SEL.push(e)}UI.menu='';UI.selT=0;UI.info=null}
 // hold a unit (or shift-click, or LT + A on a controller) to add it to the group or take it out. Returns false when
 // nothing there can join a group, so the caller falls back to a plain tap.
+// a tip that may run long: up to 2 centered lines
+function tip2(s,cx,y,w,c){const ws=wrap(s,w);for(let i=0;i<ws.length&&i<2;i++)txt(ws[i],cx,y+i*7,c,1,1)}
 function selCand(sx,sy){const e=pickAt(s2wx(sx),s2wy(sy));return e&&e.t===G.pt&&!e.d.bld&&!e.sp&&e.type!=='dropship'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&canCmd(e)?e:null}
 function selToggle(sx,sy){const e=selCand(sx,sy);if(!e)return false;UI.info=null;UI.selT=0;UI.menu='';G.tutTog=1;const i=SEL.indexOf(e);
  if(i>=0){SEL.splice(i,1);e.sel=0;sfx('ui2');toast('REMOVED '+nameOf(e)+' - '+SEL.length+' SELECTED',UIC.wa)}
@@ -142,6 +144,7 @@ function inMenu(){return MODE!=='game'||!!SCR||!!UI.conf}
 function ptrDist(){const a=[...PTRS.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
 function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
  if(PTRS.size===2&&MODE==='game'&&!SCR&&(PT.mode==='pend'||PT.mode==='pan'||PT.mode==='box')){PT.mode='pan2';uxPinchStart();return}
+ if(PTRS.size===2&&MODE==='game'&&SCR==='sky'&&PT.mode==='skypan'){PT.mode='skypinch';SKYC.pd=Math.max(8,ptrDist());SKYC.pz=skyZoom();return}
  if(PTRS.size>1)return;
  PT.id=ev.pointerId;PT.sx=PT.x=PT.lx=p[0];PT.sy=PT.y=PT.ly=p[1];PT.t0=performance.now();PT.lt=PT.t0;PT.moved=0;PT.vx=PT.vy=0;PT.sc0=UI.sy||0;
  const b=hitBtn(p[0],p[1]);
@@ -149,19 +152,23 @@ function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=ev
  if(MODE==='game'&&!SCR&&!UI.conf){if(inMini(p[0],p[1])){PT.mode='mini';miniJump(p[0],p[1]);return}
   if(p[1]<L.hudB||(L.land?p[0]>=L.px:p[1]>=L.panelY)){PT.mode='none';return}
   PT.add=!!ev.shiftKey;PT.mode=ev.button===2?'rc':ev.shiftKey?'box':'pend';CAM.vx=CAM.vy=0;return}
+ if(MODE==='game'&&SCR==='sky'&&skyIn(p[0],p[1])){PT.mode='skypan';return}
  PT.mode=inMenu()&&UI.smax>0?'mscroll':'none'}
 function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
  if(PT.mode==='pan2'){uxPinchMove();return}
+ if(PT.mode==='skypinch'){skySetZ(SKYC.pz*ptrDist()/SKYC.pd);return}
  if(ev.pointerId!==PT.id)return;PT.x=p[0];PT.y=p[1];const dx=p[0]-PT.sx,dy=p[1]-PT.sy;if(dx*dx+dy*dy>16)PT.moved=1;
  if(PT.mode==='btn'){const P=UI.press;if(P)P.inside=p[0]>=P.x&&p[1]>=P.y&&p[0]<P.x+P.w&&p[1]<P.y+P.h;if(inMenu()&&UI.smax>0&&Math.abs(dy)>7){PT.mode='mscroll';UI.press=null}}
  else if(PT.mode==='pend'&&PT.moved)PT.mode=G&&G.pt===1&&hDragStart(PT.sx,PT.sy)?'wdrag':'pan';
  if(PT.mode==='mscroll'){UI.sy=clamp(PT.sc0-dy,0,UI.smax)}
  else if(PT.mode==='pan'){const now=performance.now(),mx=p[0]-PT.lx,my=p[1]-PT.ly,z=ZM.z;CAM.x-=mx/z;CAM.y-=my/z;clampCam();const dtm=Math.max(8,now-PT.lt);PT.vx=lerp(PT.vx,-mx/dtm*1000,.5);PT.vy=lerp(PT.vy,-my/dtm*1000,.5);PT.lt=now}
  else if(PT.mode==='mini')miniJump(p[0],p[1]);
+ else if(PT.mode==='skypan')skyPan(p[0]-PT.lx,p[1]-PT.ly);
  else if(PT.mode==='wdrag')hDragMove(p[0],p[1]);
  PT.lx=p[0];PT.ly=p[1]}
 function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointerId);auUnlock();
  if(PT.mode==='pan2'){uxPinchUp(ev.pointerId);return}
+ if(PT.mode==='skypinch'){if(!PTRS.size){PT.mode='';PT.id=null}else PT.mode='none';return}
  if(ev.pointerId!==PT.id)return;const p=evPos(ev),m=PT.mode;PT.mode='';PT.id=null;if(cancel){UI.press=null;return}
  if(m==='btn'){const P=UI.press;UI.press=null;if(P&&P.inside&&!P.long)doAct(P.act,P.arg,false)}
  else if(m==='pend'){if(MODE==='game'&&!SCR)tapWorld(p[0],p[1])}
@@ -170,6 +177,7 @@ function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointe
  else if(m==='wdrag')hDragEnd(p[0],p[1]);
  else if(m==='pan'){if(performance.now()-PT.lt<90){CAM.vx=clamp(PT.vx,-500,500);CAM.vy=clamp(PT.vy,-500,500)}}}
 function onWheel(ev){ev.preventDefault();const p=evPos(ev);
+ if(MODE==='game'&&SCR==='sky'){skySetZ(skyZoom()*(ev.deltaY<0?1.1:1/1.1));return}
  if(inMenu()){if(UI.smax>0)UI.sy=clamp((UI.sy||0)+ev.deltaY*.4,0,UI.smax);return}
  if(MODE!=='game'||!G)return;const z=ZM.z;
  if(ev.ctrlKey){uxWheelPinch(ev.deltaY,p[0],p[1]);return}if(Math.abs(ev.deltaY)>=40&&!ev.deltaX){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=40){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return}
@@ -185,7 +193,8 @@ const KEYS={};
 const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop',KeyA:'autolay'};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
- if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}// K toggles the SKY view (07s_space)
+ if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}
+ if(MODE==='game'&&SCR==='sky'){if(c==='Equal'||c==='NumpadAdd'){doAct('skyz',1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){doAct('skyz',-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){skySetZ(1);return}}// K toggles the SKY view (07s_space)
  if(MODE==='title'&&cmpKey(c)){ev.preventDefault();return}
  if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}

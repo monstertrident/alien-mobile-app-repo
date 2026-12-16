@@ -312,7 +312,7 @@ function vxaLand(A){const z=vxaZone(A),fz=vxaFreeZone();
 // launch the manifest when it is worth a flight (full-ish, out of credits, or urgent); several dropships can be in the air
 function vxaLaunch(A,urg){const hs=G.h;if(!hs.man.length||!vxCanLaunch())return false;const ld=hLoad();
  if(!(urg||ld>=4||(ld>=2&&hs.cr<35)||(hs.man.indexOf('engineer')>=0&&!VXA.eng.length)||(hs.man.indexOf('raider')>=0&&!A.sc.id)||(A.at<20&&ld>=1)))return false;
- const p=vxaLand(A);if(!vxLaunch(p[0],p[1]))return false;A.ap-=1;return true}
+ const p0=vxaLand(A),p=vxDropFix(p0[0],p0[1]);if(!vxLaunch(p[0],p[1]))return false;A.ap-=1;return true}
 function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VXA.cps.length;W.length=0;
  const apop=VXA.army.length+(VXA.have.mech|0)*2,cap=hCap(),floor=Math.min(cap-3,8+at/40),def=A.thr&&G.t-A.thS>=Q.react;
  A.weak=apop<floor*.65?1:0;// the army is broken: rebuild it before another post

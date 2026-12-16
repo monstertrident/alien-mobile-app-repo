@@ -64,6 +64,7 @@ function spCount(team,type){let n=0;for(const e of ENTS)if(e.sp&&!e.dead&&e.t===
 function spReg(){if(typeof ACTS==='undefined'||ACTS.sky)return;
  ACTS.sky=function(){if(!G.vxOn||!G.ms){toast('NOTHING IN ORBIT YET',UIC.wa);sfx('err');return}UI.skyFrom=SCR&&SCR!=='sky'?SCR:'';SCR='sky';UI.skyAuto=0;sfx('ui')};
  ACTS.skyback=function(){SCR=UI.skyFrom||'';UI.skyFrom='';sfx('ui')};
+ ACTS.skyz=function(arg){skySetZ(skyZoom()*(arg>0?1.25:.8));if(skyZoom()<1.03)skySetZ(1);SKYC.ox=SKYC.oy=0;sfx('ui')};
  ACTS.spasc=function(){const n=spAscendList(ENTS.filter(e=>e.t===0&&spCanAscend(e)));if(n){toast(n+' SUPER BROOD'+(n>1?'S':'')+' RISING TO ORBIT',UIC.ac);sfx('morph')}else{toast(G.ms?'NO SUPER BROODS READY ON THE PLANET':'NOTHING IN ORBIT YET',UIC.wa);sfx('err')}};
  ACTS.spret=function(){const n=spReturnAll(G.pt);if(n){toast(n+' RETURNING TO THE PLANET',UIC.ac);sfx('cmd')}else{toast('NOTHING OF YOURS IN ORBIT',UIC.wa);sfx('err')}};
  ACTS.spbuy=function(){const hs=G.h,n=spWhCount(),mx=spWhMax();
@@ -309,6 +310,13 @@ function spProjUpd(dt){for(let i=0;i<SQN;i++){if(!SQL[i])continue;const t=SQTG[i
  if(!t.dead&&t.sp&&!t.untarg){hurt(t,SQDM[i],src&&!src.dead?src:null);for(let n=0;n<3;n++)spPart(t.x,t.y,rr(-25,25),rr(-25,25),rr(.12,.25),SQK[i]===2?'#ffe14d':'#c9f8ff',1,1)}}}
 function spFxReset(){SPPL.fill(0);SQL.fill(0);SQTG.fill(null);SQSR.fill(null);for(const b of SPBM)b.t=0;for(const g of SPRG)g.t=0;for(const f of SPFT)f.t=0;for(const b of SPBO)b.t=0;SPWR.on=0;SPVF.t=0}
 const SPWR={on:0,t0:0,x:0,y:0},SPVF={t:0,c:'#fff',s:0};
+// SKY screen camera: zoom z (0 = the default for the layout), a follow target cx,cy that tracks the fight, a manual pan
+// offset ox,oy (drag; it eases back to the fight 3 s after the last drag), kd = UI px per orbit unit, box = the view rect
+const SKYC={z:0,cx:SPW/2,cy:SPH/2,ox:0,oy:0,mt:-9,t:0,kd:1,box:null,pd:1,pz:1};
+function skyZoom(){return SKYC.z||(L.land?1.35:1.7)}
+function skySetZ(v){SKYC.z=clamp(v,1,2.8)}
+function skyIn(x,y){const b=SKYC.box;return!!b&&x>=b[0]&&y>=b[1]&&x<b[0]+b[2]&&y<b[1]+b[3]}
+function skyPan(dx,dy){SKYC.ox-=dx/SKYC.kd;SKYC.oy-=dy/SKYC.kd;SKYC.mt=NOW}
 // red-hot copy of a sprite frame (the wreck glows, then cools)
 let spHotC=null,spHotF=null;function spHot(f){if(spHotF===f)return spHotC;const c=mkCv(f.width,f.height),x=c.getContext('2d');x.drawImage(f,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ff7a1a';x.fillRect(0,0,f.width,f.height);spHotF=f;return spHotC=c}let spFxN=-1;
 function spFxTick(){let dt=NOW-spFxN;spFxN=NOW;if(!(dt>=0))dt=0;if(dt>1){for(let i=0;i<SPN;i++)SPPL[i]=0;for(const b of SPBM)b.t=0;for(const g of SPRG)g.t=0;for(const b of SPBO)b.t=0;dt=0}dt=Math.min(dt,.1);if(!dt)return;
@@ -326,7 +334,7 @@ function spSpr(c,name,fr,x,y,sc,left,white,hd){const s=SPR[name];if(!s)return;co
  const img=hd?hdS(s,fr,left,white):white?(left?s.wl[fr]:s.wf[fr]):(left?s.l[fr]:s.f[fr]);c.drawImage(img,Math.round(x-w/2),Math.round(y-h/2),w,h)}
 // drawSpaceView(x,y,w,h): the live orbit view in the UI rect x,y,w,h (any screen). It is drawn on the device-resolution world
 // canvas under a hole cut in the UI canvas, so the ships stay crisp. hp bars and labels go on the UI canvas on top.
-function drawSpaceView(x,y,w,h){if(!G||!wctx)return;SPVT=NOW;spFxTick();
+function drawSpaceView(x,y,w,h,zm){if(!G||!wctx)return;SPVT=NOW;spFxTick();
  const R=ZM.R,T=ctx.getTransform?ctx.getTransform():null,ox=T?T.e:0,oy=T?T.f:BOY,X0=Math.round(ZM.ox+(x+ox)*R),Y0=Math.round(ZM.oy+(y+oy)*R),WD=Math.max(8,Math.round(w*R)),HD=Math.max(8,Math.round(h*R));
  ctx.clearRect(x,y,w,h);if(MODE==='title')UI.wclr=0;
  const c=wctx;c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(X0,Y0,WD,HD);c.clip();c.imageSmoothingEnabled=false;
@@ -334,7 +342,14 @@ function drawSpaceView(x,y,w,h){if(!G||!wctx)return;SPVT=NOW;spFxTick();
  c.setTransform(2,0,0,2,X0,Y0);artSpaceBg(c,0,0,Math.ceil(WD/2),Math.ceil(HD/2),NOW*1.5);c.setTransform(1,0,0,1,0,0);
  // the planet's glow far below
  for(let i=0;i<6;i++){c.globalAlpha=.05+i*.025;c.fillStyle=i<3?'#3a1442':'#5a2a6e';const bh=Math.round(HD*.05*(6-i));c.fillRect(X0,Y0+HD-bh,WD,bh)}c.globalAlpha=1;
- const kd=Math.min(WD/SPW,HD/SPH),ax=X0+(WD-SPW*kd)/2+jx,ay=Y0+(HD-SPH*kd)/2+jy;let ss=SPSC*kd;const hd=OPT.hd&&ss>=1.3&&Math.abs(ss-Math.round(ss))>.12;if(!hd)ss=Math.max(1,Math.round(ss));
+ const zz=zm>1?zm:1,kd=Math.min(WD/SPW,HD/SPH)*zz;let ax=X0+(WD-SPW*kd)/2+jx,ay=Y0+(HD-SPH*kd)/2+jy;
+ if(zz>1){// zoomed SKY view: follow the mothership and the brood fighting it, plus the player's pan
+  const C=SKYC,dt=clamp(NOW-(C.t||NOW),0,.1),ms=G.ms;C.t=NOW;let tx=SPW/2,ty=SPH/2;
+  if(ms&&!ms.dead){tx=ms.x;ty=ms.y;let n=0,sx=0,sy=0;for(const e of SPE)if(!e.dead&&e.sp&&e.t===0){sx+=e.x;sy+=e.y;n++}if(n){tx=(tx+sx/n)/2;ty=(ty+sy/n)/2}}
+  C.cx+=(tx-C.cx)*Math.min(1,dt*1.6);C.cy+=(ty-C.cy)*Math.min(1,dt*1.6);if(NOW-C.mt>3){const q=Math.exp(-dt*1.3);C.ox*=q;C.oy*=q}
+  const hw=WD/2/kd,hh=HD/2/kd,fit=(v,h2,lo,hi)=>hi-lo<=2*h2?(lo+hi)/2:clamp(v,lo+h2,hi-h2),cx=fit(C.cx+C.ox,hw,-18,SPW+14),cy=fit(C.cy+C.oy,hh,-10,SPH+12);
+  C.ox=cx-C.cx;C.oy=cy-C.cy;C.kd=kd/R;ax=X0+WD/2-cx*kd+jx;ay=Y0+HD/2-cy*kd+jy}
+ let ss=SPSC*kd;const hd=OPT.hd&&ss>=1.3&&Math.abs(ss-Math.round(ss))>.12;if(!hd)ss=Math.max(1,Math.round(ss));
  c.imageSmoothingEnabled=hd;const P=(v)=>ax+v*kd,Q=(v)=>ay+v*kd,S=spS(),m=G.ms;
  // aegis shield tethers to the mothership
  if(m&&!m.dead)for(const a of G.aeg){if(!a||a.dead)continue;c.fillStyle='#4fe3ff';const n=10;for(let i=0;i<n;i++){const f=((i+NOW*2)%n)/n;c.globalAlpha=.12+.25*Math.sin(f*Math.PI);
@@ -402,10 +417,12 @@ function spSkyBtn(rx,y,h){if(!G.vxOn||!G.ms)return rx;const w=28,S=spS(),n=spCou
 function scrSky(dt){dimBg(.96,'#03040c');const pb=G.pt===0,m=G.ms,S=spS(),land=L.land&&W-SAFE.l-SAFE.r>=300,bh=bH(),dying=S.die>0||SPWR.on;
  let vx,vy,vw,vh,rx,rw,y=L.top+4;
  const ttl=G.msDead?(pb?'THE MOTHERSHIP IS DOWN':'THE MOTHERSHIP IS LOST'):dying?(pb?'THE MOTHERSHIP IS FALLING':'THE VANGUARD IS FALLING'):pb?'THE SKY ABOVE THE HIVE':'ORBIT - THE VANGUARD';
- if(land){const aw=W-SAFE.l-SAFE.r-14;vw=Math.min(Math.floor(aw*.62),Math.floor((H-L.top-26-SAFE.b)*1.75));vh=Math.min(Math.round(vw*.6),H-L.top-24-SAFE.b);vx=SAFE.l+7;vy=y+10;rx=vx+vw+8;rw=W-SAFE.r-7-rx}
- else{vx=SAFE.l+4;vw=W-SAFE.l-SAFE.r-8;vh=Math.min(Math.round(vw*.72),Math.round(H*.4));vy=y+10;rx=mX();rw=mW()}
+ if(land){const aw=W-SAFE.l-SAFE.r-14;vw=Math.max(Math.floor(aw*.6),aw-Math.max(132,Math.floor(aw*.3)));vh=H-L.top-18-SAFE.b;vx=SAFE.l+7;vy=y+10;rx=vx+vw+8;rw=W-SAFE.r-7-rx}
+ else{vx=SAFE.l+4;vw=W-SAFE.l-SAFE.r-8;const need=(pb?2:1)*(bh+4)+bh+109;vh=clamp(H-SAFE.b-(y+10)-need,Math.round(vw*.6),Math.round(vw*1.5));vy=y+10;rx=mX();rw=mW()}
  txt(ttl,vx+(vw>>1),y,dying?(((NOW*3)|0)%2?UIC.dn:UIC.wa):pb?UIC.mg:'#4fe3ff',1,1,UIC.sh);
- drawSpaceView(vx,vy,vw,vh);rectO(vx-1,vy-1,vw+2,vh+2,dying?UIC.dn:UIC.bd2);
+ const zq=skyZoom();SKYC.box=[vx,vy,vw,vh];drawSpaceView(vx,vy,vw,vh,zq);rectO(vx-1,vy-1,vw+2,vh+2,dying?UIC.dn:UIC.bd2);
+ {const zb=Math.max(16,L.btnH-2),zx=vx+vw-zb-3,zy=vy+vh-zb-3;button(zx,zy,zb,zb,'+','skyz',1,zq>=2.8?1:0);button(zx-zb-3,zy,zb,zb,'-','skyz',-1,zq<=1?1:0);
+  txt((Math.round(zq*10)/10)+'X',zx-zb-6,zy+((zb-5)>>1),UIC.dim,1,2,UIC.sh);txt(zq>1?'DRAG TO LOOK - PINCH TO ZOOM':'PINCH OR + TO ZOOM IN',vx+4,vy+vh-9,'#5a6f8f',1,0,UIC.sh)}
  let ry=land?L.top+4:vy+vh+6;const rc=rx+(rw>>1);
  const row=(lb,f,col,val,blink)=>{txt(lb,rx,ry,UIC.dim);txt(val,rx+rw,ry,blink&&((NOW*3)|0)%2?UIC.dn:UIC.tx,1,2);ry+=7;ctx.fillStyle='#0a1a2a';ctx.fillRect(rx,ry,rw,3);
   ctx.fillStyle=f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(rx,ry,Math.ceil(rw*clamp(f,0,1)),3);ry+=7};
@@ -425,7 +442,7 @@ function scrSky(dt){dimBg(.96,'#03040c');const pb=G.pt===0,m=G.ms,S=spS(),land=L
   if(!G.over){button(rx,ry,rw,bh,'ASCEND ALL SUPER BROODS','spasc',0,rd?32:1,rd?rd+' READY ON THE PLANET':'NONE READY ON THE PLANET',rd?'#d4ff9a':UIC.dk);ry+=bh+4;
    button(rx,ry,rw,bh,'RETURN ALL TO THE PLANET','spret',0,tot?0:1,tot?tot+' IN ORBIT - LANDS AT THE HIVE':'NONE IN ORBIT',tot?UIC.mg:UIC.dk);ry+=bh+4}}
  else if(!G.over){const st=spAllStance(),hw=(rw-3)>>1;button(rx,ry,hw,bh,'ALL DEFEND','spst','all:defend',st==='defend'?4:0,'GUARD THE SHIP',UIC.dim);button(rx+hw+3,ry,rw-hw-3,bh,'ALL STRIKE','spst','all:strike',st==='strike'?4:0,'HUNT THE BROOD',UIC.dim);ry+=bh+4}
- let by=land?Math.max(ry,H-SAFE.b-bh-15):ry;const lt=UI.lt;if(lt&&NOW-lt.t<2.5){const tm=Math.floor((rw-4)/4);txt(lt.s.length>tm?lt.s.slice(0,tm):lt.s,rc,by,lt.c,1,1)}by+=9;
+ let by=land?Math.max(ry,H-SAFE.b-bh-22):ry;const lt=UI.lt;if(lt&&NOW-lt.t<2.5)tip2(lt.s,rc,by,rw-4,lt.c);by+=16;
  button(rx,by,rw,bh,UI.skyFrom?'BACK':pb?'BACK TO THE HIVE':'BACK TO BATTLE','skyback',0,32,G.over?'':'THE BATTLE KEEPS RUNNING',UIC.dim)}
 function spAllStance(){let d=0,s=0;for(const w of spS().wh)if(w&&!w.dead){if(w.stance==='strike')s++;else d++}return d+s===0?G.h.whSt:s&&d?'':s?'strike':'defend'}
 
