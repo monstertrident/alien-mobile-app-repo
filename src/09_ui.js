@@ -39,12 +39,12 @@ function clampCam(){const z=ZM.z,vw=L.viewR/z,vt=L.viewT/z,vb=L.viewB/z,vh=vb-vt
 function centerOn(x,y){CAM.x=x-L.viewR/ZM.z/2;CAM.y=y-(L.viewT+L.viewB)/2/ZM.z;clampCam()}
 function s2wx(sx){return sx/ZM.z+CAM.x}function s2wy(sy){return sy/ZM.z+CAM.y}
 function inView(o,m){const z=ZM.z;m=m===undefined?4:m;return o.x>CAM.x-m&&o.x<CAM.x+L.viewR/z+m&&o.y>CAM.y+L.viewT/z-m&&o.y<CAM.y+L.viewB/z+m}
-// zoom: k is kept whole so pixel art stays crisp; z = k/R is the zoom the player sees (1 = classic size)
+// zoom: z = k/R is the zoom the player sees (1 = classic size). k rests on crisp scales (whole for pixel art);
+// it is fractional while pinching or easing (smooth zoom lives in 09c_ux.js)
 function zoomRange(){return[Math.max(1,Math.round(ZM.R*.34)),Math.max(2,Math.round(ZM.R*4))]}
-function setZoomK(k,ax,ay){const r=zoomRange();k=clamp(Math.round(k),r[0],r[1]);if(ax===undefined){ax=L.viewR/2;ay=(L.viewT+L.viewB)/2}
- const wx=CAM.x+ax/ZM.z,wy=CAM.y+ay/ZM.z;ZM.k=k;ZM.z=k/ZM.R;ZM.want=ZM.z;ZM.hd=OPT.hd&&ZM.z>=1.45?1:0;CAM.x=wx-ax/ZM.z;CAM.y=wy-ay/ZM.z;clampCam()}
-function zoomStep(d,ax,ay){const k=ZM.k;setZoomK(d>0?k+Math.max(1,Math.round(k*.25)):k-Math.max(1,Math.round(k*.2)),ax,ay);sfx('ui')}
-function zoomReset(){setZoomK(Math.round(ZM.R));sfx('ui2')}
+function setZoomK(k,ax,ay){UX.za=0;UX.hold=0;uxSetK(uxCrisp(k),ax,ay);UX.live=UX.pin}
+function zoomStep(d,ax,ay){const k=Math.round(uxZoomTarget());uxZoomTo(uxCrisp(d>0?k+Math.max(1,Math.round(k*.25)):k-Math.max(1,Math.round(k*.2))),ax,ay);sfx('ui')}
+function zoomReset(){uxZoomTo(uxCrisp(Math.round(ZM.R)));sfx('ui2')}
 // ---------- selection ----------
 function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of list)if(!e.dead){e.sel=1;SEL.push(e)}UI.menu='';UI.selT=0}
 function isArmy(e){if(G.pt)return e.t===1&&!e.dead&&!e.d.bld&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'&&e.type!=='mother';return isBrood(e)}
@@ -125,7 +125,7 @@ function miniJump(x,y){centerOn((x-L.mx)/L.mw*WW,(y-L.my)/L.mh*WH)}
 function inMenu(){return MODE!=='game'||!!SCR||!!UI.conf}
 function ptrDist(){const a=[...PTRS.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
 function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
- if(PTRS.size===2&&MODE==='game'&&!SCR&&(PT.mode==='pend'||PT.mode==='pan'||PT.mode==='box')){PT.mode='pan2';const c=ptrCentroid();PT.lx=c[0];PT.ly=c[1];PT.d0=Math.max(8,ptrDist());PT.z0=ZM.z;return}
+ if(PTRS.size===2&&MODE==='game'&&!SCR&&(PT.mode==='pend'||PT.mode==='pan'||PT.mode==='box')){PT.mode='pan2';uxPinchStart();return}
  if(PTRS.size>1)return;
  PT.id=ev.pointerId;PT.sx=PT.x=PT.lx=p[0];PT.sy=PT.y=PT.ly=p[1];PT.t0=performance.now();PT.lt=PT.t0;PT.moved=0;PT.vx=PT.vy=0;PT.sc0=UI.sy||0;
  const b=hitBtn(p[0],p[1]);
@@ -135,8 +135,7 @@ function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=ev
   PT.mode=ev.button===2?'rc':ev.shiftKey?'box':'pend';CAM.vx=CAM.vy=0;return}
  PT.mode=inMenu()&&UI.smax>0?'mscroll':'none'}
 function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
- if(PT.mode==='pan2'){const c=ptrCentroid(),z=ZM.z;CAM.x-=(c[0]-PT.lx)/z;CAM.y-=(c[1]-PT.ly)/z;PT.lx=c[0];PT.ly=c[1];
-  const zr=zoomRange(),k=clamp(Math.round(PT.z0*ptrDist()/PT.d0*ZM.R),zr[0],zr[1]);if(k!==ZM.k)setZoomK(k,c[0],c[1]);clampCam();return}
+ if(PT.mode==='pan2'){uxPinchMove();return}
  if(ev.pointerId!==PT.id)return;PT.x=p[0];PT.y=p[1];const dx=p[0]-PT.sx,dy=p[1]-PT.sy;if(dx*dx+dy*dy>16)PT.moved=1;
  if(PT.mode==='btn'){const P=UI.press;if(P)P.inside=p[0]>=P.x&&p[1]>=P.y&&p[0]<P.x+P.w&&p[1]<P.y+P.h;if(inMenu()&&UI.smax>0&&Math.abs(dy)>7){PT.mode='mscroll';UI.press=null}}
  else if(PT.mode==='pend'&&PT.moved)PT.mode='pan';
@@ -145,7 +144,7 @@ function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set
  else if(PT.mode==='mini')miniJump(p[0],p[1]);
  PT.lx=p[0];PT.ly=p[1]}
 function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointerId);auUnlock();
- if(PT.mode==='pan2'){if(PTRS.size===0)PT.mode='';return}
+ if(PT.mode==='pan2'){uxPinchUp(ev.pointerId);return}
  if(ev.pointerId!==PT.id)return;const p=evPos(ev),m=PT.mode;PT.mode='';PT.id=null;if(cancel){UI.press=null;return}
  if(m==='btn'){const P=UI.press;UI.press=null;if(P&&P.inside&&!P.long)doAct(P.act,P.arg,false)}
  else if(m==='pend'){if(MODE==='game'&&!SCR)tapWorld(p[0],p[1])}
@@ -155,16 +154,17 @@ function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointe
 function onWheel(ev){ev.preventDefault();const p=evPos(ev);
  if(inMenu()){if(UI.smax>0)UI.sy=clamp((UI.sy||0)+ev.deltaY*.4,0,UI.smax);return}
  if(MODE!=='game'||!G)return;const z=ZM.z;
- if(ev.ctrlKey||(Math.abs(ev.deltaY)>=40&&!ev.deltaX)){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=(ev.ctrlKey?12:40)){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return}
+ if(ev.ctrlKey){uxWheelPinch(ev.deltaY,p[0],p[1]);return}if(Math.abs(ev.deltaY)>=40&&!ev.deltaX){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=40){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return}
  CAM.x+=ev.deltaX*.5/z;CAM.y+=ev.deltaY*.5/z;clampCam()}
 function inputTick(dt){const now=performance.now();
  if(PT.mode==='pend'&&!PT.moved&&now-PT.t0>320){PT.mode='box';sfx('ui')}
  const P=UI.press;if(P&&P.lp&&!P.long&&P.inside&&now-P.t0>480){P.long=true;doAct(P.act,P.arg,true)}
  const z=ZM.z;if(PT.mode!=='pan'&&PT.mode!=='pan2'&&(CAM.vx||CAM.vy)){CAM.x+=CAM.vx*dt/z;CAM.y+=CAM.vy*dt/z;const k=Math.pow(.02,dt);CAM.vx*=k;CAM.vy*=k;if(Math.abs(CAM.vx)<3&&Math.abs(CAM.vy)<3)CAM.vx=CAM.vy=0;clampCam()}
  if(MODE==='game'&&!SCR){const sp=180*dt/z;if(KEYS.ArrowLeft||KEYS.KeyA&&!KEYS.cmd)CAM.x-=sp;if(KEYS.ArrowRight)CAM.x+=sp;if(KEYS.ArrowUp||KEYS.KeyW)CAM.y-=sp;if(KEYS.ArrowDown||KEYS.KeyS)CAM.y+=sp;if(KEYS.ArrowLeft||KEYS.ArrowRight||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.KeyW||KEYS.KeyS)clampCam()}
- padTick(dt)}
+ padTick(dt);uxTick(dt)}
 const KEYS={};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
+ if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
  if(MODE==='game'&&!SCR){const map=G.mode==='human'?HKEYS:{Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop',KeyC:'call'};
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}

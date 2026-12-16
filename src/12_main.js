@@ -14,7 +14,7 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
  const bud=OPT.hq?1.7e6:5.5e5;let m=1;while(dw*dh/(m*m)>bud&&m<8)m++;
  wcv.width=Math.ceil(dw/m);wcv.height=Math.ceil(dh/m);wcv.style.width=(wcv.width*m/DPR)+'px';wcv.style.height=(wcv.height*m/DPR)+'px';
  wctx=wcv.getContext('2d',{alpha:false});wctx.imageSmoothingEnabled=false;ZM.R=S/m;ZM.ox=Math.round(l*DPR/m);ZM.oy=Math.round(t*DPR/m);UI.wclr=0;
- layout();const zr=zoomRange();ZM.k=clamp(Math.round(ZM.want*ZM.R),zr[0],zr[1]);ZM.z=ZM.k/ZM.R;ZM.hd=OPT.hd&&ZM.z>=1.45?1:0;if(G)clampCam();applyCRT()}
+ layout();uxZoomFit();if(G)clampCam();applyCRT()}
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
 function fxReset(){PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
 function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1;sz=sz||MAPSZ.big;setWorld(sz[0],sz[1]);

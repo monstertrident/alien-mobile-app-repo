@@ -21,15 +21,15 @@ function drawConfirm(){const c=UI.conf;dimBg(.75);const w=mW(),x=mX(),lines=wrap
  const bw=(w-14)>>1,by=y+h-bH()-4;button(x+4,by,bw,bH(),c.yl,'cyes',0,c.danger?16:32);button(x+w-4-bw,by,bw,bH(),'NO','cno',0,0)}
 function firstEmptySlot(){for(let i=1;i<=3;i++)if(!sGet(SLOTK[i]))return i;return 1}
 // ---------- title ----------
-function drawTitleScreens(dt){if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;default:scrMain()}}
+function drawTitleScreens(dt){if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;default:scrMain()}}
 function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+7;
  txt('YOU ARE THE MONSTER',W>>1,y,'#ff5fae',1,1,UIC.sh);y+=8;txt('RAISE THE BROOD. DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
  y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
  if(m&&!m.bad)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
  y=mbtn(y,'NEW GAME','new',0,m&&!m.bad?0:32,'PLAY THE BROOD OR THE INVASION',UIC.dim);
  y=mbtn(y,'LOAD GAME','load',0,0,'3 SLOTS + AUTOSAVE',UIC.dim);
- const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);
- const fy=H-SAFE.b-(L.btnH>24?20:16);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V1.0  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
+ const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);ulTitleBtn(y+bH());
+ const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
 function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle(hm?'NEW INVASION':'NEW BROOD',y);const x=mX(),w=mW(),g=3;
  txt('PLAY AS',x,y+2,UIC.dim);y+=10;{const b2=(w-g)>>1;button(x,y,b2,bH()+4,'THE BROOD','nmode','brood',hm?0:4,'ALIEN QUEEN',hm?UIC.dim:'#ff8fd0');button(x+b2+g,y,b2,bH()+4,'THE HUMANS','nmode','human',hm?4:0,'INVASION FORCE',hm?'#4fe3ff':UIC.dim)}y+=bH()+10;
  txt('DIFFICULTY',x,y+2,UIC.dim);y+=10;const bw3=Math.floor((w-g*2)/3);
@@ -78,7 +78,7 @@ function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];
 // ---------- in-game overlays ----------
 function drawOverlay(dt){
  if(MODE==='summary'){scrSummary(dt);return}if(MODE==='over'){scrOver(dt);return}if(MODE==='victory'){scrVictory(dt);return}
- switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break}}
+ switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break;case'ulog':ulDraw();break}}
 function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);const D=G.dir;
  if(G.pt){txt(DIFF[G.diff].nm+' INVASION - SWARM '+G.h.sw.n+' - '+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;txt('SLAIN '+G.stats.kills+'  LOST '+G.stats.lost+'  TECH '+ROMAN[G.h.tech],W>>1,y,UIC.dim,1,1);y+=14}
  else{txt(DIFF[G.diff].nm+' - WAVE '+(D.ph==='active'?D.wave:D.wave+1)+(G.endless||G.won?' (ENDLESS)':'/20')+' - '+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
@@ -176,6 +176,7 @@ function menuAct(a,arg){switch(a){
  case'opts':UI.optBack=SCR;SCR='options';sfx('ui');break;
  case'help':UI.helpBack=SCR;SCR='help';UI.helpPg=0;sfx('ui');break;
  case'hpg':UI.helpPg=clamp(UI.helpPg+arg,0,HELP.length-1);sfx('ui');break;
+ case'ulog':case'ulpg':case'ulclose':ulAct(a,arg);break;
  case'diff':UI.newDiff=arg;sfx('ui');break;
  case'tut':UI.newTut=arg;sfx('ui');break;
  case'nmode':UI.newMode=arg;sfx('ui');break;

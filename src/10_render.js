@@ -10,10 +10,8 @@ const CSPK=[];for(let i=0;i<40;i++)CSPK.push({x:0,y:0,t:0,m:1});
 // The world is drawn on its own canvas (#w) at near device resolution, scaled by the zoom (ZM.k pixels per
 // world pixel). The HUD, menus, minimap and screen-space markers stay on the crisp low-res UI canvas above it.
 function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(Math.random()-.5)*SHK.m*2;sy=(Math.random()-.5)*SHK.m*2;if(SHK.t<=0)SHK.m=0}
- const uctx=ctx;ctx=wctx;const k=ZM.k,hd=ZM.hd,rk=hd?k:1;
- const cx=Math.round((CAM.x+sx)*rk)/rk,cy=Math.round((CAM.y+sy)*rk)/rk,t=G.t;ZM.cx=cx;ZM.cy=cy;
- VX0=-ZM.ox/k;VY0=-ZM.oy/k;VX1=VX0+wcv.width/k;VY1=VY0+wcv.height/k;
- ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07030b';ctx.fillRect(0,0,wcv.width,wcv.height);ctx.setTransform(k,0,0,k,ZM.ox,ZM.oy);
+ const uctx=ctx;ctx=wctx;const k=ZM.k,hd=ZM.hd;uxWorldPre(sx,sy);const cx=ZM.cx,cy=ZM.cy,t=G.t;
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07030b';ctx.fillRect(0,0,wcv.width,wcv.height);ctx.setTransform(k,0,0,k,ZM.tx,ZM.ty);
  const th=hd&&HDT.done;ctx.imageSmoothingEnabled=th&&k%HDT.q!==0;blitWorld(th?HDT.cv:terrCv,cx,cy,th?HDT.q:1);
  const ch=hd&&HDC.done;ctx.imageSmoothingEnabled=ch&&k%HDC.q!==0;blitWorld(ch?HDC.cv:creepCv,cx,cy,ch?HDC.q:1);ctx.imageSmoothingEnabled=hd&&k%4!==0;
  if(hd&&!HDT.done)hdJob();
@@ -40,7 +38,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  if(UI.place){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
   if(d.rng){ctx.globalAlpha=.45;circDraw(x,y,d.rng,.75);ctx.globalAlpha=1}if(d.creep&&d.t===0){ctx.globalAlpha=.3;ctx.fillStyle='#ff5fae';circDraw(x,y,d.creep,.87);ctx.globalAlpha=1}}
  if(UI.strike){const x=UI.sx-cx,y=UI.sy-cy;ctx.fillStyle=((NOW*6)|0)%2?'#4fe3ff':'#c9f8ff';circDraw(x,y,18,.6);circDraw(x,y,10,.6)}
- ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx=uctx;VX0=0;VY0=0;VX1=W;VY1=H;
+ uxWorldPost(dt);ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx=uctx;VX0=0;VY0=0;VX1=W;VY1=H;
  // ---- screen-space layer on the UI canvas ----
  ctx.clearRect(0,0,W,H);
  if(G.tp){const a=.5+.5*Math.sin(NOW*4);ctx.fillStyle='rgba(79,227,255,'+(.25+.35*a).toFixed(2)+')';ctx.fillRect(0,L.viewT,W,1);ctx.fillRect(0,L.viewB-1,W,1);ctx.fillRect(0,L.viewT,1,L.viewB-L.viewT);ctx.fillRect(L.viewR-1,L.viewT,1,L.viewB-L.viewT)}
