@@ -28,7 +28,7 @@
 //   vxPlaceWhy(type,x,y,pod)->''|reason  all placement rules (edge, creep, pools, rocks, fungus, buildings, CP/zone rules)
 //   hCanBuild(type,x,y,pod)->bool  = !vxPlaceWhy   (pod=1: an orbital turret pod, ignores the CP radius)
 //   vxCanPlaceCP(x,y)->bool        a command post fits: inside a cleared zone and >= 200 px from the hive heart
-//   vxInCPRange(x,y)->cp|null      the finished command post whose build radius (70 px) covers x,y
+//   vxInCPRange(x,y)->cp|null      the finished command post whose build radius (vxCPR(cp): 80 px, 07h_build.js) covers x,y
 //   vxCanBuildAt(type,x,y)->bool   only the CP/zone part of the rules
 //   hFindSpot(type,x,y,pod)->[x,y]|null  nearest valid spot (spiral search)
 //   vxFindZoneSpot(x,y,minHeart)->[x,y]|null  nearest spot where a zone can start and a CP could stand later
@@ -37,7 +37,7 @@
 //   vxWallLine(x1,y1,x2,y2,o)->[[x,y,o],...]  axis-aligned cells from cell(x1,y1) toward x2,y2 (max 16; one cell uses o)
 //   vxLayFence(x1,y1,x2,y2,eng,o)->n  pay 15 CR per segment and lay that fence line on its valid cells. Returns n placed.
 //   a gate is vxBuildAt('gate',x,y,eng,o): 40 CR, VERTX walks through, the brood is blocked and has to break it.
-// Combat: vxAura(e)->{dmg,hp} FIELD LINK (+5% damage, +5% health for VERTX units within 70 px of a finished CP);
+// Combat: vxAura(e)->{dmg,hp} FIELD LINK (+5% damage, +5% health for VERTX units within a finished CP's range vxCPR);
 //   vxArc(e,t,dmg) arc trooper chain lightning (3 jumps within 18 px, 70% per jump, hits air);
 //   vxWallBlock(e) a brood unit stuck against a fence/gate attacks it.
 // Hooks called by shared code: vxInit, vxUpdate, wallPush (physics), vxDrawGround/vxDrawTop/vxDrawWall (render),
@@ -71,7 +71,7 @@ const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','SEND A RAIDER TO SCOU
  'ARC TROOPERS CHAIN LIGHTNING THROUGH SWARMS.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','SEVERAL DROPSHIPS CAN FLY AT ONCE.','CPS EARN CREDITS. BOARD FUNDING RUNS OUT.',
  'A DEAD QUEEN IS REBORN IN 75 SECONDS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
 // clearing zones / command posts / walls
-const VXZR=40,VXZCREEP=30,VXZT=25,VXZMAX=3,VXZIDLE=240,VXCPR=70,VXCPHEART=200,VXWMAX=16,VXARCR=18;
+const VXZR=40,VXZCREEP=30,VXZT=25,VXZMAX=3,VXZIDLE=240,VXCPR=80,VXCPHEART=200,VXWMAX=16,VXARCR=18;
 const VXNEEDCP={turret:1,outpost:1,pylon:1,fence:1,gate:1};
 function hDefault(){return{cr:0,tech:1,arm:{wpn:0,arm:0,med:0},cd:{strike:0,pod:0,medevac:0,drop:0,stim:0},man:[],inc:0,hitT:-99,fundT:0,lz:null,intel:null,seen:0,zones:[],zid:0,brief:0,dsMax:3}}
 function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k]!==undefined)d[k]=o[k];for(const k in o)if(d[k]===undefined)d[k]=o[k];d.arm=Object.assign(hDefault().arm,o.arm||{});d.cd=Object.assign(hDefault().cd,o.cd||{});if(!Array.isArray(d.man))d.man=[];if(!Array.isArray(d.zones))d.zones=[];return d}
@@ -89,7 +89,8 @@ function vxUpdate(dt){vxCache();const hs=G.h;if(!Array.isArray(hs.zones))hs.zone
  VXU.g-=dt;if(VXU.g<=0){VXU.g=.2;vxGateTick()}
  for(const b of VXB)if(b.t>0)b.t-=dt;
  if(!G.pre)vxZoneFx();
- if(G.pt===1&&!G.pre&&G.vxOn&&!G.bot)vxBrief(dt)}
+ if(G.pt===1&&!G.pre&&G.vxOn&&!G.bot)vxBrief(dt);
+ if(typeof bldTick==='function')bldTick(dt)}
 function vxCPCache(){const l=VXU.cps;l.length=0;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp)l.push(e)}
 // the lore briefing for the VERTX player, a few toasts after taking command
 function vxBrief(dt){const hs=G.h;if(hs.brief>=4)return;hs.briefT=(hs.briefT||0)-dt;if(hs.briefT>0)return;hs.briefT=3.2;
@@ -98,9 +99,9 @@ function vxBrief(dt){const hs=G.h;if(hs.brief>=4)return;hs.briefT=(hs.briefT||0)
 
 // ---------- FIELD LINK aura ----------
 const VXAURA1={dmg:1,hp:1},VXAURA2={dmg:1.05,hp:1.05};
-// vxAura(e): damage / max-hp multipliers for a VERTX unit: +5% each within 70 px of a finished command post. Shared objects.
-function vxAura(e){if(e.t!==1||e.d.bld||e.sp||VXU.G!==G)return VXAURA1;const l=VXU.cps,r2=VXCPR*VXCPR;
- for(let i=0;i<l.length;i++){const c=l[i];if(!c.dead&&dd(e.x,e.y,c.x,c.y)<r2)return VXAURA2}return VXAURA1}
+// vxAura(e): damage / max-hp multipliers for a VERTX unit: +5% each within a finished command post's range. Shared objects.
+function vxAura(e){if(e.t!==1||e.d.bld||e.sp||VXU.G!==G)return VXAURA1;const l=VXU.cps;
+ for(let i=0;i<l.length;i++){const c=l[i],r=vxCPR(c);if(!c.dead&&dd(e.x,e.y,c.x,c.y)<r*r)return VXAURA2}return VXAURA1}
 
 // ---------- clearing ----------
 // an armed VERTX ground unit that counts for clearing (not engineers, medics, fliers or buildings)
@@ -139,7 +140,7 @@ function vxFindZoneSpot(x,y,minHeart){const h=G.heart,mh=(minHeart||VXCPHEART+15
  x=Math.round(x);y=Math.round(y);if(ok(x,y))return[x,y];for(let rad=10;rad<200;rad+=10)for(let a=0;a<TAU;a+=.4){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);if(ok(px,py))return[px,py]}return null}
 
 // ---------- placement rules ----------
-function vxInCPRange(x,y){const r2=VXCPR*VXCPR;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp&&dd(x,y,e.x,e.y)<r2)return e;return null}
+function vxInCPRange(x,y){for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp){const r=vxCPR(e);if(dd(x,y,e.x,e.y)<r*r)return e}return null}
 // the command-post / cleared-zone part of the VERTX placement rules ('' = allowed)
 function vxRuleWhy(type,x,y){if(type==='hq'){const h=G.heart;if(h&&!h.dead&&dd(x,y,h.x,h.y)<VXCPHEART*VXCPHEART)return'TOO CLOSE TO THE HIVE';
   const z=vxZoneAt(x,y,1);if(!z||dd(x,y,z.x,z.y)>(z.r-8)*(z.r-8))return'NEEDS CLEARED GROUND';return''}
@@ -420,7 +421,7 @@ function hqRows(fr){const P=new Painter(22,18);
  P.ell(7,3,2.6,1.1,['t','T','u','W'],0);P.line(7,4,7,4,'t');P.px(7,2,fr?'C':'k');
  P.px(12,1,'C');P.px(13,1,'C');P.px(12,2,'k');P.px(13,2,'c');P.line(11,1,11,4,'u');
  return P.rows()}
-function drawHQ(e,x,y,t,wh){dS('hq',((t*2+e.id)|0)%2,x,y,false,wh);
+function drawHQ(e,x,y,t,wh){if((e.lvl|0)>=2&&typeof bldDrawCP==='function'){bldDrawCP(e,x,y,t,wh);return}dS('hq',((t*2+e.id)|0)%2,x,y,false,wh);
  if(((t*2)|0)%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;const g=glowSpr(3,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x+4-gw/2),rnd(y-18-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 // fences and gates (world draw; x,y = the cell centre in view coordinates)
 function vxWallSpr(e){const v=e.wo===1;return e.d.gate?(v?(e.gop?'gate_ov':'gate_cv'):(e.gop?'gate_o':'gate_c')):(v?'fence_v':'fence_h')}
@@ -449,11 +450,11 @@ function vxDrawGround(cx,cy){const Z=G.h&&G.h.zones;if(!Z)return;const sc=vxScor
    ctx.fillRect(hd?px-s/2:px|0,hd?py-s/2:py|0,s,s)}
   for(let k=0;k<6;k++){const a=k/6*TAU+.3,px=Math.round(x+Math.cos(a)*(r-3)),py=Math.round(y+Math.sin(a)*(r-3));ctx.fillStyle='#463452';ctx.fillRect(px-1,py-2,2,3);ctx.fillStyle=z.s===1&&((t*4+k)|0)%2?'#ff3b4a':'#7a1a30';ctx.fillRect(px-1,py-3,1,1)}}
  // command post build radius (FIELD LINK): faint, bright while placing a building that needs it or with a CP selected
- for(const e of ENTS){if(e.dead||e.type!=='hq'||e.prog<1||e.sp)continue;const x=e.x-cx,y=e.y-cy;if(x<VX0-VXCPR||x>VX1+VXCPR||y<VY0-VXCPR||y>VY1+VXCPR)continue;
-  const hi=(placing&&VXNEEDCP[UI.place])||e.sel;ctx.globalAlpha=hi?.75:.22;ctx.fillStyle=hi?'#4fe3ff':'#1a6f8a';vxDots(x,y,VXCPR,hi?3:5,hi?t*.15:0);ctx.globalAlpha=1}
+ for(const e of ENTS){if(e.dead||e.type!=='hq'||e.prog<1||e.sp)continue;const x=e.x-cx,y=e.y-cy,R=vxCPR(e);if(x<VX0-R||x>VX1+R||y<VY0-R||y>VY1+R)continue;
+  const hi=(placing&&VXNEEDCP[UI.place])||e.sel;ctx.globalAlpha=hi?.75:.22;ctx.fillStyle=hi?'#4fe3ff':'#1a6f8a';vxDots(x,y,R,hi?3:5,hi?t*.15:0);ctx.globalAlpha=1}
  if(placing&&UI.place==='hq'){const h=G.heart;if(h&&!h.dead){ctx.globalAlpha=.55;ctx.fillStyle='#ff3b4a';vxDots(h.x-cx,h.y-cy,VXCPHEART,6,0);ctx.globalAlpha=1}}}
 // over units: lightning, the clear aim ring, the fence/gate placement preview
-function vxDrawTop(cx,cy){const hd=hdOn();
+function vxDrawTop(cx,cy){const hd=hdOn();if(typeof bldDrawTop==='function')bldDrawTop(cx,cy);
  const vt=fogView();for(const b of VXB){if(b.t<=0||(vt===0&&!fogSees(0,b.x0,b.y0)&&!fogSees(0,b.x1,b.y1)))continue;const R=mulberry32(b.s+((NOW*30)|0)),n=4,dx=b.x1-b.x0,dy=b.y1-b.y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;let px=b.x0-cx,py=b.y0-cy;
   const a=Math.min(1,b.t/.22*1.5);ctx.globalAlpha=a*.8;ctx.globalCompositeOperation='lighter';const g=glowSpr(6,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(b.x1-cx-gw/2),rnd(b.y1-cy-gh/2));ctx.globalCompositeOperation='source-over';
   ctx.globalAlpha=a;for(let i=1;i<=n;i++){const f=i/n,j=i<n?(R()-.5)*Math.min(6,L*.3):0,qx=b.x0+dx*f+nx*j-cx,qy=b.y0+dy*f+ny*j-cy;ctx.fillStyle='#4fe3ff';lineDraw(px,py+1,qx,qy+1);lineDraw(px+1,py,qx+1,qy);ctx.fillStyle=i%2?'#ffffff':'#c9f8ff';lineDraw(px,py,qx,qy);px=qx;py=qy}
@@ -571,7 +572,7 @@ function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:
  // 4. defences around finished command posts: a fence line with a gate facing the hive, then turrets / outposts / a pylon
  if(idle.length)for(const c of cps){if(c.prog<1)continue;
   if(!c.bw&&heart){if(hs.cr>=9*HBLD.fence.cost+HBLD.gate.cost){c.bw=1;hBotWall(c,heart,idle)}break}
-  const nt=ENTS.filter(o=>!o.dead&&o.type==='turret'&&dd(o.x,o.y,c.x,c.y)<VXCPR*VXCPR).length,no=countType('outpost',1);let t=null;
+  const nt=ENTS.filter(o=>!o.dead&&o.type==='turret'&&dd(o.x,o.y,c.x,c.y)<vxCPR(c)*vxCPR(c)).length,no=countType('outpost',1);let t=null;
   if(hs.tech>=2&&no<Math.min(3,ncp+1)&&hs.cr>=HBLD.outpost.cost+60+res)t='outpost';else if(nt<2&&hs.cr>=HBLD.turret.cost+50+res)t='turret';else if(hs.tech>=3&&nt>=2&&!c.py&&hs.cr>=HBLD.pylon.cost+150+res){t='pylon';c.py=1}
   if(t){const a=heart?Math.atan2(heart.y-c.y,heart.x-c.x)+rr(-.9,.9):Math.random()*TAU,d=t==='outpost'?rr(24,40):rr(22,34),sp=hFindSpot(t,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d);
    if(sp){vxBuildAt(t,sp[0],sp[1],[hBotNear(idle,sp[0],sp[1])]);break}}}
