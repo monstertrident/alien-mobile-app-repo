@@ -34,7 +34,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  for(const e of DRAW)drawEnt(e,cx,cy,t);
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
- fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);
+ fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);
  for(const e of DRAW)drawBars(e,cx,cy);
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);
  if(UI.place&&!DEF[UI.place].wall){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
@@ -99,7 +99,7 @@ function drawBars(e,cx,cy){if(e.hid||e.dead||e.fh)return;const show=e.sel||e.hur
  ctx.fillStyle=e.shield?'#4fe3ff':f>.55?(e.t===0?'#7cff4f':'#4fe3ff'):f>.28?'#ffc23d':'#ff3b4a';ctx.fillRect(bx,by,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),u*2);
  if(e.prog<1){ctx.fillStyle='#ffe14d';ctx.fillRect(bx,by+u*3,hd?w*e.prog:Math.ceil(w*e.prog),u)}
  else if(e.type==='cocoon'&&e.into){ctx.fillStyle='#ffe14d';ctx.fillRect(bx,by+u*3,hd?w*(1-e.tm/DEF[e.into].mt):Math.ceil(w*(1-e.tm/DEF[e.into].mt)),u)}
- if(e.t===0)brBars(e,bx,by,w,u)}
+ if(e.t===0)brBars(e,bx,by,w,u);if(typeof frontBars==='function')frontBars(e,bx,by,w,u)}
 // ===================== TITLE ART =====================
 let titleBg=null,logoCv=null,logoSh=null;const TSP=[];for(let i=0;i<40;i++)TSP.push({x:Math.random()*400,y:Math.random()*600,v:rr(3,10),p:Math.random()*6});
 const TSHIP={x:-40,y:60,t:3};

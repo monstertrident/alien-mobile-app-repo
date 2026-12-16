@@ -141,7 +141,8 @@ function cmpMatchInit(o){const N=CMP.next;G.cmp=null;G.rf=null;G.rfq=[];G.rfh=[]
  else{G.h.cr+=60*N.hg;G.bio+=40*N.ag;cmpSpawnNear(0,Array(N.ag).fill('skitter'))}
  // carried units: brood ones wake beside the hive, VERTX veterans ride the first drop
  const cr=N.carry||{};cmpSpawnNear(0,cr[0]||[]);for(const t of cr[1]||[])if(DEF[t])arr.push(t);if(arr.length)c.arr=arr;
- creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed()}
+ creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
+ typeof frontMatchInit==='function'&&frontMatchInit(N)}
 // a free spot near x,y (r0..r1 px away) that is not in a rock or a pool
 function cmpNearSpot(x,y,r0,r1){for(let k=0;k<24;k++){const a=Math.random()*TAU,d=rr(r0,r1),px=clamp(x+Math.cos(a)*d,8,WW-8),py=clamp(y+Math.sin(a)*d*.8,8,WH-8);
   if(inPool(px,py))continue;let ok=true;for(const q of MAP.rocks)if(dd(px,py,q.x,q.y)<(q.r+4)*(q.r+4)){ok=false;break}if(ok)return[px,py]}return[clamp(x,8,WW-8),clamp(y+r0,8,WH-8)]}

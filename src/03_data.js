@@ -96,7 +96,7 @@ function recalcEff(){
  // VERTX (team 1) stats are always computed, whoever plays that side
  const a=G&&G.h?G.h.arm:{wpn:0,arm:0,med:0};for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
   if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.spc&&(!b.bld&&!b.noatk||k==='medic'||k==='dropship'))e.hp=Math.round(b.hp*(1+.15*a.arm))}
-}
+ typeof frontEff==='function'&&frontEff()}
 function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m&&SPR[e.type+'_'+m]?e.type+'_'+m:e.type}
 // sprites for types the art pass has not drawn yet borrow an existing one (only fills names that are missing).
 // Runs once at boot right after buildSprites(); art defines its sprites before that (inside or from buildSprites).
