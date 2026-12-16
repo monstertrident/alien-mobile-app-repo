@@ -28,8 +28,8 @@ function nz(t,dur,vol,ft,f0,f1,dest,q){const c=AU.ctx,s=c.createBufferSource(),f
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(dest||AU.sfx);
  s.start(t,Math.random()*.5);s.stop(t+dur+.02);AU.voices++;s.onended=()=>{AU.voices--}}
 const SFXGAP={gun:.06,flame:.12,acid:.07,bite:.06,hit:.05,spore:.1,splat:.08,dart:.07,rail:.15,shell:.12,boom:.08,step:.2};
-// sfx(name, [worldX, worldY]) - positional sounds are attenuated when off screen
-function sfx(name,wx,wy){if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='running')return;
+// sfx(name, [worldX, worldY]) - positional sounds are attenuated when off screen; orbit sounds (SPX) play only while a space view is shown
+function sfx(name,wx,wy){if(G&&G.pre)return;if(SPX&&wx!==undefined){if(NOW-SPVT>.4)return;wx=undefined}if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='running')return;
  const c=AU.ctx,t=c.currentTime,gap=SFXGAP[name]||.03;if(AU.last[name]&&t-AU.last[name]<gap)return;if(AU.voices>26)return;AU.last[name]=t;
  let v=1;if(wx!==undefined&&typeof CAM!=='undefined'){const dx=wx-(CAM.x+W/2),dy=wy-(CAM.y+H/2),d=Math.sqrt(dx*dx+dy*dy);v=d<130?1:d>320?0:1-(d-130)/190;if(v<=0)return}
  switch(name){
@@ -62,6 +62,7 @@ function sfx(name,wx,wy){if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='run
  case'evolve':[392,523,659,784].forEach((f,i)=>osc('sawtooth',f,f*1.01,t+i*.07,.2,.05));nz(t,.4,.06,'bandpass',900,3000,null,5);break;
  case'drop':osc('sawtooth',90,60,t,.6,.08*v);nz(t,.6,.12*v,'lowpass',500,200);break;
  case'dna':osc('square',1200,1800,t,.04,.035*v);break;
+ case'zap':nz(t,.12,.16*v,'bandpass',5200,1800,null,2);osc('square',1400,700,t,.07,.04*v);osc('sawtooth',2200,900,t+.02,.05,.025*v);break;
  case'bio':osc('triangle',900,1200,t,.04,.03*v);break;
  case'strike':osc('sawtooth',1800,1800,t,.08,.05);osc('sawtooth',1800,1800,t+.15,.08,.05);break;
  case'beam':nz(t,.8,.4,'lowpass',3000,100);osc('sawtooth',60,40,t,.8,.2);break;

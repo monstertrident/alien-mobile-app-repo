@@ -45,15 +45,6 @@ function buildSprites(){
  defS('brute_ravager',A,[
   ['....w..w...','....PwPw...','..PPPPPPP..','.PPqPPPPPMy','PPPPPPPPMMx','.MMMMMMMMxx','.mmmmmmmmm.','..mm..mm...','.mm...mm...'],
   ['....w..w...','....PwPw...','..PPPPPPP..','.PPqPPPPPMy','PPPPPPPPMMx','.MMMMMMMMxx','.mmmmmmmmm.','...mm..mm..','...mm...mm.']]);
- defS('flyer',A,[
-  ['Pq.....qP','.Pp...pP.','..pMMMp..','...MMMy..','...mmm...'],
-  ['.........','...MMMy..','PPpMMMpPP','q..mmm..q','.........']]);
- defS('flyer_bat',A,[
-  ['Pq.....qP','PPp...pPP','.PpGaGpP.','..GaAaGy.','...GGG...'],
-  ['.........','...GaGy..','PPpaAapPP','Pq.GGG.qP','.........']]);
- defS('flyer_leech',A,[
-  ['Xx.....xX','.Xx...xX.','..xMMMx..','...MMMy..','..m.m.m..'],
-  ['.........','...MMMy..','XXxMMMxXX','x.m.m.m.x','.........']]);
  // queen: procedural per level
  for(let lv=1;lv<=6;lv++)defS('queen'+lv,A,[queenRows(lv,0),queenRows(lv,1)]);
 

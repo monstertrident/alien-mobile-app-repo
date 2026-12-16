@@ -1,9 +1,9 @@
 // ===================== FX: particles, projectiles, decals =====================
 const NP=900,PX=new Float32Array(NP),PY=new Float32Array(NP),PVX=new Float32Array(NP),PVY=new Float32Array(NP),PL=new Float32Array(NP),PML=new Float32Array(NP),PGR=new Float32Array(NP),PSZ=new Uint8Array(NP),PTY=new Uint8Array(NP),PC=new Array(NP).fill('#fff');let pHead=0;
-// type 0 normal, 1 additive glow
-function part(x,y,vx,vy,life,col,size,type,grav){const i=pHead;pHead=(pHead+1)%NP;PX[i]=x;PY[i]=y;PVX[i]=vx;PVY[i]=vy;PL[i]=life;PML[i]=life;PC[i]=col;PSZ[i]=size||1;PTY[i]=type||0;PGR[i]=grav||0}
+// type 0 normal, 1 additive glow. While the space layer simulates (SPX, 07s_space) these fx calls go to the orbit fx lists.
+function part(x,y,vx,vy,life,col,size,type,grav){if(SPX){spPart(x,y,vx,vy,life,col,size,type===1);return}const i=pHead;pHead=(pHead+1)%NP;PX[i]=x;PY[i]=y;PVX[i]=vx;PVY[i]=vy;PL[i]=life;PML[i]=life;PC[i]=col;PSZ[i]=size||1;PTY[i]=type||0;PGR[i]=grav||0}
 function partsUpd(dt){for(let i=0;i<NP;i++){if(PL[i]<=0)continue;PL[i]-=dt;PX[i]+=PVX[i]*dt;PY[i]+=PVY[i]*dt;PVY[i]+=PGR[i]*dt;const dr=1-dt*1.5;PVX[i]*=dr;PVY[i]*=dr}}
-function partsDraw(cx,cy,add){const hd=hdOn(),hs=hd?.62:1;for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;let x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;
+function partsDraw(cx,cy,add){const hd=hdOn(),hs=hd?.62:1,vt=fogView();for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;let x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;if(vt>=0&&!fogSees(vt,PX[i],PY[i]))continue;
  let s=PL[i]<PML[i]*.3&&PSZ[i]>1?PSZ[i]-1:PSZ[i];ctx.fillStyle=PC[i];if(add)ctx.globalAlpha=Math.min(1,PL[i]/PML[i]*1.6);if(hd){s*=hs;x-=s*.2;y-=s*.2}else{x|=0;y|=0}ctx.fillRect(x,y,s,s)}if(add)ctx.globalAlpha=1}
 // ---- projectiles ----
 const NQ=400,QX=new Float32Array(NQ),QY=new Float32Array(NQ),QSX=new Float32Array(NQ),QSY=new Float32Array(NQ),QTX=new Float32Array(NQ),QTY=new Float32Array(NQ),QT=new Float32Array(NQ),QD=new Float32Array(NQ),QA=new Float32Array(NQ),QDM=new Float32Array(NQ),QSP=new Float32Array(NQ),QTM=new Uint8Array(NQ),QK=new Uint8Array(NQ),QL=new Uint8Array(NQ),QPI=new Uint8Array(NQ),QOX=new Float32Array(NQ),QOY=new Float32Array(NQ);
@@ -20,7 +20,7 @@ function projUpd(dt){for(let i=0;i<NQ;i++){if(!QL[i])continue;const t=QTG[i];if(
  if(QSP[i]>0){blast(x,y+2,QSP[i],QDM[i],QTM[i],src&&!src.dead?src:null,k===3&&t&&t.z>3);if(k===6){fxBoom(x,y,QSP[i]*.8);sfx('boom',x,y)}else{fxAcidSplash(x,y,QSP[i]);sfx('splat',x,y)}}
  else if(t&&!t.dead&&!t.hid){hurt(t,QDM[i],src&&!src.dead?src:null,QPI[i]);if(QTM[i]===0){for(let n=0;n<4;n++)part(x,y,rr(-25,25),rr(-25,10),.35,k===2?'#a46ad6':'#7cff4f',1,0,60)}else{part(x,y,rr(-15,15),rr(-15,15),.15,'#ffc23d',1,1,0);sfx('hit',x,y)}}
  else{part(x,y,0,0,.3,QTM[i]?'#ffc23d':'#7cff4f',1,0,0)}}}
-function projDraw(cx,cy){for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<VX0-6||y<VY0-6||x>VX1+6||y>VY1+6)continue;
+function projDraw(cx,cy){const vt=fogView();for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<VX0-6||y<VY0-6||x>VX1+6||y>VY1+6)continue;if(vt>=0&&!fogSees(vt,QX[i],QY[i]))continue;
  switch(QK[i]){case 1:ctx.fillStyle='#2fa83f';ctx.fillRect(x-1,y-1,2,2);ctx.fillStyle='#d4ff9a';ctx.fillRect(x,y-1,1,1);break;
  case 2:ctx.fillStyle='#a46ad6';ctx.fillRect(x-1,y,2,1);ctx.fillStyle='#ffb3dc';ctx.fillRect(x,y,1,1);break;
  case 3:dImg(glowSpr(3,'#7cff4f'),x-3,y-3);ctx.fillStyle='#d4ff9a';ctx.fillRect(x-1,y-1,2,2);break;
@@ -32,21 +32,21 @@ const DEC=[];for(let i=0;i<150;i++)DEC.push({x:0,y:0,t:0,k:0,s:0});let dHead=0;
 const decSpr=[];
 function buildDecals(){const cols=[['#3e1a3a','#6b1f5e','#8a2a6e'],['#123b1c','#1f5e2e','#2a7a36'],['#0e0a0c','#1c1418','#2a2024'],['#2a1c10','#3e2a16','#5a3c1c']];
  for(let k=0;k<4;k++)for(let v=0;v<3;v++){const s=7+v*2,c=mkCv(s,s),x=cx2d(c),R=mulberry32(k*31+v*7+1);for(let n=0;n<s*2.2;n++){const a=R()*TAU,d=R()*s*.45;x.fillStyle=cols[k][(R()*3)|0];x.fillRect(Math.round(s/2+Math.cos(a)*d),Math.round(s/2+Math.sin(a)*d*.6),1+(R()<.3?1:0),1)}decSpr.push(c)}}
-function decal(x,y,k,big){const d=DEC[dHead];dHead=(dHead+1)%DEC.length;d.x=x;d.y=y;d.t=big?40:22;d.k=k*3+(big?2:(Math.random()*2|0));d.s=0}
+function decal(x,y,k,big){if(SPX)return;const d=DEC[dHead];dHead=(dHead+1)%DEC.length;d.x=x;d.y=y;d.t=big?40:22;d.k=k*3+(big?2:(Math.random()*2|0));d.s=0}
 function decUpd(dt){for(const d of DEC)if(d.t>0)d.t-=dt}
 function decDraw(cx,cy){for(const d of DEC){if(d.t<=0)continue;const c=decSpr[d.k];const x=(d.x-cx-c.width/2)|0,y=(d.y-cy-c.height/2)|0;if(x<VX0-12||y<VY0-12||x>VX1||y>VY1)continue;ctx.globalAlpha=Math.min(1,d.t/6)*.85;const h=hdC(c);if(h!==c)ctx.drawImage(h,x,y,c.width,c.height);else ctx.drawImage(c,x,y)}ctx.globalAlpha=1}
 // ---- float texts, beams, rings, markers, pings ----
 const FT=[];for(let i=0;i<30;i++)FT.push({x:0,y:0,t:0,s:'',c:''});let ftH=0;
-function floatT(s,x,y,c){const f=FT[ftH];ftH=(ftH+1)%FT.length;f.x=x;f.y=y;f.t=1.1;f.s=s;f.c=c}
+function floatT(s,x,y,c){if(SPX){spFloat(s,x,y,c);return}const f=FT[ftH];ftH=(ftH+1)%FT.length;f.x=x;f.y=y;f.t=1.1;f.s=s;f.c=c}
 const BM=[];for(let i=0;i<24;i++)BM.push({x0:0,y0:0,x1:0,y1:0,t:0,m:1,c:''});let bmH=0;
-function fxBeam(x0,y0,x1,y1,c,t){const b=BM[bmH];bmH=(bmH+1)%BM.length;b.x0=x0;b.y0=y0;b.x1=x1;b.y1=y1;b.t=t;b.m=t;b.c=c}
+function fxBeam(x0,y0,x1,y1,c,t){if(SPX){spBeam(x0,y0,x1,y1,c,t,1);return}const b=BM[bmH];bmH=(bmH+1)%BM.length;b.x0=x0;b.y0=y0;b.x1=x1;b.y1=y1;b.t=t;b.m=t;b.c=c}
 const RG=[];for(let i=0;i<16;i++)RG.push({x:0,y:0,r0:0,r1:0,t:0,m:1,c:''});let rgH=0;
-function fxRing(x,y,r0,r1,t,c){const g=RG[rgH];rgH=(rgH+1)%RG.length;g.x=x;g.y=y;g.r0=r0;g.r1=r1;g.t=t;g.m=t;g.c=c}
+function fxRing(x,y,r0,r1,t,c){if(SPX){spRing(x,y,r0,r1,t,c);return}const g=RG[rgH];rgH=(rgH+1)%RG.length;g.x=x;g.y=y;g.r0=r0;g.r1=r1;g.t=t;g.m=t;g.c=c}
 const MK=[];for(let i=0;i<8;i++)MK.push({x:0,y:0,t:0,k:0});let mkH=0;
 function marker(x,y,k){const m=MK[mkH];mkH=(mkH+1)%MK.length;m.x=x;m.y=y;m.t=.6;m.k=k}
 const PING=[];for(let i=0;i<6;i++)PING.push({x:0,y:0,t:0});let pgH=0;
-function ping(x,y){const p=PING[pgH];pgH=(pgH+1)%PING.length;p.x=x;p.y=y;p.t=3}
-const SHK={t:0,m:0};function shake(m){if(!OPT.shake)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
+function ping(x,y){if(SPX)return;const p=PING[pgH];pgH=(pgH+1)%PING.length;p.x=x;p.y=y;p.t=3}
+const SHK={t:0,m:0};function shake(m){if(!OPT.shake||SPX)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
 const FLASH={t:0,c:'#fff'};function flash(c,t){FLASH.c=c;FLASH.t=t||.2}
 function fxUpd(dt){for(const f of FT)if(f.t>0){f.t-=dt;f.y-=dt*12}for(const b of BM)if(b.t>0)b.t-=dt;for(const g of RG)if(g.t>0)g.t-=dt;for(const m of MK)if(m.t>0)m.t-=dt;for(const p of PING)if(p.t>0)p.t-=dt}
 function lineDraw(x0,y0,x1,y1){if(hdOn()){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(.45,1.2/ZM.z);ctx.beginPath();ctx.moveTo(x0+.5,y0+.5);ctx.lineTo(x1+.5,y1+.5);ctx.stroke();return}x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<400;i++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}

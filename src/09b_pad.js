@@ -1,6 +1,7 @@
 // ===================== GAMEPAD (console controllers through the browser Gamepad API) =====================
 // Left stick pans, right stick (up/down) or LB/RB zooms, A acts at the crosshair or presses the focused button,
 // B cancels, D-pad moves a focus ring over any on-screen button (menus included), START = tactical pause.
+// LT + A at the crosshair adds a unit to the group or takes it out; LT alone clears the group when let go.
 const PAD={b:[],fk:'',rep:0,zt:0,st:0};
 function padBtn(k){for(let i=0;i<nB;i++){const b=BTN[i];if(!(b.fl&256)&&b.act+'|'+b.arg===k)return b}return null}
 function padCur(){return[L.viewR/2,(L.viewT+L.viewB)/2]}
@@ -10,18 +11,19 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  const ax=gp.axes||[],dz=v=>Math.abs(v)<.2?0:v,lx=dz(ax[0]||0),ly=dz(ax[1]||0),ry=dz(ax[3]||0);
  const game=MODE==='game'&&!SCR&&!UI.conf;
  if(game&&(lx||ly)){PAD.fk='';const sp=240*dt/ZM.z;CAM.x+=lx*Math.abs(lx)*sp;CAM.y+=ly*Math.abs(ly)*sp;clampCam()}
- if(game&&ry){PAD.zt-=dt;if(PAD.zt<=0){zoomStep(ry<0?1:-1);PAD.zt=.3}}else PAD.zt=0;
+ if(game&&ry)uxZoomBy(Math.exp(-ry*Math.abs(ry)*dt*1.6));
  let dir=null;const dp=now[12]?[0,-1]:now[13]?[0,1]:now[14]?[-1,0]:now[15]?[1,0]:(!game&&(lx||ly))?(Math.abs(lx)>Math.abs(ly)?[Math.sign(lx),0]:[0,Math.sign(ly)]):null;
  if(dp){PAD.rep-=dt;if(PAD.rep<=0){dir=dp;PAD.rep=PAD.st?.13:.38;PAD.st=1}}else{PAD.rep=0;PAD.st=0}
  if(dir)padMove(dir);
  const fb=PAD.fk?padBtn(PAD.fk):null;if(PAD.fk&&!fb)PAD.fk='';
- if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();tapWorld(c[0],c[1])}else padMove([0,1])}
+ if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();if(now[6]){PAD.ltU=1;selToggle(c[0],c[1])}else tapWorld(c[0],c[1])}else padMove([0,1])}
  if(hit(1)){if(UI.conf)doAct('cno');else if(game){if(PAD.fk)PAD.fk='';else if(UI.place||UI.menu||UI.rally||UI.strike)doAct('bx');else if(SEL.length)doAct('clear')}
-  else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back');else if(MODE==='summary')doAct('continue')}
+  else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back')}
+ if(MODE==='game'&&SCR==='sky'){if(ry)skySetZ(skyZoom()*Math.exp(-ry*Math.abs(ry)*dt*1.6));if(hit(4))doAct('skyz',-1);if(hit(5))doAct('skyz',1)}
  if(!game)return;
  if(hit(2))doAct(G.mode==='human'?'hsel':'egg');if(hit(3))doAct('army');
  if(hit(4))zoomStep(-1);if(hit(5))zoomStep(1);
- if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))doAct('clear');
+ if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]&&!now[6]&&!PAD.ltU)doAct('clear');
  if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11)&&G.mode==='human')doAct('ship')}
 function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur();
  const cx=cur?cur.x+cur.w/2:(MODE==='game'&&!SCR?c[0]:W/2),cy=cur?cur.y+cur.h/2:(MODE==='game'&&!SCR?H:-20);

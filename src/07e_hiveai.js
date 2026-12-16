@@ -1,0 +1,442 @@
+// ===================== 07e_hiveai: THE HIVE AI (owned by the hive AI agent) =====================
+// hiveAI(dt) commands the brood whenever no person does: VERTX-player matches (from the first second of the head start,
+// G.pre, before VERTX has arrived) and the AI-vs-AI test mode XBT.startH(d,seed,2). It thinks every DIFF[d].aiT s.
+//
+// SYMMETRY RULE: it plays like another human player. It acts only through the actions the brood buttons and keys call
+// (brLayEgg / brSetAutoLay, brMorph, brStartUltra, brBuildAt with a drone like the build cursor, buyMut, buyUpg, brBuyUp,
+// brUpgradePool, brAscendHeart, brOrderAscend / brOrderReturn, brRegrowHeart, scream, frenzy, cmpCall, the GATHER order
+// and move / attack orders with the same effect as cmdMove / cmdAttack), with the same costs, cooldowns and limits. It
+// never gets free units or biomass. It only knows what a brood player could know: what its units and buildings see right
+// now (their sight radius), what it remembers from earlier sightings (memories go stale and are forgotten), the HUD (the
+// VERTX IN countdown, the warnings and minimap pings a brood player gets: where VERTX landed, where a dropship comes down,
+// where VERTX starts purging the rootmat, ground that was cleared, drop pods, orbital strike markers) and the SKY view of
+// the orbit (mothership, aegis, warhawks up there). Command posts, fences, gates, turrets and troops must be scouted.
+// Difficulty only changes how fast and how well it decides: DIFF[d].aiT (think interval) and HVQ (APM and quality).
+// EXTREME plays at its own sharpest row of HVQ; on top of that comes the campaign (perks and reinforcements newMatch gives the brood).
+//
+// What it does (DESIGN 4 + 6):
+//  - head start: a greedy economy while nobody knows the hive (drones, auto-lay, brood sacs ahead of supply, the gene
+//    pool, gut pits at far fungus, burrows), then an army and spore towers before the VERTX IN countdown runs out.
+//  - economy: drones per mined fungus node, more fields with gut pits as the near fungus runs dry, drones sent to the
+//    new fields, auto-lay toggled so the clutch stays below the 10-egg overload, sacs before the supply cap, DNA spent on
+//    GORGER drones first, then castes, genes and the royal line, and saved for the ascension when the queen gets there.
+//  - defence: answers what attacks the hive (after a reaction delay), royals and towers guard the queen, the queen
+//    screams at crowds, frenzies big fights, backs off when hurt and steps out of orbital strike markers. A dead heart is
+//    regrown by the queen at a safe spot; a dead queen is reborn by the heart (the army holds the heart meanwhile).
+//  - pressure on VERTX ground play: the army goes for the landing zone and every purge (clearing zone) it hears of, hunts
+//    young command posts, engineers and outposts, and plants gut pits on cleared ground so no command post fits there.
+//    Pushes have a cadence: gather at the rally point, push when clearly stronger, fall back when the push is lost.
+//  - counters what it has SEEN: brutes and borers vs turrets / walls (borers dig under fences and gates), spitters vs
+//    walkers and fliers, fewer swarmers vs flamers and arcs, swarmers vs snipers.
+//  - supply plan: once the ascension path is near, ground castes stop at the supply ceiling minus a reserve for the super
+//    broods (hvFlockRes), so the flock always has room; with the flock unlocked and supply full it trades its ground
+//    army on VERTX targets. Eggs never hatch past the cap (they wait), so auto-lay goes off before the clutch fills it.
+//  - late game: ascendant pool and heart once the queen allows, then skyreavers with void lancers behind them (2:1),
+//    the ultra brood when affordable; the flock ascends to orbit when it is big enough for the fleet it sees in the SKY
+//    view, is reinforced while it fights there and comes home to heal when it is losing.
+//  - campaign REINFORCEMENTS (cmpCanCall/cmpCall): normal and hard hold the offer (G.rf[0].hold) and call when the hive
+//    is attacked, a push starts, or the offer is about to run out; easy lets the default reaction call it.
+//
+// Public: hiveAI(dt); hvOwnsSpace() -> true while this AI runs the brood side (spAiTurn skips team 0 then);
+//   hvIntel() -> plain summary of the AI state and what it knows (tests, debugging); HVQ (difficulty knobs).
+// Test knob: G.hvd (0-3) makes hiveAI use that difficulty instead of G.diff.
+// State: G.hv (plain data, saved with the match): think timer t, action points ap, memory iv {u: units, b: buildings,
+//   z: zones, pg: pings}, army state st ('hold'|'push'|'back') with target tg and start power p0, threat thr, scout sc,
+//   orbit state (flT, fp0), reserves res, last macro round mT. Entity fields: hvr (role: 's' scout; '' army), hvp/hvT on
+//   building sites (last progress seen and when, to send a second drone to a stuck site).
+
+// Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME has its own, sharpest row.
+// apm: actions per second; react: s before it answers a threat away from the heart; dpn: drones per mined fungus node;
+// dmax: most drones; sacM: free supply it keeps (sac timing); eggT: larvae + eggs it keeps ready; pool: s into the match
+// for the gene pool; pitAt: near fungus share left when it expands; tw: spore towers (+1 per 6 min); bur: burrows;
+// counter: 0..1 how much it counters what it saw; micro: 0 none, 1 some, 2 full (queen, strikes, focus); scout: s between
+// scouting runs; pushK: strength ratio it wants before a push; retK: fall back below this share of the push strength;
+// minP: smallest army it pushes with; deny: 0 none, 1 hunts purges, 2 also plants gut pits on cleared ground; noise:
+// misjudgement of enemy strength; orbP: flock strength (SKY view units) it wants before going up; gene: DNA diligence;
+// att: s between macro rounds (tech, buildings, eggs, morphs, drones: how often the player looks at the hive); sacX: most
+// brood sacs it remembers to build (its supply ceiling, see hvCapMax); twX: most spore towers; rf: 1 holds the campaign
+// reinforcement offer and calls it itself; arrive: 1 goes for the landing zone at once; first: s after VERTX arrives
+// before its first push; pcd: s it regroups after a push; armyF: share of the army that pushes (the rest holds home);
+// tAsc: s after VERTX arrives before it starts the ascension path (0: whenever the queen allows, even in the head start);
+// planT: s after VERTX arrives from when it keeps supply free for the super broods (0: already in the head start).
+// rows: EASY, NORMAL, HARD, EXTREME (the sharpest: full speed, no supply ceiling, an early ascension)
+const HVQ=[
+ {apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
+ {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
+ {apm:2.5,att:4,react:1.2,dpn:2.2,dmax:22,sacM:6,sacX:16,eggT:7,pool:130,pitAt:.7,tw:3,twX:5,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:30,armyF:1,tAsc:1150,planT:0},
+ {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
+function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
+function hvQ(){return HVQ[Math.min(hvD(),3)]}
+// rough fighting value of a unit or defence, for strength estimates (both sides)
+const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,turret:2.6,pylon:3.5,hq:3,
+ skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4};
+// module caches (not saved; rebuilt when G changes)
+const HVA={G:null,vis:null,seen:[],army:[],flock:[],drones:[],larvae:[],royals:[],up:[],pits:[],towers:[],burrows:[],sites:[],blds:[],have:{},comp:{},
+ eggs:0,sup:0,cap:0,heart:null,queen:null,pool:null,home:[0,0],front:[0,1]};
+function hvCache(){if(HVA.G===G)return;HVA.G=G;HVA.seen.length=0;HVA.heart=HVA.queen=HVA.pool=null}
+function hvOwnsSpace(){return!!G&&G.pt===1}
+function hvState(){let A=G.hv;if(!A||A.v!==3)A=G.hv={v:3,t:0,c:0,ap:3,seeT:-99,arr:0,iv:{u:{},b:{},z:{},pg:[]},dsId:0,zId:0,dpT:-99,zpT:-99,pdN:0,
+  st:'hold',tg:null,p0:0,pT:0,pCd:0,ordT:-99,thr:null,sc:{id:0,i:0,t:-999},flT:-99,fp0:0,spT:0,res:0,dT:0,mT:-99,bT:-99,gT:-99,rT:-99,pits:{},pushes:0,dny:{}};return A}
+// spend part of the action budget (APM); false when the hive mind has no attention left this turn
+function hvAct(A,c){if(A.ap<c)return false;A.ap-=c;return true}
+
+// ---------------- the turn ----------------
+function hiveAI(dt){if(G.over)return;hvCache();const A=hvState();A.t-=dt;if(A.t>0)return;
+ const d=hvD(),Q=HVQ[Math.min(d,3)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+3);
+ if(G.rf&&G.rf[0])G.rf[0].hold=Q.rf;
+ hvFrame(A);
+ if(G.t-A.seeT>=.8){A.seeT=G.t;hvSee(A)}
+ hvHud(A);hvThreat(A,Q);hvReserve(A,Q);
+ hvRegrow(A,Q);// the macro round (tech, buildings, eggs, morphs, drones) comes as often as the player looks at the hive
+ if(G.t-A.mT>=Q.att*(G.pre?.7:1)){A.mT=G.t;hvTech(A,Q);hvBuild(A,Q);hvEggs(A,Q);hvMorph(A,Q);hvDrones(A,Q)}else hvEggStop(A);
+ hvScout(A,Q);hvArmy(A,Q);hvQueen(A,Q);
+ if(G.t-A.spT>=1.5){A.spT=G.t;hvSpace(A,Q)}
+ hvReinf(A,Q)}
+
+// ---------------- my side this turn (one pass) ----------------
+function hvFrame(A){const F=HVA,hv=F.have;F.army.length=F.flock.length=F.drones.length=F.larvae.length=F.royals.length=F.up.length=0;
+ F.pits.length=F.towers.length=F.burrows.length=F.sites.length=F.blds.length=0;for(const k in hv)hv[k]=0;let sup=0,cap=4+2*G.lv,eggs=0;F.pool=null;
+ for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type,dd0=e.d;
+  if(dd0.bld){hv[ty]=(hv[ty]||0)+1;F.blds.push(e);if(e.prog<1)F.sites.push(e);else if(dd0.addsup)cap+=dd0.addsup;
+   if(ty==='pit')F.pits.push(e);else if(ty==='tower')F.towers.push(e);else if(ty==='burrow')F.burrows.push(e);else if(ty==='pool')F.pool=e;continue}
+  if(ty==='cocoon'){const k=e.into;hv[k]=(hv[k]||0)+1;sup+=DEF[k].sup||0;continue}
+  sup+=dd0.sup||0;
+  if(e.sp){F.up.push(e);hv[ty]=(hv[ty]||0)+1;continue}
+  switch(ty){case'egg':eggs++;break;case'larva':F.larvae.push(e);break;case'royal':F.royals.push(e);break;case'queen':break;
+   case'drone':F.drones.push(e);hv.drone=(hv.drone||0)+1;break;case'ucocoon':hv.ultra=(hv.ultra||0)+1;break;
+   default:hv[ty]=(hv[ty]||0)+1;if(e.asc)break;if(dd0.sb)F.flock.push(e);else F.army.push(e)}}
+ F.eggs=eggs;F.sup=sup;F.cap=Math.min(120,cap);
+ const h=G.heart,q=G.queen;F.heart=h&&!h.dead?h:null;F.queen=q&&!q.dead?q:null;
+ // home: the heart (or the queen), and the direction VERTX comes from (known buildings, zones and pings, else the map top)
+ const b=F.heart||F.queen;F.home[0]=b?b.x:MAP.hx;F.home[1]=b?b.y:MAP.hy;
+ let fx=0,fy=0,n=0;const iv=A.iv;for(const k in iv.b){const r=iv.b[k];fx+=r[1];fy+=r[2];n++}for(const k in iv.z){const r=iv.z[k];fx+=r[0];fy+=r[1];n++}
+ for(const p of iv.pg){fx+=p[0];fy+=p[1];n++}
+ if(n){const dx=fx/n-F.home[0],dy=fy/n-F.home[1],l=Math.hypot(dx,dy)||1;F.front[0]=dx/l;F.front[1]=dy/l}else{F.front[0]=0;F.front[1]=-1}}
+
+// ---------------- what the brood can see and remember ----------------
+// sight is the shared fog of war (07f): what brood units, buildings and the creep reveal to team 0, the same as a brood player
+function hvVis(){fogReady()}
+function hvSees(x,y){return fogSees(0,x,y)}
+// refresh sightings: VERTX in sight now goes into memory (G.hv.iv); memories of things seen gone, or units not seen for
+// 120 s, are dropped. HVA.seen = VERTX planet entities in sight right now.
+function hvSee(A){hvVis();const iv=A.iv,now=G.t,S=HVA.seen;S.length=0;
+ for(const o of ENTS){if(o.dead||o.t!==1||o.sp||o.hid||o.asc)continue;const ty=o.type;if(ty==='mother'||ty==='aegis')continue;
+  // a new dropship: the brood HUD warns VERTX DROPSHIP INBOUND and pings where it comes down (at most every 25 s)
+  if(ty==='dropship'&&o.id>A.dsId){A.dsId=o.id;if(now-A.dpT>25){A.dpT=now;hvPing(A,o.lx,o.ly)}}
+  if(!fogVisE(0,o))continue;S.push(o);
+  if(o.d.bld)iv.b[o.id]=[ty,o.x|0,o.y|0,now,o.prog<1?1:0];
+  else if(ty!=='dropship'&&ty!=='probe')iv.u[o.id]=[ty,o.x|0,o.y|0,now]}
+ for(const k in iv.u){const r=iv.u[k];if(now-r[3]>120||(r[3]<now&&hvSees(r[1],r[2])))delete iv.u[k]}
+ for(const k in iv.b){const r=iv.b[k];if(r[3]<now&&hvSees(r[1],r[2]))delete iv.b[k]}
+ hvComp(A)}
+function hvPing(A,x,y){const P=A.iv.pg;P.push([x|0,y|0,G.t|0]);if(P.length>6)P.shift()}
+// what the HUD tells a brood player: the arrival ping, purge warnings (30 s apart) and CLEARED GROUND pings, drop pods
+function hvHud(A){const iv=A.iv,now=G.t,Z=G.h&&G.h.zones;
+ if(G.vxOn&&!A.arr){A.arr=1;const l=G.h.lz;if(l)hvPing(A,l.x,l.y)}
+ if(Z){for(const z of Z){let k=iv.z[z.id];
+   if(!k&&z.id>A.zId){A.zId=z.id;if(now-A.zpT>30&&z.p<1){A.zpT=now;k=iv.z[z.id]=[z.x,z.y,z.p,now,0]}}
+   if(!k&&hvSees(z.x,z.y))k=iv.z[z.id]=[z.x,z.y,z.p,now,z.p>=1?1:0];
+   if(z.p>=1&&k&&!k[4]){k[2]=1;k[4]=1;k[3]=now}else if(z.p>=1&&!k)iv.z[z.id]=[z.x,z.y,1,now,1];
+   else if(k&&hvSees(z.x,z.y)){k[2]=z.p;k[3]=now}}
+  for(const id in iv.z){const k=iv.z[id];if((!k[4]&&now-k[3]>240)||(hvSees(k[0],k[1])&&!Z.some(z=>z.id==id)))delete iv.z[id]}}
+ const P=G.space&&G.space.pods;if(P&&P.length!==A.pdN){if(P.length>A.pdN){const p=P[P.length-1];hvPing(A,p.x,p.y)}A.pdN=P.length}}
+// composition of the remembered VERTX army (fractions used for counters)
+function hvComp(A){const c=HVA.comp;for(const k in c)c[k]=0;const iv=A.iv;let n=0;
+ for(const k in iv.u){const t=iv.u[k][0],w=HVPOW[t]||1;c[t]=(c[t]||0)+w;n+=w}
+ let st=0,wl=0;for(const k in iv.b){const t=iv.b[k][0];if(t==='turret'||t==='pylon'||t==='hq')st++;else if(t==='fence'||t==='gate')wl++}
+ n=Math.max(n,6);c.as=((c.flamer|0)+(c.arc|0))/n;c.big=(c.sniper|0)/n;c.mech=(c.mech|0)/n;c.air=((c.gunship|0)+(c.warhawk|0))/n;c.st=st;c.wl=wl;c.tot=n}
+// estimated VERTX strength around x,y within r: remembered troops (fresh), defences, plus noise for weaker minds
+function hvPowAt(A,x,y,r,Q){const iv=A.iv,now=G.t,r2=r*r;let p=0;
+ for(const k in iv.u){const u=iv.u[k];if(now-u[3]>75||dd(u[1],u[2],x,y)>r2)continue;p+=HVPOW[u[0]]||1}
+ for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+20)*(r+20);if(dd(b[1],b[2],x,y)<rr2)p+=w}
+ return p*(1+(Q?Q.noise:0)*Math.sin(G.t*.013+x*.07))}
+function hvPowSeen(x,y,r){let p=0;const r2=r*r;for(const o of HVA.seen)if(!o.dead&&dd(o.x,o.y,x,y)<r2)p+=(HVPOW[o.type]||(o.d.bld?0:1))*(.4+.6*o.hp/o.mhp);return p}
+function hvPow(list){let p=0;for(const e of list)if(!e.dead)p+=(HVPOW[e.type]||.5)*(.4+.6*e.hp/e.mhp);const u=G.up;return p*(1+.07*(u.chitin+u.claws+u.acid))}
+function hvCen(list){let x=0,y=0,n=0;for(const e of list)if(!e.dead){x+=e.x;y+=e.y;n++}return n?[x/n,y/n]:null}
+function hvNear(list,x,y,f){let b=null,bs=1e18;for(const e of list){if(e.dead||(f&&!f(e)))continue;const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;b=e}}return b}
+
+// ---------------- threats to the hive ----------------
+// a threat is VERTX in sight near the heart, the queen or a brood building. It is answered once it has lasted Q.react s
+// (at once when it is at the heart or the queen). thr = {x,y,p (strength),t0,last,home (1 = at the heart / queen),on}
+function hvThreat(A,Q){const F=HVA,S=HVA.seen,now=G.t,h=F.heart,q=F.queen;let best=null,bs=1e18,home=0;
+ const blds=F.pits.concat(F.towers,F.burrows,F.sites);
+ for(const o of S){if(o.dead||o.type==='dropship'&&o.z>3)continue;if(o.d.bld&&o.d.wall)continue;let s=1e18,hm=0;
+  if(h){const v=dd(o.x,o.y,h.x,h.y);if(v<120*120){s=v*.5;hm=1}}
+  if(q&&!q.sp){const v=dd(o.x,o.y,q.x,q.y);if(v<80*80&&v*.5<s){s=v*.5;hm=1}}
+  if(!hm)for(const b of blds){const v=dd(o.x,o.y,b.x,b.y);if(v<70*70&&v<s)s=v}
+  if(s<bs){bs=s;best=o;home=hm}}
+ if(!best){if(A.thr&&now-A.thr.last>4)A.thr=null;else if(A.thr)A.thr.on=A.thr.on&&now-A.thr.last<4;return}
+ let T=A.thr;if(!T||dd(T.x,T.y,best.x,best.y)>110*110)T=A.thr={x:best.x,y:best.y,p:0,t0:now,last:now,home:home,on:0};
+ T.x=best.x;T.y=best.y;T.last=now;T.home=home;T.p=hvPowSeen(best.x,best.y,70);
+ const close=h&&dd(best.x,best.y,h.x,h.y)<70*70||q&&dd(best.x,best.y,q.x,q.y)<50*50;
+ T.on=close||now-T.t0>=Q.react?1:0}
+
+// ---------------- biomass reserve: what the hive is saving for right now ----------------
+function hvReserve(A,Q){const F=HVA,lv=G.lv;let r=0;
+ if(!F.heart&&F.queen)r=BRC.regrow.bio;
+ else if(F.sup>=F.cap-Q.sacM&&F.cap<120&&(F.have.sac|0)<Q.sacX&&!hvSiteOf('sac'))r=DEF.sac.cost;
+ if(!F.have.pool&&G.t>Q.pool)r=Math.max(r,DEF.pool.cost);
+ const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;
+ if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0)&&G.dna>=BRC.pool.dna*.7)r=Math.max(r,BRC.pool.bio);
+ if(brPoolAsc()&&!G.brHA&&F.heart&&!(F.heart.bAscT>0)&&G.dna>=BRC.heart.dna*.7)r=Math.max(r,BRC.heart.bio);
+ if(brSuperOK()&&lv>=BRC.ultra.lv&&!brUltraAlive()&&G.dna>=BRC.ultra.dna*.75)r=Math.max(r,BRC.ultra.bio);
+ A.res=r}
+function hvSiteOf(type){for(const e of HVA.sites)if(e.type===type)return e;return null}
+
+// ---------------- the heart: regrow it when it died and the queen lives ----------------
+function hvRegrow(A,Q){const F=HVA,q=F.queen;if(F.heart||!q||q.sp||brCanRegrow())return;if(!hvAct(A,2))return;
+ // the safest spot near the queen: far from VERTX she knows of
+ let bx=q.x,by=q.y-16,bs=-1e9;for(let k=0;k<10;k++){const a=k*TAU/10,x=clamp(q.x+Math.cos(a)*40,20,WW-20),y=clamp(q.y+Math.sin(a)*34,20,WH-20);
+  let s=-hvPowAt(A,x,y,120)*20;for(const o of HVA.seen){const v=Math.sqrt(dd(o.x,o.y,x,y));s+=Math.min(v,140)*.2}if(onCreep(x,y))s+=8;if(s>bs){bs=s;bx=x;by=y}}
+ brRegrowHeart(bx,by,1)}
+
+// ---------------- DNA: genes, castes, ascension, royal and ultra lines ----------------
+function hvTech(A,Q){const F=HVA,lv=G.lv,p=F.pool;if(!p||p.prog<1)return;if(G.t-A.gT<2.5/Q.gene)return;A.gT=G.t;
+ // the ascension path first once the queen allows it
+ const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;// when this player starts on the ascension path
+ if(go&&lv>=BRC.pool.lv&&!brCanUpgradePool()&&G.bio>=BRC.pool.bio&&hvAct(A,2)){brUpgradePool(1);return}
+ if(go&&!brCanAscendHeart()&&hvAct(A,2)){brAscendHeart(1);return}
+ let keep=0;if(!G.brHA&&lv>=4)keep=(brPoolAsc()||p.bAscT>0?0:BRC.pool.dna)+BRC.heart.dna;
+ else if(G.brHA&&lv>=6&&!brUltraAlive())keep=BRC.ultra.dna;
+ if(Q.gene<.7)keep*=.5;
+ const dna=G.dna-keep;
+ if(!G.mut.drone&&G.dna>=MUTS.drone[0].cost){if(hvAct(A,2))buyMut('drone',0);return}// GORGER: the best biomass there is
+ const C=HVA.comp,hv=F.have,opts=[];
+ const mut=(c,i,w)=>{if(!G.mut[c]&&G.lv>=(DEF[c].lv||1)&&(hv[c]|0)>=1)opts.push([0,c,i,MUTS[c][i].cost,w*(1+(hv[c]|0)*.15)])};
+ mut('skitter',C.as>.25?1:0,1.2);mut('spitter',C.as>.3&&!C.air?1:0,1.3);mut('brute',C.big>.2?0:1,1.4);mut('borer',0,1.1);
+ const ml=(hv.skitter|0)+(hv.brute|0)*3+(hv.borer|0)*2,rg=(hv.spitter|0)*2+(hv.lancer|0)*3;
+ for(const k of['chitin','claws','acid']){const l=G.up[k];if(l<3)opts.push([1,k,0,UPG[k].cost[l],(k==='chitin'?1.1:k==='claws'?.4+ml/(ml+rg+1):.4+rg/(ml+rg+1))/(1+l*.4)])}
+ if(F.royals.length)for(const k of['car','fang','bond']){const l=brU()[k];if(l<3)opts.push([2,k,0,BRUPG[k].cost[l],.55*F.royals.length/(1+l*.5)])}
+ if(hv.ultra)for(const k of['plat','maw','wing']){const l=brU()[k];if(l<3)opts.push([2,k,0,BRUPG[k].cost[l],(k==='wing'?.4:1.2)/(1+l*.4)])}
+ let b=null,bs=0;for(const o of opts){const s=o[4]/(o[3]+20);if(s>bs){bs=s;b=o}}
+ if(!b||dna<b[3]||!hvAct(A,2))return;
+ if(b[0]===0)buyMut(b[1],b[2]);else if(b[0]===1)buyUpg(b[1]);else brBuyUp(b[1],1)}
+
+// ---------------- buildings ----------------
+function hvBuild(A,Q){const F=HVA,h=F.heart;if(!h||h.prog<1||G.t-A.bT<1.5)return;
+ // a site that does not grow: send another drone (the HELP BUILD order)
+ if(A.c%5===0)for(const b of F.sites){if(b.rg)continue;if(b.hvp!==b.prog){b.hvp=b.prog;b.hvT=G.t;continue}if(G.t-b.hvT<20||G.t-b.hvT>80)continue;
+  const dr=hvNear(F.drones,b.x,b.y,e=>e.st!=='build'&&!e.fle&&!e.hvr);if(dr&&hvAct(A,1)){dr.st='build';dr.site=b;dr.ptx=NaN;dr.carry=0;dr.nf=3;b.hvT=G.t-10}break}
+ const lv=G.lv,hv=F.have,ns=F.sites.length,now=G.t,thr=A.thr&&A.thr.on&&A.thr.home;
+ const want=[];
+ // supply ahead of use (two sacs at once later in the match)
+ if(F.cap<120&&(hv.sac|0)<Q.sacX&&F.sup>=F.cap-Q.sacM-(G.t>600?4:0)&&(!hvSiteOf('sac')||(ns<2&&F.sup>=F.cap-2&&G.t>500)))want.push('sac');
+ if(!hv.pool&&now>Q.pool*(G.bio>300?.6:1))want.push('pool');
+ // gut pits: the next fungus field once the near ones run low (and drones are many), on safe ground
+ let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}
+ const pitN=F.pits.length+(hvSiteOf('pit')?1:0),wantPit=(a/m<Q.pitAt?1:0)+(a/m<Q.pitAt*.6?1:0)+(F.drones.length>=12?1:0)+(now>900?1:0)+(Q.deny>1&&now>600?1:0);
+ if(pitN<Math.min(5,wantPit))want.push('pit');
+ const twW=Math.min(Q.twX,Q.tw+Math.floor(now/360)+(G.vxOn?1:0)+(thr?1:0)+(G.brHA?1:0));if((hv.tower|0)<twW&&now>150)want.push('tower');
+ if(Q.bur&&F.pits.length&&(hv.burrow|0)<Math.min(4,1+F.pits.length))want.push('burrow');
+ for(const t of want){if(ns>=(G.t>400?3:2)&&t!=='sac')break;const c=DEF[t].cost;
+  if(G.bio<c+(t==='sac'||t==='pool'?0:A.res))continue;
+  const sp=hvBuildSpot(A,Q,t);if(!sp)continue;const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr);if(!dr||!hvAct(A,2))return;
+  if(brBuildAt(t,sp[0],sp[1],dr)){A.bT=now;if(t==='pit'&&sp[2]!==undefined)A.pits[sp[2]]=now;return}}}
+// ---------------- where buildings go ----------------
+// A spot must keep a walking lane to its neighbours, must leave clear ground by the heart where the queen, the eggs and
+// the larvae sit, and a drone must be able to walk to it from open ground (and the heart must keep a way out).
+let HVL=null,HVLS=0;
+function hvFree(i,bx,by,b2){if(BLK[i]||BLKS[i]||(BLKW[i]&3))return false;if(b2){const px=(i%PGW)*PG+PG/2,py=((i/PGW)|0)*PG+PG/2;if(dd(px,py,bx,by)<b2)return false}return true}
+// flood the path grid from the cells near x,y (inside rad); true when it reaches open ground off the creep
+function hvOut(x,y,rad,bx,by,b2){if(!HVL||HVL.length!==PN){HVL=new Int32Array(PN);HVLS=0}const S=++HVLS,Qu=[];
+ const c0=Math.max(0,((x-rad)/PG)|0),c1=Math.min(PGW-1,((x+rad)/PG)|0),r0=Math.max(0,((y-rad)/PG)|0),r1=Math.min(PGH-1,((y+rad)/PG)|0);
+ for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const i=cy*PGW+cx,px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,x,y)>rad*rad||!hvFree(i,bx,by,b2))continue;HVL[i]=S;Qu.push(i)}
+ for(let q=0;q<Qu.length;q++){const c=Qu[q],cx=c%PGW,cy=(c/PGW)|0;if(!onCreep(cx*PG+PG/2,cy*PG+PG/2))return true;if(q>700)return true;
+  for(let k=0;k<4;k++){const nx=cx+(k===0?1:k===1?-1:0),ny=cy+(k===2?1:k===3?-1:0);if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;if(HVL[ni]===S||!hvFree(ni,bx,by,b2))continue;HVL[ni]=S;Qu.push(ni)}}
+ return false}
+function hvSpotOk(t,px,py,gap){const r=DEF[t].r,B=HVA.blds,h=HVA.heart;if(px<r+4||py<r+4||px>WW-r-4||py>WH-r-4)return-1;let crowd=0;
+ for(const e of B){if(e.dead)continue;const m=e.r+r+gap,q=dd(px,py,e.x,e.y);if(q<m*m)return-1;const m2=e.r+r+11;if(q<m2*m2)crowd+=m2-Math.sqrt(q)}
+ if(h&&t!=='pit'&&dd(px,py,h.x,h.y+14)<(r+18)*(r+18))return-1;
+ if(!DEF[t].anyw){if(!onCreep(px,py))return-1;for(let a=0;a<8;a++)if(!onCreep(px+Math.cos(a*TAU/8)*r,py+Math.sin(a*TAU/8)*r*.8))return-1}
+ for(const n of G.fungus)if(dd(px,py,n.x,n.y)<(r+8)*(r+8))return-1;
+ return crowd}
+// the walk check for the best candidates: a drone reaches it, and the heart still has a way out with it built
+function hvReach(t,px,py){const r=DEF[t].r,b2=(r+2)*(r+2)+16,h=HVA.heart;if(!canBuildAt(t,px,py))return false;
+ if(!hvOut(px,py,r+8,px,py,b2))return false;if(h&&t!=='pit'&&dd(px,py,h.x,h.y)<90*90&&!hvOut(h.x,h.y+14,14,px,py,b2))return false;return true}
+// every free spot on the creep around the brood buildings, scored by sc(x,y) plus crowding; best first
+function hvPlace(t,sc){const r=DEF[t].r,F=HVA,seen=new Set(),C=[];
+ for(const e of F.blds){if(e.dead||e.prog<1||!(e.cr>r+8))continue;const r0=e.r+r+4,r1=e.cr-r-2;
+  for(let rad=r0;rad<=r1;rad+=4){const st=Math.max(.18,4.5/rad);for(let a=rr(0,st);a<TAU;a+=st){const px=Math.round(e.x+Math.cos(a)*rad),py=Math.round(e.y+Math.sin(a)*rad*.87);
+   const k=(px>>2)*4096+(py>>2);if(seen.has(k))continue;seen.add(k);const cw=hvSpotOk(t,px,py,4);if(cw<0)continue;C.push([px,py,sc(px,py)+cw*3])}}}
+ C.sort((a,b)=>a[2]-b[2]);for(let i=0;i<C.length&&i<24;i++)if(hvReach(t,C[i][0],C[i][1]))return[C[i][0],C[i][1]];return null}
+// a spot near x,y (pits off the creep, burrows by a pit)
+function hvSpot(t,x,y){x=Math.round(x);y=Math.round(y);for(let rad=0;rad<72;rad+=5)for(let a=0;a<TAU;a+=rad?Math.max(.25,5/rad):TAU){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);
+  if(hvSpotOk(t,px,py,6)>=0&&hvReach(t,px,py))return[px,py]}return null}
+// sacs and the pool behind the heart, towers toward VERTX (or by a pit under attack), burrows by the heart and the pits,
+// gut pits by the nearest safe fungus field (or on cleared ground to keep command posts out)
+function hvBuildSpot(A,Q,t){const F=HVA,h=F.heart,hx=h.x,hy=h.y,fx=F.front[0],fy=F.front[1];
+ const fr=(px,py)=>{const dx=px-hx,dy=py-hy,l=Math.hypot(dx,dy)||1;return(dx*fx+dy*fy)/l};
+ if(t==='sac'||t==='pool')return hvPlace(t,(px,py)=>{const dh=Math.sqrt(dd(px,py,hx,hy));return dh+Math.max(0,fr(px,py))*(t==='pool'?40:22)+(dh>90?dh:0)});
+ if(t==='tower'){const tw=F.towers;let bx=hx+fx*30,by=hy+fy*30;
+  if(A.thr&&A.thr.on&&!A.thr.home){const p=hvNear(F.pits,A.thr.x,A.thr.y);if(p&&dd(p.x,p.y,A.thr.x,A.thr.y)<80*80){bx=p.x+(A.thr.x-p.x)*.2;by=p.y+(A.thr.y-p.y)*.2}}
+  return hvPlace(t,(px,py)=>{let s=Math.sqrt(dd(px,py,bx,by));for(const o of tw)if(dd(o.x,o.y,px,py)<20*20)s+=40;return s})}
+ if(t==='burrow'){const hb=F.burrows.some(b=>dd(b.x,b.y,hx,hy)<60*60);if(!hb)return hvPlace(t,(px,py)=>Math.sqrt(dd(px,py,hx-fx*20,hy-fy*20)));
+  for(const p of F.pits){if(p.prog<1||F.burrows.some(b=>dd(b.x,b.y,p.x,p.y)<50*50))continue;const s=hvPlace(t,(px,py)=>{const q=dd(px,py,p.x,p.y);return q>50*50?1e6:Math.sqrt(q)});if(s&&dd(s[0],s[1],p.x,p.y)<50*50)return s}return null}
+ if(t==='pit'){// deny cleared ground first (hard): a pit there grows creep and no command post fits
+  if(Q.deny>1){for(const id in A.iv.z){const z=A.iv.z[id];if(!z[4]||A.dny[id])continue;let cp=false;for(const k in A.iv.b){const b=A.iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44){cp=true;break}}
+    if(cp||hvPowAt(A,z[0],z[1],70)>1.5)continue;A.dny[id]=1;const s=hvSpot('pit',z[0],z[1]);if(s)return s}}
+  const used=f=>F.pits.some(p=>dd(p.x,p.y,f.x,f.y)<44*44)||F.sites.some(p=>p.type==='pit'&&dd(p.x,p.y,f.x,f.y)<44*44);
+  let best=null,bs=1e18,bi=-1;MAP.fields.forEach((f,i)=>{if(f.near||used(f))return;if(G.t-(A.pits[i]||-999)<150)return;let left=0;for(const n of G.fungus)if(n.f===i)left+=n.amt;if(left<400)return;
+   const dh=dd(f.x,f.y,hx,hy);let s=dh;const dz=hvPowAt(A,f.x,f.y,110);if(dz>.5)s+=dz*60000;
+   for(const k in A.iv.b){const b=A.iv.b[k];if(dd(b[1],b[2],f.x,f.y)<120*120)s+=200000}
+   if(s<bs){bs=s;best=f;bi=i}});
+  if(!best)return null;const dx=hx-best.x,dy=hy-best.y,dl=Math.hypot(dx,dy)||1,s=hvSpot('pit',best.x+dx/dl*16,best.y+dy/dl*16);if(s)s.push(bi);return s}
+ return null}
+
+// ---------------- eggs: auto-lay while the clutch is short, off before the 10-egg overload ----------------
+function hvEggs(A,Q){const F=HVA,lar=F.larvae.length,eg=F.eggs,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0),free=F.cap-F.sup;
+ // larvae take supply: no more of them than the free supply can turn into broods
+ const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free+1))&&G.bio>=10+A.res*.35&&free>=1;
+ if(!!G.brAuto!==on&&hvAct(A,.5))brSetAutoLay(on)}
+// between macro rounds: auto-lay goes off as soon as the clutch would fill the free supply (larvae hold supply)
+function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup+1))&&hvAct(A,.5))brSetAutoLay(false)}
+
+// ---------------- drones: how many, and on which fungus ----------------
+function hvMined(){let n=0;const F=HVA;for(const f of MAP.fields){let drop=f.near&&!!F.heart;if(!drop)for(const p of F.pits)if(p.prog>=1&&dd(p.x,p.y,f.x,f.y)<50*50){drop=true;break}
+  if(!drop)continue;for(const nd of G.fungus)if(MAP.fields[nd.f]===f&&nd.amt>60)n++}return n}
+function hvDrones(A,Q){const F=HVA;A.dT=clamp(Math.round(hvMined()*Q.dpn)+(G.vxOn?0:2),6,Q.dmax);
+ if(G.bio>2500)A.dT=Math.min(A.dT,G.bio>6000?12:16);// a big bank: supply is worth more as broods
+ if(A.c%7)return;
+ // send drones to pit fields that are short of workers (the GATHER order on a far fungus node)
+ for(const p of F.pits){if(p.prog<1)continue;const nodes=G.fungus.filter(n=>n.amt>40&&dd(n.x,n.y,p.x,p.y)<44*44);if(!nodes.length)continue;
+  let have=0;for(const e of F.drones)if(e.node&&nodes.indexOf(e.node)>=0)have++;const want=Math.round(nodes.length*Q.dpn*.9);if(have>=want)continue;
+  if(hvPowAt(A,p.x,p.y,90)>1)continue;
+  let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}if(a/m>.5&&have>=2)continue;
+  const pool=F.drones.filter(e=>e.st==='gather'&&!e.fle&&!e.hvr&&(!e.node||nodes.indexOf(e.node)<0)&&dd(e.x,e.y,p.x,p.y)>60*60);
+  pool.sort((u,v)=>dd(u.x,u.y,p.x,p.y)-dd(v.x,v.y,p.x,p.y));const k=Math.min(want-have,pool.length,4);if(!k||!hvAct(A,1))continue;
+  for(let i=0;i<k;i++){const e=pool[i];e.st='gather';e.node=nodes[i%nodes.length];e.ptx=NaN;e.carry=0;e.nf=3;e.fle=0}}}
+
+// ---------------- larvae: drones first, then the army mix (counters), super broods after the ascension ----------------
+function hvCaste(A,Q){const F=HVA,hv=F.have,lv=G.lv,C=HVA.comp,k=Q.counter;
+ const thr=A.thr&&A.thr.on&&A.thr.home&&A.thr.p>hvPow(F.army)*.6;
+ if((hv.drone|0)<A.dT&&!thr)return'drone';
+ const g=(hv.skitter|0)+(hv.spitter|0)*2+(hv.brute|0)*3+(hv.borer|0)*2,sb=brSuperOK();
+ if(sb){const rv=hv.reaver|0,ln=hv.lancer|0,flock=rv+ln*1.5;if(!thr||flock*2<g+20||F.sup>F.cap-10)return rv>=ln*2+1?'lancer':'reaver'}
+ // on the way to the super broods: keep supply free for them instead of more ground castes
+ const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
+ if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)-4))return null;
+ const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
+  borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
+ if(!G.vxOn){w.borer*=.3;w.brute*=.8}
+ let best=null,bs=1e9;for(const c in w){if(!(w[c]>0))continue;const s=(hv[c]|0)/w[c];if(s<bs){bs=s;best=c}}return best}
+// the most supply this player builds up to (its brood sacs), and the share it keeps for the super broods
+function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(Q.sacX,30)))}
+function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
+function hvMorph(A,Q){const F=HVA;if(!F.larvae.length)return;let sup=F.sup;
+ for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCaste(A,Q);if(!c)return;const d=DEF[c];
+  const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup-1+d.sup>F.cap)return;if(!hvAct(A,1))return;
+  if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup-1}}
+ // the ultra brood: one big cocoon once everything is ready
+ if(!brCanUltra()&&hvAct(A,2)){const e=hvNear(F.larvae,F.home[0],F.home[1],o=>o.type==='larva'&&!o.dead);if(e)brStartUltra(e,1)}}
+
+// ---------------- scouting: a skitter runs to where VERTX was heard of and the far fungus fields ----------------
+function hvScout(A,Q){if(!G.vxOn)return;const S=A.sc,now=G.t,F=HVA;let e=S.id?hvById(S.id):null;
+ if(e&&(e.dead||e.hp<e.mhp*.45||e.type!=='skitter'&&e.type!=='reaver')){if(!e.dead){e.hvr='';hvGo(A,[e],F.home[0],F.home[1],'move')}S.id=0;e=null}
+ if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>(o.type==='skitter'||o.type==='reaver')&&o.hp>o.mhp*.8);if(!e)return;
+  S.id=e.id;S.t=now;S.i=0;e.hvr='s';S.wp=hvScoutRoute(A)}
+ const W=S.wp||[];if(S.i>=W.length){e.hvr='';S.id=0;hvGo(A,[e],F.home[0],F.home[1],'move');return}
+ const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260)S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
+// pings first, then the far fungus fields nearest to them (where command posts go), then home
+function hvScoutRoute(A){const F=HVA,pts=[];for(const p of A.iv.pg)pts.push([p[0],p[1]]);
+ const ref=pts.length?pts[pts.length-1]:[WW/2,40];const fs=MAP.fields.filter(f=>!f.near).map(f=>[f.x,f.y,dd(f.x,f.y,ref[0],ref[1])]).sort((a,b)=>a[2]-b[2]);
+ for(const f of fs.slice(0,4))pts.push([f[0],f[1]]);
+ // nearest-neighbour order from home
+ const out=[];let cx=F.home[0],cy=F.home[1];while(pts.length&&out.length<6){let bi=0,bs=1e18;for(let i=0;i<pts.length;i++){const s=dd(pts[i][0],pts[i][1],cx,cy);if(s<bs){bs=s;bi=i}}
+  const p=pts.splice(bi,1)[0];out.push(p);cx=p[0];cy=p[1]}return out}
+function hvById(id){for(const e of ENTS)if(e.id===id)return e.dead?null:e;return null}
+
+// ---------------- the army ----------------
+// orders (same effect as cmdMove with that mode): one action when any unit gets a new order
+function hvGo(A,list,x,y,mode){if(!list.length)return 0;x=clamp(x,6,WW-6);y=clamp(y,6,WH-6);mode=mode||'amove';let n=0;
+ for(const e of list)if(e.ord!==mode||dd(e.gx,e.gy,x,y)>40*40)n++;if(!n||!hvAct(A,1))return 0;aiMove(list.slice(),x,y,mode);return n}
+// the rally point: in front of the heart, toward VERTX
+function hvRally(){const F=HVA;return[F.home[0]+F.front[0]*26,F.home[1]+F.front[1]*26]}
+// what the army can attack: purges (top: stop VERTX settling), young command posts, outposts, posts, turrets, engineers
+function hvTargets(A){const iv=A.iv,now=G.t,T=[];
+ for(const id in iv.z){const z=iv.z[id];if(!z[4]){T.push([z[0],z[1],10,'z',id]);continue}
+  let cp=false;for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44){cp=true;break}}if(!cp&&now-z[3]<300)T.push([z[0],z[1],4,'c',id])}
+ for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:0;if(v)T.push([b[1],b[2],v,'b',id])}
+ for(const id in iv.u){const u=iv.u[id],age=now-u[3];if(age>45)continue;T.push([u[1],u[2],u[0]==='engineer'?4:Math.min(3,.6+(HVPOW[u[0]]||1)*.5),'u',id])}
+ iv.pg.forEach((p,i)=>{if(now-p[2]<40)T.push([p[0],p[1],2.5,'p',i])});
+ return T}
+function hvTgtAlive(A,tg){if(!tg)return false;const iv=A.iv,now=G.t;switch(tg[3]){case'z':{const z=iv.z[tg[4]];return!!z&&!z[4]}case'c':{const z=iv.z[tg[4]];if(!z)return false;
+  for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44)return false}return now-A.pT<60}
+  case'b':return!!iv.b[tg[4]];case'u':{const u=iv.u[tg[4]];return!!u&&now-u[3]<45}case'p':return now-A.pT<30}return false}
+function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
+ const main=[],stay=[];for(const e of F.army)if(!e.hvr){if(Q.armyF<1&&(e.id%10)>=Q.armyF*10&&!(A.thr&&A.thr.on))stay.push(e);else main.push(e)}
+ const fl=F.flock,myP=hvPow(main),R=hvRally(),thr=A.thr;
+ if(stay.length)hvGo(A,stay.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove');
+ // 1. defence: everyone home answers a threat (the flock too when it is at the heart)
+ if(thr&&thr.on){const all=main.slice();if(thr.home)for(const e of fl)all.push(e);
+  const p=hvPow(all);
+  if(thr.home||p>=thr.p*.9){if(A.st==='push'){A.st='hold';A.pCd=now+15}hvGo(A,all,thr.x,thr.y,'amove');return}
+  // too strong to meet at a pit: keep the army home, the workers flee on their own
+ }
+ // the flock (super broods waiting for orbit) guards the heart
+ if(fl.length)hvGo(A,fl.filter(e=>dd(e.x,e.y,F.home[0],F.home[1])>40*40),F.home[0]-F.front[0]*10,F.home[1]-F.front[1]*10,'amove');
+ const cen=hvCen(main);
+ // 2. pushing
+ if(A.st==='push'){let tg=A.tg;
+  const tr=hvTrade(Q),lost=myP<A.p0*Q.retK*(tr?.3:1)||(!tr&&cen&&hvPowSeen(cen[0],cen[1],80)>myP*1.5)||now-A.pT>200||!main.length;
+  if(lost){A.st='back';A.pCd=now+Q.pcd;hvGo(A,main,R[0],R[1],'move');return}
+  if(!hvTgtAlive(A,tg)){const nt=hvPick(A,Q,myP,cen||R,160);if(nt){A.tg=tg=nt}else{A.st='back';A.pCd=now+Math.min(10,Q.pcd);hvGo(A,main,R[0],R[1],'move');return}}
+  // stragglers far behind regroup on the army; the rest attack-move on the target
+  hvGo(A,main,tg[0],tg[1],'amove');return}
+ if(A.st==='back'){if(!cen||dd(cen[0],cen[1],R[0],R[1])<50*50)A.st='hold';else{hvGo(A,main,R[0],R[1],'move');return}}
+ // 3. holding: gather at the rally point; push when clearly stronger than what guards the best target
+ if(now>=A.pCd&&G.vxOn&&main.length&&G.stats.time>=Q.first){const tg=hvPick(A,Q,myP,R,9999);
+  if(tg){A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
+ hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove')}
+// the best target within range of from: value over (guard strength, distance); null when none is worth a push
+// trade mode: the super broods are unlocked and the supply is full of ground broods - spend them on VERTX to make room
+function hvTrade(Q){const F=HVA;return brSuperOK()&&F.sup>=F.cap-8&&F.cap>=hvCapMax(Q)-8}
+function hvPick(A,Q,myP,from,range){const tr=hvTrade(Q);if(myP<Q.minP*(tr?.5:1))return null;const T=hvTargets(A);let b=null,bs=0;
+ const early=G.vxOn&&G.stats.time<300&&Q.arrive||tr,pk=Q.pushK*(tr?.55:1);
+ for(const t of T){const dx=t[0]-from[0],dy=t[1]-from[1],dist=Math.sqrt(dx*dx+dy*dy);if(dist>range)continue;
+  const g=hvPowAt(A,t[0],t[1],80,Q)+(early?0:2+G.stats.time*.004);
+  if(myP<pk*g+2)continue;const s=t[2]/(1+g/(myP+1))/(1+dist/350);if(s>bs){bs=s;b=t}}
+ // trading with nothing known: go where VERTX was last heard of
+ if(!b&&tr&&A.iv.pg.length){const p=A.iv.pg[A.iv.pg.length-1];return[p[0],p[1],1,'p',A.iv.pg.length-1]}
+ return b?b.slice():null}
+
+// ---------------- the queen ----------------
+function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G.lv,S=HVA.seen,h=F.heart;
+ const R=42+8*lv;let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
+ for(const o of S){if(o.dead||o.d.bld&&!o.s.dmg)continue;const s=dd(o.x,o.y,q.x,q.y);if(s<R*R*.7){n+=o.type==='mech'?3:1;if(!o.d.bld)nb++}if(s<ns){ns=s;nf=o}if(s<70*70){fx+=o.x;fy+=o.y}}
+ // PSYCHIC SCREAM at a crowd; FRENZY when the army is in a big fight
+ if(!Q.micro&&A.c%4)return;// a careless player looks at the queen now and then
+ if(n>=(Q.micro>1?3:Q.micro?4:7)&&G.scrCd<=0&&hvAct(A,1)){scream();return}
+ if(lv>=3&&G.frzCd<=0){let eng=0;for(const e of F.army)if(e.tgt&&!e.tgt.dead&&e.tgt.t===1)eng++;if(eng>=(Q.micro?7:11)&&hvAct(A,1)){frenzy();return}}
+ // step out of an orbital strike marker
+ if(Q.micro>=1){for(const s of G.dir.strikes)if(dd(s.x,s.y,q.x,q.y)<(s.r+q.r+6)*(s.r+q.r+6)){const dx=q.x-s.x,dy=q.y-s.y,dl=Math.hypot(dx,dy)||1;hvQMove(A,q,q.x+dx/dl*(s.r+14),q.y+dy/dl*(s.r+14));return}}
+ // hurt and under fire: back off (toward the heart when it is safer, else away from the foes)
+ if(nf&&q.hp<q.mhp*(Q.micro?.45:.3)&&ns<60*60){let tx,ty;const dx=q.x-nf.x,dy=q.y-nf.y,dl=Math.hypot(dx,dy)||1;
+  if(h&&dd(nf.x,nf.y,h.x,h.y)>dd(q.x,q.y,h.x,h.y)+400){tx=h.x;ty=h.y+12}else{tx=q.x+dx/dl*45;ty=q.y+dy/dl*45}hvQMove(A,q,tx,ty);return}
+ // home by the heart (eggs are laid beside her); without a heart she stays where the new one grows
+ const hx=h?h.x:q.x,hy=h?h.y+14:q.y;if(h&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
+function hvQMove(A,q,x,y){if(!hvAct(A,.5))return;q.ord='move';q.tx=clamp(x,8,WW-8);q.ty=clamp(y,8,WH-8);q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
+
+// ---------------- orbit: the flock goes up when it can hurt the fleet, comes home when it is losing ----------------
+function hvSpace(A,Q){const F=HVA,m=G.ms,now=G.t;if(!G.vxOn||!m||m.dead||brCanAscend())return;const T=spThreat(),up=F.up.length;
+ const rd=F.flock.filter(e=>spCanAscend(e));let rp=0;for(const e of rd)rp+=e.type==='ultra'?8:e.type==='lancer'?1.6:1;
+ const h=F.heart,dying=h&&h.hp<h.mhp*.35&&A.thr&&A.thr.home;
+ if(up){// a fight is on in orbit: reinforce it, or bring the flock home to heal when it is lost (or the heart needs it)
+  if((T.ratio<(Q.micro?.45:.3)&&T.ms>.3)||(dying&&T.ratio<.8)){if(hvAct(A,1)){const R=hvRally();brOrderReturn(F.up,R[0],R[1]);A.flT=now}return}
+  if(rd.length&&(rp>=3||rd.some(e=>e.type==='ultra'))&&!dying&&hvAct(A,1))brOrderAscend(rd);return}
+ if(now-A.flT<25||dying||!rd.length)return;
+ const need=Math.min(Q.orbP*(.55+.25*T.aeg+.12*T.wh)*(T.ms<.5?.7:1),hvFlockRes(Q)*.43);
+ if((rp>=need||rp>=8&&F.sup>=F.cap-4)&&!(A.thr&&A.thr.on&&A.thr.home)&&hvAct(A,1)){brOrderAscend(rd);A.fp0=rp}}
+
+// ---------------- campaign reinforcements ----------------
+// (a seedstone brings ground broods past the supply cap: on the way to the super broods it is let go unless the hive
+// is attacked, so the flock keeps its room)
+function hvReinf(A,Q){if(!Q.rf||!cmpCanCall(0))return;const left=cmpRfLeft(0),F=HVA,home=A.thr&&A.thr.on&&A.thr.home;
+ let fs=0;for(const e of F.flock)fs+=e.d.sup||0;for(const e of F.up)fs+=e.d.sup||0;
+ const plan=brSuperOK()||brPoolAsc()||G.lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
+ if(!home&&plan&&F.sup-fs+8>hvCapMax(Q)-hvFlockRes(Q))return;
+ if(left<4||home||G.pre||A.st==='push'){if(hvAct(A,1))cmpCall(0)}}
+
+// ---------------- summary for tests ----------------
+function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=0,b=0,z=0,cp=0;for(const k in iv.u)u++;for(const k in iv.b){b++;if(iv.b[k][0]==='hq')cp++}for(const k in iv.z)z++;
+ return{st:A.st,tg:A.tg?A.tg[3]+A.tg[2]:'',pushes:A.pushes|0,thr:A.thr&&A.thr.on?Math.round(A.thr.p)+(A.thr.home?'H':''):'',units:u,blds:b,cps:cp,zones:z,pings:(iv.pg||[]).length,
+  dT:A.dT|0,res:A.res|0,ap:Math.round((A.ap||0)*10)/10,army:F.army.length,flock:F.flock.length,up:F.up.length,pow:Math.round(hvPow(F.army))}}

@@ -21,19 +21,31 @@ const SHOT = ROOT + '/test/shots/';
   }
   async function tapWorld(wx, wy) { const [sx, sy] = await p.evaluate(([x, y]) => XBT.world(x, y), [wx, wy]); await p.touchscreen.tap(sx, sy); await p.waitForTimeout(120); }
   const st = () => p.evaluate(() => XBT.state());
+  // first launch: the update log opens over the title; page through it, close it, reopen it from the title button
+  const v0 = await p.evaluate(() => XBT.view()); console.log('first launch screen', v0.SCR);
+  if (v0.SCR === 'ulog') {
+    await p.screenshot({ path: SHOT + 'ulog.png' });
+    await tapBtn('ulpg', 1); await tapBtn('ulpg', 1); await tapBtn('ulclose');
+    await tapBtn('ulog'); await p.keyboard.press('Escape'); await p.waitForTimeout(120);
+    console.log('update log closed ->', (await p.evaluate(() => XBT.view())).SCR, 'seen', await p.evaluate(() => XBT.run(String(() => OPT.seenV))));
+  }
   await tapBtn('new'); await p.screenshot({ path: SHOT + 'new.png' });
-  await tapBtn('diff', 1); await tapBtn('tut', 1); await tapBtn('begin');
+  await tapBtn('nmode', 'brood'); await tapBtn('diff', 1); await tapBtn('tut', 1); await tapBtn('begin');
+  // NEW GAME creates a universe: the seedstone intro, then the launch animation (tap to skip), then the battle on O-187
+  console.log('universe', JSON.stringify(await p.evaluate(() => XBT.run(String(() => ({ scr: SCR, sys: CMP.u.sys, worlds: CMP.u.planets.length, slot: CMP.u.slot }))))));
+  await p.screenshot({ path: SHOT + 'intro.png' });
+  await tapBtn('cmpgo'); await p.waitForTimeout(300); await tapBtn('cmpskip'); await p.waitForTimeout(700);
   console.log('after begin', JSON.stringify(await st()));
   await tapBtn('egg');
   console.log('egg tapped', (await st()).brood);
-  await p.evaluate(() => XBT.sim(8, 1 / 60));
+  await p.evaluate(() => XBT.sim(15, 1 / 60));// eggs hatch in 9.6 s x 0.65-1.5
   console.log('after hatch', (await st()).brood);
   await tapBtn('larva'); await tapBtn('morph', 'drone');
   console.log('morph', (await st()).brood, 'tut', await p.evaluate(() => 0));
   await p.screenshot({ path: SHOT + 'tut.png' });
   // lay more and make skitters
   for (let i = 0; i < 4; i++) { await p.evaluate(() => { XBT.act('egg'); XBT.sim(2, 1 / 60) }); }
-  await p.evaluate(() => XBT.sim(6, 1 / 60));
+  await p.evaluate(() => XBT.sim(15, 1 / 60));
   await tapBtn('larva'); for (let i = 0; i < 4; i++) await tapBtn('morph', 'skitter');
   await p.evaluate(() => XBT.sim(8, 1 / 60));
   console.log('skitters', (await st()).brood);
@@ -54,11 +66,12 @@ const SHOT = ROOT + '/test/shots/';
   const before = await st();
   // reload
   await p.reload(); await p.waitForTimeout(500);
+  console.log('after reload screen', (await p.evaluate(() => XBT.view())).SCR, '(update log only shows once)');
   await p.screenshot({ path: SHOT + 'title2.png' });
   await tapBtn('cont');
   const after = await st();
-  console.log('before', JSON.stringify({ w: before.wave, bio: before.bio, brood: before.brood }));
-  console.log('after ', JSON.stringify({ w: after.wave, bio: after.bio, brood: after.brood }));
+  console.log('before', JSON.stringify({ t: before.t, bio: before.bio, brood: before.brood }));
+  console.log('after ', JSON.stringify({ t: after.t, bio: after.bio, brood: after.brood }));
   await p.waitForTimeout(400);
   await p.screenshot({ path: SHOT + 'resumed.png' });
   // evolve screen
