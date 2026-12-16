@@ -77,10 +77,10 @@ function brEff(k,e){if(!G)return;const u=G.brUp||BRUP0;
 function brUpdate(dt){if(!BRREG)brReg();
  if(G.brAuto&&!brCanLay()&&!brAutoWait())layEgg();
  BRA+=dt;BRT-=dt;if(BRT>0)return;BRT=.2;const el=BRA;BRA=0;
- BRLAB.length=0;let ri=0;
+ BRLAB.length=0;let ri=0,nw=0;
  for(const e of ENTS){if(e.dead||e.t!==0||e.sp)continue;
   switch(e.type){
-  case'egg':if(brFoeNear(e.x,e.y,BRC.early,1))brEarlyHatch(e);break;
+  case'egg':if(brFoeNear(e.x,e.y,BRC.early,1))brEarlyHatch(e);if(e.wt&&e.type==='egg')nw++;break;
   case'royal':if(e.dfl===undefined)e.dfl=BRC.rdfl;e.ri=ri++;break;
   case'queen':if(e.dfl===undefined)e.dfl=BRC.qdfl;break;
   case'ucocoon':BRLAB.push(e);break;
@@ -88,14 +88,14 @@ function brUpdate(dt){if(!BRREG)brReg();
    if(e.bAscT>0){e.bAscT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.bAscT<=0)brAscDone(e)}
    if(e.rg){if(e.prog<1){const r=el/BRC.regrow.t;e.prog=Math.min(1,e.prog+r);e.hp=Math.min(e.mhp,e.hp+e.mhp*.9*r)}if(e.prog>=1)brHeartDone(e)}
    if(e.bAscT>0||e.rg)BRLAB.push(e);break}}
- BRRN=ri;
+ BRRN=ri;if(nw&&!G.brWt&&G.pt===0&&!G.bot&&!(G.brWtT>G.t)){G.brWtT=G.t+40;toast('SUPPLY FULL: EGGS WAIT TO HATCH. BUILD A BROOD SAC',UIC.wa)}G.brWt=nw;
  const h=G.heart;
  if(G.brHA&&h&&!h.dead&&h.prog>=1&&h.cr<BRC.ascR){const o=h.cr|0;h.cr=Math.min(BRC.ascR,h.cr+el*9);if((h.cr|0)!==o)creepMarkE(h,h.cr)}
  if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM=''}
 // brHurt(t,amt,src): eggs hatch early when VERTX hits them, workers remember who shot them (flee), skyreavers shield
 // void lancers, royal brood and the queen deflect hits while their charges last.
 function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;
- if(ty==='egg'){if(!src||src.t===1){brEarlyHatch(t);return 0}return amt}
+ if(ty==='egg'){if((!src||src.t===1)&&brEarlyHatch(t))return 0;return amt}
  if((ty==='drone'||ty==='larva')&&src&&src.t===1&&!src.dead){t.flS=src;t.flSt=G.t+3;if(!(t.nf>0))t.flT=0}
  if(ty==='lancer'&&amt>0&&!t.sp){const n=brGuards(t);if(n){const sh=amt*.6/n;for(let i=0;i<n;i++)hurt(BRG[i],sh,src,1);BRG.length=0;amt*=.4}}
  if(amt>=1&&(ty==='royal'||ty==='queen')){if(t.dfl===undefined)t.dfl=ty==='royal'?BRC.rdfl:BRC.qdfl;
@@ -112,6 +112,11 @@ function brCommandable(e){return e.type!=='royal'}
 function brEggMax(){return 10+2*((G?G.lv:1)-1)+4*brPk('clutch')}
 function brEggCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.type==='egg'&&e.t===0)n++;return n}
 // hatch time: 9.6 s x 0.65-1.5, longer when the queen lays into a crowded clutch (overload: 10+ eggs already)
+// eggs never hatch past the supply cap: a ready egg waits (e.wt) and hatches as soon as a larva fits. The room left is
+// counted once per tick and used up as eggs hatch in that tick (early hatches too).
+const BRRM={t:-1,n:0};
+function brHatchRoom(){if(BRRM.t!==G.t){BRRM.t=G.t;BRRM.n=supCap()-supUsed()}return BRRM.n}
+function brTakeRoom(){const s=DEF.larva.sup||1;if(brHatchRoom()<s)return false;BRRM.n-=s;return true}
 function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*rr(.65,1.5)*m;egg.tm0=t;return t}
 function brOverload(){const n=brEggCount();return n>=10?15*(1+Math.floor((n-10)/5)):0}
 function brOnHatch(egg,larva){addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
@@ -126,9 +131,9 @@ function brAutoLay(){return G.brAuto|0}
 // AUTO-LAY waits while the supply is full (new larvae would only block the morphs); the EGG button still lays
 function brAutoWait(){return supUsed()>=supCap()}
 // a VERTX unit within 22 px, or any damage, cracks an egg early: the larva is weaker the earlier it hatches
-function brEarlyHatch(e){if(e.dead||e.type!=='egg')return;const tot=e.tm0||BRC.hatch,p=clamp(1-e.tm/tot,0,1);
+function brEarlyHatch(e){if(e.dead||e.type!=='egg'||!brTakeRoom())return false;e.wt=0;const tot=e.tm0||BRC.hatch,p=clamp(1-e.tm/tot,0,1);
  setType(e,'larva');e.hp=Math.max(1,e.mhp*(.35+.65*p));e.tm=1;e.idleT=0;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
- if(!(BRFE>G.t)||G.t<BRFE-5){BRFE=G.t+.7;floatT('EARLY HATCH',e.x,e.y-8,UIC.wa)}G.sup=supUsed();brOnHatch(e,e)}
+ if(!(BRFE>G.t)||G.t<BRFE-5){BRFE=G.t+.7;floatT('EARLY HATCH',e.x,e.y-8,UIC.wa)}G.sup=supUsed();brOnHatch(e,e);return true}
 
 // ===================== grid helpers =====================
 // nearest VERTX entity within r of x,y on the planet (bld: also buildings; flying probes/dropships never count)
@@ -401,6 +406,7 @@ function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+M
  case'royal':return'ROYAL BROOD'+hp+' - GUARD'+(e.dfl>0?' - DEFLECT '+e.dfl:e.dfl===0?' - ARMOR BROKEN':'');
  case'queen':return'QUEEN'+hp+' - XP '+Math.floor(G.xp)+(e.dfl>0?' - DEFLECT '+e.dfl+(brRoyalNear(e,BRC.guard)?'':' OFF'):'');
  case'ucocoon':return'ULTRA COCOON: HATCHES IN '+fmtT(e.tm);
+ case'egg':return e.wt?'EGG: READY - WAITING FOR SUPPLY':'';
  case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
  case'lancer':return e.lnc>0?'VOID LANCER'+hp+' - CHARGING':'';
  case'larva':case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
@@ -410,7 +416,7 @@ function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+M
 // brHUD(x,y): the brood lines under the queen bar (eggs n/max, AUTO, overload, new heart, ultra cocoon). Returns the next y.
 function brHUD(x,y){const n=brEggCount(),m=brEggMax(),s='EGG '+n+'/'+m;txt(s,x,y,n>=m?UIC.dn:n>=10?UIC.wa:'#e8d7a8',1,0,UIC.sh);let xx=x+tw(s)+4;
  if(G.brAuto){const w=brAutoWait(),a=w?'AUTO:SUPPLY':'AUTO';txt(a,xx,y,w?UIC.wa:UIC.ac,1,0,UIC.sh);xx+=tw(a)+4}
- const ov=brOverload();if(ov)txt('SLOW +'+ov+'%',xx,y,UIC.wa,1,0,UIC.sh);y+=7;
+ const ov=brOverload();if(ov){const o='SLOW +'+ov+'%';txt(o,xx,y,UIC.wa,1,0,UIC.sh);xx+=tw(o)+4}if(G.brWt)txt(G.brWt+' WAIT',xx,y,((NOW*2)|0)%2?UIC.dn:UIC.wa,1,0,UIC.sh);y+=7;
  const h=G.heart;if(h&&!h.dead&&h.rg&&h.prog<1){txt('NEW HEART '+Math.floor(h.prog*100)+'%',x,y,UIC.wa,1,0,UIC.sh);y+=7}
  else if(!h||h.dead){txt('NO HEART',x,y,((NOW*2)|0)%2?UIC.dn:UIC.wa,1,0,UIC.sh);y+=7}
  for(const e of BRLAB)if(!e.dead&&e.type==='ucocoon'){txt('ULTRA '+fmtT(e.tm),x,y,'#ff8fd0',1,0,UIC.sh);y+=7;break}
@@ -420,6 +426,7 @@ function brHUD(x,y){const n=brEggCount(),m=brEggMax(),s='EGG '+n+'/'+m;txt(s,x,y
 // brDrawEnt: special brood looks. Returns true when it drew e (the default sprite draw is then skipped).
 function brDrawEnt(e,x,y,t,left,wh){
  switch(e.type){
+ case'egg':{if(!e.wt)return false;dS('egg',((t*5+e.id)|0)%2,x,y+1,left,wh);if(((t*2+e.id*.2)|0)%2){ctx.fillStyle='#ffe14d';ctx.fillRect(rnd(x),rnd(y-7),1,2)}return true}// ready, waiting for supply: twitches
  case'borer':{if(!e.bur)return false;const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=mv?((t*8+e.id)|0)%3:0;dS('mound',fr,x,y+1,left,wh);
   if(RUN&&mv&&Math.random()<.35)part(e.x+rr(-4,4),e.y,rr(-10,10),rr(-14,-4),rr(.25,.5),pick(['#463452','#2e2238','#62507a']),Math.random()<.4?2:1,0,60);return true}
  case'lancer':{if(!(e.lnc>0)||e.asc)return false;const p=1-e.lnc/(e.s.chg||3.5),bob=hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id)),yy=y-e.z+bob,fr=((t*9+e.id)|0)%2;

@@ -1,8 +1,6 @@
 # XENOBROOD
 
-A retro pixel-art real-time strategy game where you play the monster. You are the alien queen of a hive world. Lay eggs, morph larvae into castes, evolve mutations, grow the hive, and survive 20 waves of human invaders (then Endless). An AI commander plans each human wave and counters the army you build.
-
-Or flip sides: in **Invasion** mode you command the humans from your mothership and burn out a hive that an AI queen runs.
+A retro pixel-art real-time strategy game about a war for a whole star system. Play **the Brood**, an alien queen whose seedstone falls on a VERTX mining world, or **VERTX**, the megacorp commander sent to burn the hive out before the board fires him. There are no waves: the other side is run by an AI that plays like a real opponent, with the same buttons, costs and limits you have.
 
 It is built to run fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, and it also plays in any desktop or mobile browser.
 
@@ -42,29 +40,39 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 
 ## How to play
 
-- **Eggs:** tap EGG to lay one (10 biomass). Larvae morph into Drones, Skitters, Spitters, Brutes, Winglings and more castes as the hive grows.
-- **Biomass** comes from glowing fungus that drones harvest. **DNA** from kills buys mutations and upgrades on the Evolve screen (needs a Gene Pool).
-- **Build** with drones: Brood Sac (supply), Gut Pit (place anywhere, even off creep, to reach far fungus), Spore Tower, Gene Pool, Burrow.
-- **Command:** tap ARMY or a unit to select, then tap the ground to move or tap a human to attack. Drag to pan. Hold, then drag, to box-select.
-- Each wave's landing zones show as red warnings first. Pause any time, and play at 1x, 2x or 3x speed.
-- **Saves:** 3 slots, an autosave, a retry checkpoint at the start of each wave, and Export/Import save codes.
-- **Tactical pause:** the pause button next to the menu (or Space) freezes the battle. You can still select units, give orders and place buildings. Nothing moves, builds or hatches until you resume.
-- **Zoom:** pinch, the +/- buttons, the mouse wheel or +/- keys. The 1X button (or 0) resets. Zoomed in, the map and units switch to high-detail art (Options: HD ART WHEN ZOOMED).
-- **Big map:** the map is 1.5x larger in each direction than v1. Units path around rocks and buildings, and step aside when they get stuck.
-- **Sideways:** turn the phone and the game switches to a landscape layout, with the command panel on the right.
-- **Sound:** separate MUSIC and SOUND FX volume sliders (0 to 10) in Options. Each side has its own soundtrack, and the music gets more intense in battle.
-- **Keys:** Space pause, M menu, 1/2/3 speed, E egg, L larva, D drone, Z army, Q queen, B build, V evolve, R scream, F frenzy, H hold, X stop, C call, +/-/0 zoom, Enter confirm placement, Esc back.
-- **Controller:** left stick pans, right stick or LB/RB zooms, A acts, B cancels, D-pad moves between buttons, X lays an egg (or selects engineers), Y selects the army, START pauses, SELECT opens the menu, R3 opens the mothership.
+### The universe (v3)
 
-### Invasion mode (play as the humans)
+- **New Game** creates a universe in one of 3 slots: a random star system of 5 to 30 worlds of different sizes. The first battle is always for O-187.
+- On the **system map**, attack an enemy world from one of yours, or GROW your worlds. Every time a world changes hands, the other worlds grow stronger, up to fully settled.
+- **Win a world** and pick a **permanent upgrade**, and choose units to carry into the next battle. Once you hold 2 conquered worlds, **free reinforcements** arrive at random times (Y or the CALL button). They get stronger the more you conquer.
+- **Lose a battle** and you fall back to another world you own. You can retake the lost one, or grow, but the enemy may invade you. Lose every world and the universe is lost. Take the whole system to win.
+- **Difficulty:** Easy, Normal, Hard and **Extreme**. On Extreme the enemy has already conquered 3 worlds, with their upgrades and reinforcements: you are its fourth target.
 
-- Pick **THE HUMANS** on the New Game screen. You start with a Command Post and a squad. The goal: destroy the hive heart.
-- Tap **SHIP** to visit the mothership: buy troops into a 6-seat dropship and launch it. Armory upgrades weapons, plating and nanomeds. Orbit holds Orbital Strike, Turret Pod and Medevac. Tech unlocks flamers, snipers, walkers and gunships.
-- Engineers build turrets, outposts (more income and troop limit, and they heal nearby troops) and pylons. Credits trickle in every second, and repelling a swarm pays a bonus.
-- The hive grows by itself and sends a swarm on a timer. The queen respawns 75 seconds after she dies, and the heart spits out defenders as it takes damage.
-- **Keys:** Z army, E engineers, Q command post, T mothership, B build, G rally, H hold, X stop, F stim, R strike, C turret pod, V medevac.
+### Playing the Brood
 
-Difficulty: Easy, Normal (fun but a little hard), Hard.
+- The hive gets a head start of about 6 minutes before VERTX arrives. Two **Royal Brood** guards circle the queen. They have 3 times normal health and deflect the first 15 shots they take. The queen deflects her first 20 shots while a royal is near her.
+- **Eggs** cost biomass but no supply. Hatch time is random. You can keep 10 eggs (+2 per queen level), and laying past 10 slows hatching. A ready egg waits until its larva fits in your supply, then hatches right away. An egg hatches early as a weaker larva if VERTX hurts it or comes close. **AUTO-LAY** (A) keeps eggs coming.
+- Larvae and drones flee from VERTX and try to stay on creep. The **Borer** digs under fences and gates.
+- **Ascension:** upgrade the Gene Pool (needs a high queen level), then evolve the Hive Heart (more health, much more range). That unlocks 3 flying super broods: **Skyreavers** (swooping melee swarms that also fly up to hit the mothership), **Void Lancers** (slow, heavy ranged fire, shielded by reavers) and one **Ultra Brood** (very expensive, very long cocoon, upgradable).
+- **Win** by shooting down the VERTX mothership. It can repair at most 25% of its health, has turrets, and is guarded by 2 **Aegis** shield ships that drop troops when destroyed.
+- **Keys:** Space pause, M menu, 1/2/3 speed, E egg, A auto-lay, L larva, D drone, Z army, Q queen, B build, V evolve, R scream, F frenzy, H hold, X stop, K sky view, Y reinforcements, +/-/0 zoom, Esc back.
+
+### Playing VERTX
+
+- You start with bonus credits and a 5 minute **board funding** boost. Land troops in up to **3 dropships at once** (more with a permanent upgrade).
+- **CLEAR** (U) a zone with armed troops, then build a **Command Post** there. Posts can't go near the hive heart. They give a build radius, more income and a small health and damage aura. With no post you only get a small income from the mothership.
+- Build **fences and gates** (O rotates), turrets, outposts and pylons. The new **Arc Trooper** chains lightning through swarms.
+- At a high mothership level, build up to 5 **Warhawk** combat ships (more with the hangar upgrade). Set them to defend the mothership or strike the planet. Each one drops 3 marines when destroyed.
+- **Win** by killing the hive heart and the queen. The queen can regrow the heart if she has enough biomass.
+- **Keys:** Z army, E engineers, Q command post, T mothership, B build, U clear, O rotate wall, G rally, H hold, X stop, F stim, R strike, C turret pod, V medevac, K sky view, Y reinforcements.
+
+### Both sides
+
+- **Selecting:** tap a unit to select only it. Double-tap selects every unit of that kind on screen, and hold then drag selects a box. **Hold a unit for a moment, then let go, to add it to the group, or take it out if it is already in.** The info bar at the bottom shows the health of what you selected. Keyboard: Shift+click adds or removes one, Shift+drag adds a box. Controller: hold LT and press A.
+- **Tactical pause** (Space) freezes the battle but still takes orders. **Pinch** to zoom smoothly; zoomed in, the art switches to high detail. 1X (or 0) resets.
+- Turn the phone sideways for the landscape layout. Music and sound have separate volume sliders.
+- **Controller:** left stick pans, right stick or LB/RB zooms, A acts, B cancels, D-pad moves between buttons, START pauses, SELECT opens the menu.
+- The **UPDATE LOG** button on the title screen shows what changed in each version.
 
 ## Build
 
@@ -83,7 +91,8 @@ node test/smoke.js              # iPhone viewport boot, no console errors
 node test/flow.js               # touch flow, saves, export and import
 node test/input.js              # gestures, keys, layouts
 node test/scriptable_harness.js # XENOBROOD.js against a mock Scriptable API
-node test/balance.js            # bot plays full brood runs on each difficulty
+node test/balance.js            # brood bot against the VERTX AI on each difficulty
+node test/hbalance.js           # VERTX bot against the hive AI
 ```
 
 Screenshots go to `test/shots/`, which git ignores.
