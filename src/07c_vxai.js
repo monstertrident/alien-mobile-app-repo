@@ -55,9 +55,9 @@
 // chance to use orbital support when it should; wall: fence stages (1 arc, 2 wide arc, 3 ring); techD: tech timing
 // factor; arm: armory diligence; scout: s between scouting runs; noise: misjudgement of the hive strength.
 const VXQ=[
- {apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,1500],maxCP:3,pushK:1.05,retK:.38,orb:.4,wall:1,techD:1.35,arm:.6,scout:240,noise:.3},
- {apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
- {apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
+ {pick:0,apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,1500],maxCP:3,pushK:1.05,retK:.38,orb:.4,wall:1,techD:1.35,arm:.6,scout:240,noise:.3},
+ {pick:1,apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
+ {pick:2,apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
 function vxaD(){const d=G.vxd!==undefined&&G.vxd!==null?G.vxd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function vxaQ(){return VXQ[Math.min(vxaD(),2)]}
 // rough fighting value of a unit, for strength estimates (both sides)
@@ -79,7 +79,7 @@ function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=d
  const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
  const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
  if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
- vxaFrame(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaClear(A);vxaEcon(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
+ vxaFrame(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
  if(now-A.spT>=1.5){A.spT=now;vxaSpace(A)}
  vxaReinf(A)}
 // spend part of the action budget (APM); false when the commander has no hands free this turn
@@ -184,6 +184,18 @@ function vxaScout(A){const sc=A.sc,iv=A.iv,now=G.t,Q=vxaQ();let e=sc.id?vxaById(
  if(dd(e.x,e.y,w[0],w[1])<20*20||(e.ord==='idle'&&sc.ph<3)){sc.i++;if(sc.i>=sc.wp.length){if(sc.ph===2){iv.scT=now;sc.ph=3;sc.wp=null}else if(sc.ph===1){sc.i=0}else{sc.t=now;return}}}
  const w2=sc.wp&&sc.wp[sc.i];if(w2&&(e.ord!=='move'||e.tx!==w2[0]||e.ty!==w2[1])&&vxaAct(A,.3)){e.ord='move';e.tx=w2[0];e.ty=w2[1];e.gx=w2[0];e.gy=w2[1];e.tgt=null;e.ptx=NaN}}
 
+// ---------------- lookouts (fog of war) ----------------
+// Through the fog nobody sees a swarm coming, so a player posts raiders on the hive side of the command posts nearest
+// the hive (VXQ.pick of them): what a raider sees stays lit for FOGLIN s, so a lookout watches a wide strip. A hurt
+// lookout falls back to its post and goes out again once healed. Lookouts are entity role vq 'p'.
+function vxaPicket(A){const n=Math.min(vxaQ().pick||0,VXA.cps.length);A.wantPick=0;const pk=[];for(const e of VXA.army)if(e.vq==='p')pk.push(e);
+ while(pk.length>n)pk.pop().vq='';if(!n)return;
+ for(const e of VXA.army){if(pk.length>=n)break;if(e.type==='raider'&&!e.vq){e.vq='p';pk.push(e)}}if(pk.length<n)A.wantPick=1;
+ const iv=A.iv,hx=iv.h?iv.h[0]:iv.hx?iv.hx[0]:WW/2,hy=iv.h?iv.h[1]:iv.hx?iv.hx[1]:WH/2,posts=VXA.cps.slice().sort((a,b)=>dd(a.x,a.y,hx,hy)-dd(b.x,b.y,hx,hy));
+ pk.forEach((e,i)=>{const c=posts[i%posts.length],dx=hx-c.x,dy=hy-c.y,d=Math.hypot(dx,dy)||1,k=Math.min(95,d*.45),side=i>=posts.length?(i%2?.5:-.5):0,
+  ux=dx/d,uy=dy/d,px=clamp(c.x+ux*k-uy*side*60,10,WW-10)|0,py=clamp(c.y+uy*k+ux*side*60,10,WH-10)|0,back=e.hp<e.mhp*.5||(e.pkB&&e.hp<e.mhp*.85);e.pkB=back?1:0;
+  const tx=back?c.x|0:px,ty=back?(c.y+c.r+6)|0:py;if(dd(e.x,e.y,tx,ty)>14*14&&(e.ord!=='move'||e.tx!==tx||e.ty!==ty)&&vxaAct(A,.2)){e.ord='move';e.tx=tx;e.ty=ty;e.gx=tx;e.gy=ty;e.tgt=null;e.ptx=NaN}})}
+
 // ---------------- clearing and command post sites ----------------
 function vxaWantCP(A){const Q=vxaQ();let n=0;for(const t of Q.cpAt)if(A.at>=t)n++;return Math.min(n,Q.maxCP)}
 // is x,y a usable clearing centre (rules the CLEAR cursor shows, room for a command post, away from known danger)
@@ -214,7 +226,7 @@ function vxaSite(A){const C=VXA.C,first=!VXA.cpa.length;C.length=0;
 function vxaFreeZone(){for(const z of G.h.zones)if(z.p>=1&&!VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r))return z;return null}
 // run the clearing: pick a site when another post is wanted, send a squad with the CLEAR order, keep it in the zone,
 // give up on zones lost to creep or held by the brood too long
-function vxaClear(A){const now=G.t,Q=vxaQ();let z=vxaZone(A);const armed=VXA.army.filter(e=>vxArmed(e)&&e.vq!=='s'&&e.vq!=='w');
+function vxaClear(A){const now=G.t,Q=vxaQ();let z=vxaZone(A);const armed=VXA.army.filter(e=>vxArmed(e)&&e.vq!=='s'&&e.vq!=='w'&&e.vq!=='p');
  if(z&&z.p>=1){if(VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r)||now-A.zT>240){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}return}
  if(A.zid&&!z){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}
  if(z){if(z.s===3||now-A.zT>170){A.zbad.push([z.x,z.y,now]);for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0;return}
@@ -305,7 +317,13 @@ function vxaBuyOne(A,u,res){const hs=G.h;if(!u||hs.cr-HCOST[u]<res)return false;
 function vxaLand(A){const z=vxaZone(A),fz=vxaFreeZone();
  if(fz&&G.h.man.indexOf('engineer')>=0&&!VXA.eng.some(e=>dd(e.x,e.y,fz.x,fz.y)<160*160))return[fz.x,fz.y+12];
  let c=VXA.front;if(c&&A.thr&&A.thr.id===c.id&&VXA.cps.length>1)c=VXA.cps.find(o=>o!==c);
- if(c)return[c.x,c.y+c.r+14];if(z)return[z.x,z.y+12];const l=G.h.lz;return l?[l.x,l.y]:[WW/2,60]}
+ if(c)return[c.x,c.y+c.r+14];if(z)return[z.x,z.y+12];return vxaSafeLZ(A)}
+// no post and no zone: the landing zone (map edges, PICK SPOT) farthest from brood troops it has seen lately and from
+// the hive, so a fresh wave doesn't drop into an army that camps the old landing zone
+function vxaSafeLZ(A){const l=G.h.lz,iv=A.iv,now=G.t,hx=iv.h?iv.h[0]:WW/2,hy=iv.h?iv.h[1]:WH/2;let best=l?[l.x,l.y]:[WW/2,60],bs=1e18;
+ const C=[];if(l)C.push([l.x,l.y]);if(MAP&&MAP.lz)for(const k in MAP.lz){const p=MAP.lz[k];if(p)C.push([p.x,p.y])}
+ for(const p of C){let s=0;for(const k in iv.u){const r=iv.u[k];if(now-r[3]<90&&dd(r[1],r[2],p[0],p[1])<130*130)s+=VXPOW[r[0]]||1}
+  const dh=Math.hypot(p[0]-hx,p[1]-hy);s+=dh<220?8:0;s-=dh*.002;if(s<bs){bs=s;best=p}}return[best[0]|0,best[1]|0]}
 // launch the manifest when it is worth a flight (full-ish, out of credits, or urgent); several dropships can be in the air
 function vxaLaunch(A,urg){const hs=G.h;if(!hs.man.length||!vxCanLaunch())return false;const ld=hLoad();
  if(!(urg||ld>=4||(ld>=2&&hs.cr<35)||(hs.man.indexOf('engineer')>=0&&!VXA.eng.length)||(hs.man.indexOf('raider')>=0&&!A.sc.id)||(A.at<20&&ld>=1)))return false;
@@ -314,6 +332,7 @@ function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VX
  const apop=VXA.army.length+(VXA.have.mech|0)*2,cap=hCap(),floor=Math.min(cap-3,8+at/40),def=A.thr&&G.t-A.thS>=Q.react;
  A.weak=apop<floor*.65?1:0;// the army is broken: rebuild it before another post
  if(A.wantScout&&(!A.iv.h||!A.weak))W.push([A.iv.h?66:92,HCOST.raider,'u','raider']);
+ if(A.wantPick&&!A.weak)W.push([A.inc||A.thr?60:74,HCOST.raider,'u','raider']);// lookouts (fog of war)
  // engineers: 2, +1 at the second and the fourth post
  const nE=VXA.have.engineer|0,wantE=Math.min(4,2+(ncp>=2?1:0)+(ncp>=4?1:0));if(nE<wantE)W.push([nE?72:101,HCOST.engineer,'u','engineer']);
  // ship level and armory
