@@ -199,6 +199,8 @@ function brDeflectFx(t){t.hurt=3;if(t.fl<=-.14)t.fl=.04;const y=t.y-t.r-t.z-2;
  else if(!(t.dft>G.t)){t.dft=G.t+.45;floatT('DEFLECT',t.x,y-6,'#c9f8ff')}}
 
 // ---- BORER: travels underground (untargetable, under fences/gates and buildings), surfaces to fight ----
+// Underground it uses its own rock-only A* (brPath; like path team 2 of wallMask, and it also passes under buildings),
+// its own steering (brDig) and physics skips it (no wallPush, no unit pushing); rocks still stop it.
 function brRockAt(x,y){const cx=(x/PG)|0,cy=(y/PG)|0;return cx<0||cy<0||cx>=PGW||cy>=PGH||BLK[cy*PGW+cx]}
 function brRockClear(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy),n=Math.ceil(d/3);let free=0;
  for(let k=1;k<n;k++){const t=k/n;if(brRockAt(x0+dx*t,y0+dy*t)){if(!free&&t*d<10)continue;if((1-t)*d<4)continue;return false}free=1}return true}
@@ -245,7 +247,9 @@ function brBorer(e,dt){const s=e.s;if(e.bcd>0)e.bcd-=dt;let t=e.tgt;if(t&&!canHi
  if(t&&s.sap&&t.d.bld&&e.ord!=='move'&&e.cd<=0&&Math.sqrt(dd(e.x,e.y,t.x,t.y))<=(s.rng||0)+e.r+t.r+1){brSap(e,t);return true}
  if(e.ord==='hold'||e.bcd>0)return false;
  let tx,ty,reach=3;if(t&&e.ord!=='move'){tx=t.x;ty=t.y;reach=(s.rng||0)+e.r+t.r}else if(e.ord==='move'||e.ord==='amove'||e.ord==='attack'){tx=e.tx;ty=e.ty}
- if(tx!==undefined&&Math.sqrt(dd(e.x,e.y,tx,ty))-reach>30){brBurrow(e);return true}
+ if(tx!==undefined){const g=Math.sqrt(dd(e.x,e.y,tx,ty))-reach;if(g>30){brBurrow(e);return true}
+  // a fence or gate in the way: dig under it (path team 2 = burrowed borer, see wallMask)
+  if(g>3){e.bwT=(e.bwT||0)-dt;if(e.bwT<=0){e.bwT=.4;if(!lineClear(e.x,e.y,tx,ty,4,0)&&lineClear(e.x,e.y,tx,ty,4,2)){brBurrow(e);return true}}}}
  return false}
 
 // ---- SKYREAVER: dives low onto ground prey (stays airborne), the rest is the default melee ----

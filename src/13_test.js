@@ -33,13 +33,14 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0,ru:0});B.t-=dt;if(B.t
  for(const e of ENTS){if(e.dead||e.type!=='larva')continue;let c;
   if((cnt.drone||0)<dT)c='drone';
   else{const w={skitter:3,spitter:lv>=2?3:0,brute:lv>=3?1.4:0,borer:lv>=4?1:0,reaver:asc?3:0,lancer:asc?1.6:0};let best=null,bs=1e9;for(const k in w){if(!w[k])continue;const s=(cnt[k]||0)/w[k];if(s<bs){bs=s;best=k}}c=best}
+  if(c&&lv>=5&&!DEF[c].sb&&c!=='drone'&&supUsed()>supCap()-14)continue;// keep supply free for the super broods
   if(c&&G.bio>=DEF[c].cost+(c==='drone'?res*.3:res)){if(brMorph(e,c,true))cnt[c]=(cnt[c]||0)+1}}
  const army=ENTS.filter(e=>isArmy(e)),hx=h&&!h.dead?h.x:q.x,hy=h&&!h.dead?h.y:q.y;let foe=null,fs=1e18,near=0;
  for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp)continue;const s=Math.min(dd(o.x,o.y,hx,hy),dd(o.x,o.y,q.x,q.y));if(s<120*120&&s<fs){fs=s;foe=o}if(dd(o.x,o.y,q.x,q.y)<48*48&&!o.d.bld)near++}
  if(near>=3&&G.scrCd<=0)scream();if(near>=5&&G.lv>=3&&G.frzCd<=0&&army.length>=6)frenzy();
  // a big flock of super broods goes up to the mothership; the rest come home when the hive is attacked
  const sb=army.filter(e=>e.d.asc);let sbs=0;for(const e of sb)sbs+=e.s.sup||1;
- if(!brCanAscend()&&!foe&&(sbs>=24||brState().ultra&&sbs>=16))brOrderAscend(sb);
+ if(!brCanAscend()&&!foe&&(sbs>=24||sbs>=10&&sup>=cap-3||brState().ultra&&sbs>=16))brOrderAscend(sb);
  if(foe&&B.c%6===0){const up=brInSpace();if(up.length&&fs<70*70)brOrderReturn(up,hx,hy+16)}
  if(B.c%3===0){if(foe)botCmd(army,foe.x,foe.y);
   else{let op=null,os=1e18;for(const o of ENTS)if(!o.dead&&o.t===1&&!o.sp&&o.d.bld){const s=dd(o.x,o.y,hx,hy);if(s<os){os=s;op=o}}let as=0;for(const e of army)as+=e.s.sup||1;
