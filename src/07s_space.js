@@ -116,6 +116,7 @@ function spPod(units,x,y){x=clamp(x,14,WW-14);y=clamp(y,14,WH-14);spS().pods.pus
 let SPAI=1;
 function spAiTurn(team){const m=G.ms,S=spS();if(!G.vxOn||!m||m.dead||S.die>0)return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras;
  if(team===0){const h=G.heart;
+  if(typeof hvOwnsSpace==='function'&&hvOwnsSpace())return;// the hive AI (07e_hiveai.js) makes its own orbit decisions
   if(up&&h&&!h.dead&&h.hp<h.mhp*.35&&T.ratio<.6){S.aiRet=G.t;spReturnAll(0);return}// the hive is dying and orbit is lost: come home
   if(G.t-(S.aiRet||-99)<30)return;const rd=ENTS.filter(e=>e.t===0&&spCanAscend(e));
   if(rd.length&&(rd.length>=5||up>0||T.ms<.5||rd.some(e=>e.type==='ultra')))spAscendList(rd);return}
