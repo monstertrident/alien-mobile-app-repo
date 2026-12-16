@@ -2001,40 +2001,287 @@ function hBotNear(l,x,y){let b=l[0],bs=1e18;for(const e of l){const s=dd(e.x,e.y
 function hBotWall(c,h,eng){const dx=h.x-c.x,dy=h.y-c.y,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,mx=c.x+ux*46,my=c.y+uy*46,hz=Math.abs(uy)>=Math.abs(ux),px=hz?PG:0,py=hz?0:PG;
 const m=vxWallCell(mx,my);vxLayFence(m[0]-px*4,m[1]-py*4,m[0]-px,m[1]-py,eng,hz?0:1);vxLayFence(m[0]+px,m[1]+py,m[0]+px*4,m[1]+py*4,eng,hz?0:1);
 vxBuildAt('gate',m[0],m[1],[hBotNear(eng,m[0],m[1])],hz?0:1)}
-const VXAI_BUY=['marine','marine','flamer','sniper','medic','mech','gunship'];
-function vxAI(dt){if(!G.vxOn)return;const A=G.vai||(G.vai={t:0,c:0,push:0});A.t-=dt;if(A.t>0)return;A.t=DIFF[G.diff].aiT;A.c++;
-const hs=G.h,hq=vxHQ(),base=hq||hs.lz;if(!base)return;const bx=base.x,by=base.y+(hq?hq.r+14:0);
-const cpRes=!hq&&countType('hq',1)<1?HBLD.hq.cost:0;
-if(hs.tech<HTECH.length&&hs.cr>=HTECH[hs.tech].cost+60+cpRes&&G.t-(A.t0||(A.t0=G.t))>20)vxTech();
-for(const k of['wpn','arm','med'])if(hs.arm[k]<3&&hs.cr>=HARM[k].cost[hs.arm[k]]+140+cpRes){vxArmory(k);break}
-let nEng=0;for(const e of ENTS){if(e.dead||e.t!==1)continue;if(e.type==='engineer')nEng++;else if(e.type==='dropship'&&e.cargo)for(const c of e.cargo)if(c==='engineer')nEng++}
-for(const u of hs.man)if(u==='engineer')nEng++;
-let asup=0;for(const e of ENTS)if(vxIsArmy(e)&&!e.s.noatk)asup+=HLOAD[e.type]||1;
-const res=cpRes&&asup>=6?HBLD.hq.cost:0;// save up for the first command post once there is an army to guard it
-if(nEng<2&&hs.cr>=HCOST.engineer+(nEng?res:0))vxBuy('engineer');
-for(let k=0;k<3;k++){const u=pick(VXAI_BUY);if(hs.tech>=HUTECH[u]&&hs.cr>=HCOST[u]+40+res)vxBuy(u)}
-if(hs.man.length&&(hLoad()>=4||hs.cr<40+res))vxLaunch(bx,by);
-const ncp0=countType('hq',1);let zn=null;
-if(ncp0<1&&!hs.zones.some(z=>z.p>=1)){zn=hs.zones.find(z=>z.p<1)||null;if(!zn&&A.c%4===0){const sp=vxFindZoneSpot(base.x,base.y);if(sp)zn=vxClearStart(ENTS.filter(vxArmed),sp[0],sp[1])}}
-const eng=ENTS.filter(e=>!e.dead&&e.type==='engineer'&&!e.sp);
-if(eng.length&&!eng.some(e=>e.site&&!e.site.dead&&e.site.prog<1)){let t=null;const no=countType('outpost',1),nt=countType('turret',1),ncp=countType('hq',1);
-if(ncp<1&&hs.cr>=HBLD.hq.cost)t='hq';
-else if(hq&&hs.tech>=2&&no<2&&hs.cr>=HBLD.outpost.cost+30)t='outpost';else if(hq&&nt<2+no*2&&hs.cr>=HBLD.turret.cost+60)t='turret';
-const cz=t==='hq'?hs.zones.find(z=>z.p>=1&&!ENTS.some(o=>!o.dead&&o.type==='hq'&&dd(o.x,o.y,z.x,z.y)<z.r*z.r)):null;if(t==='hq'&&!cz)t=null;
-if(t){const a=Math.random()*TAU,d=t==='hq'?rr(0,24):t==='outpost'?rr(40,60):rr(26,42),sp=cz?hFindSpot(t,cz.x,cz.y):hFindSpot(t,base.x+Math.cos(a)*d,base.y+Math.sin(a)*d);
-if(sp){let b=null,bs=1e18;for(const e of eng){const s2=dd(e.x,e.y,sp[0],sp[1]);if(s2<bs){bs=s2;b=e}}vxBuildAt(t,sp[0],sp[1],[b])}}}
-const army=ENTS.filter(e=>vxIsArmy(e)&&!e.s.noatk&&e.type!=='medic'),medics=ENTS.filter(e=>!e.dead&&e.type==='medic'&&!e.sp);let sup=0;for(const e of army)sup+=HLOAD[e.type]||1;
-if(A.c%3===0){const tgt=objective();let thr=null,ts=110*110;
-for(const o of ENTS){if(o.dead||o.t!==0||o.d.bld||o.sp||o.hid)continue;const s2=dd(o.x,o.y,bx,by);if(s2<ts){ts=s2;thr=o}}
-if(sup>=14+hs.tech*4)A.push=1;else if(sup<6)A.push=0;
-const all=army.concat(medics);
-if(thr)aiMove(all,thr.x,thr.y);
-else if(A.push&&tgt)aiMove(all,tgt.x,tgt.y);
-else if(zn)aiMove(all.filter(e=>dd(e.x,e.y,zn.x,zn.y)>(zn.r-10)*(zn.r-10)),zn.x,zn.y);
-else aiMove(all.filter(e=>dd(e.x,e.y,bx,by+16)>50*50),bx,by+16)}
-if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost+20&&army.filter(e=>e.hp<e.mhp*.5).length>=5)vxOrb('medevac');
-const h=objective();if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+40&&h&&army.some(e=>dd(e.x,e.y,h.x,h.y)<90*90))vxOrb('strike',h.x,h.y);
-if(hs.cd.stim<=0&&hs.tech>=3&&A.push&&h&&army.filter(e=>dd(e.x,e.y,h.x,h.y)<60*60).length>=6)vxStim(army.filter(e=>dd(e.x,e.y,h.x,h.y)<70*70))}
+const VXQ=[
+{apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,99999],maxCP:2,pushK:.95,retK:.3,orb:.4,wall:1,techD:1.4,arm:.6,scout:240,noise:.35},
+{apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
+{apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
+function vxaD(){const d=G.vxd!==undefined&&G.vxd!==null?G.vxd:G.diff;return clamp(d|0,0,DIFF.length-1)}
+function vxaQ(){return VXQ[Math.min(vxaD(),2)]}
+const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,
+skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,ucocoon:0,queen:4,tower:2.2,drone:0};
+const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['wpn',420],['arm',480],['wpn',660],['arm',720],['med',800],['med',1000]];
+const VXA={G:null,vis:null,seen:[],idm:new Map(),army:[],main:[],med:[],eng:[],cps:[],cpa:[],sites:[],hawks:[],have:{},comp:{},cf:{},W:[],C:[],L:[],front:null};
+function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null}
+function vxaOwnsSpace(){return!!G&&(G.pt===0||G.bot===2)}
+function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap:2,seeT:-99,res:0,
+iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-999,ph:0,wp:null},
+zid:0,zT:0,zbad:[],siteT:-99,st:'hold',sT:0,ordT:-99,p0:0,pCd:0,pH:1,pHT:0,thr:null,thS:0,thL:-99,fT:-99,rcT:0,spD:-99,spT:0,estN:1,estT:-99,wr:{},ns:{},myP:0,est:0,pushes:0,whWant:0,whUrg:0};
+if(!A.ns)A.ns={};return A}
+function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=dt;if(A.t>0)return;
+const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
+const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
+if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
+vxaFrame(A);vxaThreat(A);vxaScout(A);vxaClear(A);vxaEcon(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
+if(now-A.spT>=1.5){A.spT=now;vxaSpace(A)}
+vxaReinf(A)}
+function vxaAct(A,c){if(A.ap<c)return false;A.ap-=c;return true}
+function vxaVis(){const n=GCW*GCH;if(!VXA.vis||VXA.vis.length!==n)VXA.vis=new Uint8Array(n);const V=VXA.vis;V.fill(0);
+for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.asc||e.type==='mother'||e.type==='aegis')continue;const s=e.s.sight||(e.d.wall?18:e.d.bld?32:e.type==='dropship'?40:30);
+const cx=(e.x/GC)|0,cy=(e.y/GC)|0,k=Math.ceil(s/GC),r2=(s+GC*.5)*(s+GC*.5);
+for(let y=Math.max(0,cy-k);y<=Math.min(GCH-1,cy+k);y++)for(let x=Math.max(0,cx-k);x<=Math.min(GCW-1,cx+k);x++){const px=(x+.5)*GC-e.x,py=(y+.5)*GC-e.y;if(px*px+py*py<=r2)V[y*GCW+x]=1}}}
+function vxaSees(x,y){const V=VXA.vis;if(!V||V.length!==GCW*GCH)return false;return V[clamp((y/GC)|0,0,GCH-1)*GCW+clamp((x/GC)|0,0,GCW-1)]===1}
+function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.length=0;idm.clear();
+for(const o of ENTS){if(o.dead||o.t!==0||o.sp)continue;idm.set(o.id,o);if(o.hid||o.asc||!vxaSees(o.x,o.y))continue;S.push(o);const ty=o.type;
+if(ty==='heart'){iv.h=[o.x|0,o.y|0,now,o.id];iv.hx=[o.x|0,o.y|0]}
+else if(ty==='queen')iv.q=[o.x|0,o.y|0,now,o.id];
+else if(o.d.bld)iv.b[o.id]=[ty,o.x|0,o.y|0,now];
+else if(ty==='ucocoon')iv.uc=[o.x|0,o.y|0,now,o.id];
+else if(ty!=='egg'&&ty!=='larva'&&ty!=='cocoon'&&ty!=='drone'){iv.u[o.id]=[ty,o.x|0,o.y|0,now];if(o.d.sb)iv.sb=now}}
+for(const k in iv.u){const r=iv.u[k];if(now-r[3]>150||(!idm.has(+k)&&vxaSees(r[1],r[2])))delete iv.u[k]}
+for(const k in iv.b){const r=iv.b[k];if(!idm.has(+k)&&vxaSees(r[1],r[2]))delete iv.b[k]}
+if(iv.h&&!idm.has(iv.h[3])&&vxaSees(iv.h[0],iv.h[1]))iv.h=null;// seen gone (the HUD shows ASH too)
+if(iv.uc&&((!idm.has(iv.uc[3])&&vxaSees(iv.uc[0],iv.uc[1]))||now-iv.uc[2]>240))iv.uc=null;
+if(iv.h&&vxaSees(iv.h[0],iv.h[1])&&vxaSees(iv.h[0]+40,iv.h[1])+vxaSees(iv.h[0]-40,iv.h[1])+vxaSees(iv.h[0],iv.h[1]+40)+vxaSees(iv.h[0],iv.h[1]-40)>=2)iv.scT=now}
+function vxaComp(A){const c=VXA.comp,f=VXA.cf;for(const k in c)c[k]=0;const iv=A.iv;
+for(const k in iv.u){const t=iv.u[k][0];c[t]=(c[t]||0)+1}let tw=0;for(const k in iv.b)if(iv.b[k][0]==='tower')tw++;c.tower=tw;
+const sk=c.skitter|0,sp=c.spitter|0,br=c.brute|0,bo=c.borer|0,ro=c.royal|0,rv=c.reaver|0,la=c.lancer|0,ul=c.ultra|0,T=Math.max(6,sk+2*sp+3*br+2*bo+3*ro+2*rv+3*la+8*ul+2*tw);
+f.sw=(sk+1.5*rv)/T;f.big=(3*br+1.5*bo+4*ro+8*ul)/T;f.rg=2*sp/T;f.air=(2*rv+3*la+6*ul)/T;f.tw=2*tw/T;f.mel=(sk+3*br+2*bo+3*ro)/T;f.aa=(2*sp+2*rv+3*la+2*tw)/T;
+let p=0;for(const k in c)p+=(VXPOW[k]||0)*c[k];f.pow=p;return f}
+function vxaHivePow(A){const iv=A.iv,now=G.t,Q=vxaQ();let p=VXA.cf.pow||0;if(G.queen&&!G.queen.dead)p+=2+G.lv*1.2;
+const prior=10+.06*now,fresh=now-iv.scT<75;p=fresh?Math.max(p,prior*.5):Math.max(p*1.1,prior*.8);
+if(now-A.estT>40){A.estT=now;A.estN=1+Q.noise*(Math.random()*2-1)}return p*A.estN}
+function vxaPow(list){let p=0;for(const e of list)if(!e.dead)p+=(VXPOW[e.type]||1)*(.4+.6*e.hp/e.mhp);const a=G.h.arm;return p*(1+.12*a.wpn+.1*a.arm)}
+function vxaFrame(A){const army=VXA.army,med=VXA.med,eng=VXA.eng,cps=VXA.cps,cpa=VXA.cpa,sites=VXA.sites,hk=VXA.hawks,have=VXA.have;
+army.length=med.length=eng.length=cps.length=cpa.length=sites.length=hk.length=0;for(const k in have)have[k]=0;
+for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;const ty=e.type;
+if(ty==='dropship'){if(e.cargo)for(const c of e.cargo)have[c]=(have[c]||0)+1;continue}
+if(e.d.bld){if(ty==='hq'){cpa.push(e);if(e.prog>=1)cps.push(e)}if(e.prog<1)sites.push(e);continue}
+if(e.asc||ty==='probe')continue;have[ty]=(have[ty]||0)+1;
+if(ty==='engineer')eng.push(e);else if(ty==='medic')med.push(e);else if(ty==='warhawk')hk.push(e);else army.push(e)}
+for(const u of G.h.man)have[u]=(have[u]||0)+1;
+for(const e of army)if(e.vq==='w'&&(e.hp>e.mhp*.75||!med.length))e.vq='';
+const h=A.iv.h||A.iv.hx,hx=h?h[0]:WW/2,hy=h?h[1]:WH*.55;let f=null,fs=1e18;for(const c of cps){const s=dd(c.x,c.y,hx,hy);if(s<fs){fs=s;f=c}}VXA.front=f}
+function vxaById(id){if(!id)return null;for(const e of ENTS)if(e.id===id)return e.dead?null:e;return null}
+function vxaHiveDir(A,x,y){const h=A.iv.h||A.iv.hx,tx=h?h[0]:WW/2,ty=h?h[1]:WH*.55,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d]}
+function vxaZone(A){return A.zid?G.h.zones.find(z=>z.id===A.zid)||null:null}
+function vxaRally(A){const c=VXA.front;if(c){const d=vxaHiveDir(A,c.x,c.y);return[c.x+d[0]*22,c.y+d[1]*22]}const z=vxaZone(A);if(z)return[z.x,z.y];const l=G.h.lz;return l?[l.x,l.y+10]:[WW/2,60]}
+function vxaNear(l,x,y,f){let b=null,bs=1e18;for(const e of l){if(e.dead||(f&&!f(e)))continue;const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;b=e}}return b}
+function vxaBusy(e){const s=e.site;return!!s&&!s.dead&&(s.prog<1||s.hp<s.mhp*.97)}
+function vxaThreat(A){const now=G.t,S=VXA.seen;let best=null,bw=0;const z=vxaZone(A),P=VXA.L;P.length=0;
+for(const c of VXA.cpa)P.push([c.x,c.y,95,3,c]);if(z)P.push([z.x,z.y,z.r+30,2,null]);for(const e of VXA.eng)if(vxaBusy(e))P.push([e.x,e.y,50,1,null]);
+for(const p of P){let pw=0,sx=0,sy=0,n=0;const r2=p[2]*p[2];for(const o of S){if(o.dead||o.hid||o.d.bld||o.s.noatk||o.sp)continue;if(dd(o.x,o.y,p[0],p[1])>r2)continue;pw+=VXPOW[o.type]||1;sx+=o.x;sy+=o.y;n++}
+if(n&&pw*p[3]>bw){bw=pw*p[3];best={x:sx/n,y:sy/n,p:pw,k:p[3],cx:p[0],cy:p[1],id:p[4]?p[4].id:0}}}
+if(best){A.thr=best;A.thL=now;if(!A.thS)A.thS=now}else if(now-A.thL>3){A.thr=null;A.thS=0}}
+function vxaStatic(x,y){let p=0;for(const e of ENTS){if(e.dead||e.t!==1||!e.d.bld||e.prog<1||e.sp)continue;if(dd(e.x,e.y,x,y)>80*80)continue;p+=e.type==='turret'?2.2:e.type==='pylon'?3:e.type==='hq'?2:0}return p}
+function vxaScout(A){const sc=A.sc,iv=A.iv,now=G.t,Q=vxaQ();let e=sc.id?vxaById(sc.id):null;if(e&&e.type!=='raider')e=null;A.wantScout=0;
+if(!e){sc.id=0;for(const o of VXA.army)if(o.type==='raider'&&!o.vq){e=o;break}
+if(!e){if((!iv.h||now-iv.scT>Q.scout)&&now-sc.t>40&&!(VXA.have.raider>0))A.wantScout=1;return}
+sc.id=e.id;e.vq='s';sc.ph=iv.h?3:1;sc.i=0;sc.wp=null;sc.t=now}
+e.vq='s';
+if(sc.ph<3&&e.hp<e.mhp*.6){sc.ph=3;sc.wp=null}
+if(sc.ph===1&&iv.h){sc.ph=2;sc.wp=null;sc.i=0}
+if(sc.ph===3&&iv.h&&now-sc.t>Q.scout&&e.hp>e.mhp*.7){sc.ph=2;sc.wp=null;sc.i=0}
+if(!sc.wp){if(sc.ph===1)sc.wp=[[WW/2,WH*.5],[WW/2,WH*.64],[WW*.3,WH*.56],[WW*.7,WH*.56],[WW/2,WH*.38],[WW*.28,WH*.3],[WW*.72,WH*.3],[WW*.28,WH*.78],[WW*.72,WH*.78]].map(p=>[p[0]|0,p[1]|0]);
+else if(sc.ph===2){const h=iv.h,a0=Math.atan2(e.y-h[1],e.x-h[0]);sc.wp=[];for(let k=0;k<7;k++){const a=a0+k*TAU/7;sc.wp.push([clamp(h[0]+Math.cos(a)*125,10,WW-10)|0,clamp(h[1]+Math.sin(a)*125,10,WH-10)|0])}}
+else{const r=vxaRally(A);sc.wp=[[r[0]|0,r[1]|0]]}sc.i=0}
+const w=sc.wp[sc.i];if(!w)return;
+if(dd(e.x,e.y,w[0],w[1])<20*20||(e.ord==='idle'&&sc.ph<3)){sc.i++;if(sc.i>=sc.wp.length){if(sc.ph===2){iv.scT=now;sc.ph=3;sc.wp=null}else if(sc.ph===1){sc.i=0}else{sc.t=now;return}}}
+const w2=sc.wp&&sc.wp[sc.i];if(w2&&(e.ord!=='move'||e.tx!==w2[0]||e.ty!==w2[1])&&vxaAct(A,.3)){e.ord='move';e.tx=w2[0];e.ty=w2[1];e.gx=w2[0];e.gy=w2[1];e.tgt=null;e.ptx=NaN}}
+function vxaWantCP(A){const Q=vxaQ();let n=0;for(const t of Q.cpAt)if(A.at>=t)n++;return Math.min(n,Q.maxCP)}
+function vxaZoneOK(A,x,y){if(x<26||y<26||x>WW-26||y>WH-26||inPool(x,y))return false;
+for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+15)*(k.r+15))return false;for(const n of G.fungus)if(dd(x,y,n.x,n.y)<21*21)return false;
+const h=A.iv.h||A.iv.hx;if(h&&dd(x,y,h[0],h[1])<228*228)return false;
+for(const z of G.h.zones)if(dd(x,y,z.x,z.y)<96*96)return false;for(const c of VXA.cpa)if(dd(x,y,c.x,c.y)<105*105)return false;
+for(const b of A.zbad)if(G.t-b[2]<300&&dd(x,y,b[0],b[1])<45*45)return false;
+return!vxClearWhy(x,y)}
+function vxaZoneSpot(A,x,y){x=Math.round(x);y=Math.round(y);if(vxaZoneOK(A,x,y))return[x,y];for(let r=10;r<=40;r+=10)for(let a=0;a<TAU;a+=.5){const px=Math.round(x+Math.cos(a)*r),py=Math.round(y+Math.sin(a)*r);if(vxaZoneOK(A,px,py))return[px,py]}return null}
+function vxaSiteScore(A,x,y,first){const iv=A.iv,now=G.t,Q=vxaQ(),h=iv.h||iv.hx;let s=0;
+if(h)s+=Math.min(Math.sqrt(dd(x,y,h[0],h[1])),470)*.22;else s+=Math.sqrt(dd(x,y,WW/2,WH*.55))*.15;
+if(first){const l=G.h.lz;if(l)s-=Math.sqrt(dd(x,y,l.x,l.y))*.6}
+else{let dn=1e9;for(const c of VXA.cpa)dn=Math.min(dn,Math.sqrt(dd(x,y,c.x,c.y)));s-=Math.max(0,dn-170)*.45}
+let fn=0;for(const n of G.fungus)if(n.amt>60&&dd(x,y,n.x,n.y)<75*75)fn++;s+=Math.min(fn,5)*6;
+for(const k in iv.u){const r=iv.u[k];if(now-r[3]<120&&dd(x,y,r[1],r[2])<130*130)s-=7}
+for(const k in iv.b){const r=iv.b[k];if(dd(x,y,r[1],r[2])<115*115)s-=r[0]==='tower'?45:12}
+if(Math.min(x,y,WW-x,WH-y)<70)s+=12;
+let bl=0;for(let cy=-4;cy<=4;cy+=2)for(let cx=-4;cx<=4;cx+=2)if(blockedAt(x+cx*PG,y+cy*PG,1))bl++;s-=bl*1.5;
+return s+(Math.random()*2-1)*Q.noise*40}
+function vxaSite(A){const C=VXA.C,first=!VXA.cpa.length;C.length=0;
+if(first){const b=G.h.lz||{x:WW/2,y:40};for(let r=0;r<=100;r+=25)for(let a=0;a<TAU-.01;a+=r?TAU/10:TAU)C.push([b.x+Math.cos(a)*r,b.y+Math.sin(a)*r])}
+else{for(const f of MAP.fields)C.push([f.x,f.y]);for(const c of VXA.cpa)for(let k=0;k<10;k++){const a=k*TAU/10;C.push([c.x+Math.cos(a)*150,c.y+Math.sin(a)*150])}const l=G.h.lz;if(l)C.push([l.x,l.y])}
+let best=null,bs=-1e9;for(const p0 of C){const p=vxaZoneSpot(A,p0[0],p0[1]);if(!p)continue;const s=vxaSiteScore(A,p[0],p[1],first);if(s>bs){bs=s;best=p}}return best}
+function vxaFreeZone(){for(const z of G.h.zones)if(z.p>=1&&!VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r))return z;return null}
+function vxaClear(A){const now=G.t,Q=vxaQ();let z=vxaZone(A);const armed=VXA.army.filter(e=>vxArmed(e)&&e.vq!=='s'&&e.vq!=='w');
+if(z&&z.p>=1){if(VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r)||now-A.zT>240){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}return}
+if(A.zid&&!z){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}
+if(z){if(z.s===3||now-A.zT>170){A.zbad.push([z.x,z.y,now]);for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0;return}
+const sq=armed.filter(e=>e.vq==='c'),need=VXA.cpa.length?5:Math.max(4,armed.length);
+if(sq.length<Math.min(need,armed.length)){const add=armed.filter(e=>e.vq!=='c').sort((a,b)=>dd(a.x,a.y,z.x,z.y)-dd(b.x,b.y,z.x,z.y));for(const e of add){if(sq.length>=need)break;e.vq='c';sq.push(e)}}
+if(A.c%6===0&&sq.some(e=>dd(e.x,e.y,z.x,z.y)>(z.r-8)*(z.r-8))&&vxaAct(A,.5))vxClearStart(sq,z.x,z.y);return}
+if(VXA.cpa.length>=vxaWantCP(A)||vxaFreeZone()||now-A.siteT<6)return;
+if(VXA.cpa.length&&(armed.length<8||A.st==='siege'||A.st==='stage'||A.st==='retreat'||(A.thr&&now-A.thS>=Q.react)))return;
+if(!VXA.cpa.length&&armed.length<2)return;
+A.siteT=now;const p=vxaSite(A);if(!p)return;
+const sq=armed.slice().sort((a,b)=>dd(a.x,a.y,p[0],p[1])-dd(b.x,b.y,p[0],p[1])).slice(0,VXA.cpa.length?6:armed.length);
+const zz=vxClearStart(sq,p[0],p[1]);if(zz){A.zid=zz.id;A.zT=now;for(const e of sq)e.vq='c';A.ap-=1}}
+function vxaArc(cx,cy,R,a0,hs){const out=[],n=Math.max(2,Math.ceil(R*hs*2/3));let lx=-1,ly=-1;
+for(let i=0;i<=n;i++){const a=a0-hs+2*hs*i/n,c=vxWallCell(cx+Math.cos(a)*R,cy+Math.sin(a)*R);if(c[0]===lx&&c[1]===ly)continue;
+if(lx>=0&&c[0]!==lx&&c[1]!==ly){const k1=[c[0],ly],k2=[lx,c[1]];out.push(dd(k1[0],k1[1],cx,cy)>dd(k2[0],k2[1],cx,cy)?k1:k2)}
+if(i>0&&out.length&&out[0][0]===c[0]&&out[0][1]===c[1])break;out.push(c);lx=c[0];ly=c[1]}
+return out.map((c,i)=>{const p=out[i-1],q=out[i+1],hzN=(p&&p[1]===c[1])||(q&&q[1]===c[1]),vtN=(p&&p[0]===c[0])||(q&&q[0]===c[0]);let o;
+if(hzN&&!vtN)o=0;else if(vtN&&!hzN)o=1;else{const a=Math.atan2(c[1]-cy,c[0]-cx);o=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?1:0}return[c[0],c[1],o]})}
+function vxaWallR(A,c,a0){const k=''+c.id;if(A.wr[k])return A.wr[k];let best=48,bs=1e9;
+for(const R of[44,48,52,56]){let s=0;for(const q of vxaArc(c.x,c.y,R,a0,.95)){const i=((q[1]/PG)|0)*PGW+((q[0]/PG)|0);if(BLK[i])continue;const w=vxWallWhy('fence',q[0],q[1]);s+=w&&w!=='A WALL IS ALREADY HERE'?4:1}if(s<bs){bs=s;best=R}}
+return A.wr[k]=best}
+function vxaWallPlan(A,c,stage){const d=vxaHiveDir(A,c.x,c.y),a0=Math.atan2(d[1],d[0]),R=vxaWallR(A,c,a0),hs=stage>=3?Math.PI:stage===2?1.75:.95,L=vxaArc(c.x,c.y,R,a0,hs);
+let gi=0,gs=-2,bi=-1,bs2=2;for(let i=0;i<L.length;i++){const a=Math.atan2(L[i][1]-c.y,L[i][0]-c.x),s=Math.cos(a-a0);if(s>gs){gs=s;gi=i}if(s<bs2){bs2=s;bi=i}}
+return{L:L,g:gi,g2:stage>=3?bi:-1}}
+function vxaSpotAt(A,type,c,a,r0,r1){for(let r=r0;r<=r1;r+=4)for(let k=0;k<9;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.32,x=Math.round(c.x+Math.cos(aa)*r),y=Math.round(c.y+Math.sin(aa)*r);if(hCanBuild(type,x,y))return[x,y]}
+for(let r=r0;r<=r1+16;r+=4)for(let k=9;k<19;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.32,x=Math.round(c.x+Math.cos(aa)*r),y=Math.round(c.y+Math.sin(aa)*r);if(hCanBuild(type,x,y))return[x,y]}return null}
+function vxaCount(c,type,r){let n=0;const r2=(r||VXCPR)*(r||VXCPR);for(const e of ENTS)if(!e.dead&&e.type===type&&e.t===1&&!e.sp&&dd(e.x,e.y,c.x,c.y)<r2)n++;return n}
+function vxaBasePlan(A,W){const hs=G.h,Q=vxaQ(),at=A.at,iv=A.iv,front=VXA.front;
+const fz=vxaFreeZone();if(fz){const sp=hFindSpot('hq',fz.x,fz.y);if(sp)W.push([100,HBLD.hq.cost,'b','hq',sp[0],sp[1]]);else{A.zbad.push([fz.x,fz.y,G.t]);hs.zones.splice(hs.zones.indexOf(fz),1)}}
+const out=countType('outpost',1),wantOut=hs.tech>=2?Math.min(5,Math.max(1,VXA.cps.length*2-(at<420?1:0))):0,capped=hPop()>=hCap()-2;let outQ=0;
+for(const c of VXA.cps){const d=vxaHiveDir(A,c.x,c.y),a0=Math.atan2(d[1],d[0]),isF=c===front,hit=c.hp<c.mhp*.9||(A.thr&&A.thr.id===c.id);
+const nt=vxaCount(c,'turret'),np=vxaCount(c,'pylon'),wantT=(isF?(hs.tech>=3?4:3):2)+(hit?1:0);
+if(nt<Math.min(2,wantT))W.push([hit?93:76,HBLD.turret.cost,'b','turret',c,a0+(nt?.55:-.55),24,34]);
+else if(nt<wantT)W.push([hit?80:53,HBLD.turret.cost,'b','turret',c,a0+(nt%2?.95:-.95)*(nt>2?.4:1),24,34]);
+if(hs.tech>=3&&np<(isF?1:0)+(at>900&&isF?1:0))W.push([51,HBLD.pylon.cost,'b','pylon',c,a0+(np?.35:-.35),24,32]);
+const no=vxaCount(c,'outpost');if(!outQ&&out<wantOut&&no<2&&!(G.t-(A.ns[c.id+'outpost']||-99)<60)){outQ=1;W.push([capped?88:out<2&&at<900?81:68,HBLD.outpost.cost,'b','outpost',c,a0+Math.PI+(no?.95:0),24,30])}
+if((iv.h||iv.hx)&&nt>=2){const stage=Math.min(Q.wall,isF?(at>720?3:at>360?2:1):(at>900?2:1));const P=vxaWallPlan(A,c,stage),miss=[];
+for(let i=0;i<P.L.length;i++){const q=P.L[i];if(vxWallWhy('fence',q[0],q[1]))continue;miss.push([q[0],q[1],q[2],i===P.g||i===P.g2?1:0])}
+if(miss.length){let cost=0;for(let i=0;i<Math.min(3,miss.length);i++)cost+=miss[i][3]?HBLD.gate.cost:HBLD.fence.cost;W.push([stage===1?(hit?66:72):stage===2?58:50,cost,'wl',c,miss])}}}
+if(A.c%5===0){let b=null,bs=1e18;for(const o of ENTS){if(o.dead||o.t!==1||!o.d.bld||o.sp||o.prog<1||o.hp>=o.mhp*.65)continue;if(A.thr&&dd(o.x,o.y,A.thr.x,A.thr.y)<60*60)continue;if(VXA.eng.some(e=>e.site===o))continue;const s=(o.type==='hq'?0:1e5)+o.hp;if(s<bs){bs=s;b=o}}if(b)W.push([84,0,'rp',b])}}
+function vxaBuild(A,w){const kind=w[2];
+if(kind==='rp'){const b=w[3],e=vxaNear(VXA.eng,b.x,b.y,o=>!vxaBusy(o));if(!e||!vxaAct(A,1))return 0;e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN;return 1}
+if(kind==='b'){const ty=w[3];let x,y;if(ty==='hq'){x=w[4];y=w[5]}else{const c=w[4];if(c.dead)return 0;const sp=vxaSpotAt(A,ty,c,w[5],w[6],w[7]);if(!sp){A.ns[c.id+ty]=G.t;return 0}x=sp[0];y=sp[1]}
+let eng=VXA.eng.filter(e=>!vxaBusy(e));if(ty==='hq'){if(!eng.length)eng=VXA.eng.filter(e=>!e.site||e.site.dead||e.site.type!=='hq');eng=eng.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y)).slice(0,2)}
+else{const e=vxaNear(eng,x,y);eng=e?[e]:[]}
+if(!eng.length||!vxaAct(A,1))return 0;return vxBuildAt(ty,x,y,eng)?1:0}
+if(kind==='wl'){const c=w[3],L=w[4];if(c.dead)return 0;const e=vxaNear(VXA.eng,c.x,c.y,o=>!vxaBusy(o));if(!e||!vxaAct(A,1))return 0;let n=0;
+for(const q of L){if(n>=8)break;const ty=q[3]?'gate':'fence';if(G.h.cr-HBLD[ty].cost<(VXA.bres|0))break;if(vxBuildAt(ty,q[0],q[1],[e],q[2]))n++}return n?1:0}
+return 0}
+function vxaEngIdle(A){if(A.c%4)return;for(const e of VXA.eng){if(vxaBusy(e))continue;
+const s=vxaNear(VXA.sites,e.x,e.y,o=>!VXA.eng.some(q=>q.site===o));if(s){e.site=s;e.ord='idle';e.tgt=null;e.ptx=NaN;continue}
+const c=vxaNear(VXA.cps,e.x,e.y);if(c&&dd(e.x,e.y,c.x,c.y)>40*40&&e.ord==='idle'&&vxaAct(A,.3)){e.ord='move';e.tx=c.x+rr(-8,8);e.ty=c.y+c.r+8;e.gx=e.tx;e.gy=e.ty;e.ptx=NaN}}}
+function vxaWant(A){const t=G.h.tech,f=VXA.cf,k=vxaQ().counter,w={marine:3,arc:0,flamer:0,sniper:0,mech:0,gunship:0};
+const sw=f.sw||0,big=f.big||0,rg=f.rg||0,air=f.air||0,tw=f.tw||0,mel=f.mel||0,aa=f.aa||0;
+if(t>=2){w.arc=.9+k*(3*sw+4*air);w.flamer=Math.max(.2,.7+k*(4*sw-3*air));w.sniper=.7+k*(5*big+1.5*air);w.marine=2+k*(1.5*rg+2*air)}
+if(t>=3)w.mech=.9+k*(3*tw+2*rg+2*big);
+if(t>=4)w.gunship=Math.max(0,.4+k*(3*mel-3*aa));
+return w}
+function vxaNextUnit(A){const w=vxaWant(A),have=VXA.have,hs=G.h;let tot=0,ws=0;for(const k in w){tot+=(have[k]|0)*(HLOAD[k]||1);ws+=w[k]}
+const nm=have.medic|0,na=VXA.army.length;if(na>=5&&nm<Math.min(6,Math.floor(na/6)))return'medic';
+let best=null,bg=-1e9;for(const k in w){if(!w[k]||hs.tech<HUTECH[k])continue;const g=w[k]/ws-((have[k]|0)*(HLOAD[k]||1))/Math.max(1,tot);if(g>bg){bg=g;best=k}}return best||'marine'}
+function vxaBuyOne(A,u,res){const hs=G.h;if(!u||hs.cr-HCOST[u]<res)return false;if(hLoad()+(HLOAD[u]||1)>6){vxaLaunch(A,1);if(hLoad()+(HLOAD[u]||1)>6)return false}
+if(!vxaAct(A,.35))return false;if(!vxBuy(u))return false;VXA.have[u]=(VXA.have[u]|0)+1;return true}
+function vxaLand(A){const z=vxaZone(A),fz=vxaFreeZone();
+if(fz&&G.h.man.indexOf('engineer')>=0&&!VXA.eng.some(e=>dd(e.x,e.y,fz.x,fz.y)<160*160))return[fz.x,fz.y+12];
+let c=VXA.front;if(c&&A.thr&&A.thr.id===c.id&&VXA.cps.length>1)c=VXA.cps.find(o=>o!==c);
+if(c)return[c.x,c.y+c.r+14];if(z)return[z.x,z.y+12];const l=G.h.lz;return l?[l.x,l.y]:[WW/2,60]}
+function vxaLaunch(A,urg){const hs=G.h;if(!hs.man.length||!vxCanLaunch())return false;const ld=hLoad();
+if(!(urg||ld>=4||(ld>=2&&hs.cr<35)||(hs.man.indexOf('engineer')>=0&&!VXA.eng.length)||(hs.man.indexOf('raider')>=0&&!A.sc.id)||(A.at<20&&ld>=1)))return false;
+const p=vxaLand(A);if(!vxLaunch(p[0],p[1]))return false;A.ap-=1;return true}
+function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VXA.cps.length;W.length=0;
+const apop=VXA.army.length+(VXA.have.mech|0)*2,cap=hCap(),floor=Math.min(cap-3,8+at/40),def=A.thr&&G.t-A.thS>=Q.react;
+if(A.wantScout)W.push([92,HCOST.raider,'u','raider']);
+const nE=VXA.have.engineer|0,wantE=Math.min(4,2+(ncp>=2?1:0)+(ncp>=4?1:0));if(nE<wantE)W.push([nE?72:101,HCOST.engineer,'u','engineer']);
+const tl=hs.tech;if(tl<HTECH.length){const due=VXTECH[tl+1]*Q.techD,okCP=tl<=2?VXA.cpa.length>=1||at>120:tl===3?ncp>=1:ncp>=2;if(at>=due&&okCP)W.push([tl<=2?88:tl===3?84:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
+if(tl>=2){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
+if(tl>=5&&A.whWant>spWhCount())W.push([A.whUrg?90:57,SPWHC,'wh']);
+if(VXA.eng.length||(VXA.have.engineer|0))vxaBasePlan(A,W);// nothing to build with: do not save for buildings
+W.push([def?95:apop<floor*.65?87:apop<floor?71:fund?62:40,0,'army']);
+W.sort((a,b)=>b[0]-a[0]);let res=0,resd=0,rp=0;const inc20=hIncome()*20;
+for(const w of W){const k=w[2];
+const r2=w[0]>=60&&rp<95?Math.max(0,res-Math.min(inc20,res*.5)):res;
+if(k==='army'){vxaBuyArmy(A,r2);continue}
+if(hs.cr-r2<w[1]){if(!resd&&w[0]>=50){res+=w[1];resd=1;rp=w[0]}continue}
+let ok=0;
+if(k==='u')ok=vxaBuyOne(A,w[3],r2);
+else if(k==='tech'){if(vxaAct(A,1))ok=vxTech()}
+else if(k==='arm'){if(vxaAct(A,1))ok=vxArmory(w[3])}
+else if(k==='wh'){if(vxaAct(A,1))ok=!!spBuyWarhawk()}
+else{VXA.bres=r2;ok=vxaBuild(A,w)}
+if(!ok&&w[0]>=97&&!resd){res+=w[1];resd=1;rp=w[0]}}
+A.res=res;vxaLaunch(A,def&&hLoad()>=2)}
+function vxaBuyArmy(A,res){const room=hCap()-((VXA.have.engineer|0)?0:1);// keep a seat for an engineer when none is left
+for(let i=0;i<6;i++){if(A.ap<.35)break;const u=vxaNextUnit(A);if(hPop()+(HLOAD[u]||1)>room||!vxaBuyOne(A,u,res))break}}
+function vxaCen(l){let x=0,y=0,n=0;for(const e of l)if(!e.dead){x+=e.x;y+=e.y;n++}return n?[x/n,y/n,n]:null}
+function vxaGo(A,l,x,y,mode,force){if(!l.length)return;if(!force&&!vxaAct(A,1))return;aiMove(l,clamp(x,6,WW-6),clamp(y,6,WH-6),mode||'amove')}
+function vxaTarget(A){const iv=A.iv,now=G.t,hA=G.heart&&!G.heart.dead,qA=G.queen&&!G.queen.dead;
+if(iv.uc&&now-iv.uc[2]<60&&iv.h&&dd(iv.uc[0],iv.uc[1],iv.h[0],iv.h[1])<140*140)return[iv.uc[0],iv.uc[1],'uc'];
+if(qA&&iv.q&&now-iv.q[2]<3&&vxaExposed(A))return[iv.q[0],iv.q[1],'q'];
+if(hA&&iv.h)return[iv.h[0],iv.h[1],'h'];
+if(qA&&iv.q)return[iv.q[0],iv.q[1],'q'];
+if(iv.h)return[iv.h[0],iv.h[1],'h'];if(iv.hx)return[iv.hx[0],iv.hx[1],'h'];return null}
+function vxaExposed(A){const q=G.queen;if(!q||q.dead||!vxaSees(q.x,q.y))return false;if(q.hp<q.mhp*.45)return true;
+const iv=A.iv;if(iv.h&&dd(q.x,q.y,iv.h[0],iv.h[1])>65*65)return true;if(q.dfl===0)return true;
+for(const o of VXA.seen)if(!o.dead&&o.type==='royal'&&dd(o.x,o.y,q.x,q.y)<40*40)return false;return true}
+function vxaLocal(main){const c=vxaCen(main);if(!c)return[0,0];let b=0,m=0;
+for(const o of VXA.seen)if(!o.dead&&!o.hid&&(!o.d.bld||o.type==='tower')&&dd(o.x,o.y,c[0],c[1])<75*75)b+=(o.type==='queen'?2+G.lv*1.2:VXPOW[o.type]||0)*(.4+.6*o.hp/o.mhp);
+for(const e of main)if(dd(e.x,e.y,c[0],c[1])<75*75)m+=(VXPOW[e.type]||1)*(.4+.6*e.hp/e.mhp);return[m,b]}
+function vxaCanPush(A,myP,est){const Q=vxaQ(),iv=A.iv,now=G.t;if(now<A.pCd||(!iv.h&&!iv.hx&&!iv.q))return false;if(VXA.main.length<10)return false;
+const qWin=!(G.queen&&!G.queen.dead)&&G.qT>25&&G.heart&&!G.heart.dead&&iv.h;// the HUD shows the queen dead: the heart is open
+if(qWin&&myP>=est*.6)return true;if(myP>=est*Q.pushK)return true;
+if(hPop()>=hCap()-3&&myP>=est*.95)return true;
+return!(G.heart&&!G.heart.dead)&&myP>=est*.8}
+function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const e of VXA.army)if(!e.vq)main.push(e);
+const myP=vxaPow(main),est=vxaHivePow(A);A.myP=Math.round(myP*10)/10;A.est=Math.round(est*10)/10;
+const th=A.thr,react=th&&now-A.thS>=Q.react;let st=A.st;
+if(react&&st!=='retreat'){if(st==='hold'||st==='def')st='def';else if(th.k>=2){const sp=vxaStatic(th.cx,th.cy);if(th.p>sp*1.3+3&&!(G.heart&&G.heart.hp<G.heart.mhp*.3))st='def'}}
+if(st==='def'&&(!th||now-A.thL>5))st='hold';
+if(st==='hold'&&vxaCanPush(A,myP,est)){st='stage';A.p0=myP;A.pushes++;A.rfP=1}
+if(st==='stage'||st==='siege'){const lc=vxaLocal(main);if((myP<A.p0*Q.retK&&lc[1]>lc[0]*.8)||main.length<4)st='retreat';
+if(st==='siege'&&G.heart&&!G.heart.dead){const f=G.heart.hp/G.heart.mhp;if(f<A.pH-.04){A.pH=f;A.pHT=now}else if(now-A.pHT>70&&myP<A.p0*.75)st='retreat'}}
+if(st!==A.st){A.st=st;A.sT=now;A.ordT=-99;if(st==='retreat')A.pCd=now+35;if(st==='siege'){A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}
+const med=VXA.med,rp=vxaRally(A);
+if(A.st==='stage'){const tg=vxaTarget(A);if(!tg){A.st='hold';A.ordT=-99}else{const d=vxaHiveDir(A,rp[0],rp[1]);A.sx=(tg[0]-d[0]*115)|0;A.sy=(tg[1]-d[1]*115)|0;
+let n=0;for(const e of main)if(dd(e.x,e.y,A.sx,A.sy)<55*55)n++;if(n>=main.length*.7||now-A.sT>30){A.st='siege';A.sT=now;A.ordT=-99;A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}}
+if(A.st==='retreat'){let n=0;for(const e of main)if(dd(e.x,e.y,rp[0],rp[1])<60*60)n++;if(n>=main.length*.75||now-A.sT>25){A.st='hold';A.sT=now;A.ordT=-99}}
+const force=A.ordT<0;if(!force&&now-A.ordT<2.2)return;A.ordT=now;
+const c=vxaCen(main),mx=c?c[0]:rp[0],my=c?c[1]:rp[1],hk=VXA.hawks.filter(e=>e.stance==='strike');
+switch(A.st){
+case'hold':{const far=main.filter(e=>dd(e.x,e.y,rp[0],rp[1])>42*42&&e.ord!=='attack');vxaGo(A,far,rp[0],rp[1],'amove',force);break}
+case'def':if(th)vxaGo(A,main.slice(),th.x,th.y,'amove',1);break;
+case'stage':vxaGo(A,main.concat(hk),A.sx,A.sy,'amove',force);break;
+case'siege':{const tg=vxaTarget(A);if(!tg){A.st='hold';break}vxaGo(A,main.filter(e=>e.ord!=='attack'||!e.tgt||e.tgt.dead).concat(hk),tg[0],tg[1],'amove',force);
+const t=vxaSiegeBld(A,tg);if(t)vxaAtkL(A,main.filter(e=>e.type==='mech'),t);break}
+case'retreat':vxaGo(A,main.slice(),rp[0],rp[1],'move',1);break}
+if(med.length){const d=vxaHiveDir(A,mx,my),bx=clamp(mx-d[0]*14,6,WW-6),by=clamp(my-d[1]*14,6,WH-6),far=med.filter(e=>dd(e.x,e.y,bx,by)>30*30);if(far.length&&vxaAct(A,.5))aiMove(far,bx,by,A.st==='retreat'?'move':'amove')}}
+function vxaSiegeBld(A,tg){let b=null,bs=110*110;for(const o of VXA.seen){if(o.dead||!o.d.bld||(o.type!=='heart'&&o.type!=='tower'))continue;const s=dd(o.x,o.y,tg[0],tg[1])-(o.type==='heart'?2000:0);if(s<bs){bs=s;b=o}}return b}
+function vxaAtkL(A,l,t){let n=0;for(const e of l){if(e.dead||e.s.noatk||!canHit(e,t)||(e.ord==='attack'&&e.tgt===t))continue;if(!n&&!vxaAct(A,.6))return 0;e.ord='attack';e.tgt=t;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y;n++}return n}
+function vxaMicro(A){const Q=vxaQ(),now=G.t,main=VXA.main,hs=G.h;if(!main.length)return;
+const q=G.queen;if(q&&!q.dead&&(Q.micro||Math.random()<.3)&&vxaExposed(A)){const sh=main.filter(e=>!e.s.noatk&&!e.s.flame&&canHit(e,q)&&dd(e.x,e.y,q.x,q.y)<(e.s.rng+55)*(e.s.rng+55));if(sh.length)vxaAtkL(A,sh,q)}
+if(!Q.micro||!main.some(e=>e.tgt&&!e.tgt.dead&&e.hurt>0))return;
+if(VXA.med.length)for(const e of main){if(A.ap<1)break;if(e.hp>e.mhp*.33||e.hurt<=0||e.type==='mech')continue;const m=vxaNear(VXA.med,e.x,e.y);if(!m)continue;
+e.vq='w';e.ord='move';e.tx=clamp(m.x+rr(-4,4),4,WW-4);e.ty=clamp(m.y+rr(-4,4),4,WH-4);e.gx=e.tx;e.gy=e.ty;e.tgt=null;e.ptx=NaN;A.ap-=.4}
+if(now-A.fT>(Q.micro>=2?1.2:2.4)){A.fT=now;const c=vxaCen(main);let best=null,bs=0;
+for(const o of VXA.seen){if(o.dead||o.hid||o.untarg||o.d.bld||o.s.noatk||o.sp||dd(o.x,o.y,c[0],c[1])>85*85)continue;let v=(o.type==='queen'?2+G.lv*1.2:VXPOW[o.type]||.5)/(o.hp+15);
+if(o.dfl>0)v*=.2;if(o.type==='lancer'||o.type==='spitter')v*=1.4;if(v>bs){bs=v;best=o}}
+if(best){const sh=main.filter(e=>!e.s.noatk&&!e.s.flame&&e.type!=='mech'&&canHit(e,best)&&dd(e.x,e.y,best.x,best.y)<(e.s.rng+25)*(e.s.rng+25)).sort((a,b)=>dd(a.x,a.y,best.x,best.y)-dd(b.x,b.y,best.x,best.y)).slice(0,Q.micro>=2?7:4);vxaAtkL(A,sh,best)}}
+if(hs.tech>=3&&hs.cd.stim<=0){const inf=main.filter(e=>e.tgt&&!e.tgt.dead&&e.hp>e.mhp*.55&&e.type!=='mech'&&!e.d.fly&&dd(e.x,e.y,e.tgt.x,e.tgt.y)<(e.s.rng+30)*(e.s.rng+30));if(inf.length>=5&&vxaAct(A,1))vxStim(inf)}}
+function vxaClump(A){const S=VXA.seen,R=G.h.tech>=4?21:17;let best=null,bs=0,n=0;
+for(const a of S){if(a.dead||a.hid||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0;
+for(const o of S){if(o.dead||o.hid||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1;s+=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5))*v}
+if(s>bs){bs=s;best=[a.x,a.y,s]}}return best}
+function vxaOrbital(A){const hs=G.h,Q=vxaQ(),now=G.t;if(A.c%2||Math.random()>Q.orb)return;
+if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+A.res*.25){const t=vxaClump(A);if(t&&t[2]>=5&&vxaAct(A,1)){vxOrb('strike',t[0],t[1]);return}}
+if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost){let w=0,n=0;for(const e of VXA.army){n++;if(e.hp<e.mhp*.5)w++}if(n&&w>=Math.max(5,n*.35)&&vxaAct(A,1)){vxOrb('medevac');return}}
+if(hs.cd.pod<=0&&hs.cr>=HORB.pod.cost+40+A.res*.25){let p=null;const th=A.thr;
+if(th&&now-A.thS>=Q.react&&th.k>=2&&vxaStatic(th.cx,th.cy)<7){const d=Math.hypot(th.x-th.cx,th.y-th.cy)||1;p=[th.cx+(th.x-th.cx)/d*18,th.cy+(th.y-th.cy)/d*18]}
+else if(A.st==='siege'&&hs.cr>280){const c=vxaCen(VXA.main);if(c){const d=vxaHiveDir(A,c[0],c[1]);p=[c[0]-d[0]*16,c[1]-d[1]*16]}}
+if(p){const sp=hFindSpot('turret',p[0],p[1],1);if(sp&&vxaAct(A,1))vxOrb('pod',sp[0],sp[1])}}}
+function vxaSpace(A){const m=G.ms;A.whWant=0;A.whUrg=0;if(!m||m.dead||typeof spThreat!=='function')return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras,now=G.t,iv=A.iv;
+const sb=now-iv.sb<60,danger=up>0||T.ms<.35||sb;if(danger)A.spD=now;
+const want=now-A.spD<20?'defend':'strike',hs=G.h;
+if(hs.tech>=5){A.whWant=danger?spWhMax():Math.min(spWhMax(),2+(hs.cr>500?2:0)+(A.at>1300?1:0));A.whUrg=up>0||sb?1:0}
+if(spWhCount()&&spAllStance()!==want&&vxaAct(A,1))spSetStance('all',want)}
+function vxaReinf(A){if(typeof cmpCanCall!=='function'||typeof cmpCall!=='function')return;if(G.rf&&G.rf[1])G.rf[1].hold=1;
+if(!cmpCanCall(1)){A.rcT=0;A.rfP=0;return}const Q=vxaQ(),now=G.t;if(!A.rcT)A.rcT=now+Q.react*1.5+rr(0,2);if(now<A.rcT)return;
+const left=typeof cmpRfLeft==='function'?cmpRfLeft(1):0,useful=(A.thr&&now-A.thS>=Q.react)||A.rfP||A.st==='siege'||VXA.main.length<8||left<6;
+if(useful&&vxaAct(A,1)&&cmpCall(1)){A.rcT=0;A.rfP=0}}
+function vxaIntel(){const A=G.vai;if(!A||A.v!==3)return null;const iv=A.iv;let nu=0;for(const k in iv.u)nu++;
+return{st:A.st,at:Math.round(A.at),myP:A.myP,est:A.est,pushes:A.pushes,heart:iv.h?[iv.h[0],iv.h[1],Math.round(G.t-iv.h[2])]:null,queen:iv.q?Math.round(G.t-iv.q[2]):-1,
+units:nu,comp:Object.assign({},VXA.comp),zid:A.zid,cps:VXA.cpa.length,thr:A.thr?Math.round(A.thr.p):0,scout:A.sc.ph,wh:A.whWant|0,res:A.res}}
 function brInit(){}
 function brUpdate(dt){}
 function brHurt(t,amt,src){return amt}
@@ -2151,7 +2398,7 @@ function spUnsel(e){if(e.sel){e.sel=0;const i=SEL.indexOf(e);if(i>=0)SEL.splice(
 function spPod(units,x,y){x=clamp(x,14,WW-14);y=clamp(y,14,WH-14);spS().pods.push({x:Math.round(x),y:Math.round(y),t:2.4,u:units.slice()});
 const o=SPX;SPX=0;if(G.pt===0){warnP('VERTX DROP POD INBOUND',UIC.wa);ping(x,y)}else{toast('DROP POD AWAY: '+units.length+' TROOPS',UIC.cy);ping(x,y)}SPX=o}
 let SPAI=1;
-function spAiTurn(team){const m=G.ms,S=spS();if(!G.vxOn||!m||m.dead||S.die>0)return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras;
+function spAiTurn(team){if(team===1&&typeof vxaOwnsSpace==='function'&&vxaOwnsSpace())return;const m=G.ms,S=spS();if(!G.vxOn||!m||m.dead||S.die>0)return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras;
 if(team===0){const h=G.heart;
 if(up&&h&&!h.dead&&h.hp<h.mhp*.35&&T.ratio<.6){S.aiRet=G.t;spReturnAll(0);return}// the hive is dying and orbit is lost: come home
 if(G.t-(S.aiRet||-99)<30)return;const rd=ENTS.filter(e=>e.t===0&&spCanAscend(e));
