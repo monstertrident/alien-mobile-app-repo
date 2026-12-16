@@ -55,6 +55,8 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   // decide the running battle: won = the player wins; died = {team:1} kills that side's special unit at its Dreadcrown
   async function endBattle(won, died) {
     await R((won, died) => {
+      if (G.fr && G.fr.ph === 'fort' && typeof frontFortDone === 'function') frontFortDone(0); // FORTIFY: START first (time is frozen)
+      if (G.fr && G.fr.met) for (let k = 0; k < 200 && G.fr.met.ph !== 'done'; k++) frontTick(.25); // meteors land first
       if (died) G.cmp.died = died;
       const broodWins = (G.pt === 0) === !!won;
       if (broodWins) G.msDead = 1; else { G.heart.hp = 0; G.heart.dead = 1; G.queen.dead = 1; G.qT = -1; }
@@ -171,7 +173,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   await p.screenshot({ path: SHOT + 'cmp4_claim.png' });
   await tap('cmpclaimok'); await wait(150);
   const front = await R(() => typeof frontMatchInit === 'function');
-  if (front) { c = await toBattle(); ok(c && c.mode === 'settle' && c.settle && c.settle.min === 21 && c.att === -1, 'claim with the front module: a settle phase'); await R(() => cmpSettleDone(1)); await wait(200); }
+  if (front) { c = await toBattle(); ok(c && c.mode === 'settle' && c.settle && c.settle.min === 21 && c.att === -1, 'claim with the front module: a settle phase'); await tap('frauto'); await tap('frok'); if (await btn('cyes')) await tap('cyes'); await wait(200);
+    const bs = await R(f => { const b = CMP.u.planets[f].base; return b ? { s: b.s, n: b.b.length, hq: b.b.some(x => x[0] === 'hq') } : null; }, free);
+    ok(bs && bs.s === 1 && bs.n >= 2 && bs.hq, 'settle: AUTO + COMPLETE hand the built base to the world'); }
   else { await tap('cmpskip', undefined, { inv: 1 }); for (let k = 0; k < 30 && (await scr()) === 'launch'; k++) await wait(100); }
   u = await U();
   ok(u.b[1].includes(free) && u.tiers[free] === 'b', 'claimed world is VERTX, black (2/3)');
