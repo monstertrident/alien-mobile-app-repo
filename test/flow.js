@@ -30,7 +30,11 @@ const SHOT = ROOT + '/test/shots/';
     console.log('update log closed ->', (await p.evaluate(() => XBT.view())).SCR, 'seen', await p.evaluate(() => XBT.run(String(() => OPT.seenV))));
   }
   await tapBtn('new'); await p.screenshot({ path: SHOT + 'new.png' });
-  await tapBtn('diff', 1); await tapBtn('tut', 1); await tapBtn('begin');
+  await tapBtn('nmode', 'brood'); await tapBtn('diff', 1); await tapBtn('tut', 1); await tapBtn('begin');
+  // NEW GAME creates a universe: the seedstone intro, then the launch animation (tap to skip), then the battle on O-187
+  console.log('universe', JSON.stringify(await p.evaluate(() => XBT.run(String(() => ({ scr: SCR, sys: CMP.u.sys, worlds: CMP.u.planets.length, slot: CMP.u.slot }))))));
+  await p.screenshot({ path: SHOT + 'intro.png' });
+  await tapBtn('cmpgo'); await p.waitForTimeout(300); await tapBtn('cmpskip'); await p.waitForTimeout(700);
   console.log('after begin', JSON.stringify(await st()));
   await tapBtn('egg');
   console.log('egg tapped', (await st()).brood);
