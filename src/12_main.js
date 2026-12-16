@@ -23,7 +23,7 @@ function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1
   fungus:null,dir:null,blkDirty:0,mode:'brood',pt:0,tp:0,tutMoved:0,tutEggs:0,tutHatch:0,qAlertT:0,dAlertT:0,bAlertT:0,sum:null,autoT:0,paused:0,creepT:0,supT:0};
  MAP=genMap(seed);renderTerrain();G.fungus=MAP.nodes;
  ENTS.length=0;SEL.length=0;EID=1;DRAW.length=0;fxReset();miniCv=null;
- recalcEff();dirInit();
+ G.h=hDefault();recalcEff();dirInit();
  UI.place='';UI.menu='';UI.rally=0;UI.info=null;UI.toasts.length=0;UI.banner=null;UI.press=null;UI.evo=null;UI.conf=null;CAM.vx=CAM.vy=0;
  return G}
 function newGame(diff,tut,slot,seed){newG(diff,seed);G.slot=slot||1;const hx=MAP.hx,hy=MAP.hy;
@@ -41,7 +41,7 @@ function update(dt){G.t+=dt;G.stats.time+=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);
- if(!G.over){if(G.pt)hUpdate(dt);else dirUpdate(dt)}
+ if(!G.over){hUpdate(dt);if(G.pt){G.aiq=1;try{hiveAI(dt)}finally{G.aiq=0}}else dirUpdate(dt)}
  if(G.bot&&!G.over){if(G.pt)hBot(dt);else botTick(dt)}
  for(const n of G.fungus)if(n.amt<n.max)n.amt=Math.min(n.max,n.amt+dt*.12);
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}

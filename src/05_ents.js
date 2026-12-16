@@ -7,13 +7,13 @@ function gridBuild(){GHEAD[0].fill(-1);GHEAD[1].fill(-1);if(GNEXT.length<ENTS.le
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid)continue;const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1),c=cy*GCW+cx,h=GHEAD[e.t];GNEXT[i]=h[c];h[c]=i}}
 const FORM=[];for(let ring=0,k=0;k<240;ring++){const n=ring===0?1:ring*6;for(let i=0;i<n&&k<240;i++,k++){const a=i/n*TAU+ring*.5;FORM.push(Math.cos(a)*ring*6.5,Math.sin(a)*ring*5.5)}}
 
-function spawn(type,x,y){const d=DEF[type],s=d.t===0||(G&&G.pt)?(EFF[type]||d):d;
+function spawn(type,x,y){const d=DEF[type],s=EFF[type]||d;
  const e={id:EID++,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:Math.random()*4,
   ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:Math.random()*.4,scan:Math.random()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
   path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',wave:0,raid:0,rtm:0,gar:0,
   cargo:null,ph:'',lx:0,ly:0,ex:0,ey:0,untarg:0,shield:0,aim:0,aimT:null,chg:0,chcd:0,tunA:null,tunB:null,spT:0,heal:0,cyc:0,job:0,slow:0,inPool:0,idleT:0,gone:0,stim:0};
  ENTS.push(e);return e}
-function setType(e,type){e.type=type;e.d=DEF[type];e.s=e.d.t===0||G.pt?(EFF[type]||e.d):e.d;e.mhp=e.s.hp;e.hp=e.mhp;e.r=e.s.r;e.z=e.d.fly?10:0;e.ptx=NaN}
+function setType(e,type){e.type=type;e.d=DEF[type];e.s=EFF[type]||e.d;e.mhp=e.s.hp;e.hp=e.mhp;e.r=e.s.r;e.z=e.d.fly?10:0;e.ptx=NaN}
 function supCap(){let c=4+2*G.lv;for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.addsup&&e.prog>=1)c+=e.d.addsup;return Math.min(120,c)}
 function supUsed(){let u=0;for(const e of ENTS){if(e.dead||e.t!==0||e.d.bld)continue;u+=e.type==='cocoon'?(DEF[e.into].sup||0):(e.d.sup||0)}return u}
 function countType(type,team){let n=0;for(const e of ENTS)if(!e.dead&&e.type===type&&(team===undefined||e.t===team))n++;return n}
@@ -71,33 +71,41 @@ function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&
  else{if(e.s.vsBig&&t.s.big&&t.type!=='queen')m*=e.s.vsBig;if(e.s.flame&&t.d.swarm)m*=1.6;if(t.d.bld&&e.type==='mech')m*=1.4}
  if(e.s.pierce&&(t.s.ar||0)>=2)m*=1.35;return m}
 function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
- t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;
- if(G.pt){if(t.t===1)hHurt(t)}
- else if(t.t===0){if(G.ws)G.ws.dmg+=a;if(t.type==='queen'){if(G.qAlertT<=0){toast('THE QUEEN IS UNDER ATTACK!',UIC.dn);ping(t.x,t.y);G.qAlertT=12;sfx('warn')}}
-  else if(t.type==='drone'){if(G.dAlertT<=0){toast('DRONES UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.dAlertT=16}}
-  else if(t.d.bld&&G.bAlertT<=0){toast('THE HIVE IS UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.bAlertT=16}}
+ t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;if(src&&src.t!==t.t)G.fightT=G.t;
+ if(t.t===G.pt)hurtAlert(t);
  if(src&&src.s&&src.s.ls&&!src.dead&&src.hp<src.mhp)src.hp=Math.min(src.mhp,src.hp+a*src.s.ls);
  if(t.hp<=0)killE(t,src)}
+// player-facing "under attack" alerts (only for the side the player controls)
+function hurtAlert(t){if(G.pt){hHurt(t);return}
+ if(t.type==='queen'){if(G.qAlertT<=0){toast('THE QUEEN IS UNDER ATTACK!',UIC.dn);ping(t.x,t.y);G.qAlertT=12;sfx('warn')}}
+ else if(t.type==='drone'){if(G.dAlertT<=0){toast('DRONES UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.dAlertT=16}}
+ else if(t.d.bld&&G.bAlertT<=0){toast('THE HIVE IS UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.bAlertT=16}}
 function blast(x,y,r,dmg,team,src,hitAir){const h=GHEAD[1-team];
  const x0=clamp(((x-r-8)/GC)|0,0,GCW-1),x1=clamp(((x+r+8)/GC)|0,0,GCW-1),y0=clamp(((y-r-8)/GC)|0,0,GCH-1),y1=clamp(((y+r+8)/GC)|0,0,GCH-1);
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||o.hid||o.untarg)continue;if(o.z>3&&!hitAir)continue;
   const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d>lim*lim)continue;const f=1-.5*Math.sqrt(d)/lim;hurt(o,dmg*f,src)}}}
-function killE(e,src,silent){if(e.dead)return;e.dead=1;e.hp=0;e.sel=0;
- if(G.pt){hKill(e,src,silent);if(e.d.bld)G.blkDirty=1;return}
- if(e.t===1){const v=e.d.dnaV||0;
-  if(!e.gone){if(v){G.dna+=v;G.stats.dna+=v;if(G.ws)G.ws.dna+=v;floatT('+'+v,e.x,e.y-8-e.z,UIC.mg);sfx('dna',e.x,e.y)}G.stats.kills++;if(G.ws)G.ws.kills++;addXP(v*.55);
-   if(e.type==='dropship'&&e.cargo&&e.cargo.length){let b=0;for(const c of e.cargo)b+=DEF[c].dnaV;G.dna+=b;G.stats.dna+=b;if(G.ws)G.ws.dna+=b;G.stats.kills+=e.cargo.length;toast('DROPSHIP DOWN WITH '+e.cargo.length+' TROOPS! +'+b+' DNA',UIC.ac);e.cargo=null}
-   if(e.type==='outpost'){G.bio+=60;addXP(25);toast('OUTPOST DESTROYED! +40 DNA +60 BIOMASS',UIC.ac);shake(4)}
-   if(e.type==='pylon')toast('SHIELD PYLON DOWN',UIC.ac);
-   if(e.type==='probe')toast('SCOUT PROBE DESTROYED - THE HUMANS ARE BLIND',UIC.ac);
-   if(e.type==='mother')motherDead(e);
-   fxHumanDeath(e)}}
- else{G.stats.lost++;if(G.ws)G.ws.lost++;
-  if(e.type==='queen'){fxQueenDeath(e);gameOver();return}
-  if(e.d.bld){creepMarkE(e,e.cr+2);e.cr=0;G.blkDirty=1;fxBigSplat(e.x,e.y,e.r);toast(e.d.nm+' DESTROYED',UIC.dn);shake(3);sfx('splat',e.x,e.y)}
-  else{fxSplat(e.x,e.y-e.z,e.r);sfx('splat',e.x,e.y)}
-  if(e.type==='skitter'&&e.s.burst&&!silent){blast(e.x,e.y,e.s.bspl*.8,e.s.burst*.5,0,e);fxBurst(e.x,e.y)}}
- if(e.d.bld)G.blkDirty=1}
+// Deaths work the same whoever plays which side: the brood harvests DNA/XP from dead VERTX units and
+// VERTX earns bounties for dead brood. Only notifications depend on which side the player controls.
+function killE(e,src,silent){if(e.dead)return;e.dead=1;e.hp=0;e.sel=0;if(e.d.bld)G.blkDirty=1;
+ if(e.t===1)vxLost(e,silent);else broodLost(e,silent)}
+function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
+ if(v){G.dna+=v;G.stats.dna+=v;addXP(v*.55);if(pb){floatT('+'+v,e.x,e.y-8-e.z,UIC.mg);sfx('dna',e.x,e.y)}}
+ if(pb)G.stats.kills++;else G.stats.lost++;
+ if(e.type==='dropship'&&e.cargo&&e.cargo.length){const n=e.cargo.length;let b=0;for(const c of e.cargo)b+=DEF[c].dnaV||0;G.dna+=b;G.stats.dna+=b;
+  if(pb){G.stats.kills+=n;toast('DROPSHIP DOWN WITH '+n+' TROOPS! +'+b+' DNA',UIC.ac)}else{G.stats.lost+=n;toast('DROPSHIP SHOT DOWN - '+n+' TROOPS LOST',UIC.dn)}e.cargo=null}
+ if(e.type==='outpost'){G.bio+=60;addXP(25);if(pb){toast('OUTPOST DESTROYED! +40 DNA +60 BIOMASS',UIC.ac);shake(4)}}
+ if(pb){if(e.type==='pylon')toast('SHIELD PYLON DOWN',UIC.ac);if(e.type==='probe')toast('SCOUT PROBE DESTROYED - THE HUMANS ARE BLIND',UIC.ac)}
+ else if(e.d.bld&&e.type!=='hq')toast(e.d.nm+' LOST',UIC.dn);
+ if(e.type==='hq'&&G.pt){fxHumanDeath(e);fxBoom(e.x,e.y,20);gameOver();return}
+ if(e.type==='mother')motherDead(e);
+ fxHumanDeath(e)}
+function broodLost(e,silent){const pb=!G.pt,b=silent?0:(HBOUNTY[e.type]||3);
+ if(b){G.h.cr+=b;if(!pb)floatT('+'+b,e.x,e.y-8-e.z,'#4fe3ff')}
+ if(pb)G.stats.lost++;else G.stats.kills++;
+ if(e.type==='queen'){fxQueenDeath(e);if(pb){gameOver();return}G.queen=null;G.h.qT=75;banner('THE QUEEN IS DOWN!','THE HIVE FALTERS - A NEW QUEEN HATCHES IN 75S',UIC.cy);sfx('level');return}
+ if(e.d.bld){creepMarkE(e,e.cr+2);e.cr=0;fxBigSplat(e.x,e.y,e.r);shake(3);sfx('splat',e.x,e.y);if(e.type==='heart'&&!pb){hVictory();return}toast(pb?e.d.nm+' DESTROYED':e.d.nm+' DESTROYED +'+b+' CREDITS',pb?UIC.dn:UIC.cy)}
+ else{fxSplat(e.x,e.y-e.z,e.r);sfx('splat',e.x,e.y)}
+ if(e.type==='skitter'&&e.s.burst&&!silent){blast(e.x,e.y,e.s.bspl*.8,e.s.burst*.5,0,e);fxBurst(e.x,e.y)}}
 
 // ---------- attacks ----------
 function doAttack(e,t){const s=e.s,dmg=s.dmg*dmgMul(e,t);
@@ -217,6 +225,12 @@ function updMedic(e,dt){let t=e.tgt;
  updCombat(e,dt)}
 
 // ---------- commands ----------
+// brood army units (not workers, larvae, eggs, cocoons or the queen)
+function isBrood(e){return e.t===0&&!e.d.bld&&!e.dead&&e.type!=='drone'&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='queen'}
+// AI helper: send a group to x,y in formation (skips units already headed there)
+function aiMove(list,x,y,mode){mode=mode||'amove';list.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));let k=0;
+ for(const e of list){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
+  if(e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
 function movableSel(){return SEL.filter(e=>!e.dead&&!e.d.bld&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='dropship'&&e.type!=='mother')}
 function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;us.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));
  let k=0;for(const e of us){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;

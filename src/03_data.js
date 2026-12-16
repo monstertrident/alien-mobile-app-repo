@@ -72,9 +72,9 @@ function recalcEff(){
   if(e.dmg){if(e.melee)e.dmg*=1+.15*up.claws;else e.dmg*=1+.15*up.acid}
   if(e.burst)e.burst*=1+.15*up.claws;
  }
- if(G&&G.pt){const a=G.h.arm;for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
-   if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.bld&&!b.noatk||k==='medic'||k==='dropship')e.hp=Math.round(b.hp*(1+.15*a.arm))}}
- else for(const k in DEF)if(DEF[k].t===1)delete EFF[k]
+ // VERTX (team 1) stats are always computed, whoever plays that side
+ const a=G&&G.h?G.h.arm:{wpn:0,arm:0,med:0};for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
+  if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.sp&&(!b.bld&&!b.noatk||k==='medic'||k==='dropship'))e.hp=Math.round(b.hp*(1+.15*a.arm))}
 }
 function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m?e.type+'_'+m:e.type}
 function nameOf(e){if(e.t===0){const m=G.mut[e.type];if(m){for(const o of MUTS[e.type])if(o.id===m)return o.nm}}return e.d.nm}
