@@ -176,6 +176,7 @@ const KEYS={};
 const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop'};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
+ if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}// K toggles the SKY view (07s_space)
  if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}
@@ -210,10 +211,9 @@ function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
  ctx.drawImage(SPR.i_dna.f[0],x,ty-2);x+=8;const ds=''+Math.floor(G.dna);txt(ds,x,ty,'#ff8fd0');x+=tw(ds)+5;
  ctx.drawImage(SPR.i_sup.f[0],x,ty-1);x+=7;const cap=supCap(),us=G.sup,ss=us+'/'+cap;txt(ss,x,ty,us>=cap?(((NOW*3)|0)%2?UIC.dn:UIC.wa):'#e8d7a8');
  const rx=hudRight(y,bh);
- // line 2: the head-start countdown until VERTX arrives, then the match clock + the mothership hp bar
+ // line 2: the head-start countdown until VERTX arrives, then the match clock + the mothership hp bar (and the SKY button, 07s)
  if(!G.vxOn){const ws='VERTX IN '+fmtT(Math.max(0,G.vxT)),warn=G.vxT<=60&&!G.vxHold;txt(ws,x0,ty+8,warn?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.wa)}
- else{const cs2=fmtT(G.stats.time);txt(cs2,x0,ty+8,UIC.dim);const m=G.ms,mx=x0+tw(cs2)+5,mw=Math.min(40,rx-mx-14);
-  if(m&&!m.dead&&mw>12){txt('MS',mx,ty+8,'#4fe3ff');ctx.fillStyle='#0a1a2a';ctx.fillRect(mx+10,ty+9,mw,3);const f=m.hp/m.mhp;ctx.fillStyle=m.fl>0?'#fff':f>.25?'#4fe3ff':'#ff3b4a';ctx.fillRect(mx+10,ty+9,Math.ceil(mw*f),3)}}
+ else{const cs2=fmtT(G.stats.time);txt(cs2,x0,ty+8,UIC.dim);const mx=x0+tw(cs2)+5,sx=spSkyBtn(rx,y,bh);spHudBar(mx,ty+8,Math.min(56,sx-mx-4))}
  // queen bar
  const q=G.queen;
  if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa)}

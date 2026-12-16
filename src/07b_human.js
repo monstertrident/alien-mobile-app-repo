@@ -202,7 +202,8 @@ function hLoad(){let n=0;for(const c of G.h.man)n+=HLOAD[c]||1;return n}
 function hPop(){let n=0;for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;if(e.type==='dropship'){if(e.cargo)for(const c of e.cargo)n+=HLOAD[c]||1;continue}
   if(e.d.bld||e.type==='probe'||e.type==='mother'||e.type==='aegis'||e.type==='warhawk')continue;n+=HLOAD[e.type]||1}return n+hLoad()}
 function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))}
-function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld)continue;const r=e.hp/e.mhp;e.s=EFF[e.type]||e.d;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp)}}
+// (the mothership and aegis keep their own max hp: the space layer sets it from msMaxHp())
+function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld||e.type==='mother'||e.type==='aegis')continue;const r=e.hp/e.mhp;e.s=EFF[e.type]||e.d;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp)}}
 
 // what the hive attacks: the VERTX building nearest the heart, else the nearest VERTX ground unit (null when VERTX has nothing on the planet)
 function hTarget(){const h=G.heart||G.queen,hx=h?h.x:WW/2,hy=h?h.y:WH/2;let b=null,bs=1e18,u=null,us=1e18;for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.hid)continue;const s=dd(e.x,e.y,hx,hy);if(e.d.bld){if(s<bs){bs=s;b=e}}else if(!e.d.fly&&s<us){us=s;u=e}}return b||u}
@@ -481,9 +482,7 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
    if(have){panel(rx,ry,rw,bH(),'#0c1a14',UIC.ac);txt(T.nm+' - ONLINE',rx+5,ry+4,UIC.ac);txt(T.ds,rx+5,ry+12,UIC.dim);ry+=bH()+5}
    else ry=mb(rx,rw,ry,'RESEARCH '+T.nm,next?'htech':'none',0,next?(hs.cr>=T.cost?32:0):1,T.ds+' - '+T.cost+' CR',next?(hs.cr>=T.cost?'#d4ff9a':UIC.dn):UIC.dk)}
   note('HIGHER TECH ALSO RAISES INCOME AND TROOP LIMIT')}
- else{// FLEET: warhawks (the space module draws it: spFleetTab(x,y,w) returns the y below what it drew)
-  if(typeof spFleetTab==='function'){const ny=spFleetTab(rx,ry,rw);if(typeof ny==='number')ry=ny}
-  else{panel(rx,ry,rw,bH()*2,'#0a1424',UIC.bd);txt('WARHAWK HANGAR',rc,ry+6,'#4fe3ff',1,1);txt('COMING SOON',rc,ry+16,UIC.dim,1,1);ry+=bH()*2+6;note(hs.tech>=5?'THE WARHAWK BAY IS READY.':'NEEDS TECH V: WARHAWK BAY.')}}
+ else ry=spFleetTab(rx,ry,rw);// FLEET: warhawks (the space module draws the tab and returns the y below it)
  if(!land)y=ry;const lt=UI.lt,tm=Math.floor((lw-4)/4);if(lt&&NOW-lt.t<2.5)txt(lt.s.length>tm?lt.s.slice(0,tm):lt.s,lc,y,lt.c,1,1);y+=10;
  y=mb(lx,lw,y,'BACK TO BATTLE','back',0,32);if(land&&ry>y)UI.mY=Math.max(UI.mY||0,ry)}
 
@@ -493,7 +492,7 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
 // sends several dropships at once, expands to more command posts by far fungus, defends, then pushes the heart and the
 // queen. State: G.hbot.
 const HBOT_BUY=['marine','marine','arc','arc','flamer','sniper','medic','mech','gunship','raider'];
-function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:0,dsPk:0,surge:0,sT:0,launches:0});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
+function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:0,dsPk:0,surge:0,sT:0,s1:0,launches:0});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
  const hs=G.h,hq=vxHQ(),lz=hs.lz||{x:WW/2,y:40},base=hq||lz,bx=base.x,by=base.y+(hq?hq.r+14:0),heart=G.heart&&!G.heart.dead?G.heart:null,now=G.stats.time;
  const army=ENTS.filter(vxArmed),eng=ENTS.filter(e=>!e.dead&&e.type==='engineer'&&!e.sp),medics=ENTS.filter(e=>!e.dead&&e.type==='medic'&&!e.sp);
  let sup=0;for(const e of army)sup+=HLOAD[e.type]||1;
@@ -507,16 +506,18 @@ function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:
  for(const k of['wpn','arm','med'])if(hs.arm[k]<3&&hs.cr>=HARM[k].cost[hs.arm[k]]+160+res){vxArmory(k);break}
  // 2. troops: 2-3 engineers and a mixed army. Every ~2 min the bot saves up a SURGE and then sends dropships back to
  //    back (2 s apart) until every bay (G.h.dsMax, +1 per EXTRA BAYS perk) is in the air.
- if(!B.surge&&now-B.sT>120&&sup>=8)B.surge=1;
- if(B.surge===1&&hs.cr>=85*(hs.dsMax||3)+res)B.surge=2;
+ if(!B.surge&&now-B.sT>120&&sup>=8){B.surge=1;B.s1=now}
+ if(B.surge===1&&hs.cr>=85*(hs.dsMax||3))B.surge=2;else if(B.surge===1&&now-B.s1>60){B.surge=0;B.sT=now}
  const full=vxDsActive()>=(hs.dsMax||3);
- if(B.surge===2&&(full||hs.cr<30+res)){B.surge=0;B.sT=now}
+ if(B.surge===2&&(full||hs.cr<30)){B.surge=0;B.sT=now}
  let nEng=eng.length;for(const e of ENTS)if(!e.dead&&e.type==='dropship'&&e.cargo)for(const c of e.cargo)if(c==='engineer')nEng++;for(const u of hs.man)if(u==='engineer')nEng++;
- if(nEng<2+(ncp>1?1:0)&&hs.cr>=HCOST.engineer+res*.5)vxBuy('engineer');
- if(B.surge!==1||sup<8)for(let k=0;k<4;k++){if(B.surge===2&&hLoad()>=3)break;const u=pick(HBOT_BUY);if(hs.tech>=HUTECH[u]&&hs.cr>=HCOST[u]+(B.surge===2?0:40)+res)vxBuy(u)}
+ if(nEng<(sup<4&&!ncp?1:2+(ncp>1?1:0))&&hs.cr>=HCOST.engineer+res*.5)vxBuy('engineer');
+ if(B.surge!==1||sup<8)for(let k=0;k<4;k++){if(B.surge===2&&hLoad()>=3)break;const u=pick(HBOT_BUY);if(hs.tech>=HUTECH[u]&&hs.cr>=HCOST[u]+(B.surge===2?0:40+res))vxBuy(u)}
  // surges land at the front: the command post nearest the hive (longer flights, so the bays really fill up)
  let fx=bx,fy=by;if(B.surge===2&&heart&&cps.length){let fc=null,fs=1e18;for(const c of cps){const s2=dd(c.x,c.y,heart.x,heart.y);if(s2<fs){fs=s2;fc=c}}fx=fc.x;fy=fc.y+fc.r+14}
- if(hs.man.length&&(hLoad()>=(B.surge===2?3:4)||hs.cr<40+res)&&vxLaunch(fx,fy))B.launches++;
+ // no trickle: a short manifest only goes when credits are nearly gone and it holds at least 2 seats (or the only engineer)
+ const lone=!eng.length&&hs.man.indexOf('engineer')>=0;
+ if(hs.man.length&&(hLoad()>=(B.surge===2?3:4)||(hs.cr<25&&hLoad()>=2)||lone)&&vxLaunch(fx,fy))B.launches++;
  B.dsPk=Math.max(B.dsPk,vxDsActive());
  // 3. command posts: clear a zone (first at the landing zone, then by far fungus away from the hive), then build the CP
  const want=Math.min(4,1+(now>240?1:0)+(now>600?1:0)+(now>960?1:0));
