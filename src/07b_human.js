@@ -1,71 +1,34 @@
 // ===================== INVASION MODE: YOU COMMAND THE HUMANS =====================
-// The player runs the human side: a Command Post that earns credits, troops bought on the mothership
-// and flown in by dropship, engineers that build defences off the creep, and orbital support.
-// The hive is run by an AI that grows its brood and sends ever bigger swarms at the base.
-// Destroy the Hive Heart to win. Lose the Command Post and the invasion fails.
+// The player runs the VERTX side: credits from the mothership, troops bought on the ship and flown in by
+// dropship, engineers that build command posts and defences off the creep, and orbital support.
+// The hive is run by the hive AI (07e). Kill the hive heart and the queen to win; lose the mothership and the invasion fails.
+// The shared VERTX economy/field mechanics live in 07_director.js (used by the VERTX AI too).
 const HCOST={marine:25,raider:30,medic:35,engineer:40,flamer:45,sniper:50,mech:120,gunship:110};
 const HUNITS=['marine','raider','medic','engineer','flamer','sniper','mech','gunship'];
 const HLOAD={mech:3,gunship:3};
 const HUTECH={marine:1,raider:1,medic:1,engineer:1,flamer:2,sniper:2,mech:3,gunship:4};
 const HTECH=[{nm:'TECH I',ds:'MARINES, RAIDERS, MEDICS, TURRETS'},{nm:'TECH II',cost:150,ds:'FLAMERS, SNIPERS, OUTPOSTS'},{nm:'TECH III',cost:260,ds:'WALKERS, PYLONS, STIM PACKS'},{nm:'TECH IV',cost:400,ds:'GUNSHIPS, HEAVY STRIKES'}];
-const HBLD={turret:{cost:60,bt:10,lv:1,lb:'TURRET'},outpost:{cost:150,bt:22,lv:2,lb:'OUTPST'},pylon:{cost:130,bt:16,lv:3,lb:'PYLON'}};
+const HBLD={hq:{cost:300,bt:30,lv:1,lb:'CP'},turret:{cost:60,bt:10,lv:1,lb:'TURRET'},outpost:{cost:150,bt:22,lv:2,lb:'OUTPST'},pylon:{cost:130,bt:16,lv:3,lb:'PYLON'}};
 const HARM={wpn:{nm:'RIFLING',ds:'+15% DAMAGE',cost:[60,120,200]},arm:{nm:'PLATING',ds:'+15% TROOP HEALTH',cost:[60,120,200]},med:{nm:'NANOMEDS',ds:'TROOPS HEAL OUT OF COMBAT',cost:[50,100,170]}};
 const HORB={strike:{nm:'ORBITAL STRIKE',cost:80,cd:35,ds:'BLASTS A CIRCLE FROM ORBIT'},pod:{nm:'TURRET POD',cost:70,cd:30,ds:'DROPS A READY TURRET OFF CREEP'},medevac:{nm:'MEDEVAC',cost:60,cd:55,ds:'HEALS EVERY TROOP 60%'}};
-const HBOUNTY={drone:5,skitter:4,spitter:6,brute:14,flyer:10,larva:1,egg:1,cocoon:3,queen:150,sac:30,pit:30,tower:35,pool:50,burrow:25};
-const HDIF=[{bio:.3,first:260,gap:175,feral:.6,bonus:25,cap:12,capN:2.5},{bio:.6,first:220,gap:145,feral:1,bonus:45,cap:18,capN:3.5},{bio:1,first:180,gap:120,feral:1.4,bonus:70,cap:26,capN:5}];
-const ROMAN=['0','I','II','III','IV'];
+const HBOUNTY={drone:5,skitter:4,spitter:6,brute:14,borer:8,royal:60,reaver:10,lancer:16,ultra:200,ucocoon:60,larva:1,egg:1,cocoon:3,queen:150,heart:0,sac:30,pit:30,tower:35,pool:50,burrow:25};
+const ROMAN=['0','I','II','III','IV','V'];
 const HKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyZ:'army',KeyE:'hsel:eng',KeyQ:'hq',KeyT:'ship',KeyB:'build',KeyH:'hold',KeyX:'stop',KeyF:'stim',KeyR:'horb:strike',KeyC:'horb:pod',KeyV:'horb:medevac',KeyG:'rally'};
-const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','DROPSHIPS LAND AT YOUR RALLY POINT.','ENGINEERS BUILD TURRETS AND OUTPOSTS OFF THE CREEP.','OUTPOSTS RAISE INCOME AND THE TROOP LIMIT.','A DEAD QUEEN IS REBORN AT THE HEART IN 75 SECONDS.','RAID FAR GUT PITS TO STARVE THE BROOD.','SPITTERS AND TOWERS SHOOT DROPSHIPS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
-function hDefault(){return{cr:220,tech:1,arm:{wpn:0,arm:0,med:0},cd:{strike:0,pod:0,medevac:0,drop:0,stim:0},man:[],sw:{n:0,t:HDIF[G.diff].first,ph:'wait',a:0,s0:0,warn:0,ck:0},qT:0,inc:0,hitT:-99,hb:0,def:0}}
-function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k]!==undefined)d[k]=o[k];d.arm=Object.assign(hDefault().arm,o.arm||{});d.cd=Object.assign(hDefault().cd,o.cd||{});d.sw=Object.assign(hDefault().sw,o.sw||{});if(!Array.isArray(d.man))d.man=[];return d}
+const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','DROPSHIPS LAND AT YOUR RALLY POINT.','ENGINEERS BUILD COMMAND POSTS, TURRETS AND OUTPOSTS OFF THE CREEP.','COMMAND POSTS EARN CREDITS. FUNDING RUNS OUT AFTER 5 MINUTES.','OUTPOSTS RAISE INCOME AND THE TROOP LIMIT.','A DEAD QUEEN IS REBORN AT THE HEART IN 75 SECONDS.','RAID FAR GUT PITS TO STARVE THE BROOD.','SPITTERS AND TOWERS SHOOT DROPSHIPS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
+function hDefault(){return{cr:220,tech:1,arm:{wpn:0,arm:0,med:0},cd:{strike:0,pod:0,medevac:0,drop:0,stim:0},man:[],inc:0,hitT:-99,fundT:0,lz:null,intel:null,seen:0}}
+function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k]!==undefined)d[k]=o[k];for(const k in o)if(d[k]===undefined)d[k]=o[k];d.arm=Object.assign(hDefault().arm,o.arm||{});d.cd=Object.assign(hDefault().cd,o.cd||{});if(!Array.isArray(d.man))d.man=[];return d}
 
-// ---------- setup ----------
-function newInvasion(diff,slot,seed){newG(diff,seed);G.slot=slot||1;G.mode='human';G.pt=1;G.tut=-1;recalcEff();G.bio=120;
- const hx=MAP.hx,hy=MAP.hy,h=spawn('heart',hx,hy);h.cr=h.d.creep;h.mhp=h.hp=2600;G.heart=h;
- const q=spawn('queen',hx,hy+17);G.queen=q;
- for(let i=0;i<4;i++){const a=-1+i*.8,d=spawn('drone',hx+Math.cos(a)*16,hy+Math.sin(a)*14);d.st='gather';d.node=nearestNode(d.x,d.y)}
- for(let i=0;i<4;i++){const s=spawn('skitter',hx+rr(-14,14),hy-16+rr(-4,4));s.gx=s.x;s.gy=s.y}
- creepMark(0,0,WW,WH);creepFlush();
- const ts=findBuildSpot('tower',hx,hy-26);if(ts)spawn('tower',ts[0],ts[1]);
- const lz=MAP.lz.N,sp=hFindSpot('hq',lz.x,Math.max(50,lz.y+26))||[lz.x,60],c=spawn('hq',sp[0],sp[1]);G.hq=c;
- for(let i=0;i<8;i++){const ty=i<5?'marine':i<7?'engineer':'medic',u=spawn(ty,clamp(c.x+FORM[(i+1)*2],6,WW-6),clamp(c.y+c.r+12+FORM[(i+1)*2+1],6,WH-6));u.gx=u.x;u.gy=u.y}
- rebuildBlockS();G.sup=supUsed();
- centerOn(c.x,c.y+34);MODE='game';SCR='';AU.battle=0;
- checkpoint();autosave();
- banner('THE INVASION BEGINS',DIFF[G.diff].nm+' - DESTROY THE HIVE HEART',UIC.cy);toast('TAP SHIP TO ORDER MORE TROOPS',UIC.cy)}
 
 // ---------- economy ----------
 function hLoad(){let n=0;for(const c of G.h.man)n+=HLOAD[c]||1;return n}
-function hPop(){let n=0;for(const e of ENTS){if(e.dead||e.t!==1)continue;if(e.type==='dropship'){if(e.cargo)for(const c of e.cargo)n+=HLOAD[c]||1;continue}
-  if(e.d.bld||e.type==='probe'||e.type==='mother')continue;n+=HLOAD[e.type]||1}return n+hLoad()}
+function hPop(){let n=0;for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;if(e.type==='dropship'){if(e.cargo)for(const c of e.cargo)n+=HLOAD[c]||1;continue}
+  if(e.d.bld||e.type==='probe'||e.type==='mother'||e.type==='aegis'||e.type==='warhawk')continue;n+=HLOAD[e.type]||1}return n+hLoad()}
 function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))}
-function hIncome(){return 1.5+liveBlds('outpost').length+(G.h.tech-1)*.3}
 function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld)continue;const r=e.hp/e.mhp;e.s=EFF[e.type]||e.d;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp)}}
 
-// ---------- per-frame ----------
-// VERTX economy, cooldowns and orbital effects: runs in both modes (player or AI commands VERTX).
-function hUpdate(dt){const hs=G.h;
- vxFieldTick(dt);
- for(const k in hs.cd)if(hs.cd[k]>0)hs.cd[k]=Math.max(0,hs.cd[k]-dt);
- hs.inc+=dt;if(hs.inc>=1){hs.inc-=1;const v=hIncome();hs.cr+=v;if(G.pt)G.bio+=HDIF[G.diff].bio;
-  if(hs.arm.med)for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.hurt<=0&&e.hp<e.mhp)e.hp=Math.min(e.mhp,e.hp+e.mhp*.012*hs.arm.med)}
- if(!G.pt)return;
- const sw=hs.sw,dif=HDIF[G.diff];
- if(sw.ph==='wait'){sw.t-=dt;if(sw.t<=15&&!sw.warn){sw.warn=1;toast('THE HIVE STIRS - A SWARM IS COMING',UIC.wa);sfx('warn')}if(sw.t<=0)hSurge()}
- else{sw.a+=dt;sw.ck-=dt;if(sw.ck<=0){sw.ck=1;let s=0;for(const e of ENTS)if(!e.dead&&isBrood(e))s+=e.s.sup||1;
-  if(sw.a>25&&(s<=Math.max(2,sw.s0*.3)||sw.a>110)){sw.ph='wait';sw.t=Math.max(70,dif.gap-sw.n*4);sw.warn=0;const b=30+sw.n*10;hs.cr+=b;
-   banner('SWARM '+sw.n+' REPELLED','+'+b+' CREDITS FROM COMMAND',UIC.cy);sfx('level');autosave();checkpoint()}}}
- if(!G.queen&&hs.qT>0){hs.qT-=dt;const h=G.heart;if(hs.qT<=0&&h&&!h.dead){const q=spawn('queen',h.x,h.y+17);G.queen=q;fxHatch(q.x,q.y);toast('A NEW QUEEN HAS HATCHED IN THE HIVE',UIC.wa);ping(q.x,q.y);sfx('warn')}}
- const hh=G.heart;if(hh&&!hh.dead&&hs.hb<3&&hh.hp<hh.mhp*(1-.25*(hs.hb+1))){hs.hb++;const n=3+G.diff*2+Math.min(6,sw.n);for(let i=0;i<n;i++){const a=Math.random()*TAU,e=spawn(i%3===2&&G.lv>=2?'spitter':'skitter',hh.x+Math.cos(a)*(hh.r+5),hh.y+Math.sin(a)*(hh.r+4));fxHatch(e.x,e.y)}
-  toast('THE HIVE HEART SPAWNS DEFENDERS!',UIC.dn);shake(3);sfx('scream')}
- AU.battle=sw.ph==='attack'||G.t-hs.hitT<6?1:0;
- if(((G.t*20)|0)%4===0)for(const e of ENTS)if(e.stim>0&&!e.dead&&Math.random()<.25)part(e.x+rr(-2,2),e.y-4,0,-10,.3,'#ff3b4a',1,1,0)}
-function hSurge(){const hs=G.h,sw=hs.sw,dif=HDIF[G.diff],h=G.heart;sw.n++;sw.ph='attack';sw.a=0;sw.ck=2;G.bio+=dif.bonus+sw.n*12;
- if(h&&!h.dead){const n=Math.round((2+sw.n*1.3)*dif.feral);for(let i=0;i<n;i++){const r=Math.random(),ty=sw.n>=6&&r<.15?'brute':sw.n>=4&&r<.3?'flyer':sw.n>=2&&r<.55?'spitter':'skitter',a=Math.random()*TAU,e=spawn(ty,h.x+Math.cos(a)*(h.r+6),h.y+Math.sin(a)*(h.r+4));fxHatch(e.x,e.y)}}
- let s=0;for(const e of ENTS)if(!e.dead&&isBrood(e))s+=e.s.sup||1;sw.s0=s;if(G.botS)G.botS.c=2;
- const t=hTarget();banner('SWARM '+sw.n+' IS COMING','THE BROOD MARCHES ON YOUR '+(t&&t.type!=='hq'?'BASE':'COMMAND POST'),UIC.dn);sfx('alarm');if(h)ping(h.x,h.y)}
-function hTarget(){const h=G.heart,hx=h?h.x:WW/2,hy=h?h.y:WH/2;let b=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.t===1&&e.d.bld){const s=dd(e.x,e.y,hx,hy);if(s<bs){bs=s;b=e}}return b}
-function hSpawnItem(it){if(it.k!=='pod')return;let x=it.x,y=it.y;if(!hCanBuild('turret',x,y)){const sp=hFindSpot('turret',x,y);if(!sp){G.h.cr+=HORB.pod.cost;toast('POD ABORTED - NO ROOM TO LAND',UIC.wa);return}x=sp[0];y=sp[1]}
+// what the hive attacks: the VERTX building nearest the heart, else the nearest VERTX ground unit (null when VERTX has nothing on the planet)
+function hTarget(){const h=G.heart||G.queen,hx=h?h.x:WW/2,hy=h?h.y:WH/2;let b=null,bs=1e18,u=null,us=1e18;for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.hid)continue;const s=dd(e.x,e.y,hx,hy);if(e.d.bld){if(s<bs){bs=s;b=e}}else if(!e.d.fly&&s<us){us=s;u=e}}return b||u}
+function hSpawnItem(it){if(it.k!=='pod')return;let x=it.x,y=it.y;if(!hCanBuild('turret',x,y)){const sp=hFindSpot('turret',x,y);if(!sp){G.h.cr+=HORB.pod.cost;if(G.pt)toast('POD ABORTED - NO ROOM TO LAND',UIC.wa);return}x=sp[0];y=sp[1]}
  spawn('turret',x,y);fxBoom(x,y,6);shake(2);sfx('boom',x,y);decal(x,y,1,true);G.blkDirty=1;for(let i=0;i<3;i++)fxBeam(x+rr(-2,2),y-120,x,y-4,'#4fe3ff',.3)}
 
 // ---------- hooks called from the shared code ----------
@@ -74,28 +37,30 @@ function hHurt(t){const hs=G.h;hs.hitT=G.t;
  else if(t.d.bld){if(G.bAlertT<=0){toast(t.d.nm+' UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.bAlertT=14}}
  else if(G.dAlertT<=0&&!inView(t,-6)){toast('TROOPS UNDER FIRE',UIC.wa);ping(t.x,t.y);G.dAlertT=14}}
 function hLanded(u,d){const k=d.k=(d.k||0)+1,tx=clamp(d.lx+FORM[k*2],4,WW-4),ty=clamp(d.ly+10+FORM[k*2+1],4,WH-4);u.ord='amove';u.tx=tx;u.ty=ty;u.gx=tx;u.gy=ty;u.ptx=NaN}
-function hBuildDone(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);G.blkDirty=1;fxBoom(b.x,b.y,2);sfx('build',b.x,b.y);toast(b.d.nm+' ONLINE',UIC.cy);if(b.type==='outpost'){b.heal=1;toast('INCOME AND TROOP LIMIT RAISED',UIC.cy)}}
+function hBuildDone(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);G.blkDirty=1;fxBoom(b.x,b.y,2);sfx('build',b.x,b.y);if(b.type==='outpost')b.heal=1;if(b.type==='hq')vxHQ();
+ if(G.pt){toast(b.d.nm+' ONLINE',UIC.cy);if(b.type==='outpost')toast('INCOME AND TROOP LIMIT RAISED',UIC.cy);if(b.type==='hq')toast('+1.4 CREDITS PER SECOND',UIC.cy)}
+ else if(b.type==='hq'){warnP('VERTX BUILT A COMMAND POST',UIC.wa);ping(b.x,b.y)}}
 function hOutpost(e,dt){e.heal-=dt;if(e.heal<=0){e.heal=1;healAround(e,3,40)}}
-function hVictory(){if(G.won)return;G.won=1;MODE='victory';SCR='';UI.sumT=0;AU.battle=0;flash('#ffffff',.5);shake(8);UI.place='';UI.strike=0;if(!G.bot){autosave();sfx('win')}}
 function hTap(wx,wy){if(!UI.strike)return false;UI.sx=Math.round(wx);UI.sy=Math.round(wy);UI.sok=UI.strike===2?(hCanBuild('turret',UI.sx,UI.sy)?1:0):1;sfx('ui');return true}
 
 // ---------- building ----------
-function hCanBuild(type,x,y){const r=DEF[type].r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4)return false;
+function hCanBuild(type,x,y){const r=DEF[type].r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4)return false;if(!vxCanBuildAt(type,x,y))return false;
  for(let a=0;a<8;a++)if(onCreep(x+Math.cos(a*TAU/8)*r,y+Math.sin(a*TAU/8)*r*.8))return false;if(onCreep(x,y)||inPool(x,y))return false;
  for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+r+2)*(k.r+r+2))return false;
  for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
- for(const e of ENTS)if(!e.dead&&e.d.bld&&dd(x,y,e.x,e.y)<(e.r+r+3)*(e.r+r+3))return false;
+ for(const e of ENTS)if(!e.dead&&e.d.bld&&!e.sp&&dd(x,y,e.x,e.y)<(e.r+r+3)*(e.r+r+3))return false;
  return true}
 function hFindSpot(type,x,y){x=Math.round(x);y=Math.round(y);if(hCanBuild(type,x,y))return[x,y];
  for(let rad=6;rad<90;rad+=5)for(let a=0;a<TAU;a+=.45){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);if(hCanBuild(type,px,py))return[px,py]}return null}
-function hStartBuild(type,x,y){const b0=HBLD[type],hs=G.h;
+// start a VERTX building at x,y: pays, spawns the site and sends engineers (eng: list; default = selected engineers, else the nearest one)
+function hStartBuild(type,x,y,eng){const b0=HBLD[type],hs=G.h;
  if(hs.tech<b0.lv){toast(HTECH[b0.lv-1].nm+' NEEDED',UIC.wa);sfx('err');return false}
  if(hs.cr<b0.cost){toast('NEED '+b0.cost+' CREDITS',UIC.wa);sfx('err');return false}
  if(!hCanBuild(type,x,y)){toast('NEEDS CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return false}
- let eng=SEL.filter(e=>!e.dead&&e.type==='engineer');
+ eng=eng||SEL.filter(e=>!e.dead&&e.type==='engineer');
  if(!eng.length){let b=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.type==='engineer'){const s=dd(e.x,e.y,x,y)+(e.site?1e6:0);if(s<bs){bs=s;b=e}}if(b)eng=[b]}
  if(!eng.length){toast('NO ENGINEERS - DROP ONE FROM THE SHIP',UIC.wa);sfx('err');return false}
- hs.cr-=b0.cost;const b=spawn(type,x,y);b.prog=.02;b.hp=Math.max(10,b.mhp*.1);for(const e of eng){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}G.blkDirty=1;marker(x,y,3);sfx('cmd');return true}
+ vxBuildAt(type,x,y,eng);marker(x,y,3);sfx('cmd');return true}
 function hPick(type){const b0=HBLD[type],hs=G.h;
  if(hs.tech<b0.lv){toast(HTECH[b0.lv-1].nm+' NEEDED - RESEARCH IT ON THE SHIP',UIC.wa);sfx('err');return}
  if(hs.cr<b0.cost){toast('NEED '+b0.cost+' CREDITS',UIC.wa);sfx('err');return}
@@ -105,25 +70,17 @@ function hPick(type){const b0=HBLD[type],hs=G.h;
 // ---------- mothership orders ----------
 function hLaunch(){const hs=G.h;if(!hs.man.length){toast('THE MANIFEST IS EMPTY - BUY TROOPS FIRST',UIC.wa);sfx('err');return}
  if(hs.cd.drop>0){toast('DROPSHIP READY IN '+Math.ceil(hs.cd.drop)+'S',UIC.wa);sfx('err');return}
- const c=G.hq;let lx,ly;if(G.rally){lx=G.rally.x;ly=G.rally.y}else if(c&&!c.dead){lx=c.x;ly=c.y+c.r+16}else{lx=WW/2;ly=60}
- lx=clamp(lx,20,WW-20);ly=clamp(ly,24,WH-20);
- const ground=hs.man.filter(u=>u!=='gunship'),air=hs.man.filter(u=>u==='gunship'),ed=nearestEdge(lx,ly);hs.man=[];
- if(ground.length)spawnDropship(ed,lx,ly,ground,0,null);
- air.forEach((u,i)=>{const p=edgeSpawn(ed,lx+i*10,ly),g=spawn('gunship',p[0],p[1]);g.z=12;g.ord='amove';g.tx=lx+i*10;g.ty=ly;g.gx=g.tx;g.gy=g.ty;g.ptx=NaN});
- hs.cd.drop=6;sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP AWAY - LANDING AT THE '+(G.rally?'RALLY POINT':'COMMAND POST'),UIC.cy);SCR=''}
+ const c=vxHQ(),lz=hs.lz;let lx,ly;if(G.rally){lx=G.rally.x;ly=G.rally.y}else if(c&&!c.dead){lx=c.x;ly=c.y+c.r+16}else if(lz){lx=lz.x;ly=lz.y}else{lx=WW/2;ly=60}
+ vxLaunch(lx,ly);sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP AWAY - LANDING AT THE '+(G.rally?'RALLY POINT':c?'COMMAND POST':'LANDING ZONE'),UIC.cy);SCR=''}
 function hOrb(k){const o=HORB[k],hs=G.h;
  if(hs.cd[k]>0){toast(o.nm+' RECHARGING '+Math.ceil(hs.cd[k])+'S',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
- if(k==='medevac'){hs.cr-=o.cost;hs.cd[k]=o.cd;let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.hp<e.mhp){e.hp=Math.min(e.mhp,e.hp+e.mhp*.6);fxRing(e.x,e.y-2,1,7,.5,'#4fe3ff');n++}
-  toast('MEDEVAC: '+n+' TROOPS PATCHED UP',UIC.cy);sfx('level');SCR='';return}
+ if(k==='medevac'){const n=vxOrb('medevac')-1;toast('MEDEVAC: '+n+' TROOPS PATCHED UP',UIC.cy);sfx('level');SCR='';return}
  SCR='';UI.strike=k==='strike'?1:2;UI.place='';UI.menu='';UI.rally=0;UI.sx=Math.round(s2wx(L.viewR/2));UI.sy=Math.round(s2wy((L.viewT+L.viewB)/2));UI.sok=k==='pod'?(hCanBuild('turret',UI.sx,UI.sy)?1:0):1;sfx('ui')}
 function hFire(){const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
  if(!UI.sok){toast('PODS NEED CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost||hs.cd[k]>0){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
- hs.cr-=o.cost;hs.cd[k]=o.cd;const x=UI.sx,y=UI.sy;UI.strike=0;
- if(k==='strike')vxStrike(x,y,hs.tech>=4);
- else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});toast('TURRET POD INBOUND',UIC.cy);ping(x,y)}
- sfx('beam')}
+ const x=UI.sx,y=UI.sy;UI.strike=0;vxOrb(k,x,y);sfx('beam')}
 
 // ---------- actions (returns true when handled) ----------
 function hAct(a,arg,lng,tap2){const hs=G.h;
@@ -131,8 +88,9 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
  case'army':case'hsel':{const eng=a==='hsel'&&arg!=='army';if(tap2&&SEL.length){const c=centroid(SEL);if(c)centerOn(c[0],c[1]);return true}
   const l=ENTS.filter(e=>eng?(!e.dead&&e.type==='engineer'):isArmy(e));if(!l.length){toast(eng?'NO ENGINEERS - ORDER ONE FROM THE SHIP':'NO TROOPS - ORDER SOME FROM THE SHIP',UIC.wa);sfx('err');return true}selectOnly(l);sfx('sel');return true}
  case'hive':{const h=G.heart;if(h&&!h.dead)centerOn(h.x,h.y);sfx('ui');return true}
- case'hq':{const c=G.hq;if(c&&!c.dead){centerOn(c.x,c.y);selectOnly([c])}sfx('ui');return true}
+ case'hq':{const c=vxHQ(),z=hs.lz;if(c){centerOn(c.x,c.y);selectOnly([c])}else if(z)centerOn(z.x,z.y);sfx('ui');return true}
  case'queen':return hAct('hq');
+ case'hqueen':{const q=G.queen;if(q&&!q.dead)centerOn(q.x,q.y);else if(G.heart&&!G.heart.dead)centerOn(G.heart.x,G.heart.y);sfx('ui');return true}
  case'ship':SCR='ship';UI.shipTab=arg||UI.shipTab||'drop';UI.place='';UI.menu='';UI.strike=0;UI.rally=0;sfx('ui');return true;
  case'stab':UI.shipTab=arg;UI.sy=0;sfx('ui');return true;
  case'hbuy':{const u=arg,c=HCOST[u],need=HUTECH[u],ld=HLOAD[u]||1;
@@ -140,43 +98,45 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
   if(hLoad()+ld>6){toast('MANIFEST FULL - LAUNCH IT',UIC.wa);sfx('err');return true}
   if(hPop()+ld>hCap()){toast('TROOP LIMIT - BUILD OUTPOSTS OR RESEARCH TECH',UIC.wa);sfx('err');return true}
   if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
-  hs.cr-=c;hs.man.push(u);sfx('ui');return true}
+  vxBuy(u);sfx('ui');return true}
  case'hrem':{const i=arg|0,u=hs.man[i];if(u){hs.man.splice(i,1);hs.cr+=HCOST[u];sfx('ui2')}return true}
  case'hlaunch':hLaunch();return true;
  case'harm':{const l=hs.arm[arg];if(l>=3)return true;const c=HARM[arg].cost[l];if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
-  hs.cr-=c;hs.arm[arg]++;recalcEff();hApplyHp();toast(HARM[arg].nm+' '+ROMAN[hs.arm[arg]]+' INSTALLED',UIC.cy);sfx('evolve');return true}
+  vxArmory(arg);toast(HARM[arg].nm+' '+ROMAN[hs.arm[arg]]+' INSTALLED',UIC.cy);sfx('evolve');return true}
  case'horb':hOrb(arg);return true;
  case'hfire':hFire();return true;
- case'htech':{const n=hs.tech;if(n>=4)return true;const c=HTECH[n].cost;if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
-  hs.cr-=c;hs.tech++;banner(HTECH[n].nm+' UNLOCKED',HTECH[n].ds,UIC.cy);sfx('level');return true}
+ case'htech':{const n=hs.tech;if(n>=HTECH.length)return true;const c=HTECH[n].cost;if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
+  vxTech();banner(HTECH[n].nm+' UNLOCKED',HTECH[n].ds,UIC.cy);sfx('level');return true}
  case'stim':{if(hs.tech<3){toast('STIM PACKS NEED TECH III',UIC.wa);sfx('err');return true}if(hs.cd.stim>0){sfx('err');return true}let n=0;
-  for(const e of SEL)if(!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&e.type!=='mech'&&e.hp>e.mhp*.3){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}
-  if(n){hs.cd.stim=20;toast('STIM! '+n+' TROOPS FIGHT HARDER',UIC.dn);sfx('frenzy')}else{toast('SELECT INFANTRY TO STIM',UIC.wa);sfx('err')}return true}
+  n=vxStim(SEL);
+  if(n){toast('STIM! '+n+' TROOPS FIGHT HARDER',UIC.dn);sfx('frenzy')}else{toast('SELECT INFANTRY TO STIM',UIC.wa);sfx('err')}return true}
  case'hrepair':{const en=SEL.filter(e=>!e.dead&&e.type==='engineer');if(!en.length)return true;const c=centroid(en);let b=null,bs=1e18;
   for(const o of ENTS)if(!o.dead&&o.t===1&&o.d.bld&&(o.hp<o.mhp*.97||o.prog<1)){const s=dd(o.x,o.y,c[0],c[1]);if(s<bs){bs=s;b=o}}
   if(!b){toast('NOTHING NEEDS REPAIR',UIC.ac);return true}for(const e of en){e.site=b;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');return true}
  case'bpick':hPick(arg);return true;
+ case'vclear':{const us=SEL.filter(e=>vxIsArmy(e)&&!e.s.noatk),c=centroid(us);if(c)vxClear(us,c[0],c[1]);else{toast('SELECT TROOPS TO CLEAR WITH',UIC.wa);sfx('err')}return true}
  case'bok':if(UI.place&&hStartBuild(UI.place,UI.px,UI.py)){UI.place='';UI.menu=''}return true;
- case'retreat':{const c=G.hq;if(c&&!c.dead){const keep=SEL.slice();cmdMove(c.x,c.y+c.r+14,'move');selectOnly(keep)}return true}
+ case'retreat':{const c=vxHQ(),z=hs.lz;if(c||z){const keep=SEL.slice();if(c)cmdMove(c.x,c.y+c.r+14,'move');else cmdMove(z.x,z.y,'move');selectOnly(keep)}return true}
  case'build':{if(!SEL.some(e=>!e.dead&&e.type==='engineer')){const l=ENTS.filter(e=>!e.dead&&e.type==='engineer');if(l.length)selectOnly(l)}UI.menu=UI.menu==='build'?'':'build';UI.place='';UI.strike=0;sfx('ui');return true}
  case'egg':case'scream':case'frenzy':case'evolve':case'larva':case'drone':case'call':case'morph':case'gather':return true}
  return false}
 
 // ---------- HUD + command panel ----------
-function hHUD(){const hs=G.h,y=L.top,bh=L.btnH,sw=hs.sw;hudBar();const x0=3+SAFE.l,ty=y+3;let x=x0;
+function hHUD(){const hs=G.h,y=L.top,bh=L.btnH;hudBar();const x0=3+SAFE.l,ty=y+3;let x=x0;
  ctx.fillStyle='#1a6f8a';ctx.fillRect(x+1,ty-1,4,7);ctx.fillRect(x,ty,6,5);ctx.fillStyle='#4fe3ff';ctx.fillRect(x+1,ty,4,5);ctx.fillStyle='#c9f8ff';ctx.fillRect(x+2,ty+1,1,3);x+=9;
  const cs=''+Math.floor(hs.cr);txt(cs,x,ty,'#4fe3ff');x+=tw(cs)+5;
  const p=hPop(),cp=hCap(),ps='POP '+p+'/'+cp;txt(ps,x,ty,p>=cp?UIC.wa:'#e8d7a8');x+=tw(ps)+5;const rx=hudRight(y,bh),cw=32,lim=rx-cw-3;{const ts='T'+ROMAN[hs.tech];if(x+tw(ts)<=lim)txt(ts,x,ty,UIC.ac)}
- let ws,wc;if(sw.ph==='attack'){ws='SWARM '+sw.n+' ATTACKING';wc=((NOW*3)|0)%2?UIC.dn:UIC.wa}else{ws='SWARM '+(sw.n+1)+' IN '+fmtT(sw.t);wc=sw.t<=15?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.tx}
- txt(ws,x0,ty+8,wc);if(!G.queen&&hs.qT>0){const qx2=x0+tw(ws)+6;let ql='QUEEN IN '+Math.ceil(hs.qT)+'S';if(qx2+tw(ql)>lim)ql='Q '+Math.ceil(hs.qT)+'S';if(qx2+tw(ql)<=lim)txt(ql,qx2,ty+8,UIC.ac)}
+ // line 2: BOARD FUNDING countdown while it lasts, else the match clock
+ const ws=hs.fundT>0?'FUNDING '+fmtT(hs.fundT):fmtT(G.stats.time),wc=hs.fundT>0?(hs.fundT<=20&&((NOW*3)|0)%2?UIC.wa:'#4fe3ff'):UIC.dim;txt(ws,x0,ty+8,wc);
  button(rx-cw,y,cw,bh,'SHIP','ship',0,32,hs.man.length?hLoad()+'/6':'BUY','#c9f8ff');
- const c=G.hq,h=G.heart,qy=L.hudB+3,qx=3+SAFE.l,hw=36,pw=hw*2+8;panel(qx,qy,pw,14,'rgba(6,12,22,.85)',UIC.bd);
-  if(c&&!c.dead){const hp=c.hp/c.mhp;txt('HQ',qx+3,qy+2,'#4fe3ff');txt(Math.ceil(hp*100)+'%',qx+hw+2,qy+2,UIC.dim,1,2);
-   ctx.fillStyle='#0a1a2a';ctx.fillRect(qx+2,qy+9,hw,3);ctx.fillStyle=hp>.5?'#4fe3ff':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(qx+2,qy+9,Math.ceil(hw*hp),3)}
-  const hx=qx+hw+6;ctx.fillStyle='#1f2a44';ctx.fillRect(hx-2,qy+2,1,10);
-  if(h&&!h.dead){const hp=h.hp/h.mhp,hit=h.fl>0;txt('HIVE',hx,qy+2,'#ff8fd0');txt(Math.ceil(hp*100)+'%',hx+hw,qy+2,UIC.dim,1,2);
-   ctx.fillStyle='#2a0f22';ctx.fillRect(hx,qy+9,hw,3);ctx.fillStyle=hit?'#fff':'#ff5fc0';ctx.fillRect(hx,qy+9,Math.ceil(hw*hp),3)}else txt('HIVE ASH',hx,qy+4,UIC.ac);
-  button(qx,qy,hw+4,14,'','hq',0,256);button(hx-2,qy,hw+4,14,'','hive',0,256);
+ // status strip: mothership | hive heart | queen
+ const m=G.ms,h=G.heart,q=G.queen,qy=L.hudB+3,qx=3+SAFE.l,hw=30,pw=hw*3+14;panel(qx,qy,pw,14,'rgba(6,12,22,.85)',UIC.bd);
+ const cell=(cx,lb,col,f,hit,alt)=>{txt(lb,cx,qy+2,col);if(f===null){txt(alt,cx,qy+8,UIC.ac);return}txt(Math.ceil(f*100)+'',cx+hw,qy+2,UIC.dim,1,2);
+  ctx.fillStyle='#10131f';ctx.fillRect(cx,qy+9,hw,3);ctx.fillStyle=hit?'#fff':f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(cx,qy+9,Math.ceil(hw*f),3)};
+ let cx=qx+2;cell(cx,'MS','#4fe3ff',m&&!m.dead?m.hp/m.mhp:null,m&&m.fl>0,'-');
+ cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'HIVE','#ff8fd0',h&&!h.dead?h.hp/h.mhp:null,h&&h.fl>0,'ASH');
+ cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'QUEEN','#ffe14d',q&&!q.dead?q.hp/q.mhp:null,q&&q.fl>0,G.qT>0?'IN '+Math.ceil(G.qT)+'S':'DEAD');
+ button(qx,qy,hw+5,14,'','hq',0,256);button(qx+hw+5,qy,hw+5,14,'','hive',0,256);button(qx+hw*2+10,qy,hw+4,14,'','hqueen',0,256);
  drawMinimap();drawZoomBtns()}
 function orbT(k,lb){const o=HORB[k],hs=G.h,cd=hs.cd[k];return[lb,'horb',k,cd>0||hs.cr<o.cost?1:0,cd>0?Math.ceil(cd)+'S':o.cost+'',cd>0?UIC.dim:hs.cr>=o.cost?'#4fe3ff':UIC.dn,cd/o.cd]}
 function stimT(){const hs=G.h,lock=hs.tech<3;return['STIM','stim',0,lock||hs.cd.stim>0?1:0,lock?'T III':hs.cd.stim>0?Math.ceil(hs.cd.stim)+'S':'READY',lock?UIC.wa:hs.cd.stim>0?UIC.dim:UIC.dn,hs.cd.stim/20]}
@@ -185,9 +145,9 @@ function hPanelLists(){const hs=G.h,ne=countType('engineer',1),r1=[['ARMY','army
  if(UI.place)r2=[['PLACE','bok',0,UI.pok?32:1,HBLD[UI.place].cost+' CR','#4fe3ff'],['CANCEL','bx',0,16]];
  else if(UI.strike){const o=HORB[UI.strike===1?'strike':'pod'];r2=[['FIRE','hfire',0,UI.sok?32:1,o.cost+' CR','#4fe3ff'],['CANCEL','bx',0,16]]}
  else if(UI.rally)r2=[['CLEAR RALLY','rallyclr',0,G.rally?0:1],['CANCEL','bx',0,16]];
- else if(UI.menu==='build'){r2=['turret','outpost','pylon'].map(t=>{const b=HBLD[t],lock=hs.tech<b.lv;return[b.lb,'bpick',t,lock||hs.cr<b.cost?1:0,lock?'T'+ROMAN[b.lv]:''+b.cost,lock?UIC.wa:hs.cr>=b.cost?'#4fe3ff':UIC.dn]});r2.push(['X','bx',0,16])}
+ else if(UI.menu==='build'){r2=['hq','turret','outpost','pylon'].map(t=>{const b=HBLD[t],lock=hs.tech<b.lv;return[b.lb,'bpick',t,lock||hs.cr<b.cost?1:0,lock?'T'+ROMAN[b.lv]:''+b.cost,lock?UIC.wa:hs.cr>=b.cost?'#4fe3ff':UIC.dn]});r2.push(['X','bx',0,16])}
  else if(sk==='eng')r2=[['BUILD','build',0,0],['REPAIR','hrepair',0,0],['STOP','stop',0,0],['HOME','retreat',0,0],['CLEAR','clear',0,0]];
- else if(sk==='army')r2=[['STOP','stop',0,0],['HOLD','hold',0,0],['HOME','retreat',0,0],stimT(),['CLEAR','clear',0,0]];
+ else if(sk==='army')r2=[['STOP','stop',0,0],['HOLD','hold',0,0],['HOME','retreat',0,0],stimT(),['CLEAR','vclear',0,0],['X','clear',0,16]];
  else r2=[orbT('strike','STRIKE'),orbT('pod','POD'),orbT('medevac','MEDVAC'),['BUILD','build',0,0],['TECH','ship','tech',0,'T'+ROMAN[hs.tech],UIC.ac]];
  return[r1,r2]}
 
@@ -211,11 +171,8 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
  for(let i=0;i<70;i++){const sx=((i*97.31+NOW*(3+(i%4)*4))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':i%4===0?'#c9f8ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
  let lx,lw,rx,rw;if(land){const aw=W-SAFE.l-SAFE.r-14;lw=Math.min(170,Math.floor((aw-10)*.45));rw=Math.min(210,aw-lw-10);lx=SAFE.l+7+((aw-lw-rw-10)>>1);rx=lx+lw+10}else{lx=rx=mX();lw=rw=mW()}
  const mb=(x,w,y,lb,a,g,fl,sub,sc2)=>{button(x,y,w,bH(),lb,a,g,fl,sub,sc2);return y+bH()+5},lc=lx+(lw>>1),rc=rx+(rw>>1);
- let y=L.top+6;const s=SPR.mother,sc=!land&&W>=300&&H>=330||land&&lw>=s.f[0].width*2&&H>=300?2:1,mw=s.f[0].width*sc,mh=s.f[0].height*sc,mx=lc-(mw>>1),my=y+Math.round(Math.sin(NOW*1.4)*1.5);
- ctx.drawImage(s.f[((NOW*3)|0)%2],mx,my,mw,mh);ctx.globalCompositeOperation='lighter';
- for(const ex of[14,34,90,110])for(let k=0;k<4;k++){const gx=mx+(ex+1+rr(-2,2))*sc,gy=my+(36+k*1.6+Math.random()*2)*sc;ctx.globalAlpha=.7-k*.15;ctx.fillStyle=k<1?'#fff1cc':k<2?'#ffc23d':'#ff7a1a';ctx.fillRect(gx|0,gy|0,sc,sc)}
- ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- y+=mh+8;txt('MOTHERSHIP VANGUARD',lc,y,'#4fe3ff',1,1,UIC.sh);y+=8;
+ let y=L.top+6;const vh=clamp(Math.round(lw*.42),48,land?78:84);drawSpaceView(lx,y,lw,vh);rectO(lx-1,y-1,lw+2,vh+2,UIC.bd2);
+ y+=vh+7;txt('MOTHERSHIP VANGUARD',lc,y,'#4fe3ff',1,1,UIC.sh);y+=8;
  const st=Math.floor(hs.cr)+' CREDITS - POP '+hPop()+'/'+hCap()+' - TECH '+ROMAN[hs.tech];
  if(tw(st)<=lw)txt(st,lc,y,UIC.tx,1,1);else{txt(Math.floor(hs.cr)+' CREDITS',lc,y,UIC.tx,1,1);y+=8;txt('POP '+hPop()+'/'+hCap()+' - TECH '+ROMAN[hs.tech],lc,y,UIC.tx,1,1)}y+=10;
  let ry=land?L.top+6:y;
@@ -228,7 +185,7 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
   ry+=4*(bh2+3)+3;let my2=land?y:ry;
   txt('MANIFEST '+hLoad()+'/6',lx,my2,UIC.dim);txt('TAP A SEAT TO REFUND',lx+lw,my2,UIC.dk,1,2);my2+=9;
   const sb=Math.floor((lw-15)/6);for(let i=0;i<6;i++){const u=hs.man[i],bx=lx+i*(sb+3);if(u){button(bx,my2,sb,sb,'','hrem',i,0);const sp=SPR[u].f[0],k=Math.max(1,Math.min(3,Math.floor((sb-2)/Math.max(sp.width,sp.height))));ctx.drawImage(sp,bx+((sb-sp.width*k)>>1),my2+((sb-sp.height*k)>>1),sp.width*k,sp.height*k)}else{ctx.fillStyle='#0c0f1c';ctx.fillRect(bx,my2,sb,sb);rectO(bx,my2,sb,sb,'#1f2a44')}}
-  my2+=sb+6;const cd=hs.cd.drop;my2=mb(lx,lw,my2,'LAUNCH DROPSHIP','hlaunch',0,hs.man.length&&cd<=0?32:1,cd>0?'NEXT DROPSHIP IN '+Math.ceil(cd)+'S':G.rally?'LANDS AT YOUR RALLY POINT':'LANDS AT THE COMMAND POST',cd>0?UIC.wa:UIC.dim);
+  my2+=sb+6;const cd=hs.cd.drop;my2=mb(lx,lw,my2,'LAUNCH DROPSHIP','hlaunch',0,hs.man.length&&cd<=0?32:1,cd>0?'NEXT DROPSHIP IN '+Math.ceil(cd)+'S':G.rally?'LANDS AT YOUR RALLY POINT':vxHQ()?'LANDS AT THE COMMAND POST':'LANDS AT THE LANDING ZONE',cd>0?UIC.wa:UIC.dim);
   if(land)y=my2;else ry=my2}
  else if(tab==='arm'){for(const k in HARM){const a=HARM[k],l=hs.arm[k],mx2=l>=3,c=mx2?0:a.cost[l];
    ry=mb(rx,rw,ry,mx2?a.nm+' III':a.nm+' '+(l?ROMAN[l]+' > ':'')+ROMAN[l+1],'harm',k,mx2?4:hs.cr>=c?0:1,mx2?'FULLY UPGRADED':a.ds+' - '+c+' CR',mx2?UIC.ac:hs.cr>=c?'#4fe3ff':UIC.dn)}
@@ -242,21 +199,3 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
   note('HIGHER TECH ALSO RAISES INCOME AND TROOP LIMIT')}
  if(!land)y=ry;const lt=UI.lt,tm=Math.floor((lw-4)/4);if(lt&&NOW-lt.t<2.5)txt(lt.s.length>tm?lt.s.slice(0,tm):lt.s,lc,y,lt.c,1,1);y+=10;
  y=mb(lx,lw,y,'BACK TO BATTLE','back',0,32);if(land&&ry>y)UI.mY=Math.max(UI.mY||0,ry)}
-
-// ---------- autoplay for invasion tests ----------
-function hBot(dt){const B=G.hbS||(G.hbS={t:0,c:0});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;const hs=G.h,c=G.hq;if(!c||c.dead)return;
- if(hs.tech<4&&hs.cr>=HTECH[hs.tech].cost+60&&B.c>40)hAct('htech');
- for(const k of['wpn','arm','med'])if(hs.arm[k]<3&&hs.cr>=HARM[k].cost[hs.arm[k]]+140){hAct('harm',k);break}
- const opts=['marine','marine','flamer','sniper','medic','mech','gunship'].filter(u=>hs.tech>=HUTECH[u]);
- if(countType('engineer',1)+hs.man.filter(u=>u==='engineer').length<2&&hs.cr>=HCOST.engineer)hAct('hbuy','engineer');
- for(let k=0;k<3;k++){const u=pick(opts),ld=HLOAD[u]||1;if(hs.cr>=HCOST[u]+40&&hLoad()+ld<=6&&hPop()+ld<=hCap())hAct('hbuy',u)}
- if(hs.man.length&&(hLoad()>=4||hs.cr<40)&&hs.cd.drop<=0){G.rally=null;hLaunch()}
- const eng=ENTS.filter(e=>!e.dead&&e.type==='engineer');
- if(eng.length&&!eng.some(e=>e.site&&!e.site.dead&&e.site.prog<1)){let t=null;const no=countType('outpost',1),nt=countType('turret',1);
-  if(hs.tech>=2&&no<2&&hs.cr>=HBLD.outpost.cost+30)t='outpost';else if(nt<2+no*2&&hs.cr>=HBLD.turret.cost+60)t='turret';
-  if(t){const a=Math.random()*Math.PI,d=t==='outpost'?rr(70,110):rr(26,42),sp=hFindSpot(t,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d);if(sp)hStartBuild(t,sp[0],sp[1])}}
- const army=ENTS.filter(isArmy);let sup=0;for(const e of army)sup+=HLOAD[e.type]||1;
- if(B.c%4===0){const h=G.heart,thr=ENTS.find(o=>!o.dead&&o.t===0&&!o.d.bld&&dd(o.x,o.y,c.x,c.y)<110*110);
-  if(thr)aiMove(army,thr.x,thr.y);else if(h&&!h.dead&&sup>=14+hs.tech*4)aiMove(army,h.x,h.y);else aiMove(army.filter(e=>dd(e.x,e.y,c.x,c.y+30)>50*50),c.x,c.y+30)}
- if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost+20&&army.filter(e=>e.hp<e.mhp*.5).length>=5)hOrb('medevac');
- const h=G.heart;if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+40&&h&&!h.dead&&army.some(e=>dd(e.x,e.y,h.x,h.y)<90*90)){UI.strike=1;UI.sx=h.x;UI.sy=h.y;UI.sok=1;hFire()}}

@@ -46,7 +46,7 @@ function deserialize(str){const o=JSON.parse(str);if(!o||(o.v!==1&&o.v!==2)||!o.
   for(const f of SF)if(s[f]!==undefined)e[f]=s[f];if(s.m)e.mhp=s.m;e.hp=Math.min(e.mhp,s.h);if(s.cg)e.cargo=s.cg.slice();
   if(s.nd!==undefined&&s.nd>=0)e.node=G.fungus[s.nd]||null;e._si=s.si||0;if(s.py)e.pyl=s.py;
   if(e.type==='queen')G.queen=e;if(e.type==='heart')G.heart=e;if(e.type==='hq')G.hq=e}
- for(const e of ENTS){if(e._si)e.site=idm[e._si]||null;delete e._si;e.ptx=NaN;if((e.t===0||G.pt)&&!e.d.bld&&e.type!=='queen'){e.mhp=e.s.hp;e.hp=Math.min(e.hp,e.mhp)}}
+ for(const e of ENTS){if(e._si)e.site=idm[e._si]||null;delete e._si;e.ptx=NaN;if(!e.d.bld&&e.type!=='queen'){e.mhp=e.s.hp;e.hp=Math.min(e.hp,e.mhp)}}
  EID=Math.max(g.eid||0,maxId)+1;
  G.dir.q=o.dir&&Array.isArray(o.dir.q)?o.dir.q:[];
  if(G.queen){const q=G.queen;q.mhp=q.s.hp;q.hp=Math.min(q.hp,q.mhp);q.r=q.s.r}

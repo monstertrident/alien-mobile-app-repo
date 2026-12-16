@@ -29,7 +29,7 @@ function nz(t,dur,vol,ft,f0,f1,dest,q){const c=AU.ctx,s=c.createBufferSource(),f
  s.start(t,Math.random()*.5);s.stop(t+dur+.02);AU.voices++;s.onended=()=>{AU.voices--}}
 const SFXGAP={gun:.06,flame:.12,acid:.07,bite:.06,hit:.05,spore:.1,splat:.08,dart:.07,rail:.15,shell:.12,boom:.08,step:.2};
 // sfx(name, [worldX, worldY]) - positional sounds are attenuated when off screen
-function sfx(name,wx,wy){if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='running')return;
+function sfx(name,wx,wy){if(G&&G.pre)return;if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='running')return;
  const c=AU.ctx,t=c.currentTime,gap=SFXGAP[name]||.03;if(AU.last[name]&&t-AU.last[name]<gap)return;if(AU.voices>26)return;AU.last[name]=t;
  let v=1;if(wx!==undefined&&typeof CAM!=='undefined'){const dx=wx-(CAM.x+W/2),dy=wy-(CAM.y+H/2),d=Math.sqrt(dx*dx+dy*dy);v=d<130?1:d>320?0:1-(d-130)/190;if(v<=0)return}
  switch(name){

@@ -31,13 +31,17 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0});B.t-=dt;if(B.t>0)re
  if(q.hp<q.mhp*.45&&near>0&&foe){const dx=q.x-foe.x,dy=q.y-foe.y,d=Math.hypot(dx,dy)||1;q.ord='move';q.tx=clamp(q.x+dx/d*45,10,WW-10);q.ty=clamp(q.y+dy/d*45,10,WH-10);q.ptx=NaN}
  else if(dd(q.x,q.y,hx,hy)>35*35&&near===0){q.ord='move';q.tx=hx;q.ty=hy+14;q.ptx=NaN}}
 window.XBT={
- start(diff,seed,bot){newGame(diff,0,1,seed);G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
- startH(diff,seed,bot){newInvasion(diff,1,seed);G.bot=bot?1:0;MODE='game';SCR='';return this.hstate()},
- hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h,c={},h={};for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else h[e.type]=(h[e.type]||0)+1}
-  return{mode:MODE,t:Math.round(G.t),cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),sw:hs.sw.n,ph:hs.sw.ph,swt:Math.round(hs.sw.t),pop:hPop(),cap:hCap(),over:G.over,won:G.won,hq:G.hq&&!G.hq.dead?Math.round(G.hq.hp):0,heart:G.heart&&!G.heart.dead?Math.round(G.heart.hp):0,qlv:G.lv,bio:Math.floor(G.bio),kills:G.stats.kills,lost:G.stats.lost,brood:c,hum:h}},
+ // start(diff,seed,bot): a brood match (bot=1: the brood autoplay bot plays the player side). o: extra newMatch options.
+ start(diff,seed,bot,o){newMatch(Object.assign({side:0,diff:diff,seed:seed,slot:1},o||{}));G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
+ // startH(diff,seed,bot): a VERTX match; the hive head start is simulated at once (no loading screen). bot=1: vxAI plays the player side.
+ startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot?1:0;MODE='game';SCR='';return this.hstate()},
+ hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h;return Object.assign(this.state(),{cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),fund:Math.round(hs.fundT),pop:hPop(),cap:hCap(),
+  hq:countType('hq',1),qlv:G.lv,heart:this.state().hhp})},
  sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(G.over)break}return G.pt?this.hstate():this.state()},
  state(){if(!G)return{mode:MODE};const c={},h={};let hum=0;for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else{hum++;h[e.type]=(h[e.type]||0)+1}}
-  return{mode:MODE,scr:SCR,t:Math.round(G.t),bio:Math.floor(G.bio),dna:Math.floor(G.dna),lv:G.lv,sup:supUsed(),cap:supCap(),humans:hum,over:G.over,won:G.won,
+  const ms=G.ms&&!G.ms.dead?G.ms:null;
+  return{mode:MODE,scr:SCR,side:G.pt,t:Math.round(G.t),clock:Math.round(G.stats.time),vxT:Math.max(0,Math.round(G.vxT)),vxOn:G.vxOn,ms:ms?Math.round(ms.hp):0,msMax:ms?Math.round(ms.mhp):0,aeg:G.aeg.filter(a=>!a.dead).length,
+   cr:Math.floor(G.h.cr),bio:Math.floor(G.bio),dna:Math.floor(G.dna),lv:G.lv,sup:supUsed(),cap:supCap(),humans:hum,over:G.over,won:G.won,qT:G.qT>0?Math.round(G.qT):0,
    qhp:G.queen&&!G.queen.dead?Math.round(G.queen.hp):0,hhp:G.heart&&!G.heart.dead?Math.round(G.heart.hp):0,kills:G.stats.kills,lost:G.stats.lost,ents:ENTS.length,brood:c,hum:h,mut:Object.assign({},G.mut),up:Object.assign({},G.up)}},
  save(k){return saveTo(k||'xb1')},load(k){startLoaded(k||'xb1');return this.state()},ser(){return serialize()},
  act(a,arg){doAct(a,arg,false)},btns(){const r=[];for(let i=0;i<nB;i++){const b=BTN[i];r.push({x:b.x,y:b.y,w:b.w,h:b.h,act:b.act,arg:b.arg,fl:b.fl})}return r},

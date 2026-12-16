@@ -37,7 +37,8 @@ function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle(hm?'NEW 
  for(let i=0;i<3;i++)button(x+i*(bw3+g),y,bw3,bH(),DIFF[i].nm,'diff',i,UI.newDiff===i?4:0);y+=bH()+4;
  const dl=wrap(DIFF[UI.newDiff].ds,w);dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff===2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+8;
  if(hm){const il=wrap('THE BOARD GAVE YOU ONE MOTHERSHIP AND A BIG BUDGET. BUY TROOPS, DROP THEM ON O-187 AND KILL THE HIVE HEART AND THE QUEEN. THE HIVE HAD A HEAD START.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#4fe3ff'));y+=il.length*7+8}
- else{txt('TUTORIAL',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
+ else{const il=wrap('A YOUNG QUEEN AND TWO ROYAL GUARDS. GROW THE HIVE BEFORE VERTX FINDS IT IN 6:00, THEN SHOOT DOWN THEIR MOTHERSHIP.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#ff8fd0'));y+=il.length*7+6;
+ txt('TUTORIAL',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
  button(x,y,bw2,bH(),'TUTORIAL ON','tut',1,UI.newTut?4:0);button(x+bw2+g,y,bw2,bH(),'TUTORIAL OFF','tut',0,UI.newTut?0:4);y+=bH()+10}
  txt('SAVE SLOT',x,y+2,UIC.dim);y+=10;
  for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':m.old?'OLD':(m.side?'VX ':'BR ')+DIFF[m.d|0].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
@@ -63,13 +64,13 @@ function scrOptions(){if(MODE!=='title')dimBg(.88);let y=L.top+10;y=hTitle('OPTI
  y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
 // ---------- help ----------
 const HELP=[
- {t:'THE HUNT',l:[['queen3','YOU ARE THE ALIEN QUEEN. IF SHE DIES, A NEW QUEEN IS BORN AT THE HIVE HEART 75 SECONDS LATER.'],['heart','LOSE THE HEART AND THE QUEEN AT THE SAME TIME AND THE HIVE FALLS.'],['dropship','THE VERTX CONSORTIUM WANTS YOUR WORLD. AFTER A SHORT GRACE PERIOD THEIR MOTHERSHIP FINDS THE HIVE AND LANDS TROOPS.'],['i_skull','SHOOT DOWN THE MOTHERSHIP IN ORBIT TO WIN.']]},
+ {t:'THE HUNT',l:[['queen3','YOU ARE THE ALIEN QUEEN. IF SHE DIES, A NEW QUEEN IS BORN AT THE HIVE HEART 75 SECONDS LATER.'],['heart','LOSE THE HEART AND THE QUEEN AT THE SAME TIME AND THE HIVE FALLS.'],['dropship','THE VERTX CONSORTIUM WANTS YOUR WORLD. THE HIVE GROWS UNSEEN FOR 6 MINUTES (VERTX IN M:SS ON TOP), THEN THEIR MOTHERSHIP FINDS IT AND LANDS TROOPS.'],['i_skull','SHOOT DOWN THE MOTHERSHIP IN ORBIT TO WIN.']]},
  {t:'THE BROOD',l:[['egg','THE QUEEN LAYS EGGS FOR 10 BIOMASS. EACH EGG HATCHES A LARVA.'],['larva','SELECT LARVAE, THEN PICK A CASTE TO MORPH THEM INTO.'],['drone','DRONES GATHER GLOWING FUNGUS FOR BIOMASS. NEAR FUNGUS RUNS DRY: PLANT A GUT PIT BY FAR FUNGUS.'],['i_dna','SLAIN INVADERS DROP DNA. SPEND IT ON EVOLUTION.'],['i_sup','SUPPLY LIMITS YOUR BROOD. BROOD SACS AND QUEEN LEVELS RAISE IT.'],['i_crown','THE QUEEN LEVELS UP AS THE HIVE THRIVES: NEW CASTES AND POWERS.']]},
  {t:'CASTES',l:[['skitter','SKITTER: CHEAP, FAST BITER. STRONG IN SWARMS.'],['spitter','SPITTER (LV2): SPITS ACID FROM RANGE. HITS FLYERS.'],['brute','BRUTE (LV3): HUGE AND ARMORED. SMASHES WALKERS.'],['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
  {t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR.'],['pool','GENE POOL: UNLOCKS EVOLUTION. ONLY ONE.'],['burrow','BURROW: BUILD TWO. YOUR BROOD TUNNELS BETWEEN THEM.'],['','ALL OTHER STRUCTURES MUST GROW ON CREEP. SELECT A DRONE, TAP BUILD.']]},
  {t:'COMMANDS',l:[['skitter','TAP A UNIT TO SELECT. DOUBLE-TAP: ALL OF ITS KIND ON SCREEN.'],['flag','TAP GROUND: MOVE AND FIGHT ON THE WAY. TAP AN ENEMY TO ATTACK IT.'],['','DRAG TO PAN. HOLD, THEN DRAG TO BOX-SELECT. TWO FINGERS ALSO PAN.'],['','TAP THE MINIMAP TO JUMP. HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.'],['flag','RALLY: NEW FIGHTERS MARCH TO THE RALLY POINT.'],['queen2','SCREAM STUNS NEARBY INVADERS. FRENZY (LV3) MAKES THE BROOD RAGE.']]},
  {t:'THE INVADERS',l:[['marine','MARINES SHOOT. FLAMERS BURN SWARMS. MEDICS HEAL.'],['sniper','SNIPERS PICK OFF BIG BEASTS LIKE BRUTES AND THE QUEEN.'],['mech','WALKERS AND GUNSHIPS COME LATER IN THE BATTLE.'],['outpost','ENGINEERS BUILD OUTPOSTS AND TURRETS. RAZE THEM FOR BIG DNA.'],['probe','SCOUT PROBES SPY ON YOU. VERTX COUNTERS WHAT IT SEES.'],['i_skull','THE MOTHERSHIP CALLS ORBITAL STRIKES. RUN FROM THE RED CIRCLES.']]},
- {t:'PLAYING VERTX',l:[['hq','PLAY VERTX: KILL THE HIVE HEART AND THE QUEEN. KEEP YOUR MOTHERSHIP IN ORBIT ALIVE.'],['dropship','TAP SHIP: BUY TROOPS, FILL THE MANIFEST, LAUNCH. DROPSHIPS LAND AT YOUR RALLY POINT.'],['engineer','ENGINEERS BUILD TURRETS, OUTPOSTS (MORE INCOME + TROOPS) AND PYLONS OFF CREEP.'],['mech','RESEARCH SHIP LEVELS FOR FLAMERS, SNIPERS, WALKERS AND GUNSHIPS. ARMORY UPGRADES ALL TROOPS.'],['i_skull','ORBITAL STRIKE, TURRET POD AND MEDEVAC CALL DOWN FROM ORBIT.'],['heart','THE QUEEN IS REBORN AT THE HEART 75 SECONDS AFTER SHE DIES. KILL BOTH.']]},
+ {t:'PLAYING VERTX',l:[['hq','PLAY VERTX: KILL THE HIVE HEART AND THE QUEEN. KEEP YOUR MOTHERSHIP IN ORBIT ALIVE.'],['dropship','TAP SHIP: BUY TROOPS, FILL THE MANIFEST, LAUNCH. DROPSHIPS LAND AT YOUR RALLY POINT.'],['engineer','ENGINEERS BUILD COMMAND POSTS (+CREDITS), TURRETS, OUTPOSTS AND PYLONS OFF CREEP. BOARD FUNDING ENDS AFTER 5 MINUTES.'],['mech','RESEARCH SHIP LEVELS FOR FLAMERS, SNIPERS, WALKERS AND GUNSHIPS. ARMORY UPGRADES ALL TROOPS.'],['i_skull','ORBITAL STRIKE, TURRET POD AND MEDEVAC CALL DOWN FROM ORBIT.'],['heart','THE QUEEN IS REBORN AT THE HEART 75 SECONDS AFTER SHE DIES. KILL BOTH.']]},
  {t:'KEYS + SAVES',l:[['','SPACE PAUSE. 1 2 3 SPEED. ARROWS PAN. RIGHT-CLICK MOVE/ATTACK.'],['','E EGG. R SCREAM. F FRENZY. Q QUEEN. B BUILD. V EVOLVE.'],['','Z ARMY. D DRONES. L LARVAE. H HOLD. X STOP.'],['','SHIFT+DRAG BOX-SELECT. ESC CANCEL. ENTER PLACE.'],['i_crown','3 SAVE SLOTS. AUTOSAVE ON PAUSE AND EVERY FEW MINUTES.'],['','LOAD GAME > EXP GIVES A BACKUP CODE. KEEP IT IN NOTES.']]}];
 function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];let y=L.top+8;y=hTitle(p.t,y);txt((UI.helpPg+1)+' / '+HELP.length,W>>1,y,UIC.dim,1,1);y+=12;
  const x=mX(),w=mW();for(const[sp,t]of p.l){const lines=wrap(t,w-(sp?22:4)),h=Math.max(lines.length*7,sp&&SPR[sp]?Math.min(SPR[sp].h,22):0);
@@ -79,7 +80,7 @@ function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];
 // ---------- in-game overlays ----------
 function drawOverlay(dt){
  if(MODE==='over'){scrOver(dt);return}if(MODE==='victory'){scrVictory(dt);return}
- switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break}}
+ switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break;default:if(SCRS[SCR])SCRS[SCR](dt)}}
 function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);
  txt(DIFF[G.diff].nm+(G.pt?' - VERTX - ':' - BROOD - ')+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
  if(G.pt)txt('SLAIN '+G.stats.kills+'  LOST '+G.stats.lost+'  SHIP '+ROMAN[G.h.tech],W>>1,y,UIC.dim,1,1);
@@ -91,7 +92,7 @@ function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);
  y=mbtn(y,'QUIT TO TITLE','quit',0,16,'PROGRESS IS SAVED',UIC.dim);
  const ok=savedToDevice(),st=NATIVE?(ok?'SAVED TO IPHONE FILES':'WRITING SAVE...'):storageLabel();txt(st,W>>1,y+4,ok?UIC.ac:UIC.wa,1,1);
  if(UI.saveFlash>0)UI.saveFlash-=1/60}
-function scrSaveAs(){dimBg(.88);let y=L.top+12;y=hTitle('SAVE TO SLOT',y);txt('THE CHOSEN SLOT BECOMES THIS BROOD\'S HOME',W>>1,y,UIC.dim,1,1);y+=12;
+function scrSaveAs(){dimBg(.88);let y=L.top+12;y=hTitle('SAVE TO SLOT',y);txt('AUTOSAVES WILL GO TO THE CHOSEN SLOT',W>>1,y,UIC.dim,1,1);y+=12;
  for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);y=mbtn(y,'SLOT '+i+(G.slot===i?' (CURRENT)':''),'saveto',i,G.slot===i?4:0,metaStr(m,true,mW()-6),m?UIC.wa:UIC.dim)}
  y=Math.max(y+6,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
 function evoSprite(c){const m=G.mut[c];return m?c+'_'+m:c}
@@ -109,7 +110,8 @@ function scrEvolve(){dimBg(.9);const pad=4+SAFE.l,w=W-pad*2-SAFE.r+SAFE.l;let y=
  ctx.fillStyle='#12081d';ctx.fillRect(pad,y,lw-2,rh-1);txt('GENES',pad+4,y+((rh-5)>>1),UIC.tx);const bw3=Math.floor((w-lw-6)/3);
  ['chitin','claws','acid'].forEach((k,i)=>{const u=UPG[k],l=G.up[k],mx=l>=3,sel=UI.evo&&UI.evo.k==='u'&&UI.evo.u===k;
   const b=button(pad+lw+i*(bw3+3),y,bw3,rh,u.nm+' '+['','I','II','III'][l],'evsel','u:'+k,mx?4:0,mx?'MAX':u.cost[l]+' DNA',mx?UIC.ac:G.dna>=u.cost[l]?'#ff8fd0':UIC.dn);
-  if(sel)rectO(b.x-2,b.y-2,b.w+4,b.h+3,((NOW*4)|0)%2?UIC.wa:'#fff1cc')});y+=rh+6;
+  if(sel)rectO(b.x-2,b.y-2,b.w+4,b.h+3,((NOW*4)|0)%2?UIC.wa:'#fff1cc')});y+=rh+3;
+ y=brEvoExtra(y,pad,w)+3;
  const by=H-SAFE.b-bH()-8,bxh=by-y-6;
  if(bxh>24){panel(pad,y,w,bxh,'#140a1f',UIC.bd);const E=UI.evo;
   if(!E){const l=wrap('TAP A MUTATION OR GENE TO SEE WHAT IT DOES. MUTATIONS CHANGE EVERY MEMBER OF THE CASTE, EVEN ONES ALREADY HATCHED.',w-10);l.forEach((s,i)=>txt(s,pad+5,y+5+i*7,UIC.dim))}
@@ -154,7 +156,7 @@ function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa
  const n=k==='xb1'?1:k==='xb2'?2:k==='xb3'?3:0;if(n)G.slot=n;else if(!(G.slot>=1&&G.slot<=3))G.slot=1;
  MODE='game';SCR='';UI.conf=null;UI.place='';UI.menu='';UI.toasts.length=0;checkpoint();
  if(G.pt)banner('THE VANGUARD RETURNS',DIFF[G.diff].nm+' - '+fmtT(G.t),UIC.cy);else banner('THE BROOD STIRS',DIFF[G.diff].nm+' - '+fmtT(G.t),UIC.ac);sfx('level')}
-function beginNew(){if(UI.newMode==='human')newInvasion(UI.newDiff,UI.newSlot);else{OPT.firstRun=0;saveOpts();newGame(UI.newDiff,UI.newTut,UI.newSlot)}sfx('level')}
+function beginNew(){const vx=UI.newMode==='human';if(!vx){OPT.firstRun=0;saveOpts()}newMatch({side:vx?1:0,diff:UI.newDiff,slot:UI.newSlot,tut:vx?0:UI.newTut});sfx('level')}
 function menuAct(a,arg){switch(a){
  case'none':break;
  case'cyes':{const f=UI.conf&&UI.conf.yes;UI.conf=null;if(f)f();sfx('ui');break}
