@@ -892,7 +892,7 @@ for(let i=0;i<48&&AU.nextT<now+.25;i++){muStep(AU.nextT);AU.nextT+=AU.spb}}catch
 const DEF={
 queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
 egg:{t:0,nm:'EGG',hp:40,r:3,noatk:1,swarm:1},
-larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:1,noatk:1,swarm:1},
+larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:0,noatk:1,swarm:1},
 cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
 drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:36,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
 skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},
@@ -1294,14 +1294,14 @@ if(e.ord==='move'||e.ord==='amove'||e.ord==='attack'){if(routeTo(e,e.tx,e.ty,dt,
 else{stopMove(e);if(e.t===1){e.idleT+=dt;if(e.idleT>1.2){e.idleT=0;humanIdle(e)}}}}
 function healAround(e,amt,r){for(const o of ENTS){if(o.dead||o.t!==e.t||o===e||o.hp>=o.mhp||o.sp)continue;if(dd(o.x,o.y,e.x,e.y)<(r+o.r)*(r+o.r)){o.hp=Math.min(o.mhp,o.hp+amt);if(Math.random()<.3)part(o.x+rr(-2,2),o.y-3-o.z,0,-12,.5,e.t?'#4fe3ff':'#ff5fae',1,1,0)}}}
 function updLarva(e,dt){
-if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()-1+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
+if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
 e.tm-=dt;
 if(e.st==='move'){if(goTo(e,e.tx,e.ty,dt,3)){e.st='';e.gx=e.x;e.gy=e.y}return}
 if(e.st===''||e.st==='w'){e.idleT-=dt;if(e.idleT<=0){e.idleT=2+Math.random()*3;e.tx=e.gx+rr(-8,8);e.ty=e.gy+rr(-6,6);e.st='w'}if(goTo(e,e.tx,e.ty,dt,2))stopMove(e)}}
 function morphLarva(e,caste,quiet){const d=DEF[caste];
 if(G.lv<(d.lv||1)){if(!quiet){toast('QUEEN LEVEL '+d.lv+' NEEDED',UIC.wa);sfx('err')}return false}
 if(G.bio<d.cost){if(!quiet){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err')}return false}
-if(supUsed()-1+d.sup>supCap()){if(!quiet){toast('SUPPLY BLOCKED - BUILD A BROOD SAC',UIC.wa);sfx('err')}return false}
+if(supUsed()+d.sup>supCap()){if(!quiet){toast(brSupWhy(caste),UIC.wa);sfx('err')}return false}
 G.bio-=d.cost;const wasSel=e.sel;setType(e,'cocoon');e.into=caste;e.tm=d.mt;e.sel=wasSel;sfx('morph',e.x,e.y);fxMorph(e.x,e.y);G.sup=supUsed();return true}
 function hatchCaste(e){const c=e.into;setType(e,c);e.into='';G.stats.hatched++;addXP(c==='brute'?5:c==='drone'?1.5:2.5);fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
 if(c==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y)}
@@ -2394,7 +2394,7 @@ case'pool':case'heart':
 if(e.bAscT>0){e.bAscT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.bAscT<=0)brAscDone(e)}
 if(e.rg){if(e.prog<1){const r=el/BRC.regrow.t;e.prog=Math.min(1,e.prog+r);e.hp=Math.min(e.mhp,e.hp+e.mhp*.9*r)}if(e.prog>=1)brHeartDone(e)}
 if(e.bAscT>0||e.rg)BRLAB.push(e);break}}
-BRRN=ri;if(nw&&!G.brWt&&G.pt===0&&!G.bot&&!(G.brWtT>G.t)){G.brWtT=G.t+40;toast('SUPPLY FULL: EGGS WAIT TO HATCH. BUILD A BROOD SAC',UIC.wa)}G.brWt=nw;
+BRRN=ri;if(nw&&!G.brWt&&G.pt===0&&!G.bot&&G.brAuto!==2&&!(G.brWtT>G.t)){G.brWtT=G.t+40;toast('LARVA CAP FULL: EGGS WAIT TO HATCH. MORPH LARVAE OR BUILD A BROOD SAC',UIC.wa)}G.brWt=nw;
 const h=G.heart;
 if(G.brHA&&h&&!h.dead&&h.prog>=1&&h.cr<BRC.ascR){const o=h.cr|0;h.cr=Math.min(BRC.ascR,h.cr+el*9);if((h.cr|0)!==o)creepMarkE(h,h.cr)}
 if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM=''}
@@ -2414,19 +2414,29 @@ else if(e.type==='pool'&&(e.bAsc||e.bAscT>0))brNote('THE ASCENDANT POOL IS LOST'
 function brCommandable(e){return e.type!=='royal'}
 function brEggMax(){return 10+2*((G?G.lv:1)-1)+4*brPk('clutch')}
 function brEggCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.type==='egg'&&e.t===0)n++;return n}
-const BRRM={t:-1,n:0};
-function brHatchRoom(){if(BRRM.t!==G.t){BRRM.t=G.t;BRRM.n=supCap()-supUsed()}return BRRM.n}
-function brTakeRoom(){const s=DEF.larva.sup||1;if(brHatchRoom()<s)return false;BRRM.n-=s;return true}
+const BRRM={t:-1,g:null,n:0};
+function brHatchRoom(){if(BRRM.t!==G.t||BRRM.g!==G){BRRM.t=G.t;BRRM.g=G;BRRM.n=brLarvaMax()-brLarvaCount()}return BRRM.n}
+function brTakeRoom(){if(brHatchRoom()<1)return false;BRRM.n--;return true}
+const BRLC={base:10,sac:1,nursery:2};
+function brLarvaMax(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='sac'&&e.prog>=1)n++;return BRLC.base+BRLC.sac*n+BRLC.nursery*brPk('nursery')}
+function brLarvaCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='larva')n++;return n}
+const BRCN={t:-1,f:-1,g:null,egg:0,lar:0,lmax:10,wt:0,cap:0,sup:0};
+function brCounts(){const c=BRCN,f=typeof NOW==='number'?NOW:0;if(c.t===G.t&&c.f===f&&c.g===G)return c;c.t=G.t;c.f=f;c.g=G;let eg=0,la=0,sa=0,wt=0;
+for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type;if(ty==='egg'){eg++;if(e.wt)wt++}else if(ty==='larva')la++;else if(ty==='sac'&&e.prog>=1)sa++}
+c.egg=eg;c.lar=la;c.wt=wt;c.lmax=BRLC.base+BRLC.sac*sa+BRLC.nursery*brPk('nursery');c.cap=supCap();c.sup=supUsed();return c}
 function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*rr(.65,1.5)*m;egg.tm0=t;return t}
 function brOverload(){const n=brEggCount();return n>=10?15*(1+Math.floor((n-10)/5)):0}
-function brOnHatch(egg,larva){addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
+function brOnHatch(egg,larva){BRCN.t=-1;addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
 function brHeartRegrowing(){const h=G.heart;return!!(h&&!h.dead&&h.rg&&h.prog<1)}
 function brEvoExtra(y,pad,w){return y}
 function brCanLay(){const q=G.queen;if(!q||q.dead||q.sp)return'NO QUEEN';if(G.layCd>0)return'COOLDOWN';if(G.bio<10)return'NEED 10 BIOMASS';if(brEggCount()>=brEggMax())return'EGG LIMIT';return''}
 function brLayEgg(){if(brCanLay())return 0;const n=brEggCount();layEgg();return brEggCount()-n}
-function brSetAutoLay(on){G.brAuto=on?1:0;return G.brAuto}
+const BRAUTO=['OFF','AUTO','FILL'];
+function brSetAutoLay(m){G.brAuto=m===2?2:m?1:0;return G.brAuto}
 function brAutoLay(){return G.brAuto|0}
-function brAutoWait(){return supUsed()>=supCap()}
+function brCycleAutoLay(){return brSetAutoLay(((G.brAuto|0)+1)%3)}
+function brClutch(){return G.lv>=4?2:1}
+function brAutoWait(){if((G.brAuto|0)!==1)return false;const c=brCounts();return c.egg+c.lar+brClutch()>c.lmax}
 function brEarlyHatch(e){if(e.dead||e.type!=='egg'||!brTakeRoom())return false;e.wt=0;const tot=e.tm0||BRC.hatch,p=clamp(1-e.tm/tot,0,1);
 setType(e,'larva');e.hp=Math.max(1,e.mhp*(.35+.65*p));e.tm=1;e.idleT=0;fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
 if(!(BRFE>G.t)||G.t<BRFE-5){BRFE=G.t+.7;floatT('EARLY HATCH',e.x,e.y-8,UIC.wa)}G.sup=supUsed();brOnHatch(e,e);return true}
@@ -2559,11 +2569,12 @@ brNote('THE ULTRA BROOD HAS HATCHED','INTEL: AN ULTRA BROOD HAS HATCHED',1);if(G
 function brSuperOK(){const h=G.heart;return!!(G.brHA&&h&&!h.dead)}
 function brUltraAlive(){for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='ultra'||e.type==='ucocoon'))return true;return false}
 function brCanUltra(){const c=BRC.ultra;if(G.lv<c.lv)return'QUEEN LEVEL 7 NEEDED';if(!brSuperOK())return'ASCEND THE HIVE HEART FIRST';if(brUltraAlive())return'ONLY ONE ULTRA BROOD AT A TIME';
-if(G.bio<c.bio)return'NEED 600 BIOMASS';if(G.dna<c.dna)return'NEED 150 DNA';if(supUsed()-1+DEF.ultra.sup>supCap())return'SUPPLY BLOCKED - BUILD A BROOD SAC';return''}
+if(G.bio<c.bio)return'NEED 600 BIOMASS';if(G.dna<c.dna)return'NEED 150 DNA';return brSupWhy('ultra')}
+function brSupWhy(c){const s=DEF[c].sup||0,f=supCap()-supUsed();return s>f?'NEED '+s+' SUPPLY ('+Math.max(0,f)+' FREE) - BUILD A BROOD SAC':''}
 function brCanMorph(c){const d=DEF[c];if(!d||d.t!==0||(!d.sb&&CASTES.indexOf(c)<0))return'UNKNOWN CASTE';if(c==='ultra')return brCanUltra();
 if(d.sb&&!brSuperOK())return'ASCEND THE HIVE HEART FIRST';if(G.lv<(d.lv||1))return'QUEEN LEVEL '+d.lv+' NEEDED';if(G.bio<d.cost)return'NEED '+d.cost+' BIOMASS';
-if(supUsed()-1+d.sup>supCap())return'SUPPLY BLOCKED - BUILD A BROOD SAC';return''}
-function brMorph(e,c,quiet){if(!e||e.dead||e.type!=='larva'||e.sp||!DEF[c])return false;if(c==='ultra')return brStartUltra(e,quiet);
+return brSupWhy(c)}
+function brMorph(e,c,quiet){if(!e||e.dead||e.type!=='larva'||e.sp||!DEF[c])return false;BRCN.t=-1;if(c==='ultra')return brStartUltra(e,quiet);
 const d=DEF[c];if(d.sb&&!brSuperOK()){if(!quiet){toast('ASCEND THE HIVE HEART FIRST',UIC.wa);sfx('err')}return false}
 if(!d.sb&&CASTES.indexOf(c)<0)return false;return morphLarva(e,c,quiet)}
 function brStartUltra(e,quiet){const w=brCanUltra();if(w||!e||e.dead||e.type!=='larva'||e.sp){if(w&&!quiet){toast(w,UIC.wa);sfx('err')}return false}
@@ -2608,12 +2619,13 @@ G.dna-=u.cost[l];U[k]++;recalcEff();applyHp();for(const e of ENTS)if(!e.dead&&e.
 function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,egg:0,inSpace:0,burrowed:0,fleeing:0,charging:0},h=G.heart,p=brPool();let rd=0;
 for(const e of ENTS){if(e.dead||e.t!==0)continue;if(c[e.type]!==undefined)c[e.type]++;if(e.sp)c.inSpace++;if(e.bur)c.burrowed++;if(e.fle)c.fleeing++;if(e.lnc>0)c.charging++;if(e.type==='royal')rd+=e.dfl|0}
 const u=ENTS.find(e=>!e.dead&&e.type==='ucocoon');
-return{eggs:c.egg,eggMax:brEggMax(),auto:G.brAuto|0,overload:brOverload(),larvae:c.larva,royals:c.royal,royalDfl:rd,queenDfl:G.queen&&!G.queen.dead?G.queen.dfl|0:0,
+return{eggs:c.egg,eggMax:brEggMax(),auto:G.brAuto|0,autoMode:BRAUTO[G.brAuto|0],overload:brOverload(),larvae:c.larva,larvaMax:brLarvaMax(),eggWait:brCounts().wt,royals:c.royal,royalDfl:rd,queenDfl:G.queen&&!G.queen.dead?G.queen.dfl|0:0,
 poolAsc:p?(p.bAsc?1:p.bAscT>0?.5:0):0,heartAsc:G.brHA?1:h&&h.bAscT>0?.5:0,superOK:brSuperOK()?1:0,reaver:c.reaver,lancer:c.lancer,ultra:c.ultra,ucocoon:c.ucocoon,ultraT:u?Math.round(u.tm):0,
 inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU())}}
 function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
 const inG=()=>G&&MODE==='game'&&!G.pt;
-ACTS.autolay=()=>{if(!inG())return false;brSetAutoLay(!G.brAuto);toast(G.brAuto?'AUTO-LAY ON: THE QUEEN LAYS WHENEVER SHE CAN':'AUTO-LAY OFF',G.brAuto?UIC.ac:UIC.dim);sfx(G.brAuto?'ui':'ui2')};
+ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')};
+if(typeof HINTS!=='undefined'&&HINTS.indexOf(BRHINT[0])<0)HINTS.push.apply(HINTS,BRHINT);
 ACTS.brheart=()=>{if(!inG())return false;brRegrowHeart()};
 ACTS.brascp=()=>{if(!inG())return false;brUpgradePool()};
 ACTS.brasch=()=>{if(!inG())return false;brAscendHeart()};
@@ -2630,13 +2642,17 @@ ACTS.evsel=a=>{const s=''+a;if(s.slice(0,2)!=='b:')return false;UI.evo={k:'b',id
 ACTS.evbuy=()=>{const E=UI.evo;if(!E||E.k!=='b')return false;brEvoBuy(E.id)}}
 function brEggBtn(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',UIC.dn];const n=brEggCount(),m=brEggMax(),w=brCanLay();
 return['EGG','egg',0,w&&w!=='COOLDOWN'?1:0,n+'/'+m,n>=m||G.bio<10?UIC.dn:n>=10?UIC.wa:'#7cff4f',G.layCd>0?G.layCd/1.5:0]}
-function brAutoBtn(){const w=G.brAuto&&brAutoWait();return['AUTO','autolay',0,G.brAuto?4:0,!G.brAuto?'OFF':w?'WAIT':'ON',!G.brAuto?UIC.dim:w?UIC.wa:UIC.ac]}
-function brMorphRow(){const sup=brSuperOK();
+const BRAUTOT=['AUTO-LAY OFF','AUTO-LAY AUTO: LAYS WHILE NEW LARVAE WILL HAVE A FREE SLOT','AUTO-LAY FILL: LAYS UNTIL THE EGG LIMIT IS FULL'],
+BRAUTOI='AUTO-LAY: TAP TO SWITCH OFF > AUTO > FILL. AUTO LAYS WHILE EVERY EGG WILL FIND A LARVA SLOT. FILL LAYS UNTIL THE EGG LIMIT IS FULL.',
+BRHINT=['LARVAE TAKE NO SUPPLY. A CASTE TAKES SUPPLY WHEN ITS LARVA MORPHS.','EACH BROOD SAC ADDS 6 SUPPLY AND 1 LARVA SLOT.','AUTO-LAY: TAP AUTO AGAIN FOR FILL - IT LAYS UNTIL THE EGG LIMIT.'];
+function brAutoState(){const m=G.brAuto|0,c=brCounts();return m===1?(brAutoWait()?'WAIT':'ON'):m===2?(c.egg>=brEggMax()?'FULL':'ON'):'OFF'}
+function brAutoBtn(){const m=G.brAuto|0,st=brAutoState();return[m===2?'FILL':'AUTO','autolay',0,(m?4:0)|8,st,!m?UIC.dim:st!=='ON'?UIC.wa:m===2?UIC.cy:UIC.ac]}
+function brMorphRow(){const sup=brSuperOK(),C=brCounts(),fr=C.cap-C.sup;
 if(UI.brPg){const r=[['<<','brsup',0,0,'CASTES',UIC.dim]];
-for(const c of BRSUPER){const d=DEF[c],w=brCanMorph(c),lock=c==='ultra'?(G.lv<BRC.ultra.lv?'LV7':!sup?'ASCND':brUltraAlive()?'ONE':''):(!sup?'ASCND':''),cs=d.cost+(d.dna?'+'+d.dna:'');
-r.push([BRLBL[c],'morph',c,(w?1:0)|(c!=='ultra'&&!lock?8:0)|(G.autoM===c?64:0),lock||cs,lock?UIC.wa:G.bio>=d.cost&&G.dna>=(d.dna||0)?'#7cff4f':UIC.dn])}
+for(const c of BRSUPER){const d=DEF[c],w=brCanMorph(c),lock=c==='ultra'?(G.lv<BRC.ultra.lv?'LV7':!sup?'ASCND':brUltraAlive()?'ONE':''):(!sup?'ASCND':''),cs=d.cost+(d.dna?'+'+d.dna:''),ns=!lock&&d.sup>fr;
+r.push([BRLBL[c],'morph',c,(w?1:0)|(c!=='ultra'&&!lock?8:0)|(G.autoM===c?64:0),lock||(ns?'NO SUP':cs),lock?UIC.wa:!ns&&G.bio>=d.cost&&G.dna>=(d.dna||0)?'#7cff4f':UIC.dn])}
 return r}
-const r=CASTES.map(c=>{const d=DEF[c],lock=G.lv<(d.lv||1),ok=!lock&&G.bio>=d.cost;return[CASTELBL[c],'morph',c,(ok?0:1)|8|(G.autoM===c?64:0),lock?'LV'+d.lv:''+d.cost,lock?UIC.wa:G.bio>=d.cost?'#7cff4f':UIC.dn]});
+const r=CASTES.map(c=>{const d=DEF[c],lock=G.lv<(d.lv||1),ns=!lock&&d.sup>fr,ok=!lock&&!ns&&G.bio>=d.cost;return[CASTELBL[c],'morph',c,(ok?0:1)|8|(G.autoM===c?64:0),lock?'LV'+d.lv:ns?'NO SUP':''+d.cost,lock?UIC.wa:!ns&&G.bio>=d.cost?'#7cff4f':UIC.dn]});
 if(G.lv>=BRC.pool.lv||sup||brPoolAsc())r.push(['SUPER','brsup',1,0,sup?'READY':'LOCKED',sup?UIC.ac:UIC.dim]);
 return r}
 function brAscBtn(k){if(k==='pool'){const p=brPool(),w=brCanUpgradePool(),c=BRC.pool;if(!p)return null;
@@ -2645,7 +2661,8 @@ return['ASCND','brascp',0,w?(p.bAsc?4:1):32,sub,p.bAsc?UIC.ac:p.bAscT>0||G.lv<c.
 const h=G.heart,w=brCanAscendHeart(),c=BRC.heart;if(!h||h.dead||h.rg)return null;
 const sub=G.brHA?'DONE':h.bAscT>0?Math.ceil(h.bAscT)+'S':!brPoolAsc()?'POOL':c.bio+'+'+c.dna;
 return['ASCND','brasch',0,w?(G.brHA?4:1):32,sub,G.brHA?UIC.ac:h.bAscT>0||!brPoolAsc()?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,h.bAscT>0?h.bAscT/c.t:0]}
-function brPanelExtra(lists,sk){brReg();const r2=lists[1];
+function brPanelExtra(lists,sk){brReg();const r2=lists[1],r1=lists[0];
+if(r1)for(let i=0;i<r1.length;i++)if(r1[i]&&r1[i][1]==='larva'){const c=brCounts();r1[i]=['LARVA','larva',0,c.lar?0:1,c.lar+'/'+c.lmax,c.lar>=c.lmax?UIC.wa:UIC.mg]}
 for(let i=0;i<r2.length;i++)if(r2[i]&&r2[i][1]==='egg')r2[i]=brEggBtn();
 if(UI.place||UI.rally||UI.menu==='build')return;
 if(sk==='larva'){lists[1]=brMorphRow();return}
@@ -2657,21 +2674,24 @@ if(sk==='drone')return;
 const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
 if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
 else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
+function brSelSum(n){for(const e of SEL)if(!e.dead&&e.type!=='larva')return'';const c=brCounts();return'LARVA X'+n+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
 switch(e.type){
 case'royal':return'ROYAL BROOD'+hp+' - GUARD'+(e.dfl>0?' - DEFLECT '+e.dfl:e.dfl===0?' - ARMOR BROKEN':'');
 case'queen':return'QUEEN'+hp+' - XP '+Math.floor(G.xp)+(e.dfl>0?' - DEFLECT '+e.dfl+(brRoyalNear(e,BRC.guard)?'':' OFF'):'');
 case'ucocoon':return'ULTRA COCOON: HATCHES IN '+fmtT(e.tm);
-case'egg':return e.wt?'EGG: READY - WAITING FOR SUPPLY':'';
+case'egg':return e.wt?'EGG: READY - WAITS FOR A FREE LARVA SLOT':'';
 case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
 case'lancer':return e.lnc>0?'VOID LANCER'+hp+' - CHARGING':'';
-case'larva':case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
+case'larva':{if(e.fle)return nameOf(e)+hp+' - FLEEING';const c=brCounts();return'LARVA'+hp+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
+case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
 case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
 case'heart':return e.rg&&e.prog<1?'NEW HEART GROWING '+Math.floor(e.prog*100)+'%':e.bAscT>0?'HIVE HEART - ASCENDING '+Math.ceil(e.bAscT)+'S':G.brHA?'ASCENDED HEART'+hp:brPoolAsc()?'HIVE HEART - ASCEND: 320 BIO + 100 DNA':''}
 return''}
-function brHUD(x,y){const n=brEggCount(),m=brEggMax(),s='EGG '+n+'/'+m;txt(s,x,y,n>=m?UIC.dn:n>=10?UIC.wa:'#e8d7a8',1,0,UIC.sh);let xx=x+tw(s)+4;
-if(G.brAuto){const w=brAutoWait(),a=w?'AUTO:SUPPLY':'AUTO';txt(a,xx,y,w?UIC.wa:UIC.ac,1,0,UIC.sh);xx+=tw(a)+4}
-const ov=brOverload();if(ov){const o='SLOW +'+ov+'%';txt(o,xx,y,UIC.wa,1,0,UIC.sh);xx+=tw(o)+4}if(G.brWt)txt(G.brWt+' WAIT',xx,y,((NOW*2)|0)%2?UIC.dn:UIC.wa,1,0,UIC.sh);y+=7;
+function brHUD(x,y){const c=brCounts(),n=c.egg,m=brEggMax(),s='EGG '+n+'/'+m,bl=((NOW*2)|0)%2;txt(s,x,y,n>=m?UIC.dn:n>=10?UIC.wa:'#e8d7a8',1,0,UIC.sh);let xx=x+tw(s)+5;
+const ls='LARVA '+c.lar+'/'+c.lmax;txt(ls,xx,y,c.lar>=c.lmax?(c.wt&&bl?UIC.dn:UIC.wa):'#ffb3dc',1,0,UIC.sh);y+=7;xx=x;
+const am=G.brAuto|0;if(am){const st=brAutoState(),a=BRAUTO[am]+(st==='ON'?'':':'+st);txt(a,xx,y,st!=='ON'?UIC.wa:am===2?UIC.cy:UIC.ac,1,0,UIC.sh);xx+=tw(a)+5}
+const ov=brOverload();if(ov){const o='SLOW +'+ov+'%';txt(o,xx,y,UIC.wa,1,0,UIC.sh);xx+=tw(o)+5}if(c.wt){txt(c.wt+' WAITING',xx,y,bl?UIC.dn:UIC.wa,1,0,UIC.sh);xx+=1}if(xx>x)y+=7;
 const h=G.heart;if(h&&!h.dead&&h.rg&&h.prog<1){txt('NEW HEART '+Math.floor(h.prog*100)+'%',x,y,UIC.wa,1,0,UIC.sh);y+=7}
 else if(!h||h.dead){txt('NO HEART',x,y,((NOW*2)|0)%2?UIC.dn:UIC.wa,1,0,UIC.sh);y+=7}
 for(const e of BRLAB)if(!e.dead&&e.type==='ucocoon'){txt('ULTRA '+fmtT(e.tm),x,y,'#ff8fd0',1,0,UIC.sh);y+=7;break}
@@ -2763,7 +2783,7 @@ if(lbl&&eby>y+12){const ebw=Math.min(96,w-10),cs=(bio?bio+' BIO':'')+(bio&&dna?'
 button(x+((w-ebw)>>1),eby,ebw,bH(),done?'DONE':lbl,'evbuy',0,can?32:1,done?'':why||cs,done?UIC.ac:why?UIC.wa:can?'#d4ff9a':UIC.dn)}}
 const HVQ=[
 {apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
-{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
+{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
 {apm:2.5,att:4,react:1.2,dpn:2.2,dmax:22,sacM:6,sacX:16,eggT:7,pool:130,pitAt:.7,tw:3,twX:5,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:30,armyF:1,tAsc:1150,planT:0},
 {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
@@ -2941,9 +2961,9 @@ if(s<bs){bs=s;best=f;bi=i}});
 if(!best)return null;const dx=hx-best.x,dy=hy-best.y,dl=Math.hypot(dx,dy)||1,s=hvSpot('pit',best.x+dx/dl*16,best.y+dy/dl*16);if(s)s.push(bi);return s}
 return null}
 function hvEggs(A,Q){const F=HVA,lar=F.larvae.length,eg=F.eggs,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0),free=F.cap-F.sup;
-const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free+1))&&G.bio>=10+A.res*.35&&free>=1;
-if(!!G.brAuto!==on&&hvAct(A,.5))brSetAutoLay(on)}
-function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup+1))&&hvAct(A,.5))brSetAutoLay(false)}
+const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free))&&G.bio>=10+A.res*.35&&free>=1;
+if((G.brAuto|0)!==(on?1:0)&&hvAct(A,.5))brSetAutoLay(on)}
+function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup))&&hvAct(A,.5))brSetAutoLay(false)}
 function hvMined(){let n=0;const F=HVA;for(const f of MAP.fields){let drop=f.near&&!!F.heart;if(!drop)for(const p of F.pits)if(p.prog>=1&&dd(p.x,p.y,f.x,f.y)<50*50){drop=true;break}
 if(!drop)continue;for(const nd of G.fungus)if(MAP.fields[nd.f]===f&&nd.amt>60)n++}return n}
 function hvDrones(A,Q){const F=HVA;A.dT=clamp(Math.round(hvMined()*Q.dpn)+(G.vxOn?0:2),6,Q.dmax);
@@ -2971,8 +2991,8 @@ function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(Q.sacX,30)))}
 function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
 function hvMorph(A,Q){const F=HVA;if(!F.larvae.length)return;let sup=F.sup;
 for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCaste(A,Q);if(!c)return;const d=DEF[c];
-const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup-1+d.sup>F.cap)return;if(!hvAct(A,1))return;
-if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup-1}}
+const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup+d.sup>F.cap)return;if(!hvAct(A,1))return;
+if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup}}
 if(!brCanUltra()&&hvAct(A,2)){const e=hvNear(F.larvae,F.home[0],F.home[1],o=>o.type==='larva'&&!o.dead);if(e)brStartUltra(e,1)}}
 function hvScout(A,Q){if(!G.vxOn)return;const S=A.sc,now=G.t,F=HVA;let e=S.id?hvById(S.id):null;
 if(e&&(e.dead||e.hp<e.mhp*.45||e.type!=='skitter'&&e.type!=='reaver')){if(!e.dead){e.hvr='';hvGo(A,[e],F.home[0],F.home[1],'move')}S.id=0;e=null}
@@ -4214,6 +4234,7 @@ if(n===1){const e=SEL.find(o=>!o.dead);let s=nameOf(e)+' '+Math.ceil(e.hp)+'/'+M
 if(e.type==='cocoon')s='COCOON: '+DEF[e.into].nm+' IN '+Math.ceil(e.tm)+'S';else if(e.type==='egg')s='EGG: HATCHES IN '+Math.ceil(e.tm)+'S';
 else if(e.d.bld&&e.prog<1)s=e.d.nm+' BUILDING '+Math.floor(e.prog*100)+'%';else if(e.type==='drone')s+=e.st==='build'?' - BUILDING':e.carry?' - CARRYING':e.st==='gather'?' - GATHERING':' - IDLE';
 else if(e.type==='queen')s+=' - XP '+Math.floor(G.xp);return UI.selStr=s}
+const bs=typeof brSelSum==='function'?brSelSum(n):'';if(bs)return UI.selStr=bs;
 UI.selStr=Object.keys(c).map(k=>k+' X'+c[k]).join('  ');if(tw(UI.selStr)>infoW())UI.selStr=n+' SELECTED';return UI.selStr}
 function infoTxt(s,cx,y,c,hr){const hs=UI.hintS;if(hs&&hs[0]===s){UI.hintS=null;const x=Math.round(cx-hs[1]/2);ctx.save();ctx.beginPath();ctx.rect(x,y-2,hs[1],10);ctx.clip();txt(s,x-Math.round(hs[2]),y,c,1,0);ctx.restore();return}
 if(!(hr>=0)||!s){txt(s,cx,y,c,1,1);return}const bw=20,x=Math.round(cx-(tw(s)+bw+4)/2),f=clamp(hr,0,1);
@@ -4591,10 +4612,10 @@ const nl=wrap('IPHONE SILENT SWITCH MAY MUTE GAME SOUND.',mW());nl.forEach((l,i)
 y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
 const HELP=[
 {t:'THE HUNT',l:[['queen3','YOU ARE THE ALIEN QUEEN. IF SHE DIES, A NEW QUEEN IS BORN AT THE HIVE HEART 75 SECONDS LATER.'],['heart','LOSE THE HEART AND THE QUEEN AT THE SAME TIME AND THE HIVE FALLS. A LIVING QUEEN CAN PLANT A NEW HEART.'],['dropship','THE VERTX CONSORTIUM WANTS YOUR WORLD. THE HIVE GROWS UNSEEN FOR 6 MINUTES (VERTX IN M:SS ON TOP), THEN THEIR MOTHERSHIP FINDS IT AND LANDS TROOPS.'],['i_skull','SHOOT DOWN THE MOTHERSHIP IN ORBIT TO WIN.']]},
-{t:'THE BROOD',l:[['egg','EGGS COST 10 BIOMASS, NO SUPPLY. AUTO LAYS FOR YOU. A READY EGG WAITS UNTIL ITS LARVA FITS IN YOUR SUPPLY. INVADERS NEAR AN EGG MAKE IT HATCH EARLY AND WEAK.'],['larva','SELECT LARVAE, THEN PICK A CASTE TO MORPH THEM INTO.'],['drone','DRONES GATHER GLOWING FUNGUS FOR BIOMASS. NEAR FUNGUS RUNS DRY: PLANT A GUT PIT BY FAR FUNGUS.'],['i_dna','SLAIN INVADERS DROP DNA. SPEND IT ON EVOLUTION.'],['i_sup','SUPPLY LIMITS YOUR BROOD. BROOD SACS AND QUEEN LEVELS RAISE IT.'],['i_crown','THE QUEEN LEVELS UP AS THE HIVE THRIVES: NEW CASTES AND POWERS.']]},
+{t:'THE BROOD',l:[['egg','EGGS COST 10 BIOMASS, NO SUPPLY. AUTO-LAY: OFF, AUTO (LAYS WHILE NEW LARVAE HAVE ROOM), FILL (UP TO THE EGG LIMIT). INVADERS NEAR AN EGG MAKE IT HATCH EARLY AND WEAK.'],['larva','LARVAE TAKE NO SUPPLY. LARVA CAP: 10 +1 PER BROOD SAC. A READY EGG WAITS FOR A FREE SLOT. MORPH A LARVA: THE CASTE TAKES ITS SUPPLY.'],['drone','DRONES GATHER GLOWING FUNGUS FOR BIOMASS. NEAR FUNGUS RUNS DRY: PLANT A GUT PIT BY FAR FUNGUS.'],['i_dna','SLAIN INVADERS DROP DNA. SPEND IT ON EVOLUTION.'],['i_sup','SUPPLY LIMITS YOUR BROOD. BROOD SACS AND QUEEN LEVELS RAISE IT.'],['i_crown','THE QUEEN LEVELS UP AS THE HIVE THRIVES: NEW CASTES AND POWERS.']]},
 {t:'CASTES',l:[['skitter','SKITTER: CHEAP, FAST BITER. STRONG IN SWARMS.'],['spitter','SPITTER (LV2): SPITS ACID FROM RANGE. HITS FLYERS.'],['brute','BRUTE (LV3): HUGE AND ARMORED. SMASHES WALKERS.'],['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
 {t:'ASCENSION',l:[['pool_asc','ASCENDANT POOL (QUEEN LV5): EVOLVE > ASCEND, OR SELECT THE GENE POOL. 220 BIOMASS + 60 DNA.'],['heart_asc','THEN ASCEND THE HEART (320 + 100 DNA): DOUBLE HEALTH, SPORES THAT HIT FLYERS, WIDER CREEP.'],['reaver','SKYREAVER: FAST FLYING DIVER. GUARDS VOID LANCERS FROM HARM.'],['lancer','VOID LANCER: CHARGES 3.5 SECONDS, THEN A 60 DAMAGE BEAM.'],['ultra','ULTRA BROOD (LV7): 600 + 150 DNA. ONE AT A TIME. HATCHES IN 4 MINUTES.'],['i_skull','SUPER BROODS ASCEND TO ORBIT TO HUNT THE MOTHERSHIP: SELECT THEM, TAP ASCND.']]},
-{t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR.'],['pool','GENE POOL: UNLOCKS EVOLUTION. ONLY ONE.'],['burrow','BURROW: BUILD TWO. YOUR BROOD TUNNELS BETWEEN THEM.'],['','ALL OTHER STRUCTURES MUST GROW ON CREEP. SELECT A DRONE, TAP BUILD.']]},
+{t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY, +1 LARVA SLOT.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR.'],['pool','GENE POOL: UNLOCKS EVOLUTION. ONLY ONE.'],['burrow','BURROW: BUILD TWO. YOUR BROOD TUNNELS BETWEEN THEM.'],['','ALL OTHER STRUCTURES MUST GROW ON CREEP. SELECT A DRONE, TAP BUILD.']]},
 {t:'COMMANDS',l:[['skitter','TAP A UNIT TO SELECT IT. SEE THE NEXT PAGE FOR GROUPS.'],['flag','TAP GROUND: MOVE AND FIGHT ON THE WAY. TAP AN ENEMY TO ATTACK IT.'],['','DRAG TO PAN. HOLD, THEN DRAG TO BOX-SELECT. TWO FINGERS ALSO PAN.'],['','TAP THE MINIMAP TO JUMP. HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.'],['flag','RALLY: NEW FIGHTERS MARCH TO THE RALLY POINT.'],['queen2','SCREAM STUNS NEARBY INVADERS. FRENZY (LV3) MAKES THE BROOD RAGE.']]},
 {t:'FOG OF WAR',l:[['raider','YOU ONLY SEE WHAT YOUR UNITS AND BUILDINGS SEE. BLACK: NEVER SEEN. DIM: SEEN BEFORE, NOT NOW.'],['raider','RAIDERS ARE SCOUTS: GROUND A RAIDER SAW STAYS IN SIGHT FOR '+FOGLIN+' SECONDS AFTER IT LEAVES.'],['drone','THE HIVE SEES ALL OVER ITS CREEP AND A LITTLE PAST IT. SPREAD THE CREEP TO SEE FARTHER.'],['turret','EVERYTHING YOU BUILD SEES AROUND IT. ENEMY BUILDINGS STAY ON YOUR MAP AS LAST SEEN.'],['sniper','AN ENEMY THAT SHOOTS YOU SHOWS FOR A MOMENT. THE AI PLAYS WITH THE SAME FOG.']]},
 {t:'SELECTING GROUPS',l:[['skitter','TAP A UNIT: SELECT ONLY IT. THE INFO BAR AT THE BOTTOM SHOWS ITS HEALTH.'],['skitter','DOUBLE-TAP A UNIT: EVERY UNIT OF ITS KIND ON SCREEN. ARMY: ALL YOUR FIGHTERS.'],['','HOLD, THEN DRAG: SELECT EVERYTHING IN THE BOX.'],['spitter','HOLD A UNIT FOR A MOMENT, THEN LET GO: IT JOINS THE GROUP. HOLD A UNIT IN THE GROUP TO TAKE IT OUT.'],['','A GROUP SHOWS EACH KIND AND A BAR FOR THE WHOLE GROUP. TAP AN ENEMY TO SEE ITS HEALTH. CLEAR DROPS THE GROUP.'],['','KEYS: SHIFT+CLICK ADDS OR REMOVES ONE, SHIFT+DRAG ADDS A BOX. CONTROLLER: HOLD LT, PRESS A.']]},

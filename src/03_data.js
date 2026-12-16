@@ -6,7 +6,7 @@
 const DEF={
  queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
  egg:{t:0,nm:'EGG',hp:40,r:3,noatk:1,swarm:1},
- larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:1,noatk:1,swarm:1},
+ larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:0,noatk:1,swarm:1},
  cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
  drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:36,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
  skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},

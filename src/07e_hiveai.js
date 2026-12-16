@@ -30,7 +30,8 @@
 //    walkers and fliers, fewer swarmers vs flamers and arcs, swarmers vs snipers.
 //  - supply plan: once the ascension path is near, ground castes stop at the supply ceiling minus a reserve for the super
 //    broods (hvFlockRes), so the flock always has room; with the flock unlocked and supply full it trades its ground
-//    army on VERTX targets. Eggs never hatch past the cap (they wait), so auto-lay goes off before the clutch fills it.
+//    army on VERTX targets. Larvae take no supply (a caste takes its supply when its larva morphs) and eggs wait for a
+//    free larva slot, so auto-lay (AUTO mode) goes off before the clutch outgrows the free supply.
 //  - late game: ascendant pool and heart once the queen allows, then skyreavers with void lancers behind them (2:1),
 //    the ultra brood when affordable; the flock ascends to orbit when it is big enough for the fleet it sees in the SKY
 //    view, is reinforced while it fights there and comes home to heal when it is losing.
@@ -54,15 +55,17 @@
 // minP: smallest army it pushes with; deny: 0 none, 1 hunts purges, 2 also plants gut pits on cleared ground; noise:
 // misjudgement of enemy strength; orbP: flock strength (SKY view units) it wants before going up; gene: DNA diligence;
 // att: s between macro rounds (tech, buildings, eggs, morphs, drones: how often the player looks at the hive); sacX: most
-// brood sacs it remembers to build (its supply ceiling, see hvCapMax); twX: most spore towers; rf: 1 holds the campaign
-// reinforcement offer and calls it itself; arrive: 1 goes for the landing zone at once; first: s after VERTX arrives
+// brood sacs it remembers to build (its supply ceiling, see hvCapMax; normal 4 since v4: larvae no longer hold supply, so
+// the room it used to lose to banked larvae is army now - one sac less keeps it about as strong as in v3); twX: most
+// spore towers; rf: 1 holds the campaign reinforcement offer and calls it itself; arrive: 1 goes for the landing zone
+// at once; first: s after VERTX arrives
 // before its first push; pcd: s it regroups after a push; armyF: share of the army that pushes (the rest holds home);
 // tAsc: s after VERTX arrives before it starts the ascension path (0: whenever the queen allows, even in the head start);
 // planT: s after VERTX arrives from when it keeps supply free for the super broods (0: already in the head start).
 // rows: EASY, NORMAL, HARD, EXTREME (the sharpest: full speed, no supply ceiling, an early ascension)
 const HVQ=[
  {apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
- {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
+ {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
  {apm:2.5,att:4,react:1.2,dpn:2.2,dmax:22,sacM:6,sacX:16,eggT:7,pool:130,pitAt:.7,tw:3,twX:5,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:30,armyF:1,tAsc:1150,planT:0},
  {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
@@ -284,12 +287,13 @@ function hvBuildSpot(A,Q,t){const F=HVA,h=F.heart,hx=h.x,hy=h.y,fx=F.front[0],fy
  return null}
 
 // ---------------- eggs: auto-lay while the clutch is short, off before the 10-egg overload ----------------
+// (AUTO mode only: the game itself holds AUTO at the larva cap; FILL would bank more larvae than the supply can use)
 function hvEggs(A,Q){const F=HVA,lar=F.larvae.length,eg=F.eggs,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0),free=F.cap-F.sup;
- // larvae take supply: no more of them than the free supply can turn into broods
- const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free+1))&&G.bio>=10+A.res*.35&&free>=1;
- if(!!G.brAuto!==on&&hvAct(A,.5))brSetAutoLay(on)}
-// between macro rounds: auto-lay goes off as soon as the clutch would fill the free supply (larvae hold supply)
-function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup+1))&&hvAct(A,.5))brSetAutoLay(false)}
+ // larvae take no supply, but a larva is only worth its egg while the free supply can turn it into a brood
+ const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free))&&G.bio>=10+A.res*.35&&free>=1;
+ if((G.brAuto|0)!==(on?1:0)&&hvAct(A,.5))brSetAutoLay(on)}
+// between macro rounds: auto-lay goes off as soon as the clutch would outgrow the free supply
+function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup))&&hvAct(A,.5))brSetAutoLay(false)}
 
 // ---------------- drones: how many, and on which fungus ----------------
 function hvMined(){let n=0;const F=HVA;for(const f of MAP.fields){let drop=f.near&&!!F.heart;if(!drop)for(const p of F.pits)if(p.prog>=1&&dd(p.x,p.y,f.x,f.y)<50*50){drop=true;break}
@@ -324,8 +328,8 @@ function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(Q.sacX,30)))}
 function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
 function hvMorph(A,Q){const F=HVA;if(!F.larvae.length)return;let sup=F.sup;
  for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCaste(A,Q);if(!c)return;const d=DEF[c];
-  const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup-1+d.sup>F.cap)return;if(!hvAct(A,1))return;
-  if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup-1}}
+  const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup+d.sup>F.cap)return;if(!hvAct(A,1))return;
+  if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup}}
  // the ultra brood: one big cocoon once everything is ready
  if(!brCanUltra()&&hvAct(A,2)){const e=hvNear(F.larvae,F.home[0],F.home[1],o=>o.type==='larva'&&!o.dead);if(e)brStartUltra(e,1)}}
 
