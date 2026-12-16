@@ -42,7 +42,7 @@ function newMatch(o){o=o||{};const side=o.side?1:0;terPre(o);newG(o.diff|0,o.see
  for(let i=0;i<2;i++){const r=spawn('royal',hx+(i?14:-14),hy+27);r.gx=r.x;r.gy=r.y}
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
  G.vxT=HEADSTART+60*(G.perks[0].shards|0)+(side?60*G.foeG:0);
- brInit();vxInit();cmpMatchInit(o);
+ brInit();vxInit();cmpMatchInit(o);if(o.front&&typeof frontMatchInit==='function')frontMatchInit(o.front);
  G.tut=tutWant(o,side)?0:-1;if(G.tut===0&&!side)G.vxHold=1;// the VERTX guide starts after the head-start scan (tutTick)
  AU.battle=0;SCR='';
  if(side){G.pre={t0:G.vxT,real:0};MODE='load';if(o.sync)while(G.pre)preRun(1e9);return}
@@ -73,7 +73,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
- if(!G.over){queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);matchCheck()}
+ if(!G.over){queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);matchCheck()}
  AU.battle=G.t-G.fightT<8?1:0;
  terUpdate(dt);// fungus regrowth, overgrow/demolish jobs, tree regrowth (07g_terra)
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
@@ -94,7 +94,7 @@ function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=d
  const q=spawn('queen',h.x,h.y+17);G.queen=q;fxHatch(q.x,q.y);fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d');ping(q.x,q.y);
  if(G.pt)toast('A NEW QUEEN HAS HATCHED IN THE HIVE',UIC.wa);else banner('A NEW QUEEN IS BORN','LONG LIVE THE QUEEN',UIC.ac);sfx('level')}
 // win/lose (DESIGN 1): VERTX wins when the heart and the queen are both dead and no heart is regrowing; the brood wins when the mothership dies
-function matchCheck(){if(G.over)return;const h=G.heart,q=G.queen;
+function matchCheck(){if(G.over)return;if(typeof frontHold==='function'&&frontHold())return;const h=G.heart,q=G.queen;
  if((!h||h.dead)&&(!q||q.dead)&&!brHeartRegrowing()){endMatch(G.pt===1);return}
  if(G.msDead||(G.ms&&G.ms.dead))endMatch(G.pt===0)}
 // the battle is decided: won=1 if the PLAYER won. Shows the banner, then the end screen (tick); tells the campaign.
@@ -125,11 +125,11 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;
-  if(MODE==='game'){if(G.over)G.tp=0;const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
+  if(MODE==='game'){if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
    if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
-  if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD()}
+  if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD();typeof frontHUD==='function'&&frontHUD()}
   if(MODE==='game')drawToasts(dt);
   if(SCR||MODE!=='game'){nB=0;menuScroll(drawOverlay,dt)}else{UI.sy=0;UI.smax=0}
   if(UI.pad&&MODE==='game'&&!SCR)drawPadCursor()}

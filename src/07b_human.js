@@ -212,7 +212,7 @@ function vxArcNext(e,x,y,n){const h=GHEAD[1-e.t],R=VXARCR+6;let b=null,bs=1e18;
 function hLoad(){let n=0;for(const c of G.h.man)n+=HLOAD[c]||1;return n}
 function hPop(){let n=0;for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;if(e.type==='dropship'){if(e.cargo)for(const c of e.cargo)n+=HLOAD[c]||1;continue}
   if(e.d.bld||e.type==='probe'||e.type==='mother'||e.type==='aegis'||e.type==='warhawk')continue;n+=HLOAD[e.type]||1}return n+hLoad()}
-function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))}
+function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))+(typeof frontCap==='function'?frontCap(1):0)}
 // (the mothership and aegis keep their own max hp: the space layer sets it from msMaxHp())
 function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld||e.type==='mother'||e.type==='aegis')continue;const r=e.hp/e.mhp;e.s=EFF[e.type]||e.d;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp)}}
 
