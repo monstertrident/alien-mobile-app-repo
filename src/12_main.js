@@ -125,8 +125,8 @@ function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;
-  if(MODE==='game'){if(G.over)G.tp=0;G.paused=SCR||G.tp?1:0;
-   if(!SCR&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
+  if(MODE==='game'){if(G.over)G.tp=0;const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
+   if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
   if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial()}

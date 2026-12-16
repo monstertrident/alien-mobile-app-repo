@@ -32,7 +32,7 @@ function hiveAI(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0});B.t-=dt;if(B.t>0)ret
  if(G.vxOn){let as=0;for(const e of army)as+=e.s.sup||1;
   if(sw.ph==='wait'){sw.t-=it;if(sw.t<=0&&as>=Math.min(acapNow(),8+sw.n*3)&&hTarget()){sw.n++;sw.ph='attack';sw.a=0;sw.s0=as;if(G.pt){warnP('THE HIVE STIRS - A SWARM IS COMING',UIC.wa);ping(hx,hy)}}}
   else{sw.a+=it;if(sw.a>25&&(as<=Math.max(2,sw.s0*.3)||sw.a>110)){sw.ph='wait';sw.t=Math.max(70,HDIF[G.diff].gap-sw.n*4)}}}
- for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||(o.type==='dropship'&&o.z>3))continue;const s=Math.min(dd(o.x,o.y,hx,hy),q&&!q.dead?dd(o.x,o.y,q.x,q.y):1e18);if(s<140*140&&s<fs){fs=s;foe=o}if(q&&!q.dead&&!o.d.bld&&dd(o.x,o.y,q.x,q.y)<48*48)near++}
+ for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.type==='dropship'&&o.z>3))continue;const s=Math.min(dd(o.x,o.y,hx,hy),q&&!q.dead?dd(o.x,o.y,q.x,q.y):1e18);if(s<140*140&&s<fs){fs=s;foe=o}if(q&&!q.dead&&!o.d.bld&&dd(o.x,o.y,q.x,q.y)<48*48)near++}
  hv.def=foe?1:0;
  if(q&&!q.dead){if(near>=3&&G.scrCd<=0)scream();if(near>=5&&lv>=3&&G.frzCd<=0&&army.length>=6){frenzy();G.aiq=0;toast('THE BROOD IS IN A FRENZY!',UIC.dn);G.aiq=1}}
  if(B.c%3===0){

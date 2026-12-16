@@ -31,6 +31,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  for(const e of DRAW)drawUnder(e,cx,cy);
  if(G.tp)drawPlans(cx,cy);
  for(const e of DRAW)drawEnt(e,cx,cy,t);
+ if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
  fxDraw(cx,cy);
  for(const e of DRAW)drawBars(e,cx,cy);

@@ -76,11 +76,11 @@ function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&
  if(e.s.pierce&&(t.s.ar||0)>=2)m*=1.35;return m}
 // damage pipeline: armor, then side modifiers (brHurt for the brood, vxAura hp for VERTX), then the space layer (spHurt)
 function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
- if(t.t===0)a=brHurt(t,a,src);else a/=vxAura(t).hp;
+ if(t.t===0)a=brHurt(t,a,src);else if(!t.sp)a/=vxAura(t).hp;
  if(t.sp)a=spHurt(t,a,src);
  if(!(a>0))return;
  t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;if(src&&src.t!==t.t)G.fightT=G.t;
- if(t.t===G.pt)hurtAlert(t);
+ if(t.t===G.pt&&!t.sp)hurtAlert(t);
  if(src&&src.s&&src.s.ls&&!src.dead&&src.hp<src.mhp)src.hp=Math.min(src.mhp,src.hp+a*src.s.ls);
  if(t.hp<=0)killE(t,src)}
 // player-facing "under attack" alerts (only for the side the player controls)
@@ -137,7 +137,7 @@ function flameCone(e,t,dmg){const ang=Math.atan2(t.y-e.y,t.x-e.x),h=GHEAD[0],R=e
 // ---------- per-entity update ----------
 function updEnt(e,dt){
  if(e.fl>-1)e.fl-=dt;if(e.hurt>0)e.hurt-=dt;e.an+=dt;if(e.stim>0)e.stim-=dt;
- if(e.sp)return;// space-layer entities are driven by spUpdate
+ if(e.sp||e.asc)return;// space-layer entities (and units rising to / dropping from orbit, e.asc) are driven by spUpdate
  if(e.hidT>0){e.hidT-=dt;if(e.hidT<=0)e.hid=0;return}
  if(e.d.bld){updBld(e,dt);return}
  if(e.t===1&&!e.d.fly){if(e.slow>0)e.slow-=dt;if(((e.an*4)|0)%2===0&&inPool(e.x,e.y)){hurt(e,6*dt,null);e.inPool=1}}
