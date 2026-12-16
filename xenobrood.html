@@ -4833,7 +4833,7 @@ function cmpEliteDied(team){const c=G&&G.cmp;if(c&&c.died&&c.died[team])return t
 try{if(typeof eliteState!=='function')return false;const s=eliteState();if(!s)return false;
 const t=s[team];if(t===true)return true;if(t&&typeof t==='object')return!!(t.died||t.dead);if(s.died&&typeof s.died==='object')return!!s.died[team]}catch(e){}return false}
 function cmpClaimResolve(u,pi,team,min,snap){const p=u.planets[pi];min=clamp(min|0,1,CSETMAX);const r=cmpConquer(u,pi,team);
-if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{})}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
+if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{}),x:snap.x||null}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
 let n=0;for(const q of u.planets)if(cmpSideOf(q)===1-team){q.gm=(q.gm|0)+min;n++}
 u.stats.claims=(u.stats.claims|0)+1;cmpLog(u,CSIDE[team]+' CLAIMED '+p.nm+' ('+min+' MIN), '+CTIER[r.tier].nm+(n?'. '+n+' '+CSIDE[1-team]+' WORLDS +'+min+' MIN':''));
 u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);return r}
@@ -4881,7 +4881,7 @@ const c=G.cmp={uid:N.uid,bn:N.bn,pi:N.pi,pnm:N.pnm,kind:N.kind,hold:N.hold,att:N
 tier:N.tier,tmin:N.tmin,home:N.home,mode:N.mode,settle:N.settle,inv:N.inv,elite:N.elite,ms:N.ms};
 const front=typeof frontMatchInit==='function';
 if(N.mode!=='settle'){G.rf={0:{t:rr(150,300),on:0,w:0,n:0,hold:0},1:{t:rr(150,300),on:0,w:0,n:0,hold:0}};
-if(N.base)cmpRestore(N.hold,N.base);
+if(N.base){typeof frontPreBase==='function'&&frontPreBase(N);cmpRestore(N.hold,N.base)}
 if(!front){G.vxT=Math.max(120,HEADSTART+60*(G.perks[0].shards|0)+(N.hold===0?60:-60)*N.hg);if(!N.base)cmpGrowBase(N.hold,N.hg);
 const arr=[];if(N.hold===0){G.bio+=30*N.hg;G.h.cr+=80*N.ag;for(let i=0;i<N.ag;i++)arr.push('marine')}else{G.h.cr+=60*N.hg;G.bio+=40*N.ag;cmpSpawnNear(0,Array(N.ag).fill('skitter'))}
 if(arr.length)c.arr=arr}
@@ -4924,7 +4924,7 @@ vxHQ();U.marine=2*g;U.engineer=1;if(g>=2)U.medic=1;if(g>=3)U.flamer=1;if(g>=4)U.
 cmpRestoreUnits(team,U)}
 function cmpSnapBase(team){const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==team||e.sp||e.elite||e.d.boss||CMP_NOBASE[e.type]===2)continue;
 if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
-if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u}}
+if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u,x:typeof frontBaseX==='function'?frontBaseX(team):null}}
 function cmpSurv(team){const r=[];for(const e of ENTS)if(!e.dead&&!e.gone&&e.t===team&&!e.sp&&!e.d.bld&&!CMP_NOBASE[e.type]&&e.type!=='larva'&&r.length<200)r.push(e.type);return r}
 function cmpAutoCarry(list){return list.slice().sort((a,b)=>(CMP_VAL[b]||1)-(CMP_VAL[a]||1)).slice(0,6)}
 function cmpCanCall(team){return!!(G&&G.cmp&&G.rf&&!G.over&&G.rf[team]&&G.rf[team].on>0)}
@@ -5556,20 +5556,37 @@ for(let i=countType('engineer',1);i<ne;i++){if(hPop()+1>hCap()||!pay(HCOST.engin
 const W=frVxMix(hs.tech);
 for(let g=0;g<140;g++){let u=frWPick(W);if(left<HCOST[u]||hPop()+(HLOAD[u]||1)>hCap())u='marine';if(hPop()+1>hCap()||!pay(HCOST[u]))break;
 const c=cps[g%cps.length],p=frNear(c.x,c.y+c.r+10,8,42);frUnit(u,p[0],p[1])}}
+function frontBaseX(team){if(!G)return null;const F=G.fr,x={pm:F&&F.hold===team&&F.mode!=='settle'?Math.round(F.tmin||0):0};
+if(team===0){x.lv=G.lv;x.xp=Math.round(G.xp);x.up=Object.assign({},G.up);x.mut=Object.assign({},G.mut);if(G.brUp)x.bu=Object.assign({},G.brUp);x.asc=G.brHA?1:0}
+else if(G.h){x.tech=G.h.tech|0;x.arm=Object.assign({},G.h.arm)}return x}
+function frontPreBase(N){if(!G||!N||!N.base)return;const h=N.hold;if(h!==0&&h!==1||N.base.s!==h)return;
+frQuiet(()=>frBaseApply(h,N.base.x));const T=FRT[N.tier];if(T)FRM.cap[h]=T.cap}
+function frBaseApply(team,x){if(!x||typeof x!=='object')return;
+if(team===0){if(+x.xp>G.xp)addXP(+x.xp-G.xp);
+for(const k in x.up||{})if(k in G.up)G.up[k]=Math.max(G.up[k]|0,clamp(x.up[k]|0,0,3));
+for(const k in x.mut||{}){const id=x.mut[k];if(id&&!G.mut[k]&&MUTS[k]&&MUTS[k].some(m=>m.id===id))G.mut[k]=id}
+if(x.bu&&typeof brU==='function'){const u=brU();for(const k in x.bu)if(k in u)u[k]=Math.max(u[k]|0,x.bu[k]|0)}
+recalcEff();applyHp()}
+else{const hs=G.h;if(!hs)return;if((x.tech|0)>hs.tech)hs.tech=Math.min(HTECH.length,x.tech|0);
+for(const k in x.arm||{})if(k in hs.arm)hs.arm[k]=Math.max(hs.arm[k]|0,clamp(x.arm[k]|0,0,3));recalcEff();hApplyHp()}}
+function frAscBack(){const h=G.heart;if(typeof brPool!=='function'||!h||h.dead)return;const pl=brPool();if(pl&&!pl.bAsc)brAscDone(pl);if(!G.brHA&&brPoolAsc())brAscDone(h)}
 function frontMatchInit(N){if(!N||!G)return;
 frActs();
 const hold=N.hold===0||N.hold===1?N.hold:null;
 const F=G.fr={tier:FRT[N.tier]&&hold!==null?N.tier:null,hold:hold,tmin:Math.max(0,+N.tmin||0),home:N.home?1:0,mode:N.mode==='settle'?'settle':'battle',
 inv:'drop',src:frSrcTier(N),ms:N.ms|0,elite:{0:!!(N.elite&&N.elite[0]),1:!!(N.elite&&N.elite[1])},
-ph:'',st:null,met:null,roll:{disc:0,roy:0},msg:[],intro:0,rT:0,cr:[]};
+ph:'',st:null,met:null,roll:{disc:0,roy:0},msg:[],intro:0,rT:0,cr:[],pm:0};
+const BX=N.base&&N.base.s===hold&&N.base.x;if(BX)F.pm=clamp(+BX.pm||0,0,F.tmin);
+if(G.h&&(hold===1||F.mode==='settle'))G.h.brief=4;// the O-187 landing brief does not fit a world VERTX already holds
 if(F.mode==='settle'){frSettleInit(N);return}
 F.inv=hold===1&&N.inv!=='drop'?'meteor':'drop';
 let B=null;
 frQuiet(()=>{
 if(F.tier){recalcEff();frLift(hold)}
+if(BX&&BX.asc&&hold===0)frAscBack();
 if(F.home&&hold!==null&&typeof eliteSetup==='function')eliteSetup(hold);
 if(F.elite[1]&&Math.random()<FRROLL.disc){F.roll.disc=1;if(typeof eliteDiscount==='function')eliteDiscount(1);F.msg.push(['t','COMMANDER DISCOUNT: VERTX BUILDINGS 40% CHEAPER HERE',UIC.cy])}
-if(hold!==null&&F.tmin>0){B=frBudget(hold,F.tmin,0);if(hold!==G.pt){frontAutoBuild(hold,B,FRRES);B=null}}
+const dm=Math.max(0,F.tmin-F.pm);if(hold!==null&&dm>0){B=frBudget(hold,dm,0);if(hold!==G.pt){frontAutoBuild(hold,B,FRRES);B=null}}
 if(F.elite[0]&&G.queen&&!G.queen.dead){const r=Math.random(),n=r<FRROLL.r4?4:r<FRROLL.r3?3:0;if(n){F.roll.roy=n;frRoyals(n);F.msg.push(['t',n===4?'THE EMPRESS SENDS TWO MORE ROYAL GUARDS':'THE EMPRESS SENDS A THIRD ROYAL GUARD',UIC.mg])}}
 if(F.inv==='meteor')frMetInit();
 });
@@ -5623,8 +5640,8 @@ F.ph='';G.tp=0;creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed()
 if(!G.bot){if(F.inv==='meteor')banner('FORTIFIED','BROOD METEORS INBOUND - IMPACT IN '+fmtT(F.met?F.met.t:FRMET.warn),UIC.dn);else banner('FORTIFIED','THE ENEMY IS COMING',UIC.cy);sfx('level')}return true}
 function frontSettleDone(){const F=G&&G.fr;if(!F||F.ph!=='settle')return null;const t=F.st.team;frResolve();
 const s=frSnap(t);s.min=F.st.min;F.ph='';F.done=1;G.tp=0;FRLAST=s;
-if(typeof cmpSettleDone==='function')cmpSettleDone(t,s);else{G.over=1;G.overT=1e9;if(!G.bot)goTitle()}return s}
-function frSnap(t){let s;if(typeof cmpSnapBase==='function')s=cmpSnapBase(t);else{const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==t||e.sp)continue;if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}u[e.type]=(u[e.type]|0)+1}s={s:t,b:b,u:u}}
+if(!(typeof cmpSettleDone==='function'&&cmpSettleDone(t,s))){G.over=1;G.overT=1e9;if(!G.bot)goTitle()}return s}
+function frSnap(t){let s;if(typeof cmpSnapBase==='function')s=cmpSnapBase(t);else{const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==t||e.sp)continue;if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}u[e.type]=(u[e.type]|0)+1}s={s:t,b:b,u:u,x:frontBaseX(t)}}
 if(t===0){s.lv=G.lv;s.xp=Math.round(G.xp);s.mut=Object.assign({},G.mut);s.up=Object.assign({},G.up);s.asc=G.brHA?1:0;s.bio=Math.floor(G.bio);s.dna=Math.floor(G.dna)}
 else{const hs=G.h;s.tech=hs.tech;s.arm=Object.assign({},hs.arm);s.cr=Math.floor(hs.cr)}
 return s}
@@ -5694,7 +5711,8 @@ function frontTick(dt){const F=G.fr;if(!F)return;if(F.ph){if(G.bot)frAutoFinish(
 for(let i=FRFX.length-1;i>=0;i--){FRFX[i].t-=dt;if(FRFX[i].t<=0)FRFX.splice(i,1)}
 if(FRM.reg[0]){F.rT=(F.rT||0)-dt;if(F.rT<=0){F.rT=.5;frRegen(.5)}}
 const M=F.met;if(M&&M.ph!=='done')frMetTick(M,dt)}
-function frontHold(){const F=G&&G.fr;return!!(F&&(F.ph||F.done||(F.met&&F.met.ph!=='done')))}
+function frontHold(){const F=G&&G.fr;if(!F)return false;if(F.ph||F.done)return true;
+if(F.met&&F.met.ph!=='done'){if(G.msDead||(G.ms&&G.ms.dead))endMatch(G.pt===0);return true}return false}
 function frontFrame(dt){const F=G&&G.fr;if(!F||G.over)return;
 if(!F.intro){F.intro=1;frIntro()}
 if(F.ph){if(G.bot){frAutoFinish();return}G.tp=1;frResolve();partsUpd(dt);fxUpd(dt);decUpd(dt);fogTick(dt)}}
@@ -5728,6 +5746,7 @@ ctx.globalAlpha=1}
 function frSkull(x,y){const P=['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.'];ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,9,8);
 for(let j=0;j<P.length;j++)for(let i=0;i<7;i++)if(P[j][i]==='X'){ctx.fillStyle=j<2?'#e0a8ff':'#b45cf0';ctx.fillRect(x+i,y+j,1,1)}}
 function frontHUD(){const F=G&&G.fr;if(!F||SCR)return;frTierTag(F);if(F.met&&F.met.ph!=='done'&&!F.ph)frMetHUD(F.met);if(F.ph)frPhaseUI(F);
+if(F.ph&&G.pt===0&&!G.vxOn){const x0=3+SAFE.l,y=L.top+11,s=F.ph==='settle'?'SETTLING - NO VERTX HERE':'FROZEN - VERTX IN '+fmtT(Math.max(0,G.vxT));ctx.fillStyle='#0c0614';ctx.fillRect(x0-1,y-1,Math.max(tw('VERTX IN 00:00'),tw(s))+2,8);txt(s,x0,y,UIC.cy)}
 if(F.ph==='settle'&&G.pt===1){const ox=3+SAFE.l+38,oy=L.hudB+3,ow=34*3+14-38;panel(ox,oy,ow,14,'rgba(6,12,22,.95)',UIC.bd);txt('NO BROOD HERE',ox+(ow>>1),oy+2,UIC.ac,1,1);txt('UNCLAIMED',ox+(ow>>1),oy+8,UIC.dim,1,1)}}
 function frTierTag(F){const T=FRT[F.tier];if(!T||F.hold===null||F.ph==='settle')return;const mine=F.hold===G.pt,l1=mine?'LEVEL':'THREAT',sk=F.home?10:0,tw0=Math.max(tw(l1),tw(T.nm))+6,w=tw0+sk,h=15,x=L.mx-5-w,y=L.my,blk=F.tier==='b',c=x+sk+(tw0>>1);
 panel(x,y,w,h,blk?'rgba(3,1,6,.94)':'rgba(12,6,20,.85)',blk?'#8a7aa8':T.c);txt(l1,c,y+2,UIC.dim,1,1);txt(T.nm,c,y+8,T.c,1,1);

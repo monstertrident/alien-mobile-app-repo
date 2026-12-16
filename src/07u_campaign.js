@@ -223,7 +223,7 @@ function cmpEliteDied(team){const c=G&&G.cmp;if(c&&c.died&&c.died[team])return t
 // a settle map (the AI, or no front module) the settle minutes become the world's progress instead. Every world of the
 // other side grows by the same minutes. The turn passes.
 function cmpClaimResolve(u,pi,team,min,snap){const p=u.planets[pi];min=clamp(min|0,1,CSETMAX);const r=cmpConquer(u,pi,team);
- if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{})}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
+ if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{}),x:snap.x||null}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
  let n=0;for(const q of u.planets)if(cmpSideOf(q)===1-team){q.gm=(q.gm|0)+min;n++}
  u.stats.claims=(u.stats.claims|0)+1;cmpLog(u,CSIDE[team]+' CLAIMED '+p.nm+' ('+min+' MIN), '+CTIER[r.tier].nm+(n?'. '+n+' '+CSIDE[1-team]+' WORLDS +'+min+' MIN':''));
  u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);return r}
@@ -295,7 +295,7 @@ function cmpMatchInit(o){const N=CMP.next;G.cmp=null;G.rf=null;G.rfq=[];G.rfh=[]
  const front=typeof frontMatchInit==='function';
  if(N.mode!=='settle'){G.rf={0:{t:rr(150,300),on:0,w:0,n:0,hold:0},1:{t:rr(150,300),on:0,w:0,n:0,hold:0}};
   // the holder's base: what it left here (the front module adds the progress of its tier and growth on top)
-  if(N.base)cmpRestore(N.hold,N.base);
+  if(N.base){typeof frontPreBase==='function'&&frontPreBase(N);cmpRestore(N.hold,N.base)}
   // fallback until the front module exists: the v3 rules from a growth level (head start, a grown base, starting extras)
   if(!front){G.vxT=Math.max(120,HEADSTART+60*(G.perks[0].shards|0)+(N.hold===0?60:-60)*N.hg);if(!N.base)cmpGrowBase(N.hold,N.hg);
    const arr=[];if(N.hold===0){G.bio+=30*N.hg;G.h.cr+=80*N.ag;for(let i=0;i<N.ag;i++)arr.push('marine')}else{G.h.cr+=60*N.hg;G.bio+=40*N.ag;cmpSpawnNear(0,Array(N.ag).fill('skitter'))}
@@ -347,7 +347,7 @@ function cmpGrowBase(team,g){g=clamp(g|0,0,5);if(!g)return;const U={};
 // compact base snapshot of team: finished buildings [type,x,y] + unit counts
 function cmpSnapBase(team){const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==team||e.sp||e.elite||e.d.boss||CMP_NOBASE[e.type]===2)continue;
   if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
-  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u}}
+  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u,x:typeof frontBaseX==='function'?frontBaseX(team):null}}
 function cmpSurv(team){const r=[];for(const e of ENTS)if(!e.dead&&!e.gone&&e.t===team&&!e.sp&&!e.d.bld&&!CMP_NOBASE[e.type]&&e.type!=='larva'&&r.length<200)r.push(e.type);return r}
 function cmpAutoCarry(list){return list.slice().sort((a,b)=>(CMP_VAL[b]||1)-(CMP_VAL[a]||1)).slice(0,6)}
 
