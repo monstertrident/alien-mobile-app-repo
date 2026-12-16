@@ -66,7 +66,7 @@ const DIFF=[
  {nm:'EASY',ds:'A SLOW, CARELESS OPPONENT.',aiT:.9,aiQ:.45},
  {nm:'NORMAL',ds:'THE INTENDED FIGHT. A LITTLE DIFFICULT.',aiT:.55,aiQ:.75},
  {nm:'HARD',ds:'A FAST, SHARP OPPONENT THAT PUNISHES MISTAKES.',aiT:.35,aiQ:1},
- // EXTREME plays like HARD; the campaign gives the enemy 3 conquered worlds, their perks and reinforcements
+ // EXTREME: the sharpest AI; the campaign also gives the enemy 3 conquered worlds, their perks and reinforcements
  {nm:'EXTREME',ds:'THE ENEMY ALREADY HOLDS 3 WORLDS. YOU ARE NEXT.',aiT:.35,aiQ:1,ext:1}];
 // the hive grows unseen for HEADSTART seconds before VERTX finds it (same for both sides and every difficulty)
 const HEADSTART=360;

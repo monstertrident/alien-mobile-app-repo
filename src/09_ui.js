@@ -265,13 +265,15 @@ function selSummary(){if(UI.selT>0)return UI.selStr;UI.selT=.4;const c={};let n=
   else if(e.type==='queen')s+=' - XP '+Math.floor(G.xp);return UI.selStr=s}
  UI.selStr=Object.keys(c).map(k=>k+' X'+c[k]).join('  ');if(tw(UI.selStr)>infoW())UI.selStr=n+' SELECTED';return UI.selStr}
 // the info line text, with a small health bar in front of it when hr (0-1) is given
-function infoTxt(s,cx,y,c,hr){if(!(hr>=0)||!s){txt(s,cx,y,c,1,1);return}const bw=20,x=Math.round(cx-(tw(s)+bw+4)/2),f=clamp(hr,0,1);
+function infoTxt(s,cx,y,c,hr){const hs=UI.hintS;if(hs&&hs[0]===s){UI.hintS=null;const x=Math.round(cx-hs[1]/2);ctx.save();ctx.beginPath();ctx.rect(x,y-2,hs[1],10);ctx.clip();txt(s,x-Math.round(hs[2]),y,c,1,0);ctx.restore();return}
+ if(!(hr>=0)||!s){txt(s,cx,y,c,1,1);return}const bw=20,x=Math.round(cx-(tw(s)+bw+4)/2),f=clamp(hr,0,1);
  ctx.fillStyle='#000';ctx.fillRect(x-1,y,bw+2,5);ctx.fillStyle='#3a2347';ctx.fillRect(x,y+1,bw,3);ctx.fillStyle=f>.6?'#7cff4f':f>.3?'#ffe14d':'#ff3b4a';ctx.fillRect(x,y+1,Math.max(1,Math.round(bw*f)),3);
  txt(s,x+bw+4,y,c,1,0)}
 function infoW(){return(L.land?L.viewR-SAFE.l:W)-8}
 const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','SPREAD THE CREEP TO SEE FARTHER: THE HIVE SEES ALL OVER IT.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
 function drawPanel(){const hm=G.mode==='human';
- let info,ic=UIC.dim,hr=-1;const hi=hm?hInfo():null;
+ let info,ic=UIC.dim,hr=-1,hint=0;// hint: a rotating tip (one too wide for the bar scrolls: 1.4 s still, then 18 px/s)
+ const hi=hm?hInfo():null;
  if(hi){info=hi[0];ic=hi[1]}
  else if(UI.place){const d=DEF[UI.place];info=hm?'TAP CLEAR GROUND OFF THE CREEP: '+d.nm+(UI.pok?'':' (BAD SPOT)'):(d.anyw?'TAP ANY CLEAR GROUND: ':'TAP CREEP TO PLACE ')+d.nm+(UI.pok?'':' (BAD SPOT)');ic=UI.pok?UIC.ac:UIC.wa}
  else if(UI.strike){info='TAP THE GROUND TO AIM THE ORBITAL STRIKE';ic=UIC.cy}
@@ -279,8 +281,8 @@ function drawPanel(){const hm=G.mode==='human';
  else if(UI.info&&!UI.info.dead&&UI.infoT>0){const e=UI.info;hr=e.mhp>0?e.hp/e.mhp:-1;info=brSelInfo(e)||nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp)+' HP'+(e.d.fly?' - FLYING':'')+(e.shield?' - SHIELDED':'');ic=e.t===0&&!hm?UIC.tx:'#ff8f9a'}
  else if(G.tp){info='TACTICAL PAUSE - ORDERS RUN WHEN YOU RESUME';ic=UIC.cy}
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
- else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length]}else info='';
- const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw)info=info.slice(0,Math.floor(iw/4));
+ else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
+ const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);

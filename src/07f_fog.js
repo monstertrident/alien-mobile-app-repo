@@ -75,8 +75,9 @@ function fogDraw(cx,cy,dt){const vt=fogView();if(vt<0)return;fogReady();const w=
  if(!FOG.cv||FOG.cv.width!==w||FOG.cv.height!==h){FOG.cv=mkCv(w,h);FOG.cx=cx2d(FOG.cv);FOG.img=FOG.cx.createImageData(w,h);FOG.a=null}
  const D=FOG.img.data;let A=FOG.a,k=Math.min(1,(dt||.016)*7);
  if(!A||A.length!==n){A=FOG.a=new Float32Array(n);for(let i=0;i<n;i++)A[i]=V[i]?0:X[i]?FOGEXA:FOGUNA;k=1}
- for(let i=0;i<n;i++){const tg=V[i]?0:X[i]?FOGEXA:FOGUNA;let a=A[i];if(a!==tg){a+=(tg-a)*k;if(Math.abs(tg-a)<.01)a=tg;A[i]=a}const j=i<<2;D[j]=7;D[j+1]=3;D[j+2]=12;D[j+3]=(a*255)|0}
- FOG.cx.putImageData(FOG.img,0,0);
+ // only cells still fading are written, and the texture is re-sent only when one changed (a settled fog costs nothing)
+ let ch=k===1;for(let i=0;i<n;i++){const tg=V[i]?0:X[i]?FOGEXA:FOGUNA;let a=A[i];if(a!==tg||k===1){a+=(tg-a)*k;if(Math.abs(tg-a)<.01)a=tg;A[i]=a;const j=i<<2;D[j]=7;D[j+1]=3;D[j+2]=12;D[j+3]=(a*255)|0;ch=true}}
+ if(ch)FOG.cx.putImageData(FOG.img,0,0);
  const x0=Math.max(0,Math.floor((cx+VX0)/FC)-2),y0=Math.max(0,Math.floor((cy+VY0)/FC)-2),x1=Math.min(w,Math.ceil((cx+VX1)/FC)+2),y1=Math.min(h,Math.ceil((cy+VY1)/FC)+2);if(x1<=x0||y1<=y0)return;
  const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(FOG.cv,x0,y0,x1-x0,y1-y0,x0*FC-cx,y0*FC-cy,(x1-x0)*FC,(y1-y0)*FC);ctx.imageSmoothingEnabled=sm}
 // the minimap: remembered enemy buildings, then the fog over everything

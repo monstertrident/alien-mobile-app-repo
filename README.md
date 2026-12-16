@@ -46,7 +46,8 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 - On the **system map**, attack an enemy world from one of yours, or GROW your worlds. Every time a world changes hands, the other worlds grow stronger, up to fully settled.
 - **Win a world** and pick a **permanent upgrade**, and choose units to carry into the next battle. Once you hold 2 conquered worlds, **free reinforcements** arrive at random times (Y or the CALL button). They get stronger the more you conquer.
 - **Lose a battle** and you fall back to another world you own. You can retake the lost one, or grow, but the enemy may invade you. Lose every world and the universe is lost. Take the whole system to win.
-- **Difficulty:** Easy, Normal, Hard and **Extreme**. On Extreme the enemy has already conquered 3 worlds, with their upgrades and reinforcements: you are its fourth target.
+- **Difficulty:** Easy, Normal, Hard and **Extreme**. Difficulty only changes how quickly and sharply the enemy AI plays, never its stats or income. On Hard it is fast and punishes mistakes. Extreme is the sharpest AI, and the enemy has already conquered 3 worlds, with their upgrades and reinforcements: you are its fourth target.
+- **The enemy AI** plays like a second player: same buttons, costs, limits and fog of war. It scouts, remembers what it has seen, builds up, attacks when it is stronger and falls back when it is losing.
 
 ### Playing the Brood
 
