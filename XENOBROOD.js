@@ -2740,7 +2740,7 @@ const HTML = [
 "const col2=L.land&&W>=360,cw=col2?(w-6)>>1:w;let yy=y,ym=y;",
 "for(const tm of[u.side,1-u.side]){const bx=col2&&tm!==u.side?xx+cw+6:xx;let ty=col2?yy:y;const c=cmpCount(u,tm),rv=cmpRfV(u,tm);",
 "txt(CSIDE[tm]+(tm===u.side?' (YOU)':' (ENEMY)'),bx,ty,CCOL[tm]);ty+=8;",
-"txt(c.n+' WORLDS, '+c.c+' CONQUERED',bx,ty,UIC.dim);ty+=7;txt(rv?'REINFORCEMENTS: POWER '+Math.round(rv):'REINFORCEMENTS: NEED 2 CONQUERED',bx,ty,rv?UIC.ac:UIC.dk);ty+=9;",
+"txt(c.n+(c.n===1?' WORLD, ':' WORLDS, ')+c.c+' CONQUERED',bx,ty,UIC.dim);ty+=7;txt(rv?'REINFORCE: POWER '+Math.round(rv):'REINFORCE: HOLD 2 CONQUERED',bx,ty,rv?UIC.ac:UIC.dk);ty+=9;",
 "let any=0;for(const k in CPERK){const lv=u.perks[tm][k]|0;if(CPERK[k].s!==tm||!lv)continue;any=1;txt(CPERK[k].nm,bx+4,ty,UIC.tx);txt('LV '+lv+'/'+CPERK[k].mx,bx+cw-2,ty,UIC.wa,1,2);ty+=7}",
 "if(!any){txt('NONE YET',bx+4,ty,UIC.dk);ty+=7}ty+=6;if(col2)ym=Math.max(ym,ty);else y=ty}",
 "if(col2)y=ym;txt('RECENT EVENTS',xx,y,UIC.dim);y+=8;const lg=u.log.slice(-Math.max(2,Math.min(6,Math.floor((H-SAFE.b-bH()-20-y)/7))));",
