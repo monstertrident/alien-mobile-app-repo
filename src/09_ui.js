@@ -174,6 +174,7 @@ const KEYS={};
 const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop'};
 function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
+ if(MODE==='title'&&cmpKey(c)){ev.preventDefault();return}
  if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}

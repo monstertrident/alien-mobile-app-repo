@@ -42,7 +42,7 @@ function newMatch(o){o=o||{};const side=o.side?1:0;newG(o.diff|0,o.seed,MAPSZ[o.
  for(let i=0;i<2;i++){const r=spawn('royal',hx+(i?14:-14),hy+27);r.gx=r.x;r.gy=r.y}
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();G.sup=supUsed();
  G.vxT=HEADSTART+60*(G.perks[0].shards|0)+(side?60*G.foeG:0);
- brInit();vxInit();
+ brInit();vxInit();cmpMatchInit(o);
  G.tut=!side&&o.tut?0:-1;if(G.tut===0)G.vxHold=1;
  AU.battle=0;SCR='';
  if(side){G.pre={t0:G.vxT,real:0};MODE='load';if(o.sync)while(G.pre)preRun(1e9);return}
@@ -63,7 +63,7 @@ function preRun(ms){const P=G.pre,t0=performance.now();if(!P)return true;
 function drawLoad(dt){const P=G.pre;ctx.fillStyle='#03040c';ctx.fillRect(0,0,W,H);
  for(let i=0;i<50;i++){const sx=((i*97.31+NOW*(2+(i%4)*3))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
  const f=P?clamp(1-G.vxT/P.t0,0,1):1,cy=H>>1,w=Math.min(W-40,160),x=(W-w)>>1;
- txt('SCANNING O-187'+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
+ txt('SCANNING '+((G.cmp&&G.cmp.pnm)||'O-187')+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
  panel(x,cy-4,w,7,'#0a1a2a',UIC.bd);ctx.fillStyle='#4fe3ff';ctx.fillRect(x+1,cy-3,Math.round((w-2)*f),5);
  txt(Math.floor(f*100)+'%',x+w,cy+8,UIC.dim,1,2);txt('THE HIVE HAD A HEAD START',W>>1,cy+20,UIC.dim,1,1)}
 // one simulation step. Both sides run the same systems every tick; then the AI plays the side the player does not command.
@@ -121,7 +121,7 @@ function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&docume
 window.__xbKick=function(){try{watchdog(true)}catch(e){}
  return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
 function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(MODE==='load')return'hcalm';if(G.ms&&!G.ms.dead&&G.ms.hurt>0)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
-function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
+function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;
@@ -129,7 +129,7 @@ function tick(dt){nB=0;inputTick(dt);RUN=0;AU.want=musicWant();
    if(!SCR&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
-  if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial()}
+  if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD()}
   if(MODE==='game')drawToasts(dt);
   if(SCR||MODE!=='game'){nB=0;menuScroll(drawOverlay,dt)}else{UI.sy=0;UI.smax=0}
   if(UI.pad&&MODE==='game'&&!SCR)drawPadCursor()}
@@ -148,6 +148,6 @@ function boot(){loadOpts();buildSprites();artBuild();sprFallback();buildDecals()
  window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;sizeCheck();try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});
  window.addEventListener('pagehide',bgPause);
- setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>120000)autosave()},15000);
+ setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>60000)autosave()},15000);
  setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1}
 boot();

@@ -13,41 +13,47 @@ function mbtn(y,label,act,arg,fl,sub,subc){button(mX(),y,mW(),bH(),label,act,arg
 function hTitle(s,y,col){const sc=tw(s,2)<=W-8?2:1;txt(s,W>>1,y,col||UIC.ac,sc,1,UIC.sh);return y+(sc===2?14:8)}
 function fmtAgo(ms){const s=Math.max(0,(Date.now()-ms)/1000);return s<60?'JUST NOW':s<3600?Math.floor(s/60)+'M AGO':s<86400?Math.floor(s/3600)+'H AGO':Math.floor(s/86400)+'D AGO'}
 // one line describing a save slot (meta from slotMeta); old v1/v2 saves cannot be loaded any more
-function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';if(m.old)return'OLD VERSION SAVE';const a=ago&&m.at?' - '+fmtAgo(m.at):'',dn=DIFF[clamp(m.d|0,0,DIFF.length-1)].nm,
+function metaStr(m,ago,mw){if(!m)return'EMPTY';if(m.bad)return'DAMAGED SAVE';if(m.old)return'OLD VERSION SAVE';if(m.uni)return uniMetaStr(m,ago,mw);const a=ago&&m.at?' - '+fmtAgo(m.at):'',dn=DIFF[clamp(m.d|0,0,DIFF.length-1)].nm,
  lv=m.side?'T'+ROMAN[m.tech|0]:'LV'+(m.lv|0),sd=m.side?'VERTX':'BROOD',tm=fmtT(m.t|0),wn=m.won?' WON':'';
  let s=sd+' '+dn+' '+lv+' '+tm+wn+a;if(mw&&tw(s)>mw)s=sd+' '+dn.slice(0,3)+' '+lv+wn+a;if(mw&&tw(s)>mw)s=sd+' '+dn.slice(0,3)+a;return s}
+// a universe slot: side, worlds held, difficulty, state (longest form that fits mw)
+function uniMetaStr(m,ago,mw){const a=ago&&m.at?' - '+fmtAgo(m.at):'',dn=DIFF[clamp(m.d|0,0,DIFF.length-1)].nm,sd=m.side?'VERTX':'BROOD',w=' '+(m.own|0)+'/'+(m.tot|0),
+ st=m.st==='lost'?' LOST':m.st==='won'?' CONQUERED':m.bat?' IN BATTLE':'',c=[sd+' -'+w+' WORLDS - '+dn+st+a,sd+w+' '+dn+st+a,sd+w+' '+dn.slice(0,3)+st+a,sd+w+st+a,sd+w+st];
+ for(const s of c)if(!mw||tw(s)<=mw)return s;return c[c.length-1]}
 function confirmBox(a,b,yes,yl,danger){UI.conf={a:a,b:b||'',yes:yes,yl:yl||'YES',danger:!!danger};sfx('ui')}
 function drawConfirm(){const c=UI.conf;dimBg(.75);const w=mW(),x=mX(),lines=wrap(c.b,w-12),h=24+lines.length*7+bH(),y=((H-h)>>1);
  panel(x,y,w,h,UIC.pn,c.danger?UIC.dn:UIC.bd2);txt(c.a,W>>1,y+6,c.danger?UIC.dn:UIC.wa,1,1);lines.forEach((l,i)=>txt(l,W>>1,y+15+i*7,UIC.tx,1,1));
  const bw=(w-14)>>1,by=y+h-bH()-4;button(x+4,by,bw,bH(),c.yl,'cyes',0,c.danger?16:32);button(x+w-4-bw,by,bw,bH(),'NO','cno',0,0)}
 function firstEmptySlot(){for(let i=1;i<=3;i++)if(!sGet(SLOTK[i]))return i;return 1}
 // ---------- title ----------
-function drawTitleScreens(dt){if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;default:scrMain()}}
+function drawTitleScreens(dt){if(CMPSCR[SCR]){cmpScreen(SCR,dt);return}if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;default:scrMain()}}
 function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+7;
  txt('YOU ARE THE MONSTER',W>>1,y,'#ff5fae',1,1,UIC.sh);y+=8;txt('RAISE THE BROOD. DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
  y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
  if(m&&!m.bad&&!m.old)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
- y=mbtn(y,'NEW GAME','new',0,m&&!m.bad&&!m.old?0:32,'PLAY THE BROOD OR VERTX',UIC.dim);
- y=mbtn(y,'LOAD GAME','load',0,0,'3 SLOTS + AUTOSAVE',UIC.dim);
+ y=mbtn(y,'NEW GAME','new',0,m&&!m.bad&&!m.old?0:32,'A NEW UNIVERSE: BROOD OR VERTX',UIC.dim);
+ y=mbtn(y,'LOAD GAME','load',0,0,'3 UNIVERSE SLOTS',UIC.dim);
  const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);ulTitleBtn(y+bH());
  const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
-function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle(hm?'NEW VANGUARD':'NEW BROOD',y);const x=mX(),w=mW(),g=3;
+function scrNew(){const hm=UI.newMode==='human';let y=L.top+10;y=hTitle('NEW UNIVERSE',y);const x=mX(),w=mW(),g=3;
  txt('PLAY AS',x,y+2,UIC.dim);y+=10;{const b2=(w-g)>>1;button(x,y,b2,bH()+4,'THE BROOD','nmode','brood',hm?0:4,'ALIEN QUEEN',hm?UIC.dim:'#ff8fd0');button(x+b2+g,y,b2,bH()+4,'VERTX','nmode','human',hm?4:0,'THE CONSORTIUM',hm?'#4fe3ff':UIC.dim)}y+=bH()+10;
  txt('DIFFICULTY',x,y+2,UIC.dim);y+=10;const nd=DIFF.length,bw4=Math.floor((w-g*(nd-1))/nd),bw3=Math.floor((w-g*2)/3);
  for(let i=0;i<nd;i++)button(x+i*(bw4+g),y,bw4,bH(),tw(DIFF[i].nm)<=bw4-4?DIFF[i].nm:DIFF[i].nm.slice(0,4),'diff',i,(UI.newDiff===i?4:0)|(DIFF[i].ext?16:0));y+=bH()+4;
- const dl=wrap(DIFF[UI.newDiff].ds,w);dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff>=2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+8;
- if(hm){const il=wrap('THE BOARD GAVE YOU ONE MOTHERSHIP AND A BIG BUDGET. BUY TROOPS, DROP THEM ON O-187 AND KILL THE HIVE HEART AND THE QUEEN. THE HIVE HAD A HEAD START.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#4fe3ff'));y+=il.length*7+8}
- else{const il=wrap('A YOUNG QUEEN AND TWO ROYAL GUARDS. GROW THE HIVE BEFORE VERTX FINDS IT IN 6:00, THEN SHOOT DOWN THEIR MOTHERSHIP.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#ff8fd0'));y+=il.length*7+6;
+ const dl=wrap(DIFF[UI.newDiff].ds,w),np=CMP_NP[UI.newDiff]||CMP_NP[1];dl.forEach((l,i)=>txt(l,x,y+i*7,UI.newDiff>=2?UIC.dn:UI.newDiff===0?UIC.ac:UIC.wa));y+=dl.length*7+1;
+ txt('A STAR SYSTEM OF '+np[0]+'-'+np[1]+' WORLDS',x,y,UIC.dim);y+=10;
+ if(hm){const il=wrap('ONE MOTHERSHIP, A BIG BUDGET, A SYSTEM FULL OF BROOD. TAKE IT WORLD BY WORLD. FIRST TARGET: O-187.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#4fe3ff'));y+=il.length*7+8}
+ else{const il=wrap('A SEEDSTONE FALLS ON O-187. GROW THE HIVE, DOWN THE VERTX MOTHERSHIP, THEN TAKE THE SYSTEM WORLD BY WORLD.',w);il.forEach((l,i)=>txt(l,x,y+i*7,'#ff8fd0'));y+=il.length*7+6;
  txt('TUTORIAL',x,y+2,UIC.dim);y+=10;const bw2=(w-g)>>1;
  button(x,y,bw2,bH(),'TUTORIAL ON','tut',1,UI.newTut?4:0);button(x+bw2+g,y,bw2,bH(),'TUTORIAL OFF','tut',0,UI.newTut?0:4);y+=bH()+10}
  txt('SAVE SLOT',x,y+2,UIC.dim);y+=10;
- for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':m.old?'OLD':(m.side?'VX ':'BR ')+DIFF[clamp(m.d|0,0,DIFF.length-1)].nm.slice(0,3)):'EMPTY',m?UIC.wa:UIC.dim)}
+ for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);button(x+(i-1)*(bw3+g),y,bw3,bH()+4,'SLOT '+i,'slot',i,UI.newSlot===i?4:0,m?(m.bad?'DAMAGED':m.old?'OLD':(m.side?'VX ':'BR ')+(m.uni?(m.own|0)+'/'+(m.tot|0):DIFF[clamp(m.d|0,0,DIFF.length-1)].nm.slice(0,3))):'EMPTY',m?UIC.wa:UIC.dim)}
  y+=bH()+8;const om=slotMeta(SLOTK[UI.newSlot]);if(om)txt('SLOT '+UI.newSlot+' WILL BE OVERWRITTEN',W>>1,y,UIC.wa,1,1);y+=10;
- y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'BEGIN','begin',0,32,hm?'THE VANGUARD JUMPS IN':'THE QUEEN AWAKENS','#d4ff9a');mbtn(y,'BACK','back',0,0)}
-function scrLoad(){let y=L.top+10;y=hTitle('LOAD GAME',y);const x=mX(),w=mW(),sw=30,rows=[['xbA','AUTOSAVE'],['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']];
- txt('AUTOSAVE = YOUR LAST PLAYED GAME',W>>1,y,UIC.dim,1,1);y+=10;
- for(const[k,lb]of rows){const m=slotMeta(k),bw=w-(m?(sw+3)*2:0);
-  const ok=m&&!m.bad&&!m.old;button(x,y,bw,bH()+4,lb,ok?'loadk':'none',k,ok?(k==='xbA'?32:0):1,metaStr(m,true,bw-6),m?(m.bad||m.old?UIC.dn:'#d4ff9a'):UIC.dk);
+ y=Math.max(y,H-SAFE.b-bH()*2-16);y=mbtn(y,'BEGIN','begin',0,32,'CREATE THE UNIVERSE','#d4ff9a');mbtn(y,'BACK','back',0,0)}
+function scrLoad(){let y=L.top+10;y=hTitle('LOAD GAME',y);const x=mX(),w=mW(),sw=30,am=slotMeta('xbA',1),ptr=am&&am.ptr,rows=ptr?[['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']]:[['xbA','AUTOSAVE'],['xb1','SLOT 1'],['xb2','SLOT 2'],['xb3','SLOT 3']];
+ txt(ptr?'EACH SLOT HOLDS ONE UNIVERSE':'AUTOSAVE = YOUR LAST PLAYED GAME',W>>1,y,UIC.dim,1,1);y+=10;
+ for(const[k0,lb0]of rows){const k=k0,m=slotMeta(k),bw=w-(m?(sw+3)*2:0),last=ptr&&am.ptr===k;let lb=lb0;
+  if(m&&m.uni){lb=lb0+' - '+m.sys;if(tw(lb)>bw-6)lb=lb0}
+  const ok=m&&!m.bad&&!m.old;button(x,y,bw,bH()+4,lb,ok?'loadk':'none',k,ok?(k==='xbA'||last?32:0):1,metaStr(m,true,bw-6),m?(m.bad||m.old?UIC.dn:'#d4ff9a'):UIC.dk);
   if(m){button(x+bw+3,y,sw,bH()+4,'EXP',ok?'exp':'none',k,ok?0:1,'CODE',UIC.dim);button(x+bw+3+sw+3,y,sw,bH()+4,'DEL','del',k,16)}y+=bH()+9}
  y+=2;y=mbtn(y,'IMPORT SAVE CODE','import',0,0,'PASTE A BACKUP CODE',UIC.dim);
  const sl=wrap(storageLabel()+'. EXPORT GIVES A TEXT CODE YOU CAN KEEP IN NOTES AS A BACKUP.',w);sl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=sl.length*7+6;
@@ -81,15 +87,15 @@ function scrHelp(){if(MODE!=='title')dimBg(.9);const p=HELP[UI.helpPg]||HELP[0];
 function drawOverlay(dt){
  if(MODE==='over'){scrOver(dt);return}if(MODE==='victory'){scrVictory(dt);return}
  switch(SCR){case'pause':scrPause();break;case'evolve':scrEvolve();break;case'options':scrOptions();break;case'help':scrHelp();break;case'saveas':scrSaveAs();break;case'ship':scrShip();break;case'ulog':ulDraw();break;default:if(SCRS[SCR])SCRS[SCR](dt)}}
-function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);
- txt(DIFF[G.diff].nm+(G.pt?' - VERTX - ':' - BROOD - ')+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
+function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);const cm=cmpActive();
+ txt((cm?G.cmp.pnm+' - '+DIFF[G.diff].nm.slice(0,3):DIFF[G.diff].nm)+(G.pt?' - VERTX - ':' - BROOD - ')+fmtT(G.stats.time),W>>1,y,UIC.dim,1,1);y+=8;
  if(G.pt)txt('SLAIN '+G.stats.kills+'  LOST '+G.stats.lost+'  SHIP '+ROMAN[G.h.tech],W>>1,y,UIC.dim,1,1);
  else txt('SLAIN '+G.stats.kills+'  HATCHED '+G.stats.hatched+'  QUEEN LV'+G.lv,W>>1,y,UIC.dim,1,1);y+=14;
  y=mbtn(y,'RESUME','resume',0,32);
  y=mbtn(y,'SAVE TO SLOT '+G.slot,'save',0,0,UI.saveFlash>0?'SAVED!':'AUTOSAVE IS ON',UI.saveFlash>0?UIC.ac:UIC.dim);
- y=mbtn(y,'SAVE TO ANOTHER SLOT','saveas',0,0);
+ if(!cm)y=mbtn(y,'SAVE TO ANOTHER SLOT','saveas',0,0);
  const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);y+=bH()+5;
- y=mbtn(y,'QUIT TO TITLE','quit',0,16,'PROGRESS IS SAVED',UIC.dim);
+ y=mbtn(y,cm?'SAVE & QUIT':'QUIT TO TITLE','quit',0,16,cm?'THE BATTLE WAITS IN SLOT '+G.slot:'PROGRESS IS SAVED',UIC.dim);
  const ok=savedToDevice(),st=NATIVE?(ok?'SAVED TO IPHONE FILES':'WRITING SAVE...'):storageLabel();txt(st,W>>1,y+4,ok?UIC.ac:UIC.wa,1,1);
  if(UI.saveFlash>0)UI.saveFlash-=1/60}
 function scrSaveAs(){dimBg(.88);let y=L.top+12;y=hTitle('SAVE TO SLOT',y);txt('AUTOSAVES WILL GO TO THE CHOSEN SLOT',W>>1,y,UIC.dim,1,1);y+=12;
@@ -141,22 +147,25 @@ const ENDTX={
  b0:['THE HIVE','FALLS',UIC.dn,'THE HEART AND THE QUEEN ARE DEAD. PURGE CHARGES BURN THE ROOTMAT AND VERTX PLANTS ITS FLAG ON YOUR WORLD.'],
  v1:['HIVE','PURGED','#4fe3ff','THE HEART AND THE QUEEN ARE ASH. O-187 IS READY FOR THE COLONY SHIPS. THE BOARD IS PLEASED: REWARDS ARE ON THE WAY.'],
  v0:['THE VANGUARD','FALLS',UIC.dn,'THE MOTHERSHIP BURNS UP IN THE SKY OF O-187. THE BROOD HOLDS ITS WORLD.']};
-function endScreen(won){const vx=G.pt===1,T=ENDTX[(vx?'v':'b')+(won?1:0)];let y=L.top+Math.round(H*.1);
+function endScreen(won){const vx=G.pt===1,T=ENDTX[(vx?'v':'b')+(won?1:0)],cl=cmpEndLines(won);let y=L.top+Math.round(H*(cl?.06:.1));
  if(won||((UI.sumT*2)|0)%2||UI.sumT>3)y=hTitle(T[0],y,T[2]);else y+=14;y=hTitle(T[1],y,T[2]);y+=4;
- if(vx&&!won){txt('THE BOARD FIRES YOU',W>>1,y,UIC.wa,1,1,UIC.sh);y+=10}
- const l=wrap(T[3],mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
+ if(vx&&!won&&!cl){txt('THE BOARD FIRES YOU',W>>1,y,UIC.wa,1,1,UIC.sh);y+=10}
+ if(cl)cl.forEach((s,i)=>{const lw=wrap(s,mW());lw.forEach(q=>{txt(q,W>>1,y,i?(i===cl.length-1&&CMP.res.st!=='map'?UIC.wa:UIC.dim):(won?UIC.ac:UIC.dn),1,1,UIC.sh);y+=8})});if(cl)y+=3;
+ const l=wrap(cl?cmpEndText(T[3],won):T[3],mW());l.forEach((s,i)=>txt(s,W>>1,y+i*7,UIC.tx,1,1));y+=l.length*7+10;
  panel(mX(),y,mW(),8*4+6,'#140a1f',UIC.bd);y+=4;y=statRow(y,'DIFFICULTY',DIFF[G.diff].nm,UIC.wa);
  y=statRow(y,vx?'ALIENS SLAIN':'INVADERS SLAIN',G.stats.kills,vx?'#4fe3ff':'#ff8f9a',1);y=statRow(y,vx?'TROOPS LOST':'BROOD LOST',G.stats.lost,UIC.tx,1);y=statRow(y,'BATTLE TIME',fmtT(G.stats.time));y+=12;
- const c=slotMeta('xbC');if(!won&&c&&!c.bad&&!c.old)y=mbtn(y,'RETRY','retry',0,32,'FROM THE START OF THE BATTLE','#d4ff9a');
- mbtn(y,'CONTINUE','endcont',0,won?32:0)}
+ const c=slotMeta('xbC');if(!won&&c&&!c.bad&&!c.old&&cmpRetryOk())y=mbtn(y,'RETRY','retry',0,32,'FROM THE START OF THE BATTLE','#d4ff9a');
+ mbtn(y,'CONTINUE','endcont',0,won?32:0,cl?cmpEndSub():'',UIC.dim)}
 // ---------- actions ----------
 function goTitle(){if(G&&MODE!=='title'&&!G.over&&!G.bot)autosave();MODE='title';SCR='main';UI.conf=null;UI.place='';UI.menu='';AU.battle=0;if(G)G.paused=1;selectOnly([])}
-function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa);return}const sm=slotMeta(k);if(sm&&sm.old){toast('OLD VERSION SAVE - IT CANNOT BE LOADED',UIC.wa);sfx('err');return}
- try{deserialize(s)}catch(err){console.error(err);MODE='title';SCR='load';toast('THAT SAVE IS DAMAGED',UIC.dn);sfx('err');return}
+function startLoaded(k){const s=sGet(k);if(!s){toast('THAT SLOT IS EMPTY',UIC.wa);return}const sm=slotMeta(k,1);if(sm&&sm.old){toast('OLD VERSION SAVE - IT CANNOT BE LOADED',UIC.wa);sfx('err');return}
+ // a universe (or the autosave pointing at one) opens the campaign: the running battle, or its screen
+ try{let o=JSON.parse(s);if(o&&o.ptr){const t=sGet(o.ptr),p=t?JSON.parse(t):null;if(!p||!p.uni||!p.u||p.u.id!==o.meta.uid){toast('THAT UNIVERSE IS GONE',UIC.wa);sfx('err');return}k=o.ptr;o=p}
+  if(o&&o.uni){cmpLoadUni(o,k);return}deserialize(o)}catch(err){console.error(err);MODE='title';SCR='load';toast('THAT SAVE IS DAMAGED',UIC.dn);sfx('err');return}
  const n=k==='xb1'?1:k==='xb2'?2:k==='xb3'?3:0;if(n)G.slot=n;else if(!(G.slot>=1&&G.slot<=3))G.slot=1;
  MODE='game';SCR='';UI.conf=null;UI.place='';UI.menu='';UI.toasts.length=0;checkpoint();
  if(G.pt)banner('THE VANGUARD RETURNS',DIFF[G.diff].nm+' - '+fmtT(G.t),UIC.cy);else banner('THE BROOD STIRS',DIFF[G.diff].nm+' - '+fmtT(G.t),UIC.ac);sfx('level')}
-function beginNew(){const vx=UI.newMode==='human';if(!vx){OPT.firstRun=0;saveOpts()}newMatch({side:vx?1:0,diff:UI.newDiff,slot:UI.newSlot,tut:vx?0:UI.newTut});sfx('level')}
+function beginNew(){const vx=UI.newMode==='human';if(!vx){OPT.firstRun=0;saveOpts()}cmpNewGame(vx?1:0,UI.newDiff,UI.newSlot,vx?0:UI.newTut);sfx('level')}
 function menuAct(a,arg){switch(a){
  case'none':break;
  case'cyes':{const f=UI.conf&&UI.conf.yes;UI.conf=null;if(f)f();sfx('ui');break}
@@ -172,13 +181,13 @@ function menuAct(a,arg){switch(a){
  case'tut':UI.newTut=arg;sfx('ui');break;
  case'nmode':UI.newMode=arg;sfx('ui');break;
  case'slot':UI.newSlot=arg;sfx('ui');break;
- case'begin':{const m=slotMeta(SLOTK[UI.newSlot]);if(m)confirmBox('OVERWRITE SLOT '+UI.newSlot+'?',metaStr(m)+' WILL BE REPLACED BY THE NEW BROOD.',beginNew,'OVERWRITE',true);else beginNew();break}
+ case'begin':{const m=slotMeta(SLOTK[UI.newSlot]);if(m)confirmBox('OVERWRITE SLOT '+UI.newSlot+'?',metaStr(m)+' WILL BE REPLACED BY A NEW UNIVERSE.',beginNew,'OVERWRITE',true);else beginNew();break}
  case'loadk':startLoaded(arg);break;
  case'exp':openExport(arg,arg==='xbA'?'AUTOSAVE':'SLOT '+arg.slice(2));break;
  case'del':confirmBox('DELETE '+(arg==='xbA'?'AUTOSAVE':'SLOT '+arg.slice(2))+'?',metaStr(slotMeta(arg))+'. THIS CANNOT BE UNDONE. EXPORT A CODE FIRST IF UNSURE.',()=>{sSet(arg,null);toast('DELETED',UIC.wa);sfx('ui2')},'DELETE',true);break;
  case'import':openImport();break;
  case'resume':SCR='';sfx('ui');break;
- case'back':if(MODE==='title'){SCR='main'}else if(SCR==='evolve'){SCR=UI.evoBack||'';UI.evoBack=''}else if(SCR==='options'){SCR=UI.optBack||'pause'}else if(SCR==='help'){SCR=UI.helpBack||'pause'}else if(SCR==='saveas')SCR='pause';else SCR='';sfx('ui2');break;
+ case'back':if(MODE==='title'){if(!cmpBack())SCR='main'}else if(SCR==='evolve'){SCR=UI.evoBack||'';UI.evoBack=''}else if(SCR==='options'){SCR=UI.optBack||'pause'}else if(SCR==='help'){SCR=UI.helpBack||'pause'}else if(SCR==='saveas')SCR='pause';else SCR='';sfx('ui2');break;
  case'save':if(saveTo(SLOTK[G.slot])&&saveTo('xbA')){UI.saveFlash=2;toast('SAVED TO SLOT '+G.slot,UIC.ac);sfx('save')}break;
  case'saveas':SCR='saveas';sfx('ui');break;
  case'saveto':{const n=arg,m=slotMeta(SLOTK[n]),go=()=>{G.slot=n;if(saveTo(SLOTK[n])){saveTo('xbA');toast('SAVED TO SLOT '+n+' - AUTOSAVES NOW GO HERE',UIC.ac);sfx('save');SCR='pause';UI.saveFlash=2}};
@@ -192,4 +201,5 @@ function menuAct(a,arg){switch(a){
  case'evbuy':{const E=UI.evo;if(!E)break;if(!liveBlds('pool').length){toast('BUILD A GENE POOL FIRST',UIC.wa);sfx('err');break}if(E.k==='m')buyMut(E.c,E.i);else buyUpg(E.u);break}
  case'retry':startLoaded('xbC');break;
  case'endcont':cmpEndContinue(G&&G.won);sfx('ui');break;
+ default:cmpAct(a,arg)
  }}
