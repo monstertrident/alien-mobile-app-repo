@@ -302,7 +302,7 @@ function hOrb(k){const o=HORB[k],hs=G.h;
 function hFire(){if(UI.strike===3){hPurge();return}if(UI.strike===4){hLaunch(UI.ax,UI.ay);return}const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
  if(!UI.sok){toast('PODS NEED CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost||hs.cd[k]>0){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
- const x=UI.ax,y=UI.ay;UI.strike=0;vxOrb(k,x,y);sfx('beam')}
+ const x=UI.ax,y=UI.ay;if(y>UGB){toast('NO ORBITAL SUPPORT UNDERGROUND',UIC.wa);sfx('err');return}UI.strike=0;vxOrb(k,x,y);sfx('beam')}
 // ---------- clearing orders (player) ----------
 function hClearUnits(){return SEL.filter(vxArmed)}
 // CLEAR: aim the purge zone (starts at the group centre; tap the map to move it; PURGE confirms)

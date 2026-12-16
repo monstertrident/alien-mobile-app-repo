@@ -325,7 +325,7 @@ function cmpPlace(type,x,y){const d=DEF[type],b=spawn(type,x,y);b.prog=1;if(d.t=
 function cmpRestore(team,base){if(!base)return;
  for(const it of base.b||[]){const t=it[0],d=DEF[t],x=it[1],y=it[2];if(!d||!d.bld||d.t!==team||t==='heart'||d.boss||CMP_NOBASE[t])continue;
   if(d.max&&countType(t,team)>=d.max)continue;if(team===1&&!cmpVxOk(t,x,y))continue;if(!cmpSpotOk(t,x,y))continue;cmpPlace(t,x,y)}
- if(team===0){creepMark(0,0,WW,WH);creepFlush()}else vxHQ();
+ if(team===0){creepMark(0,0,WW,WH);creepFlush();if(base.ug&&typeof ugRestore==='function')ugRestore(base.ug)}else vxHQ();
  cmpRestoreUnits(team,base.u||{})}
 // units come back round-robin (so a capped restore keeps the army mix) while there is supply / troop room
 function cmpRestoreUnits(team,U){const types=Object.keys(U).filter(t=>DEF[t]&&DEF[t].t===team&&!DEF[t].bld&&!CMP_NOBASE[t]),left={};let n=0,more=true;
@@ -346,8 +346,9 @@ function cmpGrowBase(team,g){g=clamp(g|0,0,5);if(!g)return;const U={};
  cmpRestoreUnits(team,U)}
 // compact base snapshot of team: finished buildings [type,x,y] + unit counts
 function cmpSnapBase(team){const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==team||e.sp||e.elite||e.d.boss||CMP_NOBASE[e.type]===2)continue;
-  if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
-  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u}}
+  if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80&&!e.d.ug&&e.type!=='mgate')b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
+  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}
+ const o={s:team,b:b,u:u};if(team===0&&typeof ugSnap==='function'){const s=ugSnap();if(s)o.ug=s}return o}
 function cmpSurv(team){const r=[];for(const e of ENTS)if(!e.dead&&!e.gone&&e.t===team&&!e.sp&&!e.d.bld&&!CMP_NOBASE[e.type]&&e.type!=='larva'&&r.length<200)r.push(e.type);return r}
 function cmpAutoCarry(list){return list.slice().sort((a,b)=>(CMP_VAL[b]||1)-(CMP_VAL[a]||1)).slice(0,6)}
 

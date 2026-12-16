@@ -91,7 +91,8 @@ function hiveAI(dt){if(G.over)return;hvCache();const A=hvState();A.t-=dt;if(A.t>
  if(G.t-A.seeT>=.8){A.seeT=G.t;hvSee(A)}
  hvHud(A);hvThreat(A,Q);hvReserve(A,Q);
  hvRegrow(A,Q);// the macro round (tech, buildings, eggs, morphs, drones) comes as often as the player looks at the hive
- if(G.t-A.mT>=Q.att*(G.pre?.7:1)){A.mT=G.t;hvTech(A,Q);hvBuild(A,Q);hvEggs(A,Q);hvMorph(A,Q);hvDrones(A,Q)}else hvEggStop(A);
+ if(G.t-A.mT>=Q.att*(G.pre?.7:1)){A.mT=G.t;hvTech(A,Q);hvBuild(A,Q);hvEggs(A,Q);hvMorph(A,Q);hvDrones(A,Q);typeof ugHiveAI==='function'&&ugHiveAI(A,Q)}else hvEggStop(A);
+ typeof ugHiveTick==='function'&&ugHiveTick(A,Q);// the underhive: royal guard mode, gate (07k_under)
  hvScout(A,Q);hvArmy(A,Q);hvQueen(A,Q);
  if(G.t-A.spT>=1.5){A.spT=G.t;hvSpace(A,Q)}
  hvReinf(A,Q)}
@@ -105,7 +106,7 @@ function hvFrame(A){const F=HVA,hv=F.have;F.army.length=F.flock.length=F.drones.
   if(ty==='cocoon'){const k=e.into;hv[k]=(hv[k]||0)+1;sup+=DEF[k].sup||0;continue}
   sup+=dd0.sup||0;
   if(e.sp){F.up.push(e);hv[ty]=(hv[ty]||0)+1;continue}
-  switch(ty){case'egg':eggs++;break;case'larva':F.larvae.push(e);break;case'royal':F.royals.push(e);break;case'queen':break;
+  switch(ty){case'egg':eggs++;break;case'larva':F.larvae.push(e);break;case'royal':F.royals.push(e);break;case'queen':case'hiveling':break;
    case'drone':F.drones.push(e);hv.drone=(hv.drone||0)+1;break;case'ucocoon':hv.ultra=(hv.ultra||0)+1;break;
    default:hv[ty]=(hv[ty]||0)+1;if(e.asc)break;if(dd0.sb)F.flock.push(e);else F.army.push(e)}}
  F.eggs=eggs;F.sup=sup;F.cap=Math.min(120,cap);
@@ -351,7 +352,7 @@ function hvById(id){for(const e of ENTS)if(e.id===id)return e.dead?null:e;return
 
 // ---------------- the army ----------------
 // orders (same effect as cmdMove with that mode): one action when any unit gets a new order
-function hvGo(A,list,x,y,mode){if(!list.length)return 0;x=clamp(x,6,WW-6);y=clamp(y,6,WH-6);mode=mode||'amove';let n=0;
+function hvGo(A,list,x,y,mode){if(!list.length)return 0;x=clamp(x,6,WW-6);y=clY(y,6);mode=mode||'amove';let n=0;
  for(const e of list)if(e.ord!==mode||dd(e.gx,e.gy,x,y)>40*40)n++;if(!n||!hvAct(A,1))return 0;aiMove(list.slice(),x,y,mode);return n}
 // the rally point: in front of the heart, toward VERTX
 function hvRally(){const F=HVA;return[F.home[0]+F.front[0]*26,F.home[1]+F.front[1]*26]}
@@ -415,10 +416,10 @@ function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G
  if(Q.micro>=1){for(const s of G.dir.strikes)if(dd(s.x,s.y,q.x,q.y)<(s.r+q.r+6)*(s.r+q.r+6)){const dx=q.x-s.x,dy=q.y-s.y,dl=Math.hypot(dx,dy)||1;hvQMove(A,q,q.x+dx/dl*(s.r+14),q.y+dy/dl*(s.r+14));return}}
  // hurt and under fire: back off (toward the heart when it is safer, else away from the foes)
  if(nf&&q.hp<q.mhp*(Q.micro?.45:.3)&&ns<60*60){let tx,ty;const dx=q.x-nf.x,dy=q.y-nf.y,dl=Math.hypot(dx,dy)||1;
-  if(h&&dd(nf.x,nf.y,h.x,h.y)>dd(q.x,q.y,h.x,h.y)+400){tx=h.x;ty=h.y+12}else{tx=q.x+dx/dl*45;ty=q.y+dy/dl*45}hvQMove(A,q,tx,ty);return}
+  if(h&&q.y<UGB&&dd(nf.x,nf.y,h.x,h.y)>dd(q.x,q.y,h.x,h.y)+400){tx=h.x;ty=h.y+12}else{tx=q.x+dx/dl*45;ty=q.y+dy/dl*45}hvQMove(A,q,tx,ty);return}
  // home by the heart (eggs are laid beside her); without a heart she stays where the new one grows
- const hx=h?h.x:q.x,hy=h?h.y+14:q.y;if(h&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
-function hvQMove(A,q,x,y){if(!hvAct(A,.5))return;q.ord='move';q.tx=clamp(x,8,WW-8);q.ty=clamp(y,8,WH-8);q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
+ const hm=typeof ugQueenHome==='function'?ugQueenHome():null,hx=hm?hm[0]:h?h.x:q.x,hy=hm?hm[1]:h?h.y+14:q.y;if((h||hm)&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
+function hvQMove(A,q,x,y){if(!hvAct(A,.5))return;q.ord='move';q.tx=clamp(x,8,WW-8);q.ty=clY(y,8);q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
 
 // ---------------- orbit: the flock goes up when it can hurt the fleet, comes home when it is losing ----------------
 function hvSpace(A,Q){const F=HVA,m=G.ms,now=G.t;if(!G.vxOn||!m||m.dead||brCanAscend())return;const T=spThreat(),up=F.up.length;
