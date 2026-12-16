@@ -1094,32 +1094,12 @@ if(best<.45)k=4;else if(best<1.3)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=ve
 const c=CRC[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
 HDC.x.putImageData(img,x0*q,y0*q)}
 function onCreep(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<WW&&y<WH&&CREEP[y*WW+x]>0}
-function rebuildObs(){OBS.length=0;if(MAP)for(const k of MAP.rocks)OBS.push(k);for(const e of ENTS)if(!e.dead&&e.d.bld)OBS.push(e)}
-function rebuildBlockS(){BLKS.fill(0);BLKW.fill(0);rebuildObs();for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?2:1):0;
-for(let cy=Math.max(0,((e.y-r)/PG)|0);cy<=Math.min(PGH-1,((e.y+r)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-r)/PG)|0);cx<=Math.min(PGW-1,((e.x+r)/PG)|0);cx++){
-const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16){if(wb)BLKW[cy*PGW+cx]|=wb;else BLKS[cy*PGW+cx]=1}}}}
-function blockedAt(x,y,tm){const cx=(x/PG)|0,cy=(y/PG)|0;if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;const i=cy*PGW+cx;return BLK[i]||BLKS[i]||(BLKW[i]&wallMask(tm))}
-function lineClear(x0,y0,x1,y1,er,tm){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy),n=Math.ceil(d/3);let free=0;er=er||4;
-for(let k=1;k<n;k++){const t=k/n,x=x0+dx*t,y=y0+dy*t;if(blockedAt(x,y,tm)){if(!free&&t*d<10)continue;if((1-t)*d<er)continue;return false}free=1}return true}
+function rebuildObs(){OBS.length=0;for(const k of navStatics())if(!k.off)OBS.push(k);for(const e of ENTS)if(!e.dead&&e.d.bld)OBS.push(e)}
+function rebuildBlockS(){navEnsure();navBuildings(0);rebuildObs()}
+function blockedAt(x,y,tm){return navBlocked(x,y,tm===1?1:tm===2?2:0)}
+function lineClear(x0,y0,x1,y1,er,tm){return navLOS(x0,y0,x1,y1,tm===1?1:tm===2?2:0,er||4,0)}
 let AG=new Float32Array(PN),AF=new Float32Array(PN),AC=new Int32Array(PN),AS=new Int32Array(PN),ACL=new Int32Array(PN),AH=new Int32Array(PN*8),AST=0;
-function findPath(sx,sy,tx,ty,force,tm){const wm=wallMask(tm);
-tx=clamp(tx,1,WW-1);ty=clamp(ty,1,WH-1);const er=blockedAt(tx,ty,tm)?14:4;if(!force&&lineClear(sx,sy,tx,ty,er,tm))return null;
-const s=clamp((sy/PG)|0,0,PGH-1)*PGW+clamp((sx/PG)|0,0,PGW-1),t=clamp((ty/PG)|0,0,PGH-1)*PGW+clamp((tx/PG)|0,0,PGW-1);if(s===t)return null;
-AST++;let hn=0;const tcx=t%PGW,tcy=(t/PGW)|0;
-const H=i=>{const dx=Math.abs(i%PGW-tcx),dy=Math.abs(((i/PGW)|0)-tcy);return dx+dy-.59*Math.min(dx,dy)};
-const push=i=>{let k=hn++;AH[k]=i;while(k>0){const p=(k-1)>>1;if(AF[AH[p]]<=AF[AH[k]])break;const tmp=AH[p];AH[p]=AH[k];AH[k]=tmp;k=p}};
-const pop=()=>{const top=AH[0];hn--;if(hn>0){AH[0]=AH[hn];let k=0;for(;;){const l=k*2+1,r=l+1;let m=k;if(l<hn&&AF[AH[l]]<AF[AH[m]])m=l;if(r<hn&&AF[AH[r]]<AF[AH[m]])m=r;if(m===k)break;const tmp=AH[m];AH[m]=AH[k];AH[k]=tmp;k=m}}return top};
-AS[s]=AST;AG[s]=0;AF[s]=H(s);AC[s]=-1;push(s);let found=false,iter=0,best=s,bh=H(s);
-while(hn>0&&iter++<Math.max(7000,PN*1.6)){const c=pop();if(c===t){found=true;break}if(ACL[c]===AST)continue;ACL[c]=AST;const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0;
-for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;
-if(ni!==t&&(BLK[ni]||BLKS[ni]||(BLKW[ni]&wm)))continue;if(ox&&oy&&(BLK[cy*PGW+nx]||BLK[ny*PGW+cx]))continue;
-const g=AG[c]+(ox&&oy?1.414:1);if(AS[ni]===AST&&g>=AG[ni])continue;AS[ni]=AST;AG[ni]=g;AF[ni]=g+H(ni);AC[ni]=c;push(ni)}}
-let end=t;if(!found){if(best===s)return null;end=best}
-const pts=[];let c=end;while(c!==-1&&c!==s){pts.push((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2);c=AC[c]}if(!pts.length)return null;
-const rev=[];for(let i=pts.length-2;i>=0;i-=2)rev.push(pts[i],pts[i+1]);if(found){rev[rev.length-2]=tx;rev[rev.length-1]=ty}
-const out=[];let cx=sx,cy=sy,i=0;const n=rev.length/2;
-while(i<n){let j=n-1;while(j>i&&!lineClear(cx,cy,rev[j*2],rev[j*2+1],j===n-1?er:4,tm))j--;out.push(rev[j*2],rev[j*2+1]);cx=rev[j*2];cy=rev[j*2+1];i=j+1}
-return out}
+function findPath(sx,sy,tx,ty,force,tm){const o={x:sx,y:sy,t:tm===1?1:0,type:'',r:3,bur:tm===2?1:0};navPlan(o,tx,ty,0,0);return o.path}
 function nearestNode(x,y,avoid){let best=null,bs=1e18;for(const n of G.fungus){if(n.amt<3)continue;const s=dd(x,y,n.x,n.y)+n.n*n.n*90+(avoid&&n===avoid?400:0);if(s<bs){bs=s;best=n}}return best}
 function nearestDrop(x,y){let best=null,bs=1e18;for(const e of ENTS){if(e.dead||e.t!==0||!e.d.drop||e.prog<1)continue;const s=dd(x,y,e.x,e.y);if(s<bs){bs=s;best=e}}return best}
 function canBuildAt(type,x,y){const d=DEF[type],r=d.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4)return false;
@@ -1129,6 +1109,243 @@ for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
 for(const e of ENTS)if(!e.dead&&e.d.bld&&dd(x,y,e.x,e.y)<(e.r+r+3)*(e.r+r+3))return false;
 return true}
 function findBuildSpot(type,x,y){if(canBuildAt(type,x,y))return[x,y];for(let rad=6;rad<80;rad+=5)for(let a=0;a<TAU;a+=.5){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);if(canBuildAt(type,px,py))return[px,py]}return null}
+const NF_ROCK=1,NF_MOUND=2,NF_B0=4,NF_B1=8,NF_FENCE=16,NF_GATE=32,NF_POOL=64;
+const NMB=[NF_ROCK|NF_B0|NF_B1|NF_FENCE|NF_GATE,NF_ROCK|NF_MOUND|NF_B0|NF_B1|NF_FENCE,NF_ROCK|NF_B0|NF_B1];
+const NMBR=[NF_B1|NF_FENCE|NF_GATE,NF_B0,0];
+const NAVSRC=['rocks','trees','plants'];
+const NAVB=3200,NAVFLD=6,NAVBRK=30,NAVPOCKET=40,NAVSM=24,NAVLOS=6;
+const NV={sl:[],nr:null,pn:0,map:null,ver:1,cver:0,fs:null,fb:null,nb:[],nl:[],nc:[],nn:[],gq:[],br:[],bk:null,ent:null,comp:[],compB:[],q:null,gm:null,gs:1,gl:[],
+flds:[],hp:null,ft:-1,bud:NAVB,grp:new Map(),gid:1,st:{a:0,n:0,f:0,tr:0,over:0,inv:0,los:0},
+cg:[],tmp:null};
+function navStats(){return Object.assign({ver:NV.ver,fields:NV.flds.length},NV.st)}
+function navAlloc(){const n=PN;NV.pn=n;NV.fs=new Uint8Array(n);NV.fb=new Uint8Array(n);NV.bk=new Uint8Array(n);NV.ent=new Array(n).fill(null);
+for(let m=0;m<3;m++){NV.nb[m]=new Uint8Array(n);NV.nl[m]=new Uint8Array(n);NV.nc[m]=new Uint8Array(n);NV.nn[m]=new Uint8Array(n);NV.gq[m]=new Uint8Array(n);NV.br[m]=new Uint8Array(n);NV.comp[m]=new Int32Array(n);NV.compB[m]=new Int32Array(n)}
+NV.cs=new Array(n).fill(null);NV.cl=[new Uint8Array(n),new Uint8Array(n)];NV.q=new Int32Array(n);NV.gm=new Uint32Array(n);NV.tmp=new Uint8Array(n);NV.sq=new Uint8Array(n);NV.nr=new Uint8Array(n);NV.hp=new Int32Array(n*8);NV.hk=new Float32Array(n*8);NV.flds.length=0;NV.map=null;NV.cver=0;navSaveSkip()}
+function navMode(e){return e.t===1?1:(e.bur||e.type==='borer')?2:0}
+function navStatics(){const out=[];if(!MAP)return out;for(const k of NAVSRC){const a=MAP[k];if(Array.isArray(a))for(const o of a)if(o&&o.r>0)out.push(o)}return out}
+function navEnsure(){if(NV.pn!==PN)navAlloc();if(NV.map!==MAP){NV.map=MAP;NV.sl=navStatics();NV.fb.fill(0);NV.grp.clear();navStatic(0,0,PGW-1,PGH-1);navBuildings(1)}}
+function navStatic(cx0,cy0,cx1,cy1){const F=NV.fs,CS=NV.cs;
+for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){F[cy*PGW+cx]=0;CS[cy*PGW+cx]=null}
+if(MAP){const x0=cx0*PG,y0=cy0*PG,x1=(cx1+1)*PG,y1=(cy1+1)*PG;
+for(const o of navStatics()){if(o.off)continue;const R=o.r+3;
+const Q=o.r+14;if(!(o.x+Q<x0||o.x-Q>x1||o.y+Q<y0||o.y-Q>y1))for(let cy=Math.max(cy0,((o.y-Q)/PG)|0);cy<=Math.min(cy1,((o.y+Q)/PG)|0);cy++)for(let cx=Math.max(cx0,((o.x-Q)/PG)|0);cx<=Math.min(cx1,((o.x+Q)/PG)|0);cx++){const i=cy*PGW+cx;(CS[i]||(CS[i]=[])).push(o)}
+if(o.x+R<x0||o.x-R>x1||o.y+R<y0||o.y-R>y1)continue;const b=o.ovg?NF_MOUND:NF_ROCK;
+for(let cy=Math.max(cy0,((o.y-R)/PG)|0);cy<=Math.min(cy1,((o.y+R)/PG)|0);cy++)for(let cx=Math.max(cx0,((o.x-R)/PG)|0);cx<=Math.min(cx1,((o.x+R)/PG)|0);cx++){
+const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,o.x,o.y)<R*R)F[cy*PGW+cx]|=b}}
+if(MAP.pools)for(const p of MAP.pools){if(p.off)continue;for(let cy=Math.max(cy0,((p.y-p.ry)/PG)|0);cy<=Math.min(cy1,((p.y+p.ry)/PG)|0);cy++)for(let cx=Math.max(cx0,((p.x-p.rx)/PG)|0);cx<=Math.min(cx1,((p.x+p.rx)/PG)|0);cx++){
+const nx=(cx*PG+PG/2-p.x)/p.rx,ny=(cy*PG+PG/2-p.y)/p.ry;if(nx*nx+ny*ny<1)F[cy*PGW+cx]|=NF_POOL}}}
+for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const i=cy*PGW+cx,a=CS[i],px=cx*PG+PG/2,py=cy*PG+PG/2;let c0=31,c1=31;
+if(a)for(const o of a){if(o.off)continue;const d=Math.sqrt(dd(px,py,o.x,o.y))-o.r;if(d<c1)c1=d;if(!o.ovg&&d<c0)c0=d}
+NV.cl[0][i]=Math.max(0,c0);NV.cl[1][i]=Math.max(0,c1)}
+navDerive(cx0-1,cy0-1,cx1+1,cy1+1)}
+function navBuildings(all){const B=NV.fb,O=NV.tmp,E=NV.ent,K=NV.bk;O.set(B);B.fill(0);E.fill(null);
+for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?NF_GATE:NF_FENCE):(e.t===1?NF_B1:NF_B0),bc=Math.min(200,NAVBRK+((e.hp/20)|0));
+for(let cy=Math.max(0,((e.y-r)/PG)|0);cy<=Math.min(PGH-1,((e.y+r)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-r)/PG)|0);cx<=Math.min(PGW-1,((e.x+r)/PG)|0);cx++){
+const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16){const i=cy*PGW+cx;B[i]|=wb;E[i]=e;K[i]=bc}}}
+if(all){navDerive(0,0,PGW-1,PGH-1);return}
+let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let i=0;i<PN;i++)if(O[i]!==B[i]){const cx=i%PGW,cy=(i/PGW)|0;if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy}
+if(x1>=0)navDerive(x0-1,y0-1,x1+1,y1+1)}
+const NRX=[-1,0,1,1,1,0,-1,-1],NRY=[-1,-1,-1,0,1,1,1,0],NTT=new Uint8Array(256);
+for(let q=0;q<256;q++)for(let a=0;a<8;a++)for(let b=a+1;b<8;b++)if((q>>a&1)&&(q>>b&1)&&NRX[a]*NRX[b]+NRY[a]*NRY[b]<0)NTT[q]=1;
+function navGap(i,ms){const E=NV.ent;let g=255;
+for(let a=0;a<8;a++){if(!(ms>>a&1))continue;const A=E[i+NRY[a]*PGW+NRX[a]];if(!A)continue;
+for(let b=a+1;b<8;b++){if(!(ms>>b&1)||NRX[a]*NRX[b]+NRY[a]*NRY[b]>=0)continue;const Bs=E[i+NRY[b]*PGW+NRX[b]];if(!Bs)continue;g=Math.min(g,navShapeGap(A,Bs))}}
+return g}
+function navShapeGap(a,b){if(a===b)return 0;const aw=a.d.wall,bw=b.d.wall;let d;
+if(aw||bw){const p=aw?a:b,q=aw?b:a,hx=p.wo===1?1.5:4,hy=p.wo===1?4:1.5;
+if(q.d.wall){const qx=q.wo===1?1.5:4,qy=q.wo===1?4:1.5;const dx=Math.max(0,Math.abs(p.x-q.x)-hx-qx),dy=Math.max(0,Math.abs(p.y-q.y)-hy-qy);d=Math.sqrt(dx*dx+dy*dy)}
+else{const dx=Math.max(0,Math.abs(p.x-q.x)-hx),dy=Math.max(0,Math.abs(p.y-q.y)-hy);d=Math.sqrt(dx*dx+dy*dy)-q.r-1}}
+else d=Math.sqrt(dd(a.x,a.y,b.x,b.y))-a.r-b.r-2;
+return Math.max(0,Math.min(254,Math.floor(d)))}
+function navDerive(cx0,cy0,cx1,cy1){cx0=Math.max(0,cx0-1);cy0=Math.max(0,cy0-1);cx1=Math.min(PGW-1,cx1+1);cy1=Math.min(PGH-1,cy1+1);
+const FS=NV.fs,FB=NV.fb;
+for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const i=cy*PGW+cx,f=FS[i]|FB[i];
+BLK[i]=f&(NF_ROCK|NF_MOUND)?1:0;BLKS[i]=f&(NF_B0|NF_B1)?1:0;BLKW[i]=(f&NF_FENCE?1:0)|(f&NF_GATE?2:0);
+for(let m=0;m<3;m++){const b=f&NMB[m]?1:0;NV.nb[m][i]=b;NV.br[m][i]=b&&(f&NMBR[m])&&!(f&NMB[m]&~NMBR[m])?1:0;NV.nl[m][i]=b|(m===1&&(f&NF_POOL)?2:0)}}
+for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){let v=0;for(let oy=-1;oy<=1&&!v;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){const nx=cx+ox;if(nx>=0&&nx<PGW&&(FS[ny*PGW+nx]&(NF_ROCK|NF_MOUND))){v=1;break}}}NV.nr[cy*PGW+cx]=v}
+for(let m=0;m<3;m++){const Bm=NV.nb[m],C=NV.nc[m],N=NV.nn[m],GQ=NV.gq[m];
+for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const i=cy*PGW+cx;if(Bm[i]){C[i]=0;N[i]=0;GQ[i]=255;continue}
+const L=cx>0?Bm[i-1]:1,R=cx<PGW-1?Bm[i+1]:1,U=cy>0?Bm[i-PGW]:1,D=cy<PGH-1?Bm[i+PGW]:1;
+let near=L|R|U|D;if(!near)near=(cx>0&&cy>0?Bm[i-PGW-1]:1)|(cx<PGW-1&&cy>0?Bm[i-PGW+1]:1)|(cx>0&&cy<PGH-1?Bm[i+PGW-1]:1)|(cx<PGW-1&&cy<PGH-1?Bm[i+PGW+1]:1);
+C[i]=(near?3:0)+(m===1&&((FS[i]|FB[i])&NF_POOL)?50:0);N[i]=((L&&R)||(U&&D))&&!(m===1&&(FB[i]&NF_GATE))?1:0;
+let gq=255;if(cx>0&&cy>0&&cx<PGW-1&&cy<PGH-1){const sb=NMB[m];let ms=0;for(let k=0;k<8;k++){const ni=i+NRY[k]*PGW+NRX[k];if(Bm[ni]&&(FB[ni]&sb))ms|=1<<k}
+if(NTT[ms]&&!(m===1&&((FB[i]|FB[i-1]|FB[i+1]|FB[i-PGW]|FB[i+PGW])&NF_GATE)))gq=navGap(i,ms)}
+GQ[i]=gq;NV.nl[m][i]=(NV.nl[m][i]&3)|(gq<10?4:0)|(gq<12?8:0)}}
+NV.ver++;NV.st.inv++}
+function navInvalidate(x0,y0,x1,y1){if(!MAP)return;navEnsure();
+const cx0=clamp(Math.floor(Math.min(x0,x1)/PG)-1,0,PGW-1),cy0=clamp(Math.floor(Math.min(y0,y1)/PG)-1,0,PGH-1),cx1=clamp(Math.floor(Math.max(x0,x1)/PG)+1,0,PGW-1),cy1=clamp(Math.floor(Math.max(y0,y1)/PG)+1,0,PGH-1);
+NV.sl=navStatics();navStatic(cx0,cy0,cx1,cy1);if(typeof rebuildObs==='function')rebuildObs()}
+function navCell(x,y){return clamp((y/PG)|0,0,PGH-1)*PGW+clamp((x/PG)|0,0,PGW-1)}
+function navBlocked(x,y,m){const cx=Math.floor(x/PG),cy=Math.floor(y/PG);if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;navEnsure();return NV.nb[m|0][cy*PGW+cx]===1}
+function navSqueeze(e,m){const c=navCell(e.x,e.y),C=NV.comp[m],B=NV.nb[m],cx=c%PGW,cy=(c/PGW)|0;let t=B[c]||NV.gq[m][c]<e.r*2||!C.sz||(C.sz[C[c]]|0)<NAVPOCKET;
+if(!t&&cx>0&&cy>0&&cx<PGW-1&&cy<PGH-1)for(let k=0;k<8&&!t;k++)if(B[c+NRY[k]*PGW+NRX[k]])t=true;
+if(t)e.gh=Math.max(e.gh,.3)}
+function navGateNear(e){const cx=(e.x/PG)|0,cy=(e.y/PG)|0,F=NV.fb;if(cx<1||cy<1||cx>=PGW-1||cy>=PGH-1)return false;const i=cy*PGW+cx;
+return((F[i]|F[i-1]|F[i+1]|F[i-PGW]|F[i+PGW])&NF_GATE)!==0}
+function navWallBits(m){return m===0?NF_FENCE|NF_GATE:m===1?NF_FENCE:0}
+function navComps(){if(NV.cver===NV.ver)return;NV.cver=NV.ver;
+for(let m=0;m<3;m++){navFill(NV.nb[m],null,NV.comp[m]);if(m<2)navFill(NV.nb[m],NV.br[m],NV.compB[m])}}
+function navFill(B,R,C){const Q=NV.q,SZ=C.sz||(C.sz=[]);C.fill(0);SZ.length=1;SZ[0]=0;let lab=0;
+for(let s=0;s<PN;s++){if((B[s]&&!(R&&R[s]))||C[s])continue;lab++;let h=0,t=0;Q[t++]=s;C[s]=lab;
+while(h<t){const c=Q[h++],cx=c%PGW,cy=(c/PGW)|0;
+for(let oy=-1;oy<=1;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(C[ni]||(B[ni]&&!(R&&R[ni])))continue;if(ox&&oy){const a=cy*PGW+nx,b=ny*PGW+cx;if((B[a]&&!(R&&R[a]))||(B[b]&&!(R&&R[b])))continue}C[ni]=lab;Q[t++]=ni}}}SZ[lab]=t}}
+function navReach(x0,y0,x1,y1,m){navEnsure();navComps();const C=NV.comp[m|0],a=C[navCell(x0,y0)],b=C[navCell(x1,y1)];return a>0&&a===b}
+function navFree(c,m,rmax,comp){const B=NV.nb[m],C=NV.comp[m];if(!B[c]&&(!comp||C[c]===comp))return c;const cx=c%PGW,cy=(c/PGW)|0;
+for(let r=1;r<=rmax;r++){let best=-1,bs=1e9;
+for(let oy=-r;oy<=r;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;const step=(oy===-r||oy===r)?1:2*r;for(let ox=-r;ox<=r;ox+=step){const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(B[ni]||(comp&&C[ni]!==comp))continue;const s=ox*ox+oy*oy;if(s<bs){bs=s;best=ni}}}
+if(best>=0)return best}
+return-1}
+function navOut(x,y,m){const B=NV.nb[m],cx=Math.floor(x/PG),cy=Math.floor(y/PG);let best=-1,bs=1e9;
+for(let r=1;r<=3&&best<0;r++)for(let oy=-r;oy<=r;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-r;ox<=r;ox++){const nx=cx+ox;if(nx<0||nx>=PGW||Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;const ni=ny*PGW+nx;if(B[ni])continue;
+const qx=clamp(x,nx*PG,nx*PG+PG),qy=clamp(y,ny*PG,ny*PG+PG),s=(qx-x)*(qx-x)+(qy-y)*(qy-y)+.01*dd(x,y,nx*PG+PG/2,ny*PG+PG/2);if(s<bs){bs=s;best=ni}}}
+return best}
+function navNearest(x,y,m,fx,fy){navEnsure();navComps();m=m|0;const comp=fx!==undefined?NV.comp[m][navCell(fx,fy)]:0;const c=navFree(navCell(x,y),m,40,comp);return c<0?null:[(c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2]}
+function navLOS(x0,y0,x1,y1,m,er,ur){navEnsure();m=m|0;NV.st.los++;er=er===undefined?4:er;NV.ur=ur>0?ur:0;const rad=ur>=5?ur-1:0;
+if(ur>0&&!navRound(x0,y0,x1,y1,m,ur,er))return false;
+if(rad>0){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy);if(d>1){const ox=-dy/d*rad,oy=dx/d*rad;if(!navRay(x0+ox,y0+oy,x1+ox,y1+oy,m,er)||!navRay(x0-ox,y0-oy,x1-ox,y1-oy,m,er))return false}}
+return navRay(x0,y0,x1,y1,m,er)}
+function navRound(x0,y0,x1,y1,m,ur,er){const CS=NV.cs,dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy,L=Math.sqrt(l2);
+const n=Math.ceil(L/6);let last=null;
+for(let k=0;k<=n;k++){const t=n?k/n:0,c=navCell(x0+dx*t,y0+dy*t),a=CS[c];if(!a||a===last)continue;last=a;
+for(let j=0;j<a.length;j++){const o=a[j];if(o.off||(o.ovg&&m!==1))continue;const R=o.r+ur-.6,fx=o.x-x0,fy=o.y-y0;
+let q=l2>0?(fx*dx+fy*dy)/l2:0;q=q<0?0:q>1?1:q;const qx=x0+dx*q-o.x,qy=y0+dy*q-o.y;if(qx*qx+qy*qy>=R*R)continue;
+if(fx*fx+fy*fy<R*R+2){if(fx*dx+fy*dy<=0)continue;return false}
+if((x1-o.x)*(x1-o.x)+(y1-o.y)*(y1-o.y)<(R+er)*(R+er)&&er>4)continue;
+return false}}
+return true}
+function nbl(L,mask,x,y){return x<0||y<0||x>=PGW||y>=PGH||(L[y*PGW+x]&mask)!==0}
+function navRay(x0,y0,x1,y1,m,er){const L=NV.nl[m];let cx=Math.floor(x0/PG),cy=Math.floor(y0/PG);const ex=Math.floor(x1/PG),ey=Math.floor(y1/PG);
+let mask=1;if(m===1)mask=(nbl(L,2,cx,cy)&&cx>=0&&cy>=0&&cx<PGW&&cy<PGH)||(ex>=0&&ey>=0&&ex<PGW&&ey<PGH&&(L[ey*PGW+ex]&2))?1:3;if(NV.ur>=6)mask|=12;else if(NV.ur>=5)mask|=4;
+if(cx===ex&&cy===ey)return true;
+const dx=x1-x0,dy=y1-y0,D=Math.sqrt(dx*dx+dy*dy),sx=dx>0?1:-1,sy=dy>0?1:-1,adx=Math.abs(dx),ady=Math.abs(dy);
+const tdx=adx>1e-9?PG/adx:1e9,tdy=ady>1e-9?PG/ady:1e9;let tmx=adx>1e-9?(sx>0?(cx+1)*PG-x0:x0-cx*PG)/adx:1e9,tmy=ady>1e-9?(sy>0?(cy+1)*PG-y0:y0-cy*PG)/ady:1e9;
+const erT=D>0?1-er/D:0;let lead=nbl(L,mask,cx,cy),n=0;
+while((cx!==ex||cy!==ey)&&n++<600){let t;
+if(Math.abs(tmx-tmy)<1e-7){t=tmx;if(t>1)break;if(!lead&&t<erT&&(nbl(L,mask,cx+sx,cy)||nbl(L,mask,cx,cy+sy)))return false;cx+=sx;cy+=sy;tmx+=tdx;tmy+=tdy}
+else if(tmx<tmy){t=tmx;if(t>1)break;cx+=sx;tmx+=tdx}else{t=tmy;if(t>1)break;cy+=sy;tmy+=tdy}
+if(nbl(L,mask,cx,cy)){if(lead)continue;return t>=erT}lead=0}
+return true}
+function navAStar(s,tcx,tcy,m,br,big,cap){const B=NV.nb[m],C=NV.nc[m],N=NV.nn[m],GQ=NV.gq[m],bw=big?big*2+1:0,SQ=br===2?NV.sq:null,R=br===2?NV.sq:br?NV.br[m]:null,K=NV.bk,GM=NV.gm,gs=NV.gs,CL=NV.cl[m===1?1:0];
+AST++;const st=AST;let hn=0,it=0;
+const H=i=>{const dx=Math.abs(i%PGW-tcx),dy=Math.abs(((i/PGW)|0)-tcy);return dx+dy-.586*Math.min(dx,dy)};
+const pass=i=>!B[i]||(R!==null&&R[i]===1);
+const HK=NV.hk,HM=Math.min(AH.length,HK.length);
+AS[s]=st;AG[s]=0;AF[s]=H(s);AC[s]=-1;AH[0]=s;HK[0]=AF[s];hn=1;let best=s,bh=AF[s],found=-1;
+while(hn>0){const c=AH[0];hn--;if(hn>0){const lc=AH[hn],lk=HK[hn];let k=0;for(;;){const l=k*2+1,r=l+1;let q=-1,qk=lk;if(l<hn&&HK[l]<qk){q=l;qk=HK[l]}if(r<hn&&HK[r]<qk)q=r;if(q<0)break;AH[k]=AH[q];HK[k]=HK[q];k=q}AH[k]=lc;HK[k]=lk}
+if(ACL[c]===st)continue;ACL[c]=st;if(GM[c]===gs){found=c;break}if(++it>cap)break;
+const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0,gc=AG[c];
+for(let oy=-1;oy<=1;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(!pass(ni)||ACL[ni]===st||(GQ[ni]<bw&&!(SQ&&(SQ[ni-1]|SQ[ni+1]|SQ[ni-PGW]|SQ[ni+PGW]))))continue;if(ox&&oy&&(!pass(cy*PGW+nx)||!pass(ny*PGW+cx)))continue;
+let w=(ox&&oy?1.414:1)*(1+C[ni]*.1);if(big){if(N[ni]||CL[ni]<big)w+=40;else if(C[ni]>=3)w+=3}if(B[ni])w+=K[ni];
+const g=gc+w;if(AS[ni]===st&&g>=AG[ni])continue;AS[ni]=st;AG[ni]=g;AF[ni]=g+H(ni);AC[ni]=c;
+if(hn>=HM)continue;const fk=AF[ni];let k=hn++;while(k>0){const p=(k-1)>>1;if(HK[p]<=fk)break;AH[k]=AH[p];HK[k]=HK[p];k=p}AH[k]=ni;HK[k]=fk}}}
+NV.st.a++;NV.st.n+=it;NV.bud-=it+20;return found>=0?found:-(best+1)}
+function navGoals(x,y,m){const gs=++NV.gs,GM=NV.gm,B=NV.nb[m],c=navCell(x,y),L=NV.gl;L.length=0;if(!B[c]){GM[c]=gs;L.push(c);return 1}
+const cx=c%PGW,cy=(c/PGW)|0;
+for(let r=1;r<=6&&!L.length;r++)for(let oy=-r;oy<=r;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;const step=(oy===-r||oy===r)?1:2*r;for(let ox=-r;ox<=r;ox+=step){const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;if(!B[ni]){GM[ni]=gs;L.push(ni)}}}
+if(!L.length){GM[c]=gs;L.push(c)}return L.length}
+function navFieldKey(x,y,m,br){return navCell(x,y)*8+m*2+(br?1:0)}
+function navFieldFind(key){for(let k=0;k<NV.flds.length;k++){const f=NV.flds[k];if(f.key===key){if(f.ver===NV.ver){f.t=G?G.t:0;return f}NV.flds.splice(k,1);return null}}return null}
+function navField(x,y,m,br){navEnsure();const key=navFieldKey(x,y,m,br),old=navFieldFind(key);if(old)return old;
+let f=null;if(NV.flds.length>=NAVFLD){let o=0;for(let k=1;k<NV.flds.length;k++)if(NV.flds[k].t<NV.flds[o].t)o=k;f=NV.flds.splice(o,1)[0];if(f.d.length!==PN)f=null}
+if(!f)f={d:new Float32Array(PN)};f.key=key;f.m=m;f.br=br?1:0;f.x=x;f.y=y;f.ver=NV.ver;f.t=G?G.t:0;
+const D=f.d,B=NV.nb[m],C=NV.nc[m],R=br?NV.br[m]:null,K=NV.bk,HP=NV.hp;D.fill(1e9);
+navGoals(x,y,m);const GM=NV.gm,gs=NV.gs;let hn=0;
+const pass=i=>!B[i]||(R!==null&&R[i]===1);
+const HK=NV.hk,push=(i,g)=>{if(hn>=HP.length)return;let k=hn++;while(k>0){const p=(k-1)>>1;if(HK[p]<=g)break;HP[k]=HP[p];HK[k]=HK[p];k=p}HP[k]=i;HK[k]=g};
+for(const i of NV.gl){D[i]=0;push(i,0)}
+let it=0;
+while(hn>0){const c=HP[0],ck=HK[0];hn--;if(hn>0){const lc=HP[hn],lk=HK[hn];let k=0;for(;;){const l=k*2+1,r=l+1;let q=-1,qk=lk;if(l<hn&&HK[l]<qk){q=l;qk=HK[l]}if(r<hn&&HK[r]<qk)q=r;if(q<0)break;HP[k]=HP[q];HK[k]=HK[q];k=q}HP[k]=lc;HK[k]=lk}
+if(ck>D[c])continue;it++;const cx=c%PGW,cy=(c/PGW)|0,dc=D[c],ec=1+C[c]*.1,eb=B[c]?K[c]:0;if(B[c]&&!(R&&R[c]))continue;
+for(let oy=-1;oy<=1;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(!pass(ni))continue;if(ox&&oy&&(!pass(cy*PGW+nx)||!pass(ny*PGW+cx)))continue;
+const g=dc+(ox&&oy?1.414:1)*ec+eb;if(g<D[ni]){D[ni]=g;push(ni,g)}}}}
+NV.flds.push(f);NV.st.f++;NV.bud-=it+PN/8;return f}
+function navTrace(f,c){const D=f.d,B=NV.nb[f.m],C=NV.nc[f.m],K=NV.bk,R=f.br?NV.br[f.m]:null,out=NV.cg;out.length=0;NV.st.tr++;
+const pass=i=>!B[i]||(R!==null&&R[i]===1);let brk=-1,n=0;
+while(D[c]>0&&n++<PN){const cx=c%PGW,cy=(c/PGW)|0;let best=-1,bv=D[c]+1e-3;
+for(let oy=-1;oy<=1;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox;if(nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(!pass(ni)||D[ni]>=D[c])continue;if(ox&&oy&&(!pass(cy*PGW+nx)||!pass(ny*PGW+cx)))continue;const v=D[ni]+(ox&&oy?1.414:1)*(1+C[ni]*.1)+(B[ni]?K[ni]:0);if(v<bv){bv=v;best=ni}}}
+if(best<0)break;if(B[best]){brk=best;break}out.push(best);c=best}
+return brk}
+function navSmooth(sx,sy,cells,n,m,rad,ex,ey,er){const pts=[];
+const X=k=>k<n?(cells[k]%PGW)*PG+PG/2:ex,Y=k=>k<n?((cells[k]/PGW)|0)*PG+PG/2:ey,last=ex===undefined?n-1:n;
+if(last<0)return pts;let ax=sx,ay=sy,i=0;
+while(i<=last){
+if(i>NAVSM){let px=ax,py=ay;for(let k=i;k<=last;k++){const x=X(k),y=Y(k);if(k===last){pts.push(x,y);break}const nx=X(k+1),ny=Y(k+1);
+if(Math.sign(x-px)!==Math.sign(nx-x)||Math.sign(y-py)!==Math.sign(ny-y))pts.push(x,y);px=x;py=y}break}
+let j=i;while(j<last&&j-i<NAVSM&&navLOS(ax,ay,X(j+1),Y(j+1),m,j+1===last&&ex!==undefined?er:4,rad))j++;
+pts.push(X(j),Y(j));ax=X(j);ay=Y(j);i=j+1}
+return pts}
+function navLen(P,pi){let s=0;for(let k=pi;k+3<P.length;k+=2)s+=Math.sqrt(dd(P[k],P[k+1],P[k+2],P[k+3]));return s}
+function navPlan(e,tx,ty,br,fk,ox,oy){navEnsure();navComps();const m=navMode(e),big=e.r>=5,rad=e.r,B=NV.nb[m];
+e.path=null;e.pi=0;e.pend=0;e.brk=null;e.sq=0;e.pv=NV.ver;
+const sx=ox===undefined?e.x:ox,sy=ox===undefined?e.y:oy,tc=navCell(tx,ty),er=B[tc]?16:4;
+let s=navCell(sx,sy);
+if(B[s]&&ox===undefined){const f=navOut(sx,sy,m);if(f>=0){const fx=(f%PGW)*PG+PG/2,fy=((f/PGW)|0)*PG+PG/2;navPlan(e,tx,ty,br,fk,fx,fy);
+e.path=[fx,fy].concat(e.path||(e.pend?[]:[tx,ty]));if(e.pend===2)e.pend=1;return}}
+if(navLOS(sx,sy,tx,ty,m,er,rad))return;
+if(B[s]){const f=navFree(s,m,3,0);if(f>=0)s=f}
+if(br&&!NMBR[m])br=0;
+const fld=fk&&!big?navFieldFind(fk):null;
+if(fld&&fld.d[s]<1e8){const D=fld.d,bk=navTrace(fld,s),cells=NV.cg;
+if(bk>=0){const b=NV.ent[bk];if(b&&!b.dead&&b.t!==e.t){e.brk=b;e.pend=1;e.path=navSmooth(sx,sy,cells,cells.length,m,rad);if(!e.path.length)e.path=null;return}}
+else{const ds=D[tc]<1e8?D[tc]+1.5:2;
+for(let k=0;k<cells.length;k++){const c=cells[k];if(D[c]>ds)continue;if(navLOS((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2,tx,ty,m,er,rad)){e.path=navSmooth(sx,sy,cells,k+1,m,rad,tx,ty,er);return}}}}
+const C=NV.comp[m],CB=m<2?NV.compB[m]:C;navGoals(tx,ty,m);const GL=NV.gl,tcx=tc%PGW,tcy=(tc/PGW)|0;
+let reach=false,breach=false;for(const g of GL){if(C[g]&&C[g]===C[s])reach=true;else if(br&&CB[g]&&CB[g]===CB[s])breach=true}
+let end=-1,partial=0,sq=0;const bg=big?e.r-.5:0;
+if(!reach&&!breach&&m<2&&C.sz&&(C.sz[C[s]]|0)<NAVPOCKET){const own=m===0?NF_B0:NF_B1,M=NMB[m]&~own,S=NV.sq,FS=NV.fs,FB=NV.fb;
+for(let i=0;i<PN;i++)S[i]=B[i]&&(FB[i]&own)&&!((FS[i]|FB[i])&M)?1:0;
+end=navAStar(s,tcx,tcy,m,2,bg,PN*1.5);if(end>=0){sq=1;e.sq=1}else end=-1}
+if(reach||breach){end=navAStar(s,tcx,tcy,m,br?1:0,bg,PN*1.5);if(end<0){end=-end-1;partial=1}}
+if(partial&&reach&&bg&&m<2){const own=m===0?NF_B0:NF_B1,M=NMB[m]&~own,S=NV.sq,FS=NV.fs,FB=NV.fb;
+for(let i=0;i<PN;i++)S[i]=B[i]&&(FB[i]&own)&&!((FS[i]|FB[i])&M)?1:0;
+const e2=navAStar(s,tcx,tcy,m,2,bg,PN*1.5);if(e2>=0){end=e2;partial=0;sq=1;e.sq=1}}
+if(end<0||(partial&&!reach)){
+const g=navFree(tc,m,40,C[s]);if(g<0||g===s){e.pend=2;return}
+const gs2=++NV.gs;NV.gm[g]=gs2;end=navAStar(s,g%PGW,(g/PGW)|0,m,0,bg,PN*1.5);partial=1;if(end<0)end=-end-1}
+const raw=NV.cg;raw.length=0;let c=end;while(c!==-1&&c!==s){raw.push(c);c=AC[c]}raw.reverse();
+if(!raw.length){if(partial)e.pend=2;return}
+for(let k=0;k<raw.length;k++){const q=raw[k];if(!B[q])continue;const b=NV.ent[q];if(!b||b.dead)continue;// just destroyed: open next rebuild
+if(b.t!==e.t){e.brk=b;e.pend=1;e.path=k?navSmooth(sx,sy,raw,k,m,rad):null;return}if(sq)continue;raw.length=k;partial=1;break}
+if(partial){e.pend=1;e.path=navSmooth(sx,sy,raw,raw.length,m,rad);if(!e.path.length){e.path=null;e.pend=2}return}
+e.path=navSmooth(sx,sy,raw,raw.length,m,rad,tx,ty,er)}
+function navFieldStep(e,tx,ty){if(!e.fk||tx!==e.fkx||ty!==e.fky)return null;const f=navFieldFind(e.fk);if(!f)return null;
+const D=f.d,B=NV.nb[f.m],c=navCell(e.x,e.y);if(B[c]||D[c]>=1e8||D[c]<=0)return null;const cx=c%PGW,cy=(c/PGW)|0;let best=-1,bv=D[c];
+for(let oy=-1;oy<=1;oy++){const ny=cy+oy;if(ny<0||ny>=PGH)continue;for(let ox=-1;ox<=1;ox++){const nx=cx+ox;if((!ox&&!oy)||nx<0||nx>=PGW)continue;const ni=ny*PGW+nx;
+if(B[ni]||(ox&&oy&&(B[cy*PGW+nx]||B[ny*PGW+cx])))continue;if(D[ni]<bv){bv=D[ni];best=ni}}}
+return best<0?null:[(best%PGW)*PG+PG/2,((best/PGW)|0)*PG+PG/2]}
+function navTick(){if(!G)return;if(NV.ft!==G.t){NV.ft=G.t;NV.bud=Math.min(NAVB,NV.bud+NAVB);if(NV.bud<0)NV.st.over++}}
+const NOX=[1,-1,0,0,1,1,-1,-1],NOY=[0,0,1,-1,1,-1,1,-1];
+function navSlots(list,x,y){navEnsure();navComps();const out=new Array(list.length);let fi=0;
+const fly=[],gnd=[[],[],[]];for(let i=0;i<list.length;i++){const e=list[i];if(e.d.fly)fly.push(i);else gnd[navMode(e)].push(i)}
+for(const i of fly){out[i]=[clamp(x+(FORM[fi*2]||0),4,WW-4),clamp(y+(FORM[fi*2+1]||0),4,WH-4)];fi++}
+for(let m=0;m<3;m++){const idx=gnd[m];if(!idx.length)continue;const B=NV.nb[m],N=NV.nn[m];
+let gc=navCell(x,y);if(B[gc]){const f=navFree(gc,m,8,0);if(f>=0)gc=f}
+if(B[gc]){for(const i of idx)out[i]=[x,y];continue}
+let big=0;for(const i of idx)if(list[i].r>=5)big++;
+const want=Math.ceil(idx.length*1.6+big*6)+3,cells=[],Q=NV.q,seen=++NV.gs,GM=NV.gm;let h=0,t=0;Q[t++]=gc;GM[gc]=seen;
+while(h<t&&cells.length<want){const c=Q[h++];cells.push(c);const cx=c%PGW,cy=(c/PGW)|0;
+for(let k=0;k<8;k++){const ox=NOX[k],oy=NOY[k],nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;
+if(B[ni]||GM[ni]===seen)continue;if(ox&&oy&&(B[cy*PGW+nx]||B[ny*PGW+cx]))continue;GM[ni]=seen;Q[t++]=ni}}
+let mx=0,my=0;for(const i of idx){mx+=list[i].x;my+=list[i].y}mx/=idx.length;my/=idx.length;let sp=0;for(const i of idx)sp=Math.max(sp,Math.sqrt(dd(list[i].x,list[i].y,mx,my)));
+const gx=(gc%PGW)*PG+PG/2,gy=((gc/PGW)|0)*PG+PG/2,area=Math.sqrt(cells.length/Math.PI)*PG*.8,k=sp>area?area/sp:1;
+const ord=idx.slice().sort((a,b)=>dd(list[a].x,list[a].y,mx,my)-dd(list[b].x,list[b].y,mx,my)),used=NV.tmp;for(const c of cells)used[c]=0;
+for(const i of ord){const e=list[i],wx=gx+(e.x-mx)*k,wy=gy+(e.y-my)*k;let best=-1,bs=1e18;
+for(let j=0;j<cells.length;j++){const c=cells[j];if(used[c])continue;if(e.r>=5&&(N[c]||NV.cl[m===1?1:0][c]<e.r||NV.gq[m][c]<e.r*2))continue;const px=(c%PGW)*PG+PG/2,py=((c/PGW)|0)*PG+PG/2,s=dd(px,py,wx,wy)+j*6;if(s<bs){bs=s;best=c}}
+if(best<0){out[i]=[x,y];continue}
+used[best]=1;if(e.r>=5){const bx=best%PGW,by=(best/PGW)|0;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=bx+ox,ny=by+oy;if(nx>=0&&ny>=0&&nx<PGW&&ny<PGH)used[ny*PGW+nx]=1}}
+const j1=((e.id*37)%7-3)*.5,j2=((e.id*53)%7-3)*.4;
+out[i]=[clamp((best%PGW)*PG+PG/2+j1,4,WW-4),clamp(((best/PGW)|0)*PG+PG/2+j2,4,WH-4)]}}
+return out}
+function navGroup(list,x,y,mode){const id=NV.gid++;let n=0;for(const e of list)if(!e.d.fly)n++;
+NV.grp.set(id,{n:n,a:0,x:x,y:y,r:12+Math.sqrt(n)*7,t:G?G.t:0,m:mode});if(NV.grp.size>64){for(const[k,g]of NV.grp)if(G&&G.t-g.t>90)NV.grp.delete(k)}return id}
+function navArrived(e){if(!e.grp||e.garr)return;e.garr=1;const g=NV.grp.get(e.grp);if(g)g.a++}
+function navGroupDone(e){if(!e.grp)return false;const g=NV.grp.get(e.grp);if(!g||!g.n)return false;return g.a>=g.n*.6&&dd(e.x,e.y,g.x,g.y)<g.r*g.r}
+function navSaveSkip(){try{if(typeof ESKIP==='object')Object.assign(ESKIP,{pend:1,brk:1,otg:1,eng:1,eT:1,fk:1,fkx:1,fky:1,pv:1,pvd:1,fld:1,grp:1,garr:1,stF:1,prem:1,sd:1,gu:1,gh:1,sq:1,ggx:1,ggy:1})}catch(err){}}
 let ENTS=[],EID=1,SEL=[];
 const GC=16;let GCW=0,GCH=0,GHEAD=null,GNEXT=new Int32Array(4096);
 function gridAlloc(){GCW=Math.ceil(WW/GC)+1;GCH=Math.ceil(WH/GC)+1;GHEAD=[new Int32Array(GCW*GCH),new Int32Array(GCW*GCH)]}
@@ -1139,7 +1356,7 @@ const FORM=[];for(let ring=0,k=0;k<240;ring++){const n=ring===0?1:ring*6;for(let
 function mkEnt(type,x,y){const d=DEF[type],s=EFF[type]||d;
 const e={id:0,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:Math.random()*4,
 ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:Math.random()*.4,scan:Math.random()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
-path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,
+path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,pend:0,brk:null,otg:null,eng:null,eT:0,pv:0,pvd:0,fk:0,fkx:0,fky:0,grp:0,garr:0,stF:0,sd:0,gu:0,gh:0,sq:0,
 cargo:null,sp:d.spc?1:0,ph:'',lx:0,ly:0,ex:0,ey:0,untarg:0,shield:0,aim:0,aimT:null,chg:0,chcd:0,tunA:null,tunB:null,spT:0,heal:0,cyc:0,job:0,slow:0,inPool:0,idleT:0,gone:0,stim:0};
 return e}
 function spawn(type,x,y){const e=mkEnt(type,x,y);e.id=EID++;ENTS.push(e);return e}
@@ -1153,7 +1370,7 @@ function findTarget(e,range){const h=GHEAD[1-e.t],s=e.s;let best=null,bs=1e18;
 const x0=clamp(((e.x-range-8)/GC)|0,0,GCW-1),x1=clamp(((e.x+range+8)/GC)|0,0,GCW-1),y0=clamp(((e.y-range-8)/GC)|0,0,GCH-1),y1=clamp(((e.y+range+8)/GC)|0,0,GCH-1);
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!canHit(e,o))continue;
 const d=dd(e.x,e.y,o.x,o.y),rr2=range+o.r;if(d>rr2*rr2)continue;let sc=d;
-if(o.d.bld)sc+=2600;
+if(o.d.bld){if(o.d.wall){if(e.ord==='amove'||e.ord==='attack')continue;const rc=(s.rng||0)+e.r+o.r+3;if(d>rc*rc)continue}sc+=2600}
 if(e.t===1){if(o.s.taunt)sc-=2000;if(s.vsBig&&o.s.big&&o.type!=='queen')sc-=1600;if(s.flame&&o.d.swarm)sc-=500;if(o.type==='egg'||o.type==='larva'||o.type==='cocoon')sc+=350;if(e.raid&&o.type==='drone')sc-=3500}
 else{if(o.type==='medic')sc-=200;if(o.type==='engineer'&&o.job)sc-=200;if(o.type==='mother')sc-=1500}
 if(o===e.tgt)sc-=200;if(sc<bs){bs=sc;best=o}}}
@@ -1161,30 +1378,61 @@ return best}
 function spdOf(e){let v=e.s.spd||0;if(e.sp)return v;if(e.t===0){if(G.frz>0)v*=1.25;if(!e.d.fly&&onCreep(e.x,e.y))v*=1.15}else{if(!e.d.fly&&onCreep(e.x,e.y))v*=.82;if(e.slow>0)v*=.55;if(e.stim>0)v*=1.3}return v}
 function steer(e,tx,ty,dt,mul){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy);if(d<.6){e.vx*=.6;e.vy*=.6;return true}
 const sp=spdOf(e)*(mul||1);if(sp<=0)return false;let ux=dx/d,uy=dy/d;
-if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e||(rk.d&&rk.d.gate&&e.t===1))continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
-const tr=rk.r+e.r+3;if(dd(tx,ty,rk.x,rk.y)<tr*tr)continue;
-const proj=rx*ux+ry*uy;if(proj<0||proj>d+rk.r)continue;const lat=ux*ry-uy*rx,need=rk.r+e.r+2;if(Math.abs(lat)>=need)continue;
-const side=lat>0?1:-1,str=(need-Math.abs(lat))/need*1.6,ax=uy*side,ay=-ux*side;ux+=ax*str;uy+=ay*str;
-const n=Math.sqrt(ux*ux+uy*uy)||1;ux/=n;uy/=n}}
+if(!e.d.fly&&!e.bur&&d>e.r+14){const a=steerFeel(e,ux,uy,d);if(a){const c=Math.cos(a),s=Math.sin(a),nx=ux*c-uy*s,ny=ux*s+uy*c;ux=nx;uy=ny}}
 const k=Math.min(1,dt*12);e.vx+=(ux*sp-e.vx)*k;e.vy+=(uy*sp-e.vy)*k;if(Math.abs(e.vx)>1.5)e.face=e.vx<0?-1:1;return false}
+const FEELA=[.45,-.45,.9,-.9,1.35,-1.35,1.75,-1.75];
+function steerFeel(e,ux,uy,d){const m=navMode(e),L=Math.min(d-4,e.r+5);if(L<2)return 0;
+if(!navBlocked(e.x+ux*L,e.y+uy*L,m)){if(e.sd&&Math.random()<.02)e.sd=0;return 0}
+const sd=e.sd||((e.id&1)?1:-1);
+for(let k=0;k<FEELA.length;k++){const a=FEELA[k]*sd,c=Math.cos(a),s=Math.sin(a),px=ux*c-uy*s,py=ux*s+uy*c;if(!navBlocked(e.x+px*L,e.y+py*L,m)){e.sd=a>0?1:-1;return a}}
+return 0}
 function stopMove(e){e.vx*=.7;e.vy*=.7}
-function goTo(e,tx,ty,dt,arrive){
-const fresh=e.ptx!==e.ptx;e.pT+=dt;
-if(fresh||(e.ptx-tx)*(e.ptx-tx)+(e.pty-ty)*(e.pty-ty)>64||(e.pT>.8&&(e.ptx!==tx||e.pty!==ty))){
-e.ptx=tx;e.pty=ty;e.pT=0;e.path=e.d.fly?null:findPath(e.x,e.y,tx,ty,e.stk>=2,e.t);e.pi=0;e.lk=.3;if(fresh){e.stk=0;e.stkT=0;e.stkD=1e9;e.dT=0}}
-const ar=arrive||3;const d2=dd(e.x,e.y,tx,ty);if(d2<ar*ar){stopMove(e);e.stk=0;return true}
-e.stkT+=dt;if(e.stkT>1){e.stkT=0;const dn=Math.sqrt(d2);
-if(dn>e.stkD-1.5){e.stk++;
-if(e.stk>=2&&e.t===0&&!e.d.fly&&vxWallBlock(e))return false;
-if(e.stk===2&&!e.d.fly){e.path=findPath(e.x,e.y,tx,ty,1,e.t);e.pi=0}
-if(e.stk===4||e.stk===8){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.random()<.5?1.57:-1.57);for(let k=0;k<4;k++){const sx=e.x+Math.cos(a+k*.4)*16,sy=e.y+Math.sin(a+k*.4)*16;if(!blockedAt(sx,sy,e.t)){e.dtx=sx;e.dty=sy;e.dT=1.1;break}}}
-if((e.stk>=6&&d2<48*48)||e.stk>=12){stopMove(e);e.stk=0;return true}}
-else if(e.stk>0)e.stk--;e.stkD=dn}
-if(e.dT>0){e.dT-=dt;if(e.dT<=0){e.ptx=tx+.01;e.pT=1}steer(e,e.dtx,e.dty,dt,1);return false}
+function navBreachOK(e){return!e.s.noatk&&!e.d.fly&&e.type!=='borer'&&(e.ord==='amove'||e.ord==='attack')}
+function navRem(e,tx,ty){const P=e.path;if(!P||e.pi>=P.length)return Math.sqrt(dd(e.x,e.y,tx,ty));return Math.sqrt(dd(e.x,e.y,P[e.pi],P[e.pi+1]))+navLen(P,e.pi)}
+function goPlan(e,tx,ty){e.ptx=tx;e.pty=ty;e.pT=0;e.pvd=.3+Math.random()*.9;e.lk=.25;
+const own=tx===e.fkx&&ty===e.fky&&e.fk;let fk=0;
+if(own){fk=e.fk;if(!navFieldFind(fk)){const c=(fk/8)|0;navField((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2,(fk>>1)&3,fk&1)}}
+const l0=NV.st.los;navPlan(e,tx,ty,navBreachOK(e),fk);NV.bud-=(NV.st.los-l0)*NAVLOS;e.stkD=navRem(e,tx,ty);e.stkT=0}
+function navEngage(e,b){if(e.tgt&&e.tgt!==b&&!e.tgt.dead)e.otg=e.tgt;e.tgt=b;e.eng=b;e.eT=.5;if(e.ord!=='move'&&e.ord!=='hold')e.ord='attack';e.brk=null;e.stk=0;e.stF=0;e.aim=0;e.path=null;e.pend=0;e.ptx=NaN}
+function navWallBlock(e){if(!navBreachOK(e)&&!(e.t===0&&e.ord!=='hold'&&!e.s.noatk&&!e.d.fly&&e.type!=='borer'))return false;
+const R=e.r+12,h=GHEAD[1-e.t];let b=null,bs=R*R;
+const x0=clamp(((e.x-R)/GC)|0,0,GCW-1),x1=clamp(((e.x+R)/GC)|0,0,GCW-1),y0=clamp(((e.y-R)/GC)|0,0,GCH-1),y1=clamp(((e.y+R)/GC)|0,0,GCH-1);
+for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||!o.d.bld||o.sp||!canHit(e,o))continue;const lim=R+o.r,s=dd(e.x,e.y,o.x,o.y);if(s<lim*lim&&s<bs+o.r*o.r){bs=s;b=o}}}
+if(!b||e.tgt===b)return false;if(e.ord==='idle'){e.tx=e.x;e.ty=e.y}navEngage(e,b);return true}
+function goTo(e,tx,ty,dt,arrive){const ar=arrive||3,d2=dd(e.x,e.y,tx,ty);
+if(e.d.fly){if(d2<ar*ar){stopMove(e);e.stk=0;return true}steer(e,tx,ty,dt,1);return false}
+navTick();const fresh=e.ptx!==e.ptx;e.pT+=dt;
+if(fresh){e.stk=0;e.stF=0;e.gu=0;e.dT=0;e.otg=e.otg&&e.otg.dead?null:e.otg;
+const fs=NV.bud<=0&&d2>256?navFieldStep(e,tx,ty):null;if(fs){steer(e,fs[0],fs[1],dt,1);return false}
+goPlan(e,tx,ty)}
+else{const mv=(e.ptx-tx)*(e.ptx-tx)+(e.pty-ty)*(e.pty-ty);
+if((mv>64||(e.pT>.8&&mv>0)||(e.pv!==NV.ver&&e.pT>e.pvd))&&NV.bud>0)goPlan(e,tx,ty)}
+if(d2<ar*ar){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+const m=navMode(e),rad=e.r,b=e.brk;if(e.sq){navComps();navSqueeze(e,m)}
+if(b){if(b.dead||b.hid){e.brk=null;goPlan(e,tx,ty)}
+else{const rc=(e.s.rng||0)+e.r+b.r+1.5;if(dd(e.x,e.y,b.x,b.y)<=rc*rc){navEngage(e,b);stopMove(e);return false}}}
+e.stkT+=dt;if(e.stkT>=.5){const rem=navRem(e,tx,ty),exp=spdOf(e)*e.stkT;
+if(e.stkD-rem<exp*.25)e.stk+=e.stkT;else{e.stkD=rem;e.stk=Math.max(0,e.stk-e.stkT*2)}e.stkT=0;if(e.stk<=0)e.stF=0;
+if(e.stk>=1.5&&!(e.stF&1)){e.stF|=1;goPlan(e,tx,ty)}
+if(e.stk>=2.5&&navGroupDone(e)){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+if(e.stk>=3&&!(e.stF&2)){e.stF|=2;const P=e.path,wx=P&&e.pi<P.length?P[e.pi]:tx,wy=P&&e.pi<P.length?P[e.pi+1]:ty,a=Math.atan2(wy-e.y,wx-e.x);let sd=e.sd||(Math.random()<.5?1:-1);
+for(let k=0;k<2;k++){const q=a+sd*1.4,sx=e.x+Math.cos(q)*12,sy=e.y+Math.sin(q)*12;if(!navBlocked(sx,sy,m)&&navLOS(e.x,e.y,sx,sy,m,4,e.r)){e.dtx=sx;e.dty=sy;e.dT=.6;e.sd=sd;break}sd=-sd}}
+if(e.stk>=4.5&&!(e.stF&4)){e.stF|=4;if(navWallBlock(e))return false;e.gh=2.5}
+if(e.stk>=6&&d2<40*40&&navLOS(e.x,e.y,tx,ty,m,16,0)){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
+if(e.stk>=9){e.gu++;e.stk=0;e.stF=0;if(e.gu>=3){stopMove(e);return true}goPlan(e,tx,ty)}}
+if(e.dT>0){e.dT-=dt;steer(e,e.dtx,e.dty,dt,1);if(e.dT<=0)goPlan(e,tx,ty);return false}
+if(e.pend===2&&!e.brk&&e.pv!==NV.ver)goPlan(e,tx,ty);
+if(e.pend===2&&!e.brk){stopMove(e);if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
 let wx=tx,wy=ty;const P=e.path;
-if(P&&e.pi<P.length){e.lk-=dt;if(e.lk<=0){e.lk=.3;while(e.pi<P.length-2&&lineClear(e.x,e.y,P[e.pi+2],P[e.pi+3],4,e.t))e.pi+=2}
-wx=P[e.pi];wy=P[e.pi+1];if(dd(e.x,e.y,wx,wy)<30&&e.pi<P.length-2){e.pi+=2;wx=P[e.pi];wy=P[e.pi+1]}
-if(e.pi>=P.length-2&&dd(wx,wy,tx,ty)<100){wx=tx;wy=ty}}
+if(P&&e.pi<P.length){e.lk-=dt;
+if(e.lk<=0){e.lk=.25+Math.random()*.1;const inB=NV.nb[m][navCell(e.x,e.y)];while(!inB&&e.pi<P.length-2&&navLOS(e.x,e.y,P[e.pi+2],P[e.pi+3],m,e.pi+4>=P.length&&!e.pend?16:4,rad))e.pi+=2;
+if(e.pT>.3&&!navLOS(e.x,e.y,P[e.pi],P[e.pi+1],m,e.pi+2>=P.length&&!e.pend?16:4,rad)&&NV.bud>-NAVB)goPlan(e,tx,ty)}
+const Q=e.path;if(Q&&e.pi<Q.length){wx=Q[e.pi];wy=Q[e.pi+1];const w2=dd(e.x,e.y,wx,wy);
+if(w2<(e.r+2)*(e.r+2)+4&&e.pi<Q.length-2&&(e.r<5||w2<9||navLOS(e.x,e.y,Q[e.pi+2],Q[e.pi+3],m,4,rad))){e.pi+=2;wx=Q[e.pi];wy=Q[e.pi+1]}}}
+if(e.pend&&(!e.path||(e.pi>=e.path.length-2&&dd(e.x,e.y,wx,wy)<25))){
+if(e.brk){const q=e.brk;if(!q.dead){steer(e,q.x,q.y,dt,1);return false}}
+else if(e.pv!==NV.ver)goPlan(e,tx,ty);// the grid changed (a wall fell?): look again before settling
+else{stopMove(e);if(tx===e.tx&&ty===e.ty)navArrived(e);return true}}
 steer(e,wx,wy,dt,1);return false}
 function routeTo(e,tx,ty,dt,arr){
 if(e.tunA){const a=e.tunA,b=e.tunB;if(a.dead||b.dead||a.prog<1||b.prog<1){e.tunA=e.tunB=null}else{
@@ -1275,6 +1523,9 @@ if(e.s.heal&&e.t===0){e.heal-=dt;if(e.heal<=0){e.heal=.5;healAround(e,e.s.heal*.
 updCombat(e,dt)}
 function updCombat(e,dt){const s=e.s;let t=e.tgt;
 if(t&&!canHit(e,t))t=e.tgt=null;
+if(!t&&e.otg){const o=e.otg;e.otg=null;if(canHit(e,o)){t=e.tgt=o;e.ptx=NaN}}
+if(t&&t===e.eng&&!e.d.fly){e.eT-=dt;if(e.eT<=0){e.eT=.6;const o=e.otg&&!e.otg.dead?e.otg:null;if(navReach(e.x,e.y,o?o.x:e.tx,o?o.y:e.ty,navMode(e))){e.eng=null;t=e.tgt=null;if(e.ord==='attack'&&!o)e.ord='amove';e.ptx=NaN}}}
+else if(e.eng&&t!==e.eng)e.eng=null;
 e.scan-=dt;
 if(e.scan<=0){e.scan=.22+Math.random()*.12;
 if(e.ord!=='move'&&!(e.ord==='attack'&&t)){const range=e.ord==='hold'?(s.rng||0)+e.r+3:(s.sight||40);const n=findTarget(e,range);if(n)t=e.tgt=n;else if(e.ord==='attack')e.ord='amove'}}
@@ -1286,7 +1537,7 @@ if(dist<=reach){stopMove(e);e.face=dx<0?-1:1;
 if(s.vsBig){if(e.aim>0){e.aim-=dt;if(e.aim<=0){if(e.aimT===t&&canHit(e,t))doAttack(e,t);e.cd=s.cd;e.aimT=null}}else if(e.cd<=0){e.aim=.55;e.aimT=t}}
 else if(e.cd<=0){doAttack(e,t);if(!e.dead)e.cd=s.cd*(e.t===0&&G.frz>0?.7:1)*(e.stim>0?.55:1)}}
 else{e.aim=0;if(e.ord!=='hold'){let mul=1;if(s.charge&&e.chcd<=0&&dist<56&&dist>14){e.chg=.7;e.chcd=7;fxDust(e.x,e.y)}if(e.chg>0)mul=2.8;
-let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=lineClear(e.x,e.y,t.x,t.y,t.d.bld?t.r+8:5,e.t)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
+let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=navLOS(e.x,e.y,t.x,t.y,navMode(e),t.d.bld?t.r+8:5,e.r)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
 if(pathy&&e.chg<=0)goTo(e,t.x,t.y,dt,1);else steer(e,t.x,t.y,dt,mul)}else stopMove(e)}
 return}
 e.aim=0;
@@ -1346,17 +1597,20 @@ if(t){if(dd(e.x,e.y,t.x,t.y)<=(e.s.rng)*(e.s.rng)){stopMove(e);if(e.cd<=0){e.cd=
 updCombat(e,dt)}
 function isBrood(e){return e.t===0&&!e.d.bld&&!e.dead&&!e.sp&&e.type!=='drone'&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='queen'&&brCommandable(e)}
 function canCmd(e){return e.t===0?brCommandable(e):true}
-function aiMove(list,x,y,mode){mode=mode||'amove';list.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));let k=0;
-for(const e of list){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
-if(e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
+function aiMove(list,x,y,mode){navOrder(list,x,y,mode||'amove',1)}
+function navOrder(list,x,y,mode,ai){if(!list.length)return;const sl=navSlots(list,x,y),gid=navGroup(list,x,y,mode),cnt=[0,0,0];
+for(const e of list)if(!e.d.fly)cnt[navMode(e)]++;
+for(let i=0;i<list.length;i++){const e=list[i],tx=sl[i][0],ty=sl[i][1],wk=e.type==='drone'||e.type==='larva';
+if(ai&&!wk&&e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;
+if(wk&&!ai){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}
+else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.otg=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer'&&!ai)e.site=null}
+const m=navMode(e);e.grp=gid;e.garr=0;e.brk=null;e.fk=0;
+if(!e.d.fly&&cnt[m]>=4){e.fk=navFieldKey(x,y,m,navBreachOK(e)?1:0);e.fkx=tx;e.fky=ty}
+e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
 function movableSel(){return SEL.filter(e=>!e.dead&&!e.d.bld&&!e.sp&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='dropship'&&canCmd(e))}
-function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;us.sort((a,b)=>dd(a.x,a.y,x,y)-dd(b.x,b.y,x,y));
-let k=0;for(const e of us){const tx=clamp(x+(FORM[k*2]||0),4,WW-4),ty=clamp(y+(FORM[k*2+1]||0),4,WH-4);k++;
-if(e.type==='drone'||e.type==='larva'){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer')e.site=null}
-e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}
-marker(x,y,mode==='move'?1:0);sfx('cmd')}
+function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;navOrder(us,x,y,mode,0);marker(x,y,mode==='move'?1:0);sfx('cmd')}
 function cmdAttack(t){const us=movableSel().filter(e=>!e.s.noatk&&canHit(e,t));if(!us.length)return false;
-for(const e of us){e.ord='attack';e.tgt=t;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
+for(const e of us){e.ord='attack';e.tgt=t;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
 function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer')e.site=null}e.vx=e.vy=0}sfx('cmd')}
 function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
 function cmdHelpBuild(b){let any=false;const wk=G.pt?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!G.pt){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
@@ -1392,20 +1646,25 @@ function buyMut(caste,i){const m=MUTS[caste][i];if(G.mut[caste])return false;if(
 G.dna-=m.cost;G.mut[caste]=m.id;recalcEff();applyHp();for(const e of ENTS)if(!e.dead&&e.type===caste)fxMorph(e.x,e.y);sfx('evolve');toast(DEF[caste].nm+' EVOLVED INTO '+m.nm,UIC.ac);addXP(10);return true}
 function buyUpg(k){const l=G.up[k];if(l>=3)return false;const c=UPG[k].cost[l];if(G.dna<c){toast('NEED '+c+' DNA',UIC.wa);sfx('err');return false}
 G.dna-=c;G.up[k]++;recalcEff();applyHp();sfx('evolve');toast(UPG[k].nm+' '+['I','II','III'][l]+' GROWN',UIC.ac);addXP(6);return true}
-function physics(dt){
-for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp||e.type==='egg'||e.type==='cocoon'||e.type==='ucocoon')continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.type!=='dropship'&&e.type!=='mother')e.an+=Math.abs(e.vx)+Math.abs(e.vy)>4?dt*2:0}
-for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;
+let PHX=new Float32Array(1024),PHY=new Float32Array(1024);
+function physics(dt){navEnsure();if(PHX.length<ENTS.length){PHX=new Float32Array(ENTS.length*2);PHY=new Float32Array(ENTS.length*2)}
+for(let i=0;i<ENTS.length;i++){const e=ENTS[i];PHX[i]=e.x;PHY[i]=e.y;if(e.dead||e.d.bld||e.hid||e.sp||e.type==='egg'||e.type==='cocoon'||e.type==='ucocoon')continue;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.gh>0)e.gh-=dt;if(e.type!=='dropship'&&e.type!=='mother')e.an+=Math.abs(e.vx)+Math.abs(e.vy)>4?dt*2:0}
+for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.hid||e.d.bld||e.sp||e.bur||e.type==='dropship')continue;const fly=e.z>3;let gn=-1;
 const cx=clamp((e.x/GC)|0,0,GCW-1),cy=clamp((e.y/GC)|0,0,GCH-1);
 for(let tm=0;tm<2;tm++){const h=GHEAD[tm];for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=GCH)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=GCW)continue;
 let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship')continue;if(!o.d.bld&&jj<=i)continue;
-if((o.z>3)!==fly)continue;
+if((o.z>3)!==fly)continue;if((e.gh>0||(o.gh>0&&!o.d.bld))&&o.t===e.t&&!o.d.wall)continue;
 const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
 const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
-if(o.d.wall){if(!(o.d.gate&&e.t===1))wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
+if(o.d.wall){if(e.t===1&&(o.d.gate||(gn<0?(gn=navGateNear(e)?1:0):gn)))continue;wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
 else{const we=e.s.big?.25:(e.type==='egg'||e.type==='cocoon')?.15:.5,wo=o.s.big?.25:(o.type==='egg'||o.type==='cocoon')?.15:.5,tw2=we+wo;
 e.x-=nx*ov*(we/tw2);e.y-=ny*ov*(we/tw2);o.x+=nx*ov*(wo/tw2);o.y+=ny*ov*(wo/tw2)}}}}}}
-for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp)continue;if(e.z<=3){for(let k=0;k<MAP.rocks.length;k++){const rk=MAP.rocks[k],dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
-e.x=clamp(e.x,3,WW-3);e.y=clamp(e.y,3,WH-3)}}}
+const SL=NV.sl,NR=NV.nr,FB=NV.fb;
+for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead||e.d.bld||e.hid||e.sp)continue;
+if(e.z<=3){const c=navCell(e.x,e.y);if(NR[c])for(let k=0;k<SL.length;k++){const rk=SL[k];if(rk.off||(rk.ovg&&e.t===0))continue;const dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}
+e.x=clamp(e.x,3,WW-3);e.y=clamp(e.y,3,WH-3);
+if(!e.bur&&e.type!=='dropship'){const wb=navWallBits(e.t===1?1:0);if(wb&&(FB[navCell(e.x,e.y)]&wb)){const px=PHX[i],py=PHY[i];
+if(!(FB[navCell(px,py)]&wb)){if(!(FB[navCell(e.x,py)]&wb))e.y=py;else if(!(FB[navCell(px,e.y)]&wb))e.x=px;else{e.x=px;e.y=py}}}}}}}
 const NP=900,PX=new Float32Array(NP),PY=new Float32Array(NP),PVX=new Float32Array(NP),PVY=new Float32Array(NP),PL=new Float32Array(NP),PML=new Float32Array(NP),PGR=new Float32Array(NP),PSZ=new Uint8Array(NP),PTY=new Uint8Array(NP),PC=new Array(NP).fill('#fff');let pHead=0;
 function part(x,y,vx,vy,life,col,size,type,grav){if(SPX){spPart(x,y,vx,vy,life,col,size,type===1);return}const i=pHead;pHead=(pHead+1)%NP;PX[i]=x;PY[i]=y;PVX[i]=vx;PVY[i]=vy;PL[i]=life;PML[i]=life;PC[i]=col;PSZ[i]=size||1;PTY[i]=type||0;PGR[i]=grav||0}
 function partsUpd(dt){for(let i=0;i<NP;i++){if(PL[i]<=0)continue;PL[i]-=dt;PX[i]+=PVX[i]*dt;PY[i]+=PVY[i]*dt;PVY[i]+=PGR[i]*dt;const dr=1-dt*1.5;PVX[i]*=dr;PVY[i]*=dr}}
