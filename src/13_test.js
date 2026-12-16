@@ -71,4 +71,6 @@ window.XBT={
  toScreen(ix,iy){return[CVR.l+(ix+.5)*CVR.w/W,CVR.t+(iy+.5)*CVR.h/H]},
  world(wx,wy){return this.toScreen((wx-CAM.x)*ZM.z,(wy-CAM.y)*ZM.z)},
  err(){return errMsg},
+ // music(name,tense): TEMP audition hook - force a song ('under', 'dread', 'battle', ...; '' = normal choice), tense=1 tense drums
+ music(name,tense){return auMusicTest(name,tense)},
  run(src,args){const f=eval('('+src+')');return f.apply(null,args||[])}};
