@@ -1,7 +1,10 @@
-// Music check: compiles every song (AU.err must be empty), renders songs offline (OfflineAudioContext) through the real
-// engine and the real mixer chain (music bus at the default volume -> master -> compressor) and prints level statistics,
-// then checks the mood API (auMood / XBT.music) switches songs and falls back cleanly, before and after audio exists.
-// usage: node test/music.js [seconds=40] [songs=all|name,name] [wav]   ("wav" writes test/shots/music/<song>.wav)
+// Music check: compiles every song (AU.err must be empty), checks the mood API (auMood / XBT.music) before any AudioContext
+// exists, renders songs offline (OfflineAudioContext) through the real engine and mixer chain (music bus at the default
+// volume -> master -> compressor) and prints level statistics, then drives a live AudioContext after a tap (moods switch the
+// playing song, music volume 0 stops it, a new match drops view moods, no engine errors). Exit 1 on any failure.
+// usage: node test/music.js [seconds=40] [songs=all|name,name] [wav] [seq|seq2] [solo [few]]
+//  wav: write test/shots/music/<song>.wav   seq/seq2: render a scripted run of song changes (crossfade check) instead
+//  solo: render each voice of the songs alone (level check; few = only drips, chitter, breath, heartbeat)
 const ROOT = require('path').resolve(__dirname, '..');
 const fs = require('fs');
 const { chromium } = require('playwright');
