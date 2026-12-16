@@ -35,7 +35,7 @@ function findTarget(e,range){const h=GHEAD[1-e.t],s=e.s;let best=null,bs=1e18;
 function spdOf(e){let v=e.s.spd||0;if(e.sp)return v;if(e.t===0){if(G.frz>0)v*=1.25;if(!e.d.fly&&onCreep(e.x,e.y))v*=1.15}else{if(!e.d.fly&&onCreep(e.x,e.y))v*=.82;if(e.slow>0)v*=.55;if(e.stim>0)v*=1.3}return v}
 function steer(e,tx,ty,dt,mul){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy);if(d<.6){e.vx*=.6;e.vy*=.6;return true}
  const sp=spdOf(e)*(mul||1);if(sp<=0)return false;let ux=dx/d,uy=dy/d;
- if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e)continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
+ if(!e.d.fly){for(let k=0;k<OBS.length;k++){const rk=OBS[k];if(rk.dead||rk===e||(rk.d&&rk.d.gate&&e.t===1))continue;const rx=rk.x-e.x,ry=rk.y-e.y,lim=rk.r+e.r+12;if(rx*rx+ry*ry>lim*lim)continue;
    const tr=rk.r+e.r+3;if(dd(tx,ty,rk.x,rk.y)<tr*tr)continue;
    const proj=rx*ux+ry*uy;if(proj<0||proj>d+rk.r)continue;const lat=ux*ry-uy*rx,need=rk.r+e.r+2;if(Math.abs(lat)>=need)continue;
    const side=lat>0?1:-1,str=(need-Math.abs(lat))/need*1.6,ax=uy*side,ay=-ux*side;ux+=ax*str;uy+=ay*str;
@@ -47,17 +47,18 @@ function stopMove(e){e.vx*=.7;e.vy*=.7}
 function goTo(e,tx,ty,dt,arrive){
  const fresh=e.ptx!==e.ptx;e.pT+=dt;
  if(fresh||(e.ptx-tx)*(e.ptx-tx)+(e.pty-ty)*(e.pty-ty)>64||(e.pT>.8&&(e.ptx!==tx||e.pty!==ty))){
-  e.ptx=tx;e.pty=ty;e.pT=0;e.path=e.d.fly?null:findPath(e.x,e.y,tx,ty,e.stk>=2);e.pi=0;e.lk=.3;if(fresh){e.stk=0;e.stkT=0;e.stkD=1e9;e.dT=0}}
+  e.ptx=tx;e.pty=ty;e.pT=0;e.path=e.d.fly?null:findPath(e.x,e.y,tx,ty,e.stk>=2,e.t);e.pi=0;e.lk=.3;if(fresh){e.stk=0;e.stkT=0;e.stkD=1e9;e.dT=0}}
  const ar=arrive||3;const d2=dd(e.x,e.y,tx,ty);if(d2<ar*ar){stopMove(e);e.stk=0;return true}
  e.stkT+=dt;if(e.stkT>1){e.stkT=0;const dn=Math.sqrt(d2);
   if(dn>e.stkD-1.5){e.stk++;
-   if(e.stk===2&&!e.d.fly){e.path=findPath(e.x,e.y,tx,ty,1);e.pi=0}
-   if(e.stk===4||e.stk===8){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.random()<.5?1.57:-1.57);for(let k=0;k<4;k++){const sx=e.x+Math.cos(a+k*.4)*16,sy=e.y+Math.sin(a+k*.4)*16;if(!blockedAt(sx,sy)){e.dtx=sx;e.dty=sy;e.dT=1.1;break}}}
+   if(e.stk>=2&&e.t===0&&!e.d.fly&&vxWallBlock(e))return false;
+   if(e.stk===2&&!e.d.fly){e.path=findPath(e.x,e.y,tx,ty,1,e.t);e.pi=0}
+   if(e.stk===4||e.stk===8){const a=Math.atan2(ty-e.y,tx-e.x)+(Math.random()<.5?1.57:-1.57);for(let k=0;k<4;k++){const sx=e.x+Math.cos(a+k*.4)*16,sy=e.y+Math.sin(a+k*.4)*16;if(!blockedAt(sx,sy,e.t)){e.dtx=sx;e.dty=sy;e.dT=1.1;break}}}
    if((e.stk>=6&&d2<48*48)||e.stk>=12){stopMove(e);e.stk=0;return true}}
   else if(e.stk>0)e.stk--;e.stkD=dn}
  if(e.dT>0){e.dT-=dt;if(e.dT<=0){e.ptx=tx+.01;e.pT=1}steer(e,e.dtx,e.dty,dt,1);return false}
  let wx=tx,wy=ty;const P=e.path;
- if(P&&e.pi<P.length){e.lk-=dt;if(e.lk<=0){e.lk=.3;while(e.pi<P.length-2&&lineClear(e.x,e.y,P[e.pi+2],P[e.pi+3]))e.pi+=2}
+ if(P&&e.pi<P.length){e.lk-=dt;if(e.lk<=0){e.lk=.3;while(e.pi<P.length-2&&lineClear(e.x,e.y,P[e.pi+2],P[e.pi+3],4,e.t))e.pi+=2}
   wx=P[e.pi];wy=P[e.pi+1];if(dd(e.x,e.y,wx,wy)<30&&e.pi<P.length-2){e.pi+=2;wx=P[e.pi];wy=P[e.pi+1]}
   if(e.pi>=P.length-2&&dd(wx,wy,tx,ty)<100){wx=tx;wy=ty}}
  steer(e,wx,wy,dt,1);return false}
@@ -103,7 +104,7 @@ function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
   if(pb){G.stats.kills+=n;toast('DROPSHIP DOWN WITH '+n+' TROOPS! +'+b+' DNA',UIC.ac)}else{G.stats.lost+=n;toast('DROPSHIP SHOT DOWN - '+n+' TROOPS LOST',UIC.dn)}e.cargo=null}
  if(e.type==='outpost'){G.bio+=60;addXP(25);if(pb){toast('OUTPOST DESTROYED! +40 DNA +60 BIOMASS',UIC.ac);shake(4)}}
  if(pb){if(e.type==='pylon')toast('SHIELD PYLON DOWN',UIC.ac);if(e.type==='probe')toast('SCOUT PROBE DESTROYED - VERTX IS BLIND',UIC.ac)}
- else if(e.d.bld&&e.type!=='hq')toast(e.d.nm+' LOST',UIC.dn);
+ else if(e.d.bld&&e.type!=='hq'&&!e.d.wall)toast(e.d.nm+' LOST',UIC.dn);
  if(e.type==='hq'){if(G.hq===e)G.hq=null;fxBoom(e.x,e.y,20);shake(4);if(pb)toast('COMMAND POST DESTROYED!',UIC.ac);else banner('COMMAND POST DESTROYED','',UIC.dn)}
  if(e.type==='mother'){if(G.ms===e)G.ms=null;G.msDead=1}
  fxHumanDeath(e)}
@@ -122,6 +123,7 @@ function broodLost(e,silent){const pb=!G.pt,hb=HBOUNTY[e.type],b=silent?0:(hb!==
 // ---------- attacks ----------
 function doAttack(e,t){const s=e.s,dmg=s.dmg*dmgMul(e,t);
  if(s.flame){flameCone(e,t,s.dmg);return}
+ if(s.chain){vxArc(e,t,dmg);return}
  if(s.burst){blast(e.x,e.y,s.bspl,s.burst*(G.frz>0?1.15:1),0,e);fxBurst(e.x,e.y);sfx('splat',e.x,e.y);killE(e,null,1);return}
  if(s.melee){if(s.spl)blast(t.x,t.y,s.spl,dmg,e.t,e,s.air);else hurt(t,dmg,e,s.pierce);fxSlash(t.x,t.y-2-t.z,e.face,e.t);sfx('bite',e.x,e.y);if(e.chg>0){if(!t.d.bld&&t.type!=='mother')t.stun=Math.max(t.stun,1.2);e.chg=0;fxStun(t)}return}
  if(s.pr==='rail'){hurt(t,dmg,e,1);fxBeam(e.x+e.face*3,e.y-4-e.z,t.x,t.y-2-t.z,e.t?'#ff3b4a':'#ff5fae',.18);sfx('rail',e.x,e.y);return}
@@ -172,7 +174,7 @@ function updCombat(e,dt){const s=e.s;let t=e.tgt;
    if(s.vsBig){if(e.aim>0){e.aim-=dt;if(e.aim<=0){if(e.aimT===t&&canHit(e,t))doAttack(e,t);e.cd=s.cd;e.aimT=null}}else if(e.cd<=0){e.aim=.55;e.aimT=t}}
    else if(e.cd<=0){doAttack(e,t);if(!e.dead)e.cd=s.cd*(e.t===0&&G.frz>0?.7:1)*(e.stim>0?.55:1)}}
   else{e.aim=0;if(e.ord!=='hold'){let mul=1;if(s.charge&&e.chcd<=0&&dist<56&&dist>14){e.chg=.7;e.chcd=7;fxDust(e.x,e.y)}if(e.chg>0)mul=2.8;
-    let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=lineClear(e.x,e.y,t.x,t.y,t.d.bld?t.r+8:5)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
+    let pathy=false;if(!e.d.fly&&dist>12){e.lcT-=dt;if(e.lcT<=0){e.lcT=.25;e.lcV=lineClear(e.x,e.y,t.x,t.y,t.d.bld?t.r+8:5,e.t)?1:0}pathy=!e.lcV||(e.ord==='attack'&&dist>24)}
     if(pathy&&e.chg<=0)goTo(e,t.x,t.y,dt,1);else steer(e,t.x,t.y,dt,mul)}else stopMove(e)}
   return}
  e.aim=0;
@@ -234,7 +236,7 @@ function updBld(e,dt){
 function updMedic(e,dt){let t=e.tgt;
  if(e.scan<=0||!t||t.dead||t.hp>=t.mhp){e.scan=.4;t=null;let bs=1e9;for(const o of ENTS){if(o.dead||o.t!==1||o===e||o.d.bld||o.d.fly||o.sp||o.hp>=o.mhp)continue;const d=dd(e.x,e.y,o.x,o.y);if(d<60*60){const sc=d*.02+o.hp/o.mhp*100;if(sc<bs){bs=sc;t=o}}}e.tgt=t}
  e.scan-=dt;
- if(t){if(dd(e.x,e.y,t.x,t.y)<=(e.s.rng)*(e.s.rng)){stopMove(e);if(e.cd<=0){e.cd=e.s.cd;t.hp=Math.min(t.mhp,t.hp+e.s.heal);fxBeam(e.x,e.y-4,t.x,t.y-3,'#4fe3ff',.12);part(t.x,t.y-6,0,-10,.5,'#4fe3ff',1,1,0)}}else{e.lcT-=dt;if(e.lcT<=0){e.lcT=.3;e.lcV=lineClear(e.x,e.y,t.x,t.y)?1:0}if(e.lcV)steer(e,t.x,t.y,dt,1);else goTo(e,t.x,t.y,dt,4)}return}
+ if(t){if(dd(e.x,e.y,t.x,t.y)<=(e.s.rng)*(e.s.rng)){stopMove(e);if(e.cd<=0){e.cd=e.s.cd;t.hp=Math.min(t.mhp,t.hp+e.s.heal);fxBeam(e.x,e.y-4,t.x,t.y-3,'#4fe3ff',.12);part(t.x,t.y-6,0,-10,.5,'#4fe3ff',1,1,0)}}else{e.lcT-=dt;if(e.lcT<=0){e.lcT=.3;e.lcV=lineClear(e.x,e.y,t.x,t.y,4,e.t)?1:0}if(e.lcV)steer(e,t.x,t.y,dt,1);else goTo(e,t.x,t.y,dt,4)}return}
  updCombat(e,dt)}
 
 // ---------- commands ----------
@@ -303,7 +305,7 @@ function physics(dt){
     if((o.z>3)!==fly)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
     const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
-    if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
+    if(o.d.wall){if(!(o.d.gate&&e.t===1))wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
     else{const we=e.s.big?.25:(e.type==='egg'||e.type==='cocoon')?.15:.5,wo=o.s.big?.25:(o.type==='egg'||o.type==='cocoon')?.15:.5,tw2=we+wo;
      e.x-=nx*ov*(we/tw2);e.y-=ny*ov*(we/tw2);o.x+=nx*ov*(wo/tw2);o.y+=ny*ov*(wo/tw2)}}}}}}
  for(const e of ENTS){if(e.dead||e.d.bld||e.hid||e.sp)continue;if(e.z<=3){for(let k=0;k<MAP.rocks.length;k++){const rk=MAP.rocks[k],dx=e.x-rk.x,dy=e.y-rk.y,lim=rk.r+e.r;const d2=dx*dx+dy*dy;if(d2<lim*lim){const d=Math.sqrt(d2)||.01;e.x=rk.x+dx/d*lim;e.y=rk.y+dy/d*lim}}

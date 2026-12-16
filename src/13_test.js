@@ -50,10 +50,12 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0,ru:0});B.t-=dt;if(B.t
 window.XBT={
  // start(diff,seed,bot): a brood match (bot=1: the brood autoplay bot plays the player side). o: extra newMatch options.
  start(diff,seed,bot,o){newMatch(Object.assign({side:0,diff:diff,seed:seed,slot:1},o||{}));G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
- // startH(diff,seed,bot): a VERTX match; the hive head start is simulated at once (no loading screen). bot=1: vxAI plays the player side.
- startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot?1:0;MODE='game';SCR='';return this.hstate()},
+ // startH(diff,seed,bot): a VERTX match; the hive head start is simulated at once (no loading screen). bot=1: the VERTX test
+ // bot hBot plays the player side (clearing, command posts, fences, arc troopers, several dropships); bot=2: the VERTX AI vxAI.
+ startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot===2?2:bot?1:0;MODE='game';SCR='';return this.hstate()},
  hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h;return Object.assign(this.state(),{cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),fund:Math.round(hs.fundT),pop:hPop(),cap:hCap(),
-  hq:countType('hq',1),qlv:G.lv,heart:this.state().hhp})},
+  hq:countType('hq',1),qlv:G.lv,heart:this.state().hhp,zones:hs.zones.filter(z=>z.p>=1).length+'/'+hs.zones.length,fence:countType('fence',1),gate:countType('gate',1),
+  arc:countType('arc',1),ds:vxDsActive()+'/'+(hs.dsMax||3),dsPk:G.hbot?G.hbot.dsPk|0:0,launches:G.hbot?G.hbot.launches|0:0})},
  sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(G.over)break}return G.pt?this.hstate():this.state()},
  state(){if(!G)return{mode:MODE};const c={},h={};let hum=0;for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else{hum++;h[e.type]=(h[e.type]||0)+1}}
   const ms=G.ms&&!G.ms.dead?G.ms:null;
