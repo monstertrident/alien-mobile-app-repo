@@ -72,7 +72,7 @@ function planTunnel(e,tx,ty){e.tunA=e.tunB=null;if(e.d.fly)return;const bs=liveB
 
 // ---------- damage ----------
 function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&&!G.queen.dead&&dd(e.x,e.y,G.queen.x,G.queen.y)<60*60)m*=1.15}
- else{if(e.s.vsBig&&t.s.big&&t.type!=='queen')m*=e.s.vsBig;if(e.s.flame&&t.d.swarm)m*=1.6;if(t.d.bld&&e.type==='mech')m*=1.4;m*=vxAura(e).dmg}
+ else{if(e.s.vsBig&&t.s.big&&t.type!=='queen')m*=e.s.vsBig;if(e.s.flame&&t.d.swarm)m*=1.6;if(t.d.bld&&e.type==='mech')m*=1.4;m*=vxAura(e).dmg*(e.rly||1)}
  if(e.s.vsBld&&t.d.bld)m*=e.s.vsBld;if(e.s.vsMs&&t.sp&&(t.type==='mother'||t.type==='aegis'))m*=e.s.vsMs;
  if(e.s.pierce&&(t.s.ar||0)>=2)m*=1.35;return m}
 // damage pipeline: armor, then side modifiers (brHurt for the brood, vxAura hp for VERTX), then the space layer (spHurt)
@@ -96,7 +96,7 @@ function blast(x,y,r,dmg,team,src,hitAir){const h=GHEAD[1-team];
   const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d>lim*lim)continue;const f=1-.5*Math.sqrt(d)/lim;hurt(o,dmg*f,src)}}}
 // Deaths work the same whoever plays which side: the brood harvests DNA/XP from dead VERTX units and
 // VERTX earns bounties for dead brood. Only notifications depend on which side the player controls.
-function killE(e,src,silent){if(e.dead)return;e.dead=1;e.hp=0;e.sel=0;if(e.d.bld)G.blkDirty=1;
+function killE(e,src,silent){if(e.dead)return;if(e.dom>0&&typeof elDomKill==='function')elDomKill(e);e.dead=1;e.hp=0;e.sel=0;if(e.d.bld)G.blkDirty=1;
  if(e.t===1)vxLost(e,silent);else broodLost(e,silent);brOnKill(e,src)}
 function vxLost(e,silent){if(e.gone)return;const pb=!G.pt,v=e.d.dnaV||0;
  if(v){G.dna+=v;G.stats.dna+=v;addXP(v*.55);if(pb){floatT('+'+Math.max(1,Math.round(v)),e.x,e.y-8-e.z,UIC.mg);sfx('dna',e.x,e.y)}}

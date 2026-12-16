@@ -81,7 +81,7 @@ function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k
 const VXU={G:null,cps:[],t:0,g:0,ft:0,warnT:-99};
 function vxCache(){if(VXU.G!==G){VXU.G=G;VXU.cps.length=0;VXU.t=0;VXU.g=0;VXU.warnT=-99}}
 // vxInit(): newMatch, after the map and both starting forces exist (not on load). Applies the VERTX perks of G.perks[1].
-function vxInit(){vxCache();const hs=G.h,pk=G.perks[1]||{};if(!Array.isArray(hs.zones))hs.zones=[];hs.dsMax=vxDsMax();
+function vxInit(){vxCache();typeof elInit==='function'&&elInit();const hs=G.h,pk=G.perks[1]||{};if(!Array.isArray(hs.zones))hs.zones=[];hs.dsMax=vxDsMax();
  if(pk.armory){hs.arm.wpn=Math.min(3,hs.arm.wpn+(pk.armory|0));recalcEff();hApplyHp()}}
 // vxUpdate(dt): every battle tick, after vxCore. Clearing zones, gate states, the CP cache, bolts, the VERTX briefing.
 function vxUpdate(dt){vxCache();const hs=G.h;if(!Array.isArray(hs.zones))hs.zones=[];
@@ -107,7 +107,7 @@ function vxAura(e){if(e.t!==1||e.d.bld||e.sp||VXU.G!==G)return VXAURA1;const l=V
 // an armed VERTX ground unit that counts for clearing (not engineers, medics, fliers or buildings)
 function vxArmed(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.d.fly&&!e.sp&&!e.s.noatk&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
 // is there brood creep within r px of x,y (sampled rings)
-function vxCreepNear(x,y,r){if(onCreep(x,y))return true;for(let k=1;k<=3;k++){const rr2=r*k/3,n=6+k*4;for(let i=0;i<n;i++){const a=i/n*TAU;if(onCreep(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2))return true}}return false}
+function vxCreepNear(x,y,r){const oc=typeof elHardCreep==='function'?elHardCreep:onCreep;if(oc(x,y))return true;for(let k=1;k<=3;k++){const rr2=r*k/3,n=6+k*4;for(let i=0;i<n;i++){const a=i/n*TAU;if(oc(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2))return true}}return false}
 function vxClearWhy(x,y){if(x<12||y<12||x>WW-12||y>WH-12)return'TOO CLOSE TO THE MAP EDGE';if(vxCreepNear(x,y,VXZCREEP))return'TOO CLOSE TO THE CREEP';return''}
 function vxZoneAt(x,y,done){const Z=G.h.zones;let b=null,bs=1e18;if(!Z)return null;for(const z of Z){if(done&&z.p<1)continue;const s=dd(x,y,z.x,z.y);if(s<=z.r*z.r&&s<bs){bs=s;b=z}}return b}
 function vxClearStart(units,x,y){const hs=G.h;x=Math.round(x);y=Math.round(y);let z=vxZoneAt(x,y);
@@ -143,8 +143,8 @@ function vxFindZoneSpot(x,y,minHeart){const h=G.heart,mh=(minHeart||VXCPHEART+15
 function vxInCPRange(x,y){for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp){const r=vxCPR(e);if(dd(x,y,e.x,e.y)<r*r)return e}return null}
 // the command-post / cleared-zone part of the VERTX placement rules ('' = allowed)
 function vxRuleWhy(type,x,y){if(type==='hq'){const h=G.heart;if(h&&!h.dead&&dd(x,y,h.x,h.y)<VXCPHEART*VXCPHEART)return'TOO CLOSE TO THE HIVE';
-  const z=vxZoneAt(x,y,1);if(!z||dd(x,y,z.x,z.y)>(z.r-8)*(z.r-8))return'NEEDS CLEARED GROUND';return''}
- if(VXNEEDCP[type]&&!vxInCPRange(x,y))return'OUTSIDE COMMAND POST RANGE';return''}
+  const z=vxZoneAt(x,y,1);if((!z||dd(x,y,z.x,z.y)>(z.r-8)*(z.r-8))&&!(typeof eliteBuildAny==='function'&&eliteBuildAny()))return'NEEDS CLEARED GROUND';return''}
+ if(VXNEEDCP[type]&&!vxInCPRange(x,y)&&!(typeof eliteBuildAny==='function'&&eliteBuildAny()))return'OUTSIDE COMMAND POST RANGE';return''}
 function vxCanBuildAt(type,x,y){return!vxRuleWhy(type,x,y)}
 function vxCanPlaceCP(x,y){return!vxPlaceWhy('hq',x,y)}
 function vxPlaceWhy(type,x,y,pod){const d=DEF[type];if(!d)return'UNKNOWN';if(d.wall)return vxWallWhy(type,x,y);const r=d.r;
@@ -163,7 +163,7 @@ function hFindSpot(type,x,y,pod){x=Math.round(x);y=Math.round(y);if(hCanBuild(ty
 // ---------- walls (fences + gates) ----------
 function vxWallCell(x,y){const cx=clamp((x/PG)|0,0,PGW-1),cy=clamp((y/PG)|0,0,PGH-1);return[cx*PG+PG/2,cy*PG+PG/2]}
 function vxWallWhy(type,x,y){const c=vxWallCell(x,y),cx=c[0],cy=c[1];if(cx<8||cy<8||cx>WW-8||cy>WH-8)return'TOO CLOSE TO THE MAP EDGE';
- if(!vxInCPRange(cx,cy))return'OUTSIDE COMMAND POST RANGE';
+ if(!vxInCPRange(cx,cy)&&!(typeof eliteBuildAny==='function'&&eliteBuildAny()))return'OUTSIDE COMMAND POST RANGE';
  if(onCreep(cx,cy)||onCreep(cx-3,cy)||onCreep(cx+3,cy)||onCreep(cx,cy-3)||onCreep(cx,cy+3))return'ON THE CREEP';
  if(inPool(cx,cy))return'IN AN ACID POOL';if(BLK[((cy/PG)|0)*PGW+((cx/PG)|0)])return'BLOCKED BY ROCKS';
  for(const n of G.fungus)if(dd(cx,cy,n.x,n.y)<64)return'ON A FUNGUS PATCH';

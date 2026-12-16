@@ -34,7 +34,7 @@ function fogStamp(V,x,y,s,L,lu){const w=FOG.w,h=FOG.h,cx=x/FC,cy=y/FC,k=s/FC,r2=
   for(let xx=x0;xx<=x1;xx++){const dx=xx+.5-cx;if(dx*dx+dy2<=r2){V[row+xx]=1;if(L)L[row+xx]=lu}}}}
 // the rootmat's sight: cells on the creep, plus FOGCR px past its edge (refreshed every second)
 function fogCreep(){const w=FOG.w,h=FOG.h,C=FOG.cr,B=FOG.cb;C.fill(0);if(!CREEP)return;B.fill(0);
- for(let y=0;y<h;y++){const py=Math.min(WH-1,y*FC+(FC>>1))*WW;for(let x=0;x<w;x++){const px=Math.min(WW-1,x*FC+(FC>>1));if(CREEP[py+px]>0)B[y*w+x]=1}}
+ for(let y=0;y<h;y++){const py=Math.min(WH-1,y*FC+(FC>>1))*WW;for(let x=0;x<w;x++){const px=Math.min(WW-1,x*FC+(FC>>1));if(CREEP[py+px]===1)B[y*w+x]=1}}
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!B[i])continue;C[i]=1;
   if((x>0&&!B[i-1])||(x<w-1&&!B[i+1])||(y>0&&!B[i-w])||(y<h-1&&!B[i+w]))fogStamp(C,(x+.5)*FC,(y+.5)*FC,FOGCR+FC*.5)}}
 // a short reveal for team t (an orbital strike landing, ...)
