@@ -2,6 +2,8 @@
 
 A retro pixel-art real-time strategy game where you play the monster. You are the alien queen of a hive world. Lay eggs, morph larvae into castes, evolve mutations, grow the hive, and survive 20 waves of human invaders (then Endless). An AI commander plans each human wave and counters the army you build.
 
+Or flip sides: in **Invasion** mode you command the humans from your mothership and burn out a hive that an AI queen runs.
+
 It is built to run fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, and it also plays in any desktop or mobile browser.
 
 ## Files
@@ -46,7 +48,21 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 - **Command:** tap ARMY or a unit to select, then tap the ground to move or tap a human to attack. Drag to pan. Hold, then drag, to box-select.
 - Each wave's landing zones show as red warnings first. Pause any time, and play at 1x, 2x or 3x speed.
 - **Saves:** 3 slots, an autosave, a retry checkpoint at the start of each wave, and Export/Import save codes.
-- **Keys:** Space pause, 1/2/3 speed, E egg, L larva, D drone, Z army, Q queen, B build, V evolve, R scream, F frenzy, H hold, X stop, C call, Enter confirm placement, Esc back.
+- **Tactical pause:** the pause button next to the menu (or Space) freezes the battle. You can still select units, give orders and place buildings. Nothing moves, builds or hatches until you resume.
+- **Zoom:** pinch, the +/- buttons, the mouse wheel or +/- keys. The 1X button (or 0) resets. Zoomed in, the map and units switch to high-detail art (Options: HD ART WHEN ZOOMED).
+- **Big map:** the map is 1.5x larger in each direction than v1. Units path around rocks and buildings, and step aside when they get stuck.
+- **Sideways:** turn the phone and the game switches to a landscape layout, with the command panel on the right.
+- **Sound:** separate MUSIC and SOUND FX volume sliders (0 to 10) in Options. Each side has its own soundtrack, and the music gets more intense in battle.
+- **Keys:** Space pause, M menu, 1/2/3 speed, E egg, L larva, D drone, Z army, Q queen, B build, V evolve, R scream, F frenzy, H hold, X stop, C call, +/-/0 zoom, Enter confirm placement, Esc back.
+- **Controller:** left stick pans, right stick or LB/RB zooms, A acts, B cancels, D-pad moves between buttons, X lays an egg (or selects engineers), Y selects the army, START pauses, SELECT opens the menu, R3 opens the mothership.
+
+### Invasion mode (play as the humans)
+
+- Pick **THE HUMANS** on the New Game screen. You start with a Command Post and a squad. The goal: destroy the hive heart.
+- Tap **SHIP** to visit the mothership: buy troops into a 6-seat dropship and launch it. Armory upgrades weapons, plating and nanomeds. Orbit holds Orbital Strike, Turret Pod and Medevac. Tech unlocks flamers, snipers, walkers and gunships.
+- Engineers build turrets, outposts (more income and troop limit, and they heal nearby troops) and pylons. Credits trickle in every second, and repelling a swarm pays a bonus.
+- The hive grows by itself and sends a swarm on a timer. The queen respawns 75 seconds after she dies, and the heart spits out defenders as it takes damage.
+- **Keys:** Z army, E engineers, Q command post, T mothership, B build, G rally, H hold, X stop, F stim, R strike, C turret pod, V medevac.
 
 Difficulty: Easy, Normal (fun but a little hard), Hard.
 
@@ -67,7 +83,7 @@ node test/smoke.js              # iPhone viewport boot, no console errors
 node test/flow.js               # touch flow, saves, export and import
 node test/input.js              # gestures, keys, layouts
 node test/scriptable_harness.js # XENOBROOD.js against a mock Scriptable API
-node test/balance.js            # bot plays full runs on each difficulty
+node test/balance.js            # bot plays full brood runs on each difficulty
 ```
 
 Screenshots go to `test/shots/`, which git ignores.

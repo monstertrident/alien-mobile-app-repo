@@ -1,14 +1,24 @@
 // ===================== AUDIO =====================
-const AU={ctx:null,master:null,sfx:null,mus:null,noise:null,last:{},voices:0,step:0,nextT:0,timer:0,battle:0,ok:false};
+// Signal flow: sfx voices -> AU.sfx -> AU.master -> AU.comp (compressor, keeps loud mixes from clipping) -> speakers.
+// Music voices -> instrument buses (lead/arp/bass/pad/drums) -> fade -> duck (quieter while paused) -> AU.mus (music volume) -> AU.master.
+// Lead and arp also feed a tempo-synced echo; lead/arp/pad/drums feed a small generated reverb. Sound effects stay dry.
+const AU={ctx:null,master:null,comp:null,sfx:null,mus:null,noise:null,last:{},voices:0,ok:false,battle:0,want:undefined,
+ timer:0,nextT:0,mv:0,B:null,pw:null,S:null,err:[],w:'calm',cur:'',trk:null,fi:0,bar:0,st:0,lp:0,spb:.125,pend:'',pendAt:0,fill:null,done:'',duck:1,lastErr:null};
+const AUMAX={mus:.5,sfx:1.1};// bus gain at volume 10; volume v (0..10) gives (v/10)^2*max
+function auLv(k){const v=OPT[k+'Vol'];if(typeof v==='number')return v<0?0:v>10?10:v;return OPT[k]?(k==='mus'?7:8):0}
+function auGain(k){const v=auLv(k)/10;return v*v*AUMAX[k]}
 function auInit(){if(AU.ctx)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- AU.ctx=new AC();AU.master=AU.ctx.createGain();AU.master.gain.value=.55;AU.master.connect(AU.ctx.destination);
- AU.sfx=AU.ctx.createGain();AU.sfx.gain.value=OPT.sfx?.7:0;AU.sfx.connect(AU.master);
- AU.mus=AU.ctx.createGain();AU.mus.gain.value=OPT.mus?.32:0;AU.mus.connect(AU.master);
- const n=AU.ctx.sampleRate,b=AU.ctx.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;AU.noise=b;AU.ok=true;
+ const c=AU.ctx=new AC();AU.master=c.createGain();AU.master.gain.value=.4;
+ try{const k=c.createDynamicsCompressor();k.threshold.value=-12;k.knee.value=10;k.ratio.value=6;k.attack.value=.003;k.release.value=.25;
+  AU.master.connect(k);k.connect(c.destination);AU.comp=k}catch(e){AU.comp=null;AU.master.connect(c.destination)}
+ AU.sfx=c.createGain();AU.sfx.gain.value=auGain('sfx');AU.sfx.connect(AU.master);
+ AU.mus=c.createGain();AU.mus.gain.value=auGain('mus');AU.mus.connect(AU.master);
+ const n=c.sampleRate,b=c.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;AU.noise=b;AU.ok=true;
+ try{muBuild()}catch(e){AU.B=null}
  AU.timer=setInterval(musTick,60)}catch(e){AU.ok=false}}
 function auUnlock(){try{auInit();if(!AU.ctx)return;if(AU.ctx.state!=='running')AU.ctx.resume();
  const s=AU.ctx.createBufferSource();s.buffer=AU.ctx.createBuffer(1,1,22050);s.connect(AU.ctx.destination);s.start(0)}catch(e){}}
-function auApplyOpts(){if(!AU.ctx)return;AU.sfx.gain.value=OPT.sfx?.7:0;AU.mus.gain.value=OPT.mus?.32:0}
+function auApplyOpts(){if(!AU.ctx)return;try{const t=AU.ctx.currentTime;AU.sfx.gain.setTargetAtTime(auGain('sfx'),t,.04);AU.mus.gain.setTargetAtTime(auGain('mus'),t,.04)}catch(e){}}
 function osc(type,f0,f1,t,dur,vol,dest,att){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);
  if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+(att||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
@@ -19,7 +29,7 @@ function nz(t,dur,vol,ft,f0,f1,dest,q){const c=AU.ctx,s=c.createBufferSource(),f
  s.start(t,Math.random()*.5);s.stop(t+dur+.02);AU.voices++;s.onended=()=>{AU.voices--}}
 const SFXGAP={gun:.06,flame:.12,acid:.07,bite:.06,hit:.05,spore:.1,splat:.08,dart:.07,rail:.15,shell:.12,boom:.08,step:.2};
 // sfx(name, [worldX, worldY]) - positional sounds are attenuated when off screen
-function sfx(name,wx,wy){if(!AU.ok||!OPT.sfx||!AU.ctx||AU.ctx.state!=='running')return;
+function sfx(name,wx,wy){if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='running')return;
  const c=AU.ctx,t=c.currentTime,gap=SFXGAP[name]||.03;if(AU.last[name]&&t-AU.last[name]<gap)return;if(AU.voices>26)return;AU.last[name]=t;
  let v=1;if(wx!==undefined&&typeof CAM!=='undefined'){const dx=wx-(CAM.x+W/2),dy=wy-(CAM.y+H/2),d=Math.sqrt(dx*dx+dy*dy);v=d<130?1:d>320?0:1-(d-130)/190;if(v<=0)return}
  switch(name){
@@ -60,19 +70,236 @@ function sfx(name,wx,wy){if(!AU.ok||!OPT.sfx||!AU.ctx||AU.ctx.state!=='running')
  case'save':osc('triangle',880,1320,t,.07,.06);break;
  case'tunnel':nz(t,.25,.15*v,'lowpass',600,150);break;
  }}
-// ---- music: original 8-bar loop in D minor, battle layer during waves ----
-const MUS={bass:[38,34,36,33,38,34,31,33],
- chords:[[62,65,69],[58,62,65],[60,64,67],[57,60,64],[62,65,69],[58,62,65],[55,58,62],[57,61,64]],
- lead:[74,0,72,74,77,0,76,74, 70,0,69,70,72,0,70,69, 72,0,71,72,76,0,74,72, 69,0,0,67,69,0,72,0,
-       74,0,72,74,77,0,79,77, 74,0,72,70,72,0,70,0, 67,0,69,70,74,0,72,70, 69,0,0,73,76,0,0,0]};
 function mf(n){return 440*Math.pow(2,(n-69)/12)}
-function musTick(){if(!AU.ok||!AU.ctx||AU.ctx.state!=='running')return;const c=AU.ctx;if(!OPT.mus){AU.nextT=c.currentTime+.1;return}
- const spb=60/112/2;if(AU.nextT<c.currentTime-.2)AU.nextT=c.currentTime+.05;
- while(AU.nextT<c.currentTime+.25){const s=AU.step%64,bar=s>>3,st=s&7,t=AU.nextT,M=AU.mus;
-  const quiet=(typeof MODE!=='undefined'&&MODE==='game'&&G&&G.paused)?.4:1;
-  const b=MUS.bass[bar];if(st===0||st===3||st===4||st===6)osc('triangle',mf(st===6?b+12:b),0,t,spb*1.6,.22*quiet,M,.01);
-  const ch=MUS.chords[bar];osc('square',mf(ch[(st+(bar&1))%3]+12),0,t,spb*.7,.028*quiet,M,.003);
-  if(AU.battle){if(st%2===0)nz(t,.03,.05*quiet,'highpass',7000,null,M);if(st===0||st===4)osc('sine',140,40,t,.15,.3*quiet,M,.002);if(st===2||st===6)nz(t,.09,.12*quiet,'bandpass',1800,900,M,1);
-   const ln=MUS.lead[s];if(ln){osc('square',mf(ln),0,t,spb*.9,.045*quiet,M,.005);osc('square',mf(ln)*1.006,0,t,spb*.9,.025*quiet,M,.005)}}
-  else if(st===0&&bar%2===0)nz(t,.4,.03*quiet,'bandpass',600,1800,M,6);
-  AU.step++;AU.nextT+=spb}}
+
+// ===================== MUSIC =====================
+// Song format (parsed once by muCompile):
+//  ch   chords, one per bar ("Dm7"; "Bb,C" = two chords in one bar). Qualities: (major) m 7 m7 M7 sus4 sus2 dim aug
+//  ld   lead melody: "note:len" tokens, len in 16th steps (default 1), "." = rest, "|" = bar line (ignored). e.g. "c#5:4 .:2 bb4:2"
+//  bass tokens: R root, O octave, F fifth, T third, S seventh (octave if none), L fifth below, H/D half step up/down
+//  arp tokens: chord tone index (0 root, 1 third, 2 fifth, 3 next tone/octave ...), "." = rest
+//  drums: lanes k kick, s snare, h hat ("o" = open hat), t tom, c crash; per step "." rest, g ghost, x hit, X accent
+//  bp/ap/dp: pattern key, or one key per bar in a cycle ("a a a b"; "-" = none that bar). pd = pad level, dbl = lead doubling interval
+//  from: copy another part and override fields. form: part order; after the last part play resumes at index "loop" (once: stinger, then silence)
+//  Track: bpm, sw swing, en energy (for transitions), lw/aw/pw = lead/arp/pad duty (0 12.5%, 1 25%, 2 50%), lv lead level,
+//  ec echo send, rv reverb level, bo/ao/po = lowest MIDI note of the bass/arp/pad register, fl fills (0 none, 1 soft, 2 full), crash at part starts
+const SONGS={
+// TITLE - A minor with a Phrygian Bb (alien), 84 BPM. Pad and echoing arp alone, then a lonely lead; bass and drums build in B and A2.
+title:{bpm:84,en:1,lw:1,lv:.085,ec:.5,rv:.45,bo:40,ao:57,po:52,fl:1,vol:.9,
+ bass:{a:'R:10 F:2 O:4',b:'R:3 R:3 O:2 R:3 R:3 F:2'},
+ arp:{a:'0:2 1:2 2:2 3:2 4:2 3:2 2:2 1:2',b:'0 1 2 3 4 3 2 1 0 1 2 3 4 3 2 1'},
+ drum:{a:{k:'x.........x.....',h:'....g.......g...'},b:{k:'x.....x...x.....',s:'........x.......',h:'..x...x...x...o.'}},
+ parts:{I:{ch:'Am Am Bb Am',pd:2.5,ap:'a',bp:'a'},
+  A:{ch:'Am F Bb Am Am F Bb E',pd:1,ap:'a',bp:'a',dp:'a',
+   ld:'e5:6 a5:2 g5:4 e5:4 | f5:8 e5:4 c5:4 | d5:6 bb4:2 d5:4 f5:4 | e5:12 .:4 | a5:6 c6:2 a5:4 g5:4 | f5:6 e5:2 f5:4 a5:4 | bb5:8 a5:4 f5:4 | g#5:12 .:4'},
+  B:{ch:'Dm Am Bb F Dm Am Bb E',pd:1,ap:'b',bp:'b',dp:'b',
+   ld:'.:4 d5:4 f5:4 a5:4 | c6:8 a5:4 e5:4 | f5:6 d5:2 bb4:4 d5:4 | c5:8 a4:4 c5:4 | d5:4 f5:4 a5:4 d6:4 | e6:8 c6:4 a5:4 | d6:4 bb5:4 f5:4 d5:4 | e5:4 g#5:4 b5:4 e6:4'},
+  A2:{from:'A',ap:'b',bp:'b',dp:'b',dbl:-12}},
+ form:'I A B A2',loop:1},
+// CALM (alien, between waves) - D minor/dorian, 94 BPM, swung. Laid-back half-time groove, the lead only enters on the repeat; B drops the drums.
+calm:{bpm:94,sw:.14,en:1,lw:2,lv:.08,ec:.4,rv:.35,bo:38,ao:57,po:55,fl:1,vol:1,
+ bass:{a:'R:3 R .:2 O:2 .:2 R:2 S:2 F:2',b:'R:8 F:6 R:2'},
+ arp:{a:'.:2 2 . 3:2 .:2 1:2 .:2 2:2 .:2',b:'0:4 2:4 3:4 4:4',c:'0 2 3 . 2:2 .:2 1 3 4 . 3:2 .:2'},
+ drum:{a:{k:'x.........x..x..',s:'........x.......',h:'..x..gx...x..gx.'}},
+ parts:{A:{ch:'Dm7 Dm7 BbM7 C Dm7 Dm7 Gm7 A7',pd:.6,ap:'a',bp:'a',dp:'a'},
+  A2:{from:'A',ld:'.:4 a4:2 c5:2 d5:4 .:2 c5:2 | f5:6 e5:2 d5:4 .:4 | .:2 d5:2 f5:2 a5:4 g5:2 f5:4 | e5:8 .:4 c5:2 d5:2 | .:4 a5:2 g5:2 f5:2 e5:2 d5:4 | c5:4 d5:2 f5:2 .:8 | .:2 bb4:2 d5:2 f5:2 g5:4 f5:2 d5:2 | e5:4 c#5:4 a4:6 .:2'},
+  B:{ch:'Gm7 Gm7 Dm7 Dm7 BbM7 C Asus4 A7',pd:1,ap:'b',bp:'b',
+   ld:'d6:8 c6:4 bb5:4 | a5:12 .:4 | f5:8 e5:4 d5:4 | c5:12 .:4 | d5:4 f5:4 a5:4 bb5:4 | g5:8 e5:4 c5:4 | d5:8 e5:8 | c#5:8 e5:4 g5:4'},
+  A3:{from:'A',ap:'c',ld:'d5:2 f5:2 a5:2 c6:4 a5:2 g5:2 f5:2 | e5:4 d5:4 .:8 | .:4 f5:2 g5:2 a5:4 c6:4 | g5:6 e5:2 c5:8 | .:4 d6:2 c6:2 a5:4 f5:4 | g5:2 f5:2 e5:2 d5:2 .:8 | bb5:4 a5:2 g5:2 f5:4 d5:4 | e5:6 g5:2 c#6:4 a5:4'}},
+ form:'A A2 B A3',loop:0},
+// BATTLE (alien, wave in progress) - E minor, 136 BPM. Driving octave bass, rock beat, catchy lead; arps, doubling and busier drums on the repeat.
+battle:{bpm:136,en:3,lw:1,lv:.1,ec:.22,rv:.2,bo:38,ao:59,po:55,fl:2,crash:1,vol:1,
+ bass:{a:'R:2 R R O:2 R:2 R:2 R R F:2 O:2',b:'R:2 O:2 R:2 O:2 R:2 O:2 F:2 O:2'},
+ arp:{a:'0 1 2 3 0 1 2 3 0 1 2 3 4 3 2 1'},
+ drum:{i:{k:'x...x...x...x...',h:'x.x.x.x.x.x.x.x.'},a:{k:'x.....x.x.....x.',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.'},
+  b:{k:'x.....x.x.x...x.',s:'....X.......X..g',h:'x.x.x.o.x.x.x.o.'},c:{k:'x.x...x.x.x...x.',s:'....X.......X...',h:'xgxgxgxgxgxgxgxg'}},
+ parts:{I:{ch:'Em Em',bp:'a',dp:'i'},
+  A:{ch:'Em Em C D Em Em C B',bp:'a',dp:'a',
+   ld:'e5:2 .:1 e5:1 g5:2 b5:2 a5:2 g5:2 f#5:2 g5:2 | e5:4 b4:4 e5:2 f#5:2 g5:4 | e5:2 .:1 e5:1 g5:2 c6:2 b5:2 g5:2 e5:2 g5:2 | f#5:4 d5:4 a5:4 f#5:4 | e5:2 .:1 e5:1 g5:2 b5:2 e6:4 d6:2 b5:2 | c6:2 b5:2 a5:2 g5:2 f#5:2 g5:2 a5:4 | g5:4 e5:2 g5:2 c6:4 b5:2 a5:2 | b5:6 a5:2 f#5:4 d#5:4'},
+  B:{ch:'Am C D Em Am C B B',bp:'b',dp:'b',ap:'a',pd:.5,
+   ld:'a5:6 c6:2 e6:4 c6:4 | g5:6 e5:2 c5:4 e5:4 | f#5:6 a5:2 d6:4 a5:4 | b5:12 .:2 b4:1 d5:1 | e5:4 a5:4 c6:4 b5:2 a5:2 | g5:4 c6:4 e6:4 d6:2 c6:2 | d#6:8 b5:4 f#5:4 | b5:2 a5:2 f#5:2 d#5:2 b4:4 .:4'},
+  A2:{from:'A',ap:'a',dp:'b',dbl:-12},
+  B2:{from:'B',bp:'a',dp:'c',dbl:-12}},
+ form:'I A B A2 B2',loop:1},
+// BOSS (mothership siege) - C minor with Phrygian Db and chromatic falling major chords, 152 BPM. Pounding 16th bass with half-step stabs.
+boss:{bpm:152,en:4,lw:2,aw:1,lv:.085,ec:.18,rv:.25,bo:36,ao:60,po:55,fl:2,crash:1,vol:1,
+ bass:{a:'R R O R R H R R O R R H R O F O',b:'R:2 R R O:2 R R R:2 H:2 R:2 O:2'},
+ arp:{a:'0 2 1 3 2 4 3 5 4 3 2 1 0 2 1 0'},
+ drum:{i:{k:'x.x.x.x.x.x.x.x.',h:'X.x.X.x.X.x.X.x.'},a:{k:'x.xx..x.x.xx..x.',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.'},
+  b:{k:'x.xx..x.x.xx..x.',s:'....X..g....X.gg',h:'XgxgXgxgXgxgXgxg'}},
+ parts:{I:{ch:'Cm Cm',bp:'a',dp:'i'},
+  A:{ch:'Cm Cm Db Db Cm Cm Ab G',bp:'a',dp:'a',dbl:-12,
+   ld:'c5:2 .:2 c5:2 eb5:2 g5:4 f#5:2 g5:2 | ab5:2 g5:2 f#5:2 g5:2 c5:8 | db5:2 .:2 db5:2 f5:2 ab5:4 g5:2 ab5:2 | bb5:2 ab5:2 g5:2 ab5:2 db5:8 | c6:4 b5:2 c6:2 g5:4 eb5:4 | d5:2 eb5:2 f5:2 f#5:2 g5:8 | ab5:4 c6:4 eb6:4 c6:4 | b5:6 d6:2 g5:4 b4:4'},
+  B:{ch:'Ab Ab G G Gb Gb F G',bp:'b',dp:'b',ap:'a',pd:.6,
+   ld:'eb6:8 c6:4 ab5:4 | g5:2 ab5:2 c6:4 eb6:8 | d6:8 b5:4 g5:4 | f#5:2 g5:2 b5:4 d6:8 | db6:8 bb5:4 gb5:4 | f5:2 gb5:2 bb5:4 db6:8 | c6:6 a5:2 f5:4 c5:4 | b4:2 c5:2 d5:2 f5:2 g5:2 ab5:2 b5:4'},
+  A2:{from:'A',ap:'a',dp:'b'},
+  B2:{from:'B',dbl:-12}},
+ form:'I A B A2 B2',loop:1},
+// HUMAN CALM - G minor military march, 100 BPM. Snare cadence, oom-pah bass, horn-like square lead over heroic but tense chords.
+hcalm:{bpm:100,en:2,lw:2,lv:.08,ec:.25,rv:.35,bo:38,ao:55,po:55,fl:2,vol:1,
+ bass:{a:'R:2 .:2 L:2 .:2 R:2 .:2 L:2 .:2',b:'R:4 L:4 R:4 F:2 L:2'},
+ arp:{a:'0:2 1:2 2:2 1:2 0:2 1:2 2:2 3:2',b:'0 . 2 . 3:2 2:2 1 . 2 . 0:4'},
+ drum:{a:{k:'x.......x.......',s:'X.ggX.ggX.X.Xggg'},b:{k:'x.......x.......',s:'X...g.g.X...gggg'},c:{k:'x.......x.......',s:'g.g.g.g.g.g.gggg'}},
+ parts:{A:{ch:'Gm Gm Eb F Gm Gm Cm D',bp:'a',dp:'a',pd:.5,
+   ld:'d5:3 d5:1 g5:4 bb5:6 a5:2 | g5:8 d5:8 | eb5:3 eb5:1 g5:4 bb5:6 g5:2 | a5:8 f5:4 c5:4 | d5:3 d5:1 g5:4 bb5:4 d6:4 | c6:4 bb5:2 a5:2 g5:8 | eb5:4 g5:4 c6:4 bb5:2 a5:2 | f#5:12 .:4'},
+  B:{ch:'Eb Eb Bb Bb Cm Cm D D',bp:'b',dp:'b',ap:'a',pd:.7,
+   ld:'bb5:6 g5:2 eb5:8 | f5:2 g5:2 bb5:4 eb6:8 | d6:6 c6:2 bb5:8 | f5:4 bb5:4 d6:8 | eb6:8 d6:4 c6:4 | g5:6 ab5:2 g5:4 eb5:4 | f#5:8 a5:4 d6:4 | c6:8 a5:4 f#5:4'},
+  A2:{from:'A',ap:'a',dbl:-12},
+  B2:{from:'B',ld:'',ap:'b',dp:'c'}},
+ form:'A B A2 B2',loop:0},
+// HUMAN BATTLE - D minor heroic action, 148 BPM. Four-on-the-floor kick, galloping bass, soaring lead.
+hbattle:{bpm:148,en:3,lw:1,lv:.1,ec:.2,rv:.2,bo:38,ao:57,po:55,fl:2,crash:1,vol:1,
+ bass:{a:'R:2 R:2 O:2 R:2 R:2 R:2 F:2 O:2',b:'R R R R O R R R R R O R F R O R'},
+ arp:{a:'0 2 4 2 0 2 4 2 1 3 5 3 1 3 5 3'},
+ drum:{i:{k:'x...x...x...x...',h:'..x...x...x...x.'},a:{k:'x...x...x...x...',s:'....X.......X..g',h:'..x...x...x...x.'},
+  b:{k:'x...x...x...x.x.',s:'....X..g....X.gg',h:'g.x.g.x.g.x.g.o.'},c:{k:'x.x.x...x.x.x...',s:'....X.......X...',h:'xgxgxgxgxgxgxgxg'}},
+ parts:{I:{ch:'Dm Dm',bp:'a',dp:'i'},
+  A:{ch:'Dm Dm Bb C Dm Dm Bb A',bp:'a',dp:'a',
+   ld:'a4:2 d5:2 f5:2 a5:6 g5:2 f5:2 | e5:2 f5:2 d5:12 | d5:2 f5:2 bb5:6 a5:2 g5:2 f5:2 | g5:4 e5:4 c5:4 e5:4 | a4:2 d5:2 f5:2 a5:4 d6:6 | c6:2 a5:2 f5:2 a5:2 d6:8 | d6:4 c6:2 bb5:2 f5:4 d5:4 | c#5:4 e5:4 a5:4 c#6:4'},
+  B:{ch:'Gm Gm F F Bb C A A',bp:'b',dp:'b',ap:'a',pd:.5,
+   ld:'g5:6 bb5:2 d6:8 | c6:4 bb5:4 a5:4 g5:4 | a5:6 c6:2 a5:4 f5:4 | g5:4 a5:4 c6:8 | d6:6 bb5:2 f5:4 bb5:4 | c6:6 e6:2 g5:4 c6:4 | c#6:8 a5:4 e5:4 | e5:2 a5:2 c#6:2 e6:2 .:8'},
+  A2:{from:'A',ap:'a',dp:'b',dbl:-12},
+  B2:{from:'B',dp:'c',dbl:-12}},
+ form:'I A B A2 B2',loop:1},
+// WIN stinger - C major fanfare with an Ab-Bb-C cadence, 120 BPM, 4 bars then silence.
+win:{bpm:120,en:0,lw:1,lv:.1,ec:.3,rv:.4,bo:36,ao:60,po:55,fl:0,crash:1,once:1,vol:1,
+ bass:{a:'R:4 R:4 R:4 F:4',b:'R:8 R:8',c:'R:16'},
+ drum:{a:{k:'x.......x.......',s:'X.xxX.xxX.x.X.xx'},r:{k:'x.......x.......',s:'ggggxxxxxxxxXXXX'},z:{k:'x...............',c:'x...............'}},
+ parts:{W:{ch:'C Ab,Bb C C',pd:1,bp:'a b c c',dp:'a r z -',ld:'g4:2 c5:2 e5:2 g5:2 c6:6 .:2 | c5:2 ab4:2 c5:2 eb5:2 d5:2 bb4:2 d5:2 f5:2 | e5:4 g5:4 c6:24'}},
+ form:'W',loop:0},
+// LOSE stinger - A minor lament, 76 BPM, 4 bars then silence.
+lose:{bpm:76,en:0,lw:2,lv:.09,ec:.4,rv:.5,bo:40,ao:57,po:52,fl:0,once:1,vol:1,
+ bass:{a:'R:8 R:8'},drum:{a:{k:'x.......x.......'},z:{k:'x...............'}},
+ parts:{L:{ch:'Am F,E Am Am',pd:1,bp:'a',dp:'a a z -',ld:'e5:6 d5:2 c5:8 | a4:4 c5:4 b4:4 g#4:4 | a4:32'}},
+ form:'L',loop:0}};
+// fills: replace the drums from step f to the end of the bar (chosen at random every 4th bar and at the end of each part)
+const MUFILL={soft:[{f:12,s:'............g.gx'},{f:13,s:'.............ggx'},{f:12,h:'............xxxo'}],
+ small:[{f:12,s:'............xxXX',k:'............x...'},{f:12,t:'............xxxx'},{f:12,s:'............x.xX',k:'............x.x.'},{f:12,s:'............gxgX',t:'.............x.x'}],
+ big:[{f:8,s:'........x.x.xxXX',k:'........x...x...'},{f:8,t:'........x.x.xxxx',k:'........x.......'},{f:8,s:'........ggxxxxXX',k:'........x.......'},{f:8,s:'........x..x..X.',t:'..........x..x.x',k:'........x..x..x.'}]};
+const MUQN=['','m','7','m7','M7','sus4','sus2','dim','aug'],MUQ=[[0,4,7],[0,3,7],[0,4,7,10],[0,3,7,10],[0,4,7,11],[0,5,7],[0,2,7],[0,3,6],[0,4,8]];
+const MUDV={'.':0,g:1,x:2,X:3,o:4},MUVEL=[0,.35,.7,1,.7],MUDUTY=[1.5,1.15,.65];
+// ---- song compiler: strings -> typed arrays, run once at init (never in the audio hot path) ----
+function muPc(s){const p={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[s[0].toLowerCase()];if(p===undefined)return null;
+ return s[1]==='#'?[p+1,2]:s[1]==='b'?[p-1,2]:[p,1]}
+function muToks(str){return String(str||'').split(/\s+/).filter(x=>x&&x!=='|').map(x=>{const i=x.indexOf(':');return[i<0?x:x.slice(0,i),i<0?1:parseInt(x.slice(i+1),10)]})}
+function muMel(str,len,err,id){const n=new Int16Array(len),l=new Uint8Array(len);let pos=0;
+ for(const[nm,d]of muToks(str)){if(!(d>0)){err.push(id+': bad length '+nm);continue}
+  if(nm!=='.'){const r=muPc(nm),o=r?parseInt(nm.slice(r[1]),10):NaN;if(!r||isNaN(o))err.push(id+': bad note '+nm);else if(pos<len){n[pos]=12*(o+1)+r[0];l[pos]=Math.min(255,d)}}
+  pos+=d}
+ if(pos!==len)err.push(id+': melody is '+pos+' steps, expected '+len);return{n,l}}
+function muPat(str,err,id){const c=new Int8Array(16).fill(-1),d=new Uint8Array(16);let pos=0;
+ for(const[nm,du]of muToks(str)){if(nm!=='.'&&pos<16){const k=/^\d$/.test(nm)?+nm:'ROFTSLHD'.indexOf(nm);if(k<0)err.push(id+': bad token '+nm);else{c[pos]=k;d[pos]=du}}pos+=du}
+ if(pos!==16)err.push(id+': pattern is '+pos+' steps');return{c,d}}
+function muDrums(o,err,id){const r={f:o.f||0};for(const ln of['k','s','h','t','c']){const a=new Uint8Array(16),s=o[ln]||'';if(s&&s.length!==16)err.push(id+'.'+ln+': lane is not 16 steps');
+ for(let i=0;i<16&&i<s.length;i++)a[i]=MUDV[s[i]]||0;r[ln]=a}return r}
+function muCompile(){const err=AU.err=[],out={};
+ for(const k in MUFILL)MUFILL[k]=MUFILL[k].map((f,i)=>f.k&&f.k.BYTES_PER_ELEMENT?f:muDrums(f,err,'fill.'+k+i));
+ for(const name in SONGS){const S=SONGS[name],pats={b:{},a:{},d:{}};
+  for(const k in S.bass||{})pats.b[k]=muPat(S.bass[k],err,name+'.bass.'+k);
+  for(const k in S.arp||{})pats.a[k]=muPat(S.arp[k],err,name+'.arp.'+k);
+  for(const k in S.drum||{})pats.d[k]=muDrums(S.drum[k],err,name+'.drum.'+k);
+  const lst=(v,tb,id)=>v?String(v).split(/\s+/).map(x=>{if(x==='-')return null;if(!tb[x])err.push(id+': no pattern '+x);return tb[x]||null}):null;
+  const parts={};
+  for(const pn in S.parts){const src=Object.assign({},S.parts[S.parts[pn].from]||{},S.parts[pn]),id=name+'.'+pn,ch=String(src.ch||'').trim().split(/\s+/),n=ch.length;
+   const P={n,cr:new Int8Array(n*2+1),cq:new Int8Array(n*2+1),ln:null,ll:null,pd:src.pd||0,dbl:src.dbl||0,
+    bp:lst(src.bp,pats.b,id),ap:lst(src.ap,pats.a,id),ap2:lst(src.ap2,pats.a,id),dp:lst(src.dp,pats.d,id)};
+   ch.forEach((tok,b)=>{const h=tok.split(',');for(let j=0;j<2;j++){const cs=h[j]||h[0],r=muPc(cs),q=r?MUQN.indexOf(cs.slice(r[1])):-1;
+    if(!r||q<0)err.push(id+': bad chord '+cs);P.cr[b*2+j]=r?(r[0]+12)%12:0;P.cq[b*2+j]=q<0?0:q}});
+   P.cr[n*2]=-1;
+   if(src.ld){const m=muMel(src.ld,n*16,err,id);P.ln=m.n;P.ll=m.l}
+   parts[pn]=P}
+  const F=String(S.form).split(/\s+/).map(x=>{if(!parts[x])err.push(name+': no part '+x);return parts[x]}).filter(Boolean);
+  out[name]={name,bpm:S.bpm,spb:15/S.bpm,sw:S.sw||0,en:S.en||0,lw:S.lw==null?1:S.lw,aw:S.aw==null?0:S.aw,pw:S.pw==null?2:S.pw,lv:S.lv||.09,
+   ec:S.ec||0,rv:S.rv==null?.3:S.rv,bo:S.bo||36,ao:S.ao||57,po:S.po||55,fl:S.fl||0,crash:S.crash||0,once:!!S.once,loop:S.loop||0,vol:S.vol||1,F}}
+ AU.S=out}
+// ---- instruments ----
+// pulse wave with the given duty cycle (Fourier series of a 0/1 pulse), built once per duty
+function muPulse(c,duty){const N=40,re=new Float32Array(N),im=new Float32Array(N);
+ for(let n=1;n<N;n++){const a=2*Math.PI*n*duty;re[n]=Math.sin(a)/(n*Math.PI);im[n]=(1-Math.cos(a))/(n*Math.PI)}return c.createPeriodicWave(re,im)}
+function muBuild(){const c=AU.ctx,B={};
+ try{AU.pw=[muPulse(c,.125),muPulse(c,.25),muPulse(c,.5)]}catch(e){AU.pw=null}
+ const gn=v=>{const n=c.createGain();n.gain.value=v;return n};
+ const flt=(type,f,q)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
+ const pan=(p,dst)=>{try{const n=c.createStereoPanner();n.pan.value=p;n.connect(dst);return n}catch(e){return dst}};
+ B.fade=gn(1);B.duck=gn(1);B.fade.connect(B.duck);B.duck.connect(AU.mus);const mix=B.fade;
+ // echo: delay with low/high-passed feedback so the repeats get darker and thinner
+ B.ein=gn(1);B.dly=c.createDelay(1.5);B.dly.delayTime.value=.3;const elp=flt('lowpass',2400),ehp=flt('highpass',350);B.fb=gn(.33);B.ewet=gn(.6);
+ B.ein.connect(B.dly);B.dly.connect(elp);elp.connect(ehp);ehp.connect(B.fb);B.fb.connect(B.dly);ehp.connect(B.ewet);B.ewet.connect(mix);
+ // reverb: convolver with a decaying-noise impulse generated once
+ B.rin=gn(1);B.rwet=null;try{const cv=c.createConvolver(),sr=c.sampleRate,len=Math.floor(sr*1.4),ir=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const k=1-i/len;d[i]=(Math.random()*2-1)*k*k*k}}
+  cv.buffer=ir;const rlp=flt('lowpass',3500);B.rin.connect(rlp);rlp.connect(cv);B.rwet=gn(.3);cv.connect(B.rwet);B.rwet.connect(mix)}catch(e){B.rwet=null}
+ // lead: Haas-style stereo (dry left, 11 ms later right) for width; echo + reverb sends
+ B.ld=gn(1);const ll=pan(-.4,mix);B.ld.connect(ll);if(ll!==mix){try{const hd=c.createDelay(.05);hd.delayTime.value=.011;B.ld.connect(hd);hd.connect(pan(.4,mix))}catch(e){}}
+ B.lde=gn(.3);B.ld.connect(B.lde);B.lde.connect(B.ein);const lr=gn(.25);B.ld.connect(lr);lr.connect(B.rin);
+ B.ar=gn(1);B.ar.connect(pan(.3,mix));B.are=gn(.25);B.ar.connect(B.are);B.are.connect(B.ein);const ar=gn(.2);B.ar.connect(ar);ar.connect(B.rin);
+ B.bs=flt('lowpass',1100,.7);B.bs.connect(mix);
+ B.pd=flt('lowpass',1300,.5);B.pd.connect(mix);const pr=gn(.6);B.pd.connect(pr);pr.connect(B.rin);
+ B.dr=gn(1);B.dr.connect(mix);const dr=gn(.12);B.dr.connect(dr);dr.connect(B.rin);
+ B.hat=flt('highpass',7000);B.hat.connect(pan(-.2,B.dr));B.sn=flt('bandpass',1900,.8);B.sn.connect(B.dr);B.cr=flt('highpass',4200);B.cr.connect(pan(.25,B.dr));
+ muCompile();AU.B=B}
+function mvEnd(){AU.mv--}
+function muWave(o,w){if(typeof w==='string'){o.type=w;return 1}if(AU.pw){o.setPeriodicWave(AU.pw[w]);return MUDUTY[w]}o.type='square';return .65}
+// one enveloped oscillator: w = duty index 0..2 or an oscillator type; returns the oscillator
+function muV(w,f,t,dur,vol,dst,att,rel,det){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();vol*=muWave(o,w);o.frequency.value=f;
+ if(det&&o.detune)o.detune.value=det;if(dur<att+.02)dur=att+.02;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setTargetAtTime(vol*.7,t+att,.12);g.gain.setTargetAtTime(0,t+dur,rel*.3);
+ o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+rel*1.6);AU.mv++;o.onended=mvEnd;return o}
+// lead: two slightly detuned pulses, delayed vibrato on long notes
+function muLead(n,t,dur,vol,w){const B=AU.B,f=mf(n),a=muV(w,f,t,dur,vol,B.ld,.012,.12,-5),b=muV(w,f,t,dur,vol*.5,B.ld,.012,.12,7);
+ if(dur>.3&&a.detune)try{const c=AU.ctx,l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t+.14);lg.gain.linearRampToValueAtTime(16,t+.42);
+  l.connect(lg);lg.connect(a.detune);lg.connect(b.detune);l.start(t);l.stop(t+dur+.2)}catch(e){}}
+// bass: triangle plus a quiet low-passed 25% pulse so it is still heard on phone speakers
+function muBass(n,t,dur,vol){const f=mf(n);muV('triangle',f,t,dur,vol,AU.B.bs,.006,.05);muV(1,f,t,dur,vol*.4,AU.B.bs,.006,.05)}
+function muPad(root,q,t,dur,vol){const c=AU.ctx,T=AU.trk,g=c.createGain(),base=muWin(root,T.po);let m=1;
+ for(let i=0;i<q.length&&i<4;i++){const o=c.createOscillator();m=muWave(o,T.pw);o.frequency.value=mf(base+q[i]);if(o.detune)o.detune.value=(i&1)?4:-4;o.connect(g);o.start(t);o.stop(t+dur+.8);if(!i){AU.mv++;o.onended=mvEnd}}
+ vol*=m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.35,dur*.4));g.gain.setTargetAtTime(0,t+dur,.18);g.connect(AU.B.pd)}
+function muNz(t,dur,vol,dst){const c=AU.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=AU.noise;s.loop=true;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(g);g.connect(dst);s.start(t,Math.random()*.8);s.stop(t+dur+.02);AU.mv++;s.onended=mvEnd}
+// pitched drum (kick, tom, snare body): triangle with a fast pitch drop
+function muDrum(f0,f1,t,dur,vol){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.45);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AU.B.dr);o.start(t);o.stop(t+dur+.02);AU.mv++;o.onended=mvEnd}
+function muWin(pc,lo){return lo+(((pc-lo)%12)+12)%12}
+function muBassN(T,root,q,k){const r=muWin(root,T.bo);switch(k){case 1:return r+12;case 2:return r+(q[2]||7);case 3:return r+q[1];case 4:return r+(q[3]||12);case 5:return r+(q[2]||7)-12;case 6:return r+1;case 7:return r-1}return r}
+// ---- sequencer ----
+function auWant(){const w=AU.want;if(typeof w==='string'&&AU.S[w])return w;
+ try{return(typeof MODE!=='undefined'&&MODE==='title')?'title':AU.battle?'battle':'calm'}catch(e){return AU.battle?'battle':'calm'}}
+function muPaused(){try{if(typeof SCR!=='undefined'&&SCR==='pause')return true;return typeof G!=='undefined'&&!!G&&!!G.paused&&!(typeof MODE!=='undefined'&&MODE==='title')}catch(e){return false}}
+function muStart(w,t){const T=AU.S[w],B=AU.B;AU.cur=w;AU.trk=T;AU.fi=0;AU.bar=0;AU.st=0;AU.lp=0;AU.pend='';AU.fill=null;AU.done='';AU.spb=T.spb;
+ try{B.dly.delayTime.setTargetAtTime(Math.min(1.4,T.spb*3),t,.03);B.lde.gain.setTargetAtTime(T.ec,t,.1);B.are.gain.setTargetAtTime(T.ec*.8,t,.1);if(B.rwet)B.rwet.gain.setTargetAtTime(T.rv,t,.2)}catch(e){}}
+function muPick(a){return a[(Math.random()*a.length)|0]}
+// schedule one 16th step at time t
+function muStep(t){const w=AU.w;
+ if(!AU.trk){if(w===AU.done)return;muStart(w,t)}
+ else if(w!==AU.cur){const s=AU.st;if(s===0||(AU.S[w].once&&(s&3)===0))muStart(w,t);else if(AU.pend!==w){AU.pend=w;AU.pendAt=s}}
+ else AU.pend='';
+ const T=AU.trk,s=AU.st,P=T.F[AU.fi],bar=AU.bar,spb=AU.spb,i16=bar*16+s,hb=bar*2+(s>>3),B=AU.B,dp=P.dp?P.dp[bar%P.dp.length]:null;
+ if(s===0){AU.fill=null;if(T.fl&&dp){const last=bar===P.n-1;if(T.fl>1&&last&&P.n>=4)AU.fill=muPick(MUFILL.big);else if((bar&3)===3||last)AU.fill=muPick(T.fl>1?MUFILL.small:MUFILL.soft)}}
+ let fm=T.vol;
+ if(AU.pend){const N=AU.S[AU.pend];if(N.en>T.en){if(s>=12&&!AU.fill)AU.fill=muPick(MUFILL.small)}else fm*=1-.75*(s-AU.pendAt+1)/(16-AU.pendAt)}
+ const tt=t+((s&1)?T.sw*spb:0),busy=AU.mv>44,root=P.cr[hb],q=MUQ[P.cq[hb]];
+ // pad: on each chord change
+ if(P.pd&&!busy&&(s===0||(s===8&&(root!==P.cr[hb-1]||P.cq[hb]!==P.cq[hb-1])))){const one=s===0&&P.cr[hb+1]===root&&P.cq[hb+1]===P.cq[hb];muPad(root,q,t,(one?16:8)*spb,.032*P.pd*fm)}
+ // lead (+ optional doubling voice)
+ const ln=P.ln?P.ln[i16]:0;if(ln>0){const d=P.ll[i16]*spb*.92;muLead(ln,tt,d,T.lv*fm,T.lw);if(P.dbl&&!busy)muV(T.lw===2?1:2,mf(ln+P.dbl),tt,d,T.lv*.45*fm,B.ld,.01,.1)}
+ // bass
+ if(P.bp){const pt=P.bp[bar%P.bp.length];if(pt&&pt.c[s]>=0)muBass(muBassN(T,root,q,pt.c[s]),tt,pt.d[s]*spb*.9,.18*fm)}
+ // arpeggio
+ const al=(AU.lp&1)&&P.ap2?P.ap2:P.ap;if(al&&!busy){const pt=al[bar%al.length];if(pt&&pt.c[s]>=0){const k=pt.c[s],L=q.length;
+  muV(T.aw,mf(muWin(root,T.ao)+q[k%L]+12*((k/L)|0)),tt,pt.d[s]*spb*.85,.06*fm,B.ar,.003,.08)}}
+ // drums (a fill replaces the pattern from its start step)
+ const D=(AU.fill&&s>=AU.fill.f)?AU.fill:dp;
+ if(D){let v=D.k[s];if(v)muDrum(230,48,tt,.3,.6*MUVEL[v]*fm);
+  v=D.s[s];if(v){muNz(tt,.06+.08*MUVEL[v],.4*MUVEL[v]*fm,B.sn);muDrum(220,150,tt,.09,.13*MUVEL[v]*fm)}
+  v=D.h[s];if(v&&!busy)muNz(tt,v===4?.22:.035,(v===4?.1:.13*MUVEL[v])*fm*(.8+.4*Math.random()),B.hat);
+  v=D.t[s];if(v)muDrum(300*Math.pow(.87,s-(D.f||0)),90,tt,.22,.34*MUVEL[v]*fm);
+  v=D.c[s];if(v)muNz(tt,1.3,.13*fm,B.cr)}
+ if(dp&&T.crash&&s===0&&bar===0)muNz(t,1.3,.12*fm,B.cr);
+ // advance
+ if(++AU.st>=16){AU.st=0;AU.fill=null;if(++AU.bar>=P.n){AU.bar=0;if(++AU.fi>=T.F.length){if(T.once){AU.done=AU.cur;AU.cur='';AU.trk=null}else{AU.fi=T.loop;AU.lp++}}}}}
+// timer: schedule everything due in the next 0.25 s
+function musTick(){try{if(!AU.ok||!AU.B||!AU.ctx||AU.ctx.state!=='running')return;const c=AU.ctx,now=c.currentTime;
+ if(auLv('mus')<=0){AU.nextT=now+.1;AU.cur='';AU.trk=null;return}
+ const dk=muPaused()?.4:1;if(dk!==AU.duck){AU.duck=dk;AU.B.duck.gain.setTargetAtTime(dk,now,.12)}
+ AU.w=auWant();if(AU.nextT<now-.2||AU.nextT>now+1)AU.nextT=now+.05;
+ for(let i=0;i<48&&AU.nextT<now+.25;i++){muStep(AU.nextT);AU.nextT+=AU.spb}}catch(e){AU.lastErr=e;AU.trk=null;AU.cur=''}}

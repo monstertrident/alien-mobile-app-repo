@@ -34,7 +34,10 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0});B.t-=dt;if(B.t>0)re
  else if(dd(q.x,q.y,hx,hy)>35*35&&near===0){q.ord='move';q.tx=hx;q.ty=hy+14;q.ptx=NaN}}
 window.XBT={
  start(diff,seed,bot){newGame(diff,0,1,seed);G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
- sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(MODE==='summary'){MODE='game'}if(G.over||MODE==='victory')break}return this.state()},
+ startH(diff,seed,bot){newInvasion(diff,1,seed);G.bot=bot?1:0;MODE='game';SCR='';return this.hstate()},
+ hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h,c={},h={};for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else h[e.type]=(h[e.type]||0)+1}
+  return{mode:MODE,t:Math.round(G.t),cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),sw:hs.sw.n,ph:hs.sw.ph,swt:Math.round(hs.sw.t),pop:hPop(),cap:hCap(),over:G.over,won:G.won,hq:G.hq&&!G.hq.dead?Math.round(G.hq.hp):0,heart:G.heart&&!G.heart.dead?Math.round(G.heart.hp):0,qlv:G.lv,bio:Math.floor(G.bio),kills:G.stats.kills,lost:G.stats.lost,brood:c,hum:h}},
+ sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(MODE==='summary'){MODE='game'}if(G.over||MODE==='victory')break}return G.pt?this.hstate():this.state()},
  state(){if(!G)return{mode:MODE};const D=G.dir,c={};let hum=0;for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else hum++}
   return{mode:MODE,scr:SCR,wave:D.wave,ph:D.ph,tm:Math.round(D.tm),t:Math.round(G.t),bio:Math.floor(G.bio),dna:Math.floor(G.dna),lv:G.lv,sup:supUsed(),cap:supCap(),humans:hum,over:G.over,won:G.won,
    qhp:G.queen?Math.round(G.queen.hp):0,hhp:G.heart&&!G.heart.dead?Math.round(G.heart.hp):0,kills:G.stats.kills,lost:G.stats.lost,ents:ENTS.length,brood:c,mut:Object.assign({},G.mut),up:Object.assign({},G.up),comp:D.comp}},
@@ -42,6 +45,6 @@ window.XBT={
  act(a,arg){doAct(a,arg,false)},btns(){const r=[];for(let i=0;i<nB;i++){const b=BTN[i];r.push({x:b.x,y:b.y,w:b.w,h:b.h,act:b.act,arg:b.arg,fl:b.fl})}return r},
  view(){return{W:W,H:H,S:S,DPR:DPR,SAFE:Object.assign({},SAFE),L:Object.assign({},L),CVR:Object.assign({},CVR),MODE:MODE,SCR:SCR}},
  toScreen(ix,iy){return[CVR.l+(ix+.5)*CVR.w/W,CVR.t+(iy+.5)*CVR.h/H]},
- world(wx,wy){return this.toScreen(wx-CAM.x,wy-CAM.y)},
+ world(wx,wy){return this.toScreen((wx-CAM.x)*ZM.z,(wy-CAM.y)*ZM.z)},
  err(){return errMsg},
  run(src,args){const f=eval('('+src+')');return f.apply(null,args||[])}};

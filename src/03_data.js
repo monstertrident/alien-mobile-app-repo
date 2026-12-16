@@ -30,8 +30,10 @@ const DEF={
  turret:{t:1,nm:'AUTOTURRET',bld:1,hp:290,ar:2,dmg:7,rng:44,cd:.45,r:4,sight:46,pr:'bullet',air:1,dnaV:6},
  outpost:{t:1,nm:'OUTPOST',bld:1,hp:950,ar:2,r:9,dnaV:40},
  pylon:{t:1,nm:'SHIELD PYLON',bld:1,hp:700,ar:3,dmg:10,rng:50,cd:1,r:4,sight:50,pr:'rail',air:1,dnaV:25},
+ hq:{t:1,nm:'COMMAND POST',bld:1,hp:2400,ar:3,dmg:8,rng:54,cd:.6,r:12,sight:56,pr:'bullet',air:1,dnaV:0},
  mother:{t:1,nm:'MOTHERSHIP',hp:6000,ar:3,r:24,fly:1,noatk:1,big:1,dnaV:250},
 };
+const PACE=1.6;for(const k in DEF){const d=DEF[k];if(d.mt)d.mt*=PACE;if(d.bt)d.bt*=PACE;if(d.gt)d.gt*=PACE}
 const CASTES=['drone','skitter','spitter','brute','flyer'];
 const BLDS=['sac','pit','tower','pool','burrow'];
 const BLDLBL={sac:'SAC',pit:'PIT',tower:'TOWER',pool:'POOL',burrow:'BURROW'};
@@ -55,7 +57,7 @@ function recalcEff(){
  const lv=G?G.lv:1,mut=G?G.mut:{},up=G?G.up:{chitin:0,claws:0,acid:0},dif=G?DIFF[G.diff]:DIFF[1];
  for(const k in DEF){const b=DEF[k];if(b.t!==0)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
   const m=mut[k];
-  if(m==='gorger'){e.carry=9;e.gt=1}
+  if(m==='gorger'){e.carry=9;e.gt=PACE}
   if(m==='mender'){e.heal=3;e.build=2}
   if(m==='razor'){e.spd=47;e.cd=.42;e.dmg=6;e.hp=42}
   if(m==='bloat'){e.hp=54;e.spd=29;e.burst=40;e.bspl=15;e.dmg=0}
@@ -70,6 +72,9 @@ function recalcEff(){
   if(e.dmg){if(e.melee)e.dmg*=1+.15*up.claws;else e.dmg*=1+.15*up.acid}
   if(e.burst)e.burst*=1+.15*up.claws;
  }
+ if(G&&G.pt){const a=G.h.arm;for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
+   if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.bld&&!b.noatk||k==='medic'||k==='dropship')e.hp=Math.round(b.hp*(1+.15*a.arm))}}
+ else for(const k in DEF)if(DEF[k].t===1)delete EFF[k]
 }
 function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m?e.type+'_'+m:e.type}
 function nameOf(e){if(e.t===0){const m=G.mut[e.type];if(m){for(const o of MUTS[e.type])if(o.id===m)return o.nm}}return e.d.nm}

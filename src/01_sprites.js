@@ -81,6 +81,7 @@ function buildSprites(){
  defS('pylon',Hh,[
   ['..kCk..','.CkWkC.','..kCk..','...T...','..tTt..','..tut..','..tTt..','..tut..','.tTuTt.','.tTuTt.','tTTuTTt','tTTTTTt','sssssss'],
   ['..CkC..','.kCWCk.','..CkC..','...T...','..tTt..','..tut..','..tTt..','..tut..','.tTuTt.','.tTuTt.','tTTuTTt','tTTTTTt','sssssss']]);
+ defS('hq',Hh,[hqRows(0),hqRows(1)]);
  defS('mother',Hh,[motherRows(0),motherRows(1)]);
 
  // ---------- HIVE STRUCTURES (procedural) ----------

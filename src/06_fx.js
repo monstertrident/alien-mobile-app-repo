@@ -3,8 +3,8 @@ const NP=900,PX=new Float32Array(NP),PY=new Float32Array(NP),PVX=new Float32Arra
 // type 0 normal, 1 additive glow
 function part(x,y,vx,vy,life,col,size,type,grav){const i=pHead;pHead=(pHead+1)%NP;PX[i]=x;PY[i]=y;PVX[i]=vx;PVY[i]=vy;PL[i]=life;PML[i]=life;PC[i]=col;PSZ[i]=size||1;PTY[i]=type||0;PGR[i]=grav||0}
 function partsUpd(dt){for(let i=0;i<NP;i++){if(PL[i]<=0)continue;PL[i]-=dt;PX[i]+=PVX[i]*dt;PY[i]+=PVY[i]*dt;PVY[i]+=PGR[i]*dt;const dr=1-dt*1.5;PVX[i]*=dr;PVY[i]*=dr}}
-function partsDraw(cx,cy,add){for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;const x=(PX[i]-cx)|0,y=(PY[i]-cy)|0;if(x<-4||y<-4||x>W+4||y>H+4)continue;
- const s=PL[i]<PML[i]*.3&&PSZ[i]>1?PSZ[i]-1:PSZ[i];ctx.fillStyle=PC[i];if(add)ctx.globalAlpha=Math.min(1,PL[i]/PML[i]*1.6);ctx.fillRect(x,y,s,s)}if(add)ctx.globalAlpha=1}
+function partsDraw(cx,cy,add){const hd=hdOn(),hs=hd?.62:1;for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;let x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;
+ let s=PL[i]<PML[i]*.3&&PSZ[i]>1?PSZ[i]-1:PSZ[i];ctx.fillStyle=PC[i];if(add)ctx.globalAlpha=Math.min(1,PL[i]/PML[i]*1.6);if(hd){s*=hs;x-=s*.2;y-=s*.2}else{x|=0;y|=0}ctx.fillRect(x,y,s,s)}if(add)ctx.globalAlpha=1}
 // ---- projectiles ----
 const NQ=400,QX=new Float32Array(NQ),QY=new Float32Array(NQ),QSX=new Float32Array(NQ),QSY=new Float32Array(NQ),QTX=new Float32Array(NQ),QTY=new Float32Array(NQ),QT=new Float32Array(NQ),QD=new Float32Array(NQ),QA=new Float32Array(NQ),QDM=new Float32Array(NQ),QSP=new Float32Array(NQ),QTM=new Uint8Array(NQ),QK=new Uint8Array(NQ),QL=new Uint8Array(NQ),QPI=new Uint8Array(NQ),QOX=new Float32Array(NQ),QOY=new Float32Array(NQ);
 const QTG=new Array(NQ).fill(null),QSRC=new Array(NQ).fill(null);let qHead=0;
@@ -20,10 +20,10 @@ function projUpd(dt){for(let i=0;i<NQ;i++){if(!QL[i])continue;const t=QTG[i];if(
  if(QSP[i]>0){blast(x,y+2,QSP[i],QDM[i],QTM[i],src&&!src.dead?src:null,k===3&&t&&t.z>3);if(k===6){fxBoom(x,y,QSP[i]*.8);sfx('boom',x,y)}else{fxAcidSplash(x,y,QSP[i]);sfx('splat',x,y)}}
  else if(t&&!t.dead&&!t.hid){hurt(t,QDM[i],src&&!src.dead?src:null,QPI[i]);if(QTM[i]===0){for(let n=0;n<4;n++)part(x,y,rr(-25,25),rr(-25,10),.35,k===2?'#a46ad6':'#7cff4f',1,0,60)}else{part(x,y,rr(-15,15),rr(-15,15),.15,'#ffc23d',1,1,0);sfx('hit',x,y)}}
  else{part(x,y,0,0,.3,QTM[i]?'#ffc23d':'#7cff4f',1,0,0)}}}
-function projDraw(cx,cy){for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<-6||y<-6||x>W+6||y>H+6)continue;
+function projDraw(cx,cy){for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<VX0-6||y<VY0-6||x>VX1+6||y>VY1+6)continue;
  switch(QK[i]){case 1:ctx.fillStyle='#2fa83f';ctx.fillRect(x-1,y-1,2,2);ctx.fillStyle='#d4ff9a';ctx.fillRect(x,y-1,1,1);break;
  case 2:ctx.fillStyle='#a46ad6';ctx.fillRect(x-1,y,2,1);ctx.fillStyle='#ffb3dc';ctx.fillRect(x,y,1,1);break;
- case 3:ctx.drawImage(glowSpr(3,'#7cff4f'),x-3,y-3);ctx.fillStyle='#d4ff9a';ctx.fillRect(x-1,y-1,2,2);break;
+ case 3:dImg(glowSpr(3,'#7cff4f'),x-3,y-3);ctx.fillStyle='#d4ff9a';ctx.fillRect(x-1,y-1,2,2);break;
  case 4:ctx.fillStyle='#1f5e2e';ctx.fillRect(x-2,y-1,4,3);ctx.fillStyle='#7cff4f';ctx.fillRect(x-1,y-1,2,2);ctx.fillStyle='#d4ff9a';ctx.fillRect(x-1,y-1,1,1);break;
  case 5:{const ox=(QOX[i]-cx)|0,oy=(QOY[i]-cy)|0;ctx.fillStyle='#ffe14d';ctx.fillRect(x,y,1,1);ctx.fillStyle='#ffc23d';ctx.fillRect((x+ox)>>1,(y+oy)>>1,1,1);break}
  case 6:ctx.fillStyle='#ff7a1a';ctx.fillRect(x-1,y-1,2,2);ctx.fillStyle='#ffe14d';ctx.fillRect(x,y-1,1,1);break}}}
@@ -34,7 +34,7 @@ function buildDecals(){const cols=[['#3e1a3a','#6b1f5e','#8a2a6e'],['#123b1c','#
  for(let k=0;k<4;k++)for(let v=0;v<3;v++){const s=7+v*2,c=mkCv(s,s),x=cx2d(c),R=mulberry32(k*31+v*7+1);for(let n=0;n<s*2.2;n++){const a=R()*TAU,d=R()*s*.45;x.fillStyle=cols[k][(R()*3)|0];x.fillRect(Math.round(s/2+Math.cos(a)*d),Math.round(s/2+Math.sin(a)*d*.6),1+(R()<.3?1:0),1)}decSpr.push(c)}}
 function decal(x,y,k,big){const d=DEC[dHead];dHead=(dHead+1)%DEC.length;d.x=x;d.y=y;d.t=big?40:22;d.k=k*3+(big?2:(Math.random()*2|0));d.s=0}
 function decUpd(dt){for(const d of DEC)if(d.t>0)d.t-=dt}
-function decDraw(cx,cy){for(const d of DEC){if(d.t<=0)continue;const c=decSpr[d.k];const x=(d.x-cx-c.width/2)|0,y=(d.y-cy-c.height/2)|0;if(x<-12||y<-12||x>W||y>H)continue;ctx.globalAlpha=Math.min(1,d.t/6)*.85;ctx.drawImage(c,x,y)}ctx.globalAlpha=1}
+function decDraw(cx,cy){for(const d of DEC){if(d.t<=0)continue;const c=decSpr[d.k];const x=(d.x-cx-c.width/2)|0,y=(d.y-cy-c.height/2)|0;if(x<VX0-12||y<VY0-12||x>VX1||y>VY1)continue;ctx.globalAlpha=Math.min(1,d.t/6)*.85;const h=hdC(c);if(h!==c)ctx.drawImage(h,x,y,c.width,c.height);else ctx.drawImage(c,x,y)}ctx.globalAlpha=1}
 // ---- float texts, beams, rings, markers, pings ----
 const FT=[];for(let i=0;i<30;i++)FT.push({x:0,y:0,t:0,s:'',c:''});let ftH=0;
 function floatT(s,x,y,c){const f=FT[ftH];ftH=(ftH+1)%FT.length;f.x=x;f.y=y;f.t=1.1;f.s=s;f.c=c}
@@ -49,14 +49,14 @@ function ping(x,y){const p=PING[pgH];pgH=(pgH+1)%PING.length;p.x=x;p.y=y;p.t=3}
 const SHK={t:0,m:0};function shake(m){if(!OPT.shake)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
 const FLASH={t:0,c:'#fff'};function flash(c,t){FLASH.c=c;FLASH.t=t||.2}
 function fxUpd(dt){for(const f of FT)if(f.t>0){f.t-=dt;f.y-=dt*12}for(const b of BM)if(b.t>0)b.t-=dt;for(const g of RG)if(g.t>0)g.t-=dt;for(const m of MK)if(m.t>0)m.t-=dt;for(const p of PING)if(p.t>0)p.t-=dt}
-function lineDraw(x0,y0,x1,y1){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<400;i++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
-function circDraw(x,y,r,sq){const n=Math.max(8,(r*5)|0);for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect((x+Math.cos(a)*r)|0,(y+Math.sin(a)*r*(sq||1))|0,1,1)}}
+function lineDraw(x0,y0,x1,y1){if(hdOn()){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(.45,1.2/ZM.z);ctx.beginPath();ctx.moveTo(x0+.5,y0+.5);ctx.lineTo(x1+.5,y1+.5);ctx.stroke();return}x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<400;i++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function circDraw(x,y,r,sq){if(hdOn()){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(.4,1.1/ZM.z);ctx.beginPath();ctx.ellipse(x+.5,y+.5,Math.max(.5,r),Math.max(.3,r*(sq||1)),0,0,TAU);ctx.stroke();return}const n=Math.max(8,(r*5)|0);for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect((x+Math.cos(a)*r)|0,(y+Math.sin(a)*r*(sq||1))|0,1,1)}}
 function fxDraw(cx,cy){
  for(const b of BM){if(b.t<=0)continue;ctx.globalAlpha=Math.min(1,b.t/b.m*1.5);ctx.fillStyle=b.c;lineDraw(b.x0-cx,b.y0-cy,b.x1-cx,b.y1-cy);if(b.t>b.m*.6){ctx.fillStyle='#fff';ctx.fillRect((b.x1-cx)|0,(b.y1-cy)|0,1,1)}}ctx.globalAlpha=1;
  for(const g of RG){if(g.t<=0)continue;const p=1-g.t/g.m;ctx.globalAlpha=1-p*.8;ctx.fillStyle=g.c;circDraw(g.x-cx,g.y-cy,lerp(g.r0,g.r1,p),.6)}ctx.globalAlpha=1;
  for(const m of MK){if(m.t<=0)continue;const r=2+m.t*10,c=['#7cff4f','#4fe3ff','#ff3b4a','#ffe14d'][m.k];ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,m.t*3);circDraw(m.x-cx,m.y-cy,r,.55);
   const x=(m.x-cx)|0,y=(m.y-cy)|0;ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}ctx.globalAlpha=1;
- for(const f of FT){if(f.t<=0)continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,f.x-cx,f.y-cy,f.c,1,1,UIC.sh)}ctx.globalAlpha=1}
+}
 // ---- composite effects ----
 function fxSplat(x,y,r){for(let i=0;i<6+r*2;i++)part(x,y-2,rr(-30,30),rr(-40,5),rr(.3,.7),pick(['#ff5fae','#b8337f','#7cff4f','#6b1f5e']),Math.random()<.3?2:1,0,90);decal(x,y,0,r>4)}
 function fxBigSplat(x,y,r){for(let i=0;i<40;i++)part(x+rr(-r,r),y-rr(0,r),rr(-40,40),rr(-60,0),rr(.5,1),pick(['#ff5fae','#b8337f','#7a2a72','#d8c9a0']),2,0,90);decal(x,y,0,true);decal(x+4,y+2,0,true)}
