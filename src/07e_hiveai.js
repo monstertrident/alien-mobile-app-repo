@@ -28,6 +28,9 @@
 //    Pushes have a cadence: gather at the rally point, push when clearly stronger, fall back when the push is lost.
 //  - counters what it has SEEN: brutes and borers vs turrets / walls (borers dig under fences and gates), spitters vs
 //    walkers and fliers, fewer swarmers vs flamers and arcs, swarmers vs snipers.
+//  - supply plan: once the ascension path is near, ground castes stop at the supply ceiling minus a reserve for the super
+//    broods (hvFlockRes), so the flock always has room; with the flock unlocked and supply full it trades its ground
+//    army on VERTX targets. Eggs never hatch past the cap (they wait), so auto-lay goes off before the clutch fills it.
 //  - late game: ascendant pool and heart once the queen allows, then skyreavers with void lancers behind them (2:1),
 //    the ultra brood when affordable; the flock ascends to orbit when it is big enough for the fleet it sees in the SKY
 //    view, is reinforced while it fights there and comes home to heal when it is losing.
@@ -48,11 +51,17 @@
 // counter: 0..1 how much it counters what it saw; micro: 0 none, 1 some, 2 full (queen, strikes, focus); scout: s between
 // scouting runs; pushK: strength ratio it wants before a push; retK: fall back below this share of the push strength;
 // minP: smallest army it pushes with; deny: 0 none, 1 hunts purges, 2 also plants gut pits on cleared ground; noise:
-// misjudgement of enemy strength; orbP: flock strength (SKY view units) it wants before going up; gene: DNA diligence.
+// misjudgement of enemy strength; orbP: flock strength (SKY view units) it wants before going up; gene: DNA diligence;
+// att: s between macro rounds (tech, buildings, eggs, morphs, drones: how often the player looks at the hive); sacX: most
+// brood sacs it remembers to build (its supply ceiling, see hvCapMax); twX: most spore towers; rf: 1 holds the campaign
+// reinforcement offer and calls it itself; arrive: 1 goes for the landing zone at once; first: s after VERTX arrives
+// before its first push; pcd: s it regroups after a push; armyF: share of the army that pushes (the rest holds home);
+// tAsc: s after VERTX arrives before it starts the ascension path (0: whenever the queen allows, even in the head start);
+// planT: s after VERTX arrives from when it keeps supply free for the super broods (0: already in the head start).
 const HVQ=[
- {apm:1.2,att:9,react:5,dpn:1.25,dmax:12,sacM:2,sacX:7,eggT:3,pool:300,pitAt:.35,tw:1,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:30,twX:4,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1200},
- {apm:2.6,att:4,react:2.2,dpn:1.7,dmax:22,sacM:4,sacX:12,eggT:5,pool:200,pitAt:.55,tw:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:24,twX:7,gene:.85,rf:1,arrive:0,first:240,pcd:70,armyF:.8,tAsc:600},
- {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,twX:9,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:0}];
+ {apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
+ {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
+ {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),2)]}
 // rough fighting value of a unit or defence, for strength estimates (both sides)
@@ -304,12 +313,15 @@ function hvCaste(A,Q){const F=HVA,hv=F.have,lv=G.lv,C=HVA.comp,k=Q.counter;
  const g=(hv.skitter|0)+(hv.spitter|0)*2+(hv.brute|0)*3+(hv.borer|0)*2,sb=brSuperOK();
  if(sb){const rv=hv.reaver|0,ln=hv.lancer|0,flock=rv+ln*1.5;if(!thr||flock*2<g+20||F.sup>F.cap-10)return rv>=ln*2+1?'lancer':'reaver'}
  // on the way to the super broods: keep supply free for them instead of more ground castes
- const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&(!Q.tAsc||G.stats.time>=Q.tAsc*.7);
- if(!thr&&plan&&g>=Math.max(24,120-(hv.drone|0)-48))return null;
+ const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
+ if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)-4))return null;
  const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
   borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
  if(!G.vxOn){w.borer*=.3;w.brute*=.8}
  let best=null,bs=1e9;for(const c in w){if(!(w[c]>0))continue;const s=(hv[c]|0)/w[c];if(s<bs){bs=s;best=c}}return best}
+// the most supply this player builds up to (its brood sacs), and the share it keeps for the super broods
+function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(Q.sacX,30)))}
+function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
 function hvMorph(A,Q){const F=HVA;if(!F.larvae.length)return;let sup=F.sup;
  for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCaste(A,Q);if(!c)return;const d=DEF[c];
   const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup-1+d.sup>F.cap)return;if(!hvAct(A,1))return;
@@ -365,7 +377,7 @@ function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
  const cen=hvCen(main);
  // 2. pushing
  if(A.st==='push'){let tg=A.tg;
-  const tr=hvTrade(),lost=myP<A.p0*Q.retK*(tr?.3:1)||(!tr&&cen&&hvPowSeen(cen[0],cen[1],80)>myP*1.5)||now-A.pT>200||!main.length;
+  const tr=hvTrade(Q),lost=myP<A.p0*Q.retK*(tr?.3:1)||(!tr&&cen&&hvPowSeen(cen[0],cen[1],80)>myP*1.5)||now-A.pT>200||!main.length;
   if(lost){A.st='back';A.pCd=now+Q.pcd;hvGo(A,main,R[0],R[1],'move');return}
   if(!hvTgtAlive(A,tg)){const nt=hvPick(A,Q,myP,cen||R,160);if(nt){A.tg=tg=nt}else{A.st='back';A.pCd=now+Math.min(10,Q.pcd);hvGo(A,main,R[0],R[1],'move');return}}
   // stragglers far behind regroup on the army; the rest attack-move on the target
@@ -377,8 +389,8 @@ function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
  hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove')}
 // the best target within range of from: value over (guard strength, distance); null when none is worth a push
 // trade mode: the super broods are unlocked and the supply is full of ground broods - spend them on VERTX to make room
-function hvTrade(){const F=HVA;return brSuperOK()&&F.sup>=F.cap-8&&F.cap>=100}
-function hvPick(A,Q,myP,from,range){const tr=hvTrade();if(myP<Q.minP*(tr?.5:1))return null;const T=hvTargets(A);let b=null,bs=0;
+function hvTrade(Q){const F=HVA;return brSuperOK()&&F.sup>=F.cap-8&&F.cap>=hvCapMax(Q)-8}
+function hvPick(A,Q,myP,from,range){const tr=hvTrade(Q);if(myP<Q.minP*(tr?.5:1))return null;const T=hvTargets(A);let b=null,bs=0;
  const early=G.vxOn&&G.stats.time<300&&Q.arrive||tr,pk=Q.pushK*(tr?.55:1);
  for(const t of T){const dx=t[0]-from[0],dy=t[1]-from[1],dist=Math.sqrt(dx*dx+dy*dy);if(dist>range)continue;
   const g=hvPowAt(A,t[0],t[1],80,Q)+(early?0:2+G.stats.time*.004);
@@ -392,9 +404,9 @@ function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G
  const R=42+8*lv;let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
  for(const o of S){if(o.dead||o.d.bld&&!o.s.dmg)continue;const s=dd(o.x,o.y,q.x,q.y);if(s<R*R*.7){n+=o.type==='mech'?3:1;if(!o.d.bld)nb++}if(s<ns){ns=s;nf=o}if(s<70*70){fx+=o.x;fy+=o.y}}
  // PSYCHIC SCREAM at a crowd; FRENZY when the army is in a big fight
- if(n>=(Q.micro?3:5)&&G.scrCd<=0&&hvAct(A,1)){scream();return}
+ if(!Q.micro&&A.c%4)return;// a careless player looks at the queen now and then
+ if(n>=(Q.micro>1?3:Q.micro?4:7)&&G.scrCd<=0&&hvAct(A,1)){scream();return}
  if(lv>=3&&G.frzCd<=0){let eng=0;for(const e of F.army)if(e.tgt&&!e.tgt.dead&&e.tgt.t===1)eng++;if(eng>=(Q.micro?7:11)&&hvAct(A,1)){frenzy();return}}
- if(!Q.micro&&A.c%4)return;
  // step out of an orbital strike marker
  if(Q.micro>=1){for(const s of G.dir.strikes)if(dd(s.x,s.y,q.x,q.y)<(s.r+q.r+6)*(s.r+q.r+6)){const dx=q.x-s.x,dy=q.y-s.y,dl=Math.hypot(dx,dy)||1;hvQMove(A,q,q.x+dx/dl*(s.r+14),q.y+dy/dl*(s.r+14));return}}
  // hurt and under fire: back off (toward the heart when it is safer, else away from the foes)
@@ -412,12 +424,17 @@ function hvSpace(A,Q){const F=HVA,m=G.ms,now=G.t;if(!G.vxOn||!m||m.dead||brCanAs
   if((T.ratio<(Q.micro?.45:.3)&&T.ms>.3)||(dying&&T.ratio<.8)){if(hvAct(A,1)){const R=hvRally();brOrderReturn(F.up,R[0],R[1]);A.flT=now}return}
   if(rd.length&&(rp>=3||rd.some(e=>e.type==='ultra'))&&!dying&&hvAct(A,1))brOrderAscend(rd);return}
  if(now-A.flT<25||dying||!rd.length)return;
- const need=Q.orbP*(.55+.25*T.aeg+.12*T.wh)*(T.ms<.5?.7:1);
+ const need=Math.min(Q.orbP*(.55+.25*T.aeg+.12*T.wh)*(T.ms<.5?.7:1),hvFlockRes(Q)*.43);
  if((rp>=need||rp>=8&&F.sup>=F.cap-4)&&!(A.thr&&A.thr.on&&A.thr.home)&&hvAct(A,1)){brOrderAscend(rd);A.fp0=rp}}
 
 // ---------------- campaign reinforcements ----------------
-function hvReinf(A,Q){if(!Q.rf||!cmpCanCall(0))return;const left=cmpRfLeft(0);
- if(left<4||(A.thr&&A.thr.on&&A.thr.home)||G.pre||A.st==='push'){if(hvAct(A,1))cmpCall(0)}}
+// (a seedstone brings ground broods past the supply cap: on the way to the super broods it is let go unless the hive
+// is attacked, so the flock keeps its room)
+function hvReinf(A,Q){if(!Q.rf||!cmpCanCall(0))return;const left=cmpRfLeft(0),F=HVA,home=A.thr&&A.thr.on&&A.thr.home;
+ let fs=0;for(const e of F.flock)fs+=e.d.sup||0;for(const e of F.up)fs+=e.d.sup||0;
+ const plan=brSuperOK()||brPoolAsc()||G.lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
+ if(!home&&plan&&F.sup-fs+8>hvCapMax(Q)-hvFlockRes(Q))return;
+ if(left<4||home||G.pre||A.st==='push'){if(hvAct(A,1))cmpCall(0)}}
 
 // ---------------- summary for tests ----------------
 function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=0,b=0,z=0,cp=0;for(const k in iv.u)u++;for(const k in iv.b){b++;if(iv.b[k][0]==='hq')cp++}for(const k in iv.z)z++;
