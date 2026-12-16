@@ -34,7 +34,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  terDrawBegin(cx,cy);for(const e of DRAW){if(e.sk>=TER.vk)terDrawTo(e.sk);drawEnt(e,cx,cy,t)}terDrawTo(1e9);// rocks and trees sorted in with the units
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
- fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);
+ fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
  for(const e of DRAW)drawBars(e,cx,cy);
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);
  if(UI.place&&!DEF[UI.place].wall){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
@@ -71,6 +71,7 @@ function drawUnder(e,cx,cy){if(e.hid||e.fh)return;const x=e.x-cx,y=e.y-cy;if(x<V
  if(e.sel||UI.info===e){const rx=e.r+(e.d.bld?4:2),ry=Math.ceil(rx*.55),c=e.t===G.pt?'#7cff4f':'#ff3b4a';dImg(ellSpr(rx,ry,c,true,1),rnd(x-rx),rnd(y-ry+1))}}
 function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-60||y>VY1+70)return;const left=e.face<0,wh=e.fl>0;
  if(e.elD&&typeof elDrawEnt==='function'&&elDrawEnt(e,x,y,t,left,wh))return;// Dreadcrown units, turned troops (07i_elite.js)
+ if((e.d.wdraw||e.wth>0)&&typeof watchDrawEnt==='function'&&watchDrawEnt(e,x,y,t,left,wh))return;// watch towers, jeeps, withering skitters (07j)
  switch(e.type){
  case'dropship':{const yy=y-e.z;dS('dropship',e.ph==='unload'?1:0,x,yy+5,left,wh);if(RUN&&e.z>1&&Math.random()<.8){part(e.x-6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0);part(e.x+6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0)}return}
  case'turret':{if((e.lvl|0)>1&&typeof bldDrawTurret==='function'){bldDrawTurret(e,x,y,t,wh);return}dS('turret',0,x,y+3,false,wh);const tg=e.tgt;let a=e.face<0?Math.PI:0;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y,tg.x-e.x);ctx.fillStyle='#a9c1d9';if(hdOn()){ctx.fillRect(x-.5,y-3.5,1,1);ctx.strokeStyle='#a9c1d9';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+Math.cos(a)*5.5,y-3+Math.sin(a)*3.9);ctx.stroke()}else for(let i=1;i<6;i++)ctx.fillRect((x+Math.cos(a)*i)|0,(y-3+Math.sin(a)*i*.7)|0,1,1);return}
@@ -96,7 +97,7 @@ function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-c
 function drawBars(e,cx,cy){if(e.hid||e.dead||e.fh)return;const show=e.sel||e.hurt>0||UI.info===e||(e.d.bld&&(e.hp<e.mhp*.995||e.prog<1))||(e.t===1&&e.d.bld&&!e.d.wall);if(!show)return;
  if(e.type==='egg'&&!e.sel&&e.hurt<=0)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-30||x>VX1+30||y<VY0-60||y>VY1+20)return;
  const hd=hdOn(),u=hd?clamp(1.6/ZM.z,.45,1):1,o=hd?u*.5:1;
- const w=e.d.bld?e.r*2+2:Math.max(6,e.r*2+1),top=y-e.z-(e.d.bld?e.r*1.7+7:e.r*2+6),bx=hd?rnd(x-w/2):(x-w/2)|0,by=hd?rnd(top+2-2*u):top|0,f=clamp(e.hp/e.mhp,0,1);
+ const w=e.d.bld?e.r*2+2:Math.max(6,e.r*2+1),top=y-e.z-(e.d.bld?e.d.barY||e.r*1.7+7:e.r*2+6),bx=hd?rnd(x-w/2):(x-w/2)|0,by=hd?rnd(top+2-2*u):top|0,f=clamp(e.hp/e.mhp,0,1);
  ctx.fillStyle=UIC.sh;ctx.fillRect(bx-o,by-o,w+o*2,u*2+o*2);ctx.fillStyle=e.t===0?'#2a0a1a':'#0a1a2a';ctx.fillRect(bx,by,w,u*2);
  ctx.fillStyle=e.shield?'#4fe3ff':f>.55?(e.t===0?'#7cff4f':'#4fe3ff'):f>.28?'#ffc23d':'#ff3b4a';ctx.fillRect(bx,by,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),u*2);
  if(e.prog<1){ctx.fillStyle='#ffe14d';ctx.fillRect(bx,by+u*3,hd?w*e.prog:Math.ceil(w*e.prog),u)}

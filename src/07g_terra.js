@@ -393,7 +393,7 @@ function terUpdate(dt){const T=G.ter;if(!T||!MAP||!MAP.obj)return;
    if(j.p>=1){if(j.k==='ovg'){T.j.splice(i,1);terMakeBlister(tg,j)}else{j.f=j.o<0?TERC.burnFuse:TERC.fuse;terSfx('arm',tg.x,tg.y);if(j.t===G.pt)toast(j.o<0?'INCENDIARIES SET':'CHARGES SET - STAND CLEAR',UIC.wa)}}}}
  if(TER.fires)for(let i=TER.fires.length-1;i>=0;i--){const f=TER.fires[i];f.t-=dt;if(f.t<=0){TER.fires.splice(i,1);continue}
   if(Math.random()<dt*30)part(f.x+rr(-5,5),f.y+rr(-2,2),rr(-6,6),rr(-30,-12),rr(.3,.6),pick(['#ffe14d','#ffc23d','#ff7a1a','#ff3b4a']),Math.random()<.4?2:1,1,-20)}
- for(const[i,e]of TER.bl)if(e.dead){const o=MAP.obj[i];if(o&&o.ovg&&!o.off)terBurst(o);else TER.bl.delete(i)}// a blister shot down
+ for(const[i,e]of TER.bl)if(e.dead){const o=MAP.obj[i];if(o&&o.ovg&&!o.off){if(e.sold){TER.bl.delete(i);o.bs=0;terRemove(o);terFx('burst',o)}else terBurst(o)}else TER.bl.delete(i)}// a blister shot down (sold: it dissolves, no skitters)
  TER.acc+=dt;if(TER.acc<.25)return;const st=TER.acc;TER.acc=0;terFungus(st);terRegrow(st);terMemo()}
 function terBlinkPrev(j,f0){const F=j.o<0?TERC.burnFuse:TERC.fuse,e=Math.max(0,F-f0);return(3.2*e+2.2*e*e)%1}
 function terRefund(j){if(j.t)G.h.cr+=j.c;else G.bio+=j.c}
@@ -425,21 +425,22 @@ function terChanged(o,prev){const T=G.ter;if(!o.ch){o.ch=1;o.sv=[prev,prev];T.o.
  miniCv=null}
 function terRemove(o){const prev=terCode(o);o.wm=o.ovg?1:0;o.ovg=0;o.off=1;const fl=terFlora(o);o.rg=fl?-1:-2;o.rgT=fl?TERC.rgWait[o.k]:0;
  const i=MAP.rocks.indexOf(o);if(i>=0)MAP.rocks.splice(i,1);G.ter.st.dem++;terChanged(o,prev)}
-function terMakeBlister(o,j){const prev=terCode(o);o.ovg=1;o.bs=terBn(o);G.ter.st.ovg++;terChanged(o,prev);terBlisterEnt(o);terFx('mound',o);
+function terMakeBlister(o,j){const prev=terCode(o);o.ovg=1;o.bs=terBn(o);G.ter.st.ovg++;terChanged(o,prev);const be=terBlisterEnt(o);if(j&&j.c>0)be.paid=j.c;terFx('mound',o);
  if(j&&j.t===G.pt)toast('HIVE BLISTER READY - '+o.bs+' SKITTERS INSIDE',UIC.mg)}
 function terBlisterEnt(o){if(!SPR.blister)defS('blister',null,[['.']]);const e=spawn('blister',o.x,o.y),f=terSize(o);e.r=o.r;e.mhp=e.hp=Math.round(TERC.bhp[0]+(TERC.bhp[1]-TERC.bhp[0])*f);
  e.toi=o.i;e.ovg=1;e.prog=1;e.cr=0;TER.bl.set(o.i,e);return e}
-// the blister is gone (shot down, or blown up): goo rubble, and the skitters inside scramble out (as supply allows)
+// the blister is gone (shot down, or blown up): goo rubble, and the skitters inside scramble out. They take no supply but
+// wither after a while (07j watchFreeSkitter)
 function terBurst(o){const be=TER.bl.get(o.i);TER.bl.delete(o.i);if(be&&!be.dead){be.dead=1;be.hp=0;be.sel=0;G.blkDirty=1}
  const n=o.bs|0;o.bs=0;terRemove(o);TER.splits.push({o:o,t:0});
- const room=Math.max(0,supCap()-supUsed()),k=Math.min(n,room),out=[];
+ const k=n,out=[];
  for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*1.25+rr(-.3,.3),e=spawn('skitter',o.x+Math.cos(a)*o.r*.35,o.y+Math.sin(a)*o.r*.25);
-  e.vx=Math.cos(a)*70;e.vy=Math.sin(a)*45;e.stun=.25;e.ord='idle';e.gx=e.x+Math.cos(a)*14;e.gy=e.y+Math.sin(a)*10;out.push(e)}
+  e.vx=Math.cos(a)*70;e.vy=Math.sin(a)*45;e.stun=.25;e.ord='idle';e.gx=e.x+Math.cos(a)*14;e.gy=e.y+Math.sin(a)*10;if(typeof watchFreeSkitter==='function')watchFreeSkitter(e);out.push(e)}
  let f=null,fs=90*90;for(const v of ENTS)if(!v.dead&&v.t===1&&!v.sp&&!v.hid&&v.z<=3){const d=dd(v.x,v.y,o.x,o.y);if(d<fs){fs=d;f=v}}
  if(f)for(const e of out){e.ord='amove';e.tx=f.x;e.ty=f.y;e.gx=f.x;e.gy=f.y;e.ptx=NaN}
  G.sup=supUsed();terFx('burst',o);for(let i=k;i<n;i++)fxSplat(o.x+rr(-o.r,o.r)*.5,o.y+rr(-2,2),2);
  const vt=fogView(),seen=vt<0||fogSees(vt,o.x,o.y);
- if(G.pt===0)toast(k?'BLISTER BURST - '+k+' SKITTER'+(k>1?'S':'')+' OUT'+(k<n?' ('+(n-k)+' LOST: NO SUPPLY ROOM)':''):'BLISTER BURST - NO SUPPLY ROOM FOR THE SKITTERS',k?UIC.mg:UIC.wa);
+ if(G.pt===0)toast(k?'BLISTER BURST - '+k+' FREE SKITTER'+(k>1?'S':'')+' OUT, THEY WITHER IN '+WTC.bl.wither+' S':'BLISTER BURST - IT WAS EMPTY',k?UIC.mg:UIC.wa);
  else if(seen&&k)toast('SKITTERS BURST FROM THE BLISTER',UIC.wa);return out}
 function terRegrown(o){const prev=terCode(o);o.off=0;o.rg=-2;o.wm=0;MAP.rocks.push(o);G.ter.st.rg++;terChanged(o,prev);terFx('grown',o)}
 function terBurn(i,n){const fb=G.ter.fb,m=n.amt+(fb[i]?fb[i].l:0);fb[i]={m:Math.round(m),l:Math.round(m),t:TERC.burnScorch};n.amt=0;G.ter.st.burn++;
