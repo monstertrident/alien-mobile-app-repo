@@ -7,9 +7,11 @@
 // and move / attack orders with the same effect as cmdMove / cmdAttack), with the same costs, cooldowns and limits. It
 // never gets free units or credits. It only knows what a VERTX player could know: what its units and buildings see right
 // now (their sight radius), what it remembers from earlier sightings (memories go stale and are forgotten), the HUD (heart
-// and queen health, the queen rebirth timer, queen level news), the minimap terrain (creep, fungus, rocks), the placement
-// rules the build cursor shows, and the SHIP screen (the orbit view). It does NOT know where the hive is until a scout or
-// a soldier has seen it. Difficulty only changes how fast and how well it decides: DIFF[d].aiT (think interval) and VXQ.
+// and queen health, the queen rebirth timer, queen level news), the minimap (terrain, creep, fungus, rocks and the red
+// enemy dots: how many there are, a swarm heading for a post, the queen's blinking dot once the heart is gone), the
+// placement rules the build cursor shows, and the SHIP screen (the orbit view). It does NOT know where the hive is until a
+// scout or a soldier has seen it (G.h.seen is set then), and it never uses the HIVE / QUEEN camera buttons.
+// Difficulty only changes how fast and how well it decides: DIFF[d].aiT (think interval) and VXQ.
 //
 // What it does (DESIGN 6):
 //  - opening: the first squad lands far from the hive; it buys a RAIDER scout that runs to find the hive, picks a clearing
@@ -17,8 +19,10 @@
 //    first command post. It front-loads economy and army during the BOARD FUNDING boost.
 //  - economy: ship levels and armory on a schedule, outposts for income and troop limit, 2-4 command posts over time
 //    (each needs a new clearing), engineers kept topped up, damaged buildings repaired.
-//  - defence: turrets, pylons and outposts around each command post, and a fence arc with a gate on the side facing the
-//    hive (the arc radius is picked so rocks close gaps: chokepoints), widened to a full ring with a back gate later.
+//  - defence: turrets, pylons and outposts around each command post (more turrets while it is outgunned), and a fence arc
+//    with a gate on the side facing the hive (the arc radius is picked so rocks close gaps: chokepoints), widened to a full
+//    ring with a back gate later. A swarm seen coming on the minimap pulls the army to that post; a stronger attack is met
+//    at the post, under its gun and the turrets.
 //  - army: a counter-composition from what it has SEEN of the brood (flamers/arcs vs swarms, snipers vs big units, walkers
 //    vs towers and big units, arcs and marines vs fliers, gunships vs melee armies), medics with the troops.
 //  - orders: hold at the front command post, defend posts and clearings under attack, gather at a staging point and push
@@ -30,7 +34,10 @@
 //    ship level V warhawks: DEFEND while super broods are in orbit or were seen on the planet, else STRIKE. It owns the
 //    VERTX orbit decisions (spAiTurn skips team 1 while vxaOwnsSpace()).
 //  - win: kill the heart and the queen together: queen dead -> rush the heart before she is reborn (75 s); heart dead ->
-//    hunt the queen (and any new heart she grows); an ultra cocoon near the hive is killed first.
+//    hunt the queen (and any new heart she grows: VERTX only wins once no heart is regrowing); an ultra cocoon near the
+//    hive is killed first. Snipers pick off spore towers from beyond their range during a siege.
+//  - economy rules: wants are sorted by priority; the first one it cannot afford is saved for, and only urgent wants (the
+//    army when it is broken, defence) may dip into those savings, for a short while. The base plan is reworked every 2 s.
 //  - campaign REINFORCEMENTS (cmpCanCall/cmpCall): it holds the offer (G.rf[1].hold) and calls when it is under pressure,
 //    about to push, or the offer is about to run out.
 //
@@ -38,7 +45,8 @@
 //   vxaIntel() -> plain summary of the AI state and what it knows (tests, debugging); VXQ (difficulty knobs).
 // Test knob: G.vxd (0-3) makes vxAI use that difficulty instead of G.diff (AI-vs-AI tests with different difficulties).
 // State: G.vai (saved with the match, plain data, see vxaState). Entity field: vq (role: 's' scout, 'c' clearing squad,
-//   'w' wounded falling back to a medic; '' or absent = main army).
+//   'w' wounded falling back to a medic; '' or absent = main army). Shared files touched: 07s_space.js (spAiTurn skips
+//   team 1 while vxaOwnsSpace()). G.h.seen is set when the heart is first seen.
 
 // Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME uses HARD.
 // apm: actions per second; react: s before it answers a threat; micro: 0 none, 1 some, 2 full; counter: 0..1 how much it
@@ -58,8 +66,8 @@ const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:
 // ship level schedule (s after arrival per level, scaled by VXQ.techD) and the armory order with its times
 const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['wpn',420],['arm',480],['wpn',660],['arm',720],['med',800],['med',1000]];
 // module caches (not saved; rebuilt when G changes)
-const VXA={G:null,vis:null,seen:[],idm:new Map(),army:[],main:[],med:[],eng:[],cps:[],cpa:[],sites:[],hawks:[],have:{},comp:{},cf:{},W:[],C:[],L:[],front:null};
-function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null}
+const VXA={G:null,vis:null,seen:[],idm:new Map(),army:[],main:[],med:[],eng:[],cps:[],cpa:[],sites:[],hawks:[],have:{},comp:{},cf:{},W:[],C:[],L:[],bp:[],bpT:-99,front:null};
+function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null;VXA.bp.length=0;VXA.bpT=-99}
 function vxaOwnsSpace(){return!!G&&(G.pt===0||G.bot===2)}
 function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap:2,seeT:-99,res:0,
   iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-999,ph:0,wp:null},
@@ -90,7 +98,7 @@ function vxaSees(x,y){const V=VXA.vis;if(!V||V.length!==GCW*GCH)return false;ret
 // 150 s, are dropped. The heart and the queen positions are only known from sightings.
 function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.length=0;idm.clear();
  for(const o of ENTS){if(o.dead||o.t!==0||o.sp)continue;idm.set(o.id,o);if(o.hid||o.asc||!vxaSees(o.x,o.y))continue;S.push(o);const ty=o.type;
-  if(ty==='heart'){iv.h=[o.x|0,o.y|0,now,o.id];iv.hx=[o.x|0,o.y|0]}
+  if(ty==='heart'){iv.h=[o.x|0,o.y|0,now,o.id];iv.hx=[o.x|0,o.y|0];G.h.seen=1}
   else if(ty==='queen')iv.q=[o.x|0,o.y|0,now,o.id];
   else if(o.d.bld)iv.b[o.id]=[ty,o.x|0,o.y|0,now];
   else if(ty==='ucocoon')iv.uc=[o.x|0,o.y|0,now,o.id];
@@ -318,7 +326,8 @@ function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VX
  if(tl>=2){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
  // warhawks at ship level V (the space turn picks how many)
  if(tl>=5&&A.whWant>spWhCount())W.push([A.whUrg?90:57,SPWHC,'wh']);
- if(VXA.eng.length||(VXA.have.engineer|0))vxaBasePlan(A,W);// nothing to build with: do not save for buildings
+ // the base plan is the slow part (placement checks): it is worked out every 2 s and reused in between
+ if(VXA.eng.length||(VXA.have.engineer|0)){const B=VXA.bp;if(G.t-VXA.bpT>=2||G.t<VXA.bpT){VXA.bpT=G.t;B.length=0;vxaBasePlan(A,B)}for(const w of B)if(!w.done)W.push(w)}
  // the army: a floor that grows with time comes first; the rest of the credits go to troops after the other wants
  W.push([def?95:apop<floor*.65?87:apop<floor?71:fund?62:40,0,'army']);
  W.sort((a,b)=>b[0]-a[0]);let res=0,resd=0,rp=0,rk='';const inc20=hIncome()*20;
@@ -334,7 +343,7 @@ function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VX
   else if(k==='tech'){if(vxaAct(A,1))ok=vxTech()}
   else if(k==='arm'){if(vxaAct(A,1))ok=vxArmory(w[3])}
   else if(k==='wh'){if(vxaAct(A,1))ok=!!spBuyWarhawk()}
-  else{VXA.bres=r2;ok=vxaBuild(A,w)}
+  else{VXA.bres=r2;ok=vxaBuild(A,w);if(ok)w.done=1}// done until the plan is worked out again
   if(!ok&&w[0]>=97&&!resd){res+=w[1];resd=1;rp=w[0];rk=k}}
  if(rk!==A.rsK){A.rsK=rk;A.rsT=G.t}A.res=res;vxaLaunch(A,def&&hLoad()>=2)}
 function vxaBuyArmy(A,res){const room=hCap()-((VXA.have.engineer|0)?0:1);// keep a seat for an engineer when none is left
