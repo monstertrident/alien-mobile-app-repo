@@ -34,14 +34,14 @@ const SHOT = ROOT + '/test/shots/';
   console.log('after begin', JSON.stringify(await st()));
   await tapBtn('egg');
   console.log('egg tapped', (await st()).brood);
-  await p.evaluate(() => XBT.sim(8, 1 / 60));
+  await p.evaluate(() => XBT.sim(15, 1 / 60));// eggs hatch in 9.6 s x 0.65-1.5
   console.log('after hatch', (await st()).brood);
   await tapBtn('larva'); await tapBtn('morph', 'drone');
   console.log('morph', (await st()).brood, 'tut', await p.evaluate(() => 0));
   await p.screenshot({ path: SHOT + 'tut.png' });
   // lay more and make skitters
   for (let i = 0; i < 4; i++) { await p.evaluate(() => { XBT.act('egg'); XBT.sim(2, 1 / 60) }); }
-  await p.evaluate(() => XBT.sim(6, 1 / 60));
+  await p.evaluate(() => XBT.sim(15, 1 / 60));
   await tapBtn('larva'); for (let i = 0; i < 4; i++) await tapBtn('morph', 'skitter');
   await p.evaluate(() => XBT.sim(8, 1 / 60));
   console.log('skitters', (await st()).brood);

@@ -1816,17 +1816,17 @@ case'royal':if(e.dfl===undefined)e.dfl=BRC.rdfl;e.ri=ri++;break;
 case'queen':if(e.dfl===undefined)e.dfl=BRC.qdfl;break;
 case'ucocoon':BRLAB.push(e);break;
 case'pool':case'heart':
-if(e.ascT>0){e.ascT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.ascT<=0)brAscDone(e)}
+if(e.bAscT>0){e.bAscT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.bAscT<=0)brAscDone(e)}
 if(e.rg){if(e.prog<1){const r=el/BRC.regrow.t;e.prog=Math.min(1,e.prog+r);e.hp=Math.min(e.mhp,e.hp+e.mhp*.9*r)}if(e.prog>=1)brHeartDone(e)}
-if(e.ascT>0||e.rg)BRLAB.push(e);break}}
+if(e.bAscT>0||e.rg)BRLAB.push(e);break}}
 BRRN=ri;
 const h=G.heart;
 if(G.brHA&&h&&!h.dead&&h.prog>=1&&h.cr<BRC.ascR){const o=h.cr|0;h.cr=Math.min(BRC.ascR,h.cr+el*9);if((h.cr|0)!==o)creepMarkE(h,h.cr)}
 if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM=''}
-function brHurt(t,amt,src){const ty=t.type;
+function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;
 if(ty==='egg'){if(!src||src.t===1){brEarlyHatch(t);return 0}return amt}
 if((ty==='drone'||ty==='larva')&&src&&src.t===1&&!src.dead){t.flS=src;t.flSt=G.t+3;if(!(t.nf>0))t.flT=0}
-if(ty==='lancer'&&amt>0){const n=brGuards(t);if(n){const sh=amt*.6/n;for(let i=0;i<n;i++)hurt(BRG[i],sh,src,1);BRG.length=0;amt*=.4}}
+if(ty==='lancer'&&amt>0&&!t.sp){const n=brGuards(t);if(n){const sh=amt*.6/n;for(let i=0;i<n;i++)hurt(BRG[i],sh,src,1);BRG.length=0;amt*=.4}}
 if(amt>=1&&(ty==='royal'||ty==='queen')){if(t.dfl===undefined)t.dfl=ty==='royal'?BRC.rdfl:BRC.qdfl;
 if(t.dfl>0&&(ty==='royal'||brRoyalNear(t,BRC.guard))){t.dfl--;brDeflectFx(t);return 0}}
 return amt}
@@ -1835,7 +1835,7 @@ if(e.type==='heart'){if(G.brHA){G.brHA=0;recalcEff();applyHp()}if(G.queen&&!G.qu
 else if(e.type==='royal'){if(!G.pt)toast('A ROYAL GUARD HAS FALLEN',UIC.dn);else toast('ROYAL BROOD SLAIN',UIC.cy)}
 else if(e.type==='ultra'){fxBoom(e.x,e.y-e.z,14);shake(6);brNote('THE ULTRA BROOD IS DEAD','THE ULTRA BROOD IS DEAD',1)}
 else if(e.type==='ucocoon')brNote('THE ULTRA COCOON WAS DESTROYED','ULTRA COCOON DESTROYED')
-else if(e.type==='pool'&&(e.asc||e.ascT>0))brNote('THE ASCENDANT POOL IS LOST','')}
+else if(e.type==='pool'&&(e.bAsc||e.bAscT>0))brNote('THE ASCENDANT POOL IS LOST','')}
 function brCommandable(e){return e.type!=='royal'}
 function brEggMax(){return 10+2*((G?G.lv:1)-1)+4*brPk('clutch')}
 function brEggCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.type==='egg'&&e.t===0)n++;return n}
@@ -1854,15 +1854,14 @@ setType(e,'larva');e.hp=Math.max(1,e.mhp*(.35+.65*p));e.tm=1;e.idleT=0;fxHatch(e
 if(!(BRFE>G.t)||G.t<BRFE-5){BRFE=G.t+.7;floatT('EARLY HATCH',e.x,e.y-8,UIC.wa)}G.sup=supUsed();brOnHatch(e,e)}
 function brFoeNear(x,y,r,unitsOnly){const h=GHEAD[1],m=r+14,x0=clamp(((x-m)/GC)|0,0,GCW-1),x1=clamp(((x+m)/GC)|0,0,GCW-1),y0=clamp(((y-m)/GC)|0,0,GCH-1),y1=clamp(((y+m)/GC)|0,0,GCH-1);let b=null,bs=1e18;
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];
-if(o.dead||o.hid||o.sp||(unitsOnly&&o.d.bld)||(o.z>3&&o.s.noatk))continue;const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d<=lim*lim&&d<bs){bs=d;b=o}}}
+if(o.dead||o.hid||o.sp||o.untarg||o.asc||(unitsOnly&&o.d.bld)||(o.z>3&&o.s.noatk))continue;const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d<=lim*lim&&d<bs){bs=d;b=o}}}
 return b}
 function brRoyalNear(q,r){if(q.sp)return false;const h=GHEAD[0],x0=clamp(((q.x-r-8)/GC)|0,0,GCW-1),x1=clamp(((q.x+r+8)/GC)|0,0,GCW-1),y0=clamp(((q.y-r-8)/GC)|0,0,GCH-1),y1=clamp(((q.y+r+8)/GC)|0,0,GCH-1);
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.type==='royal'&&!o.dead&&!o.sp&&dd(q.x,q.y,o.x,o.y)<=r*r)return true}}
 return false}
 function brGuards(t){BRG.length=0;const R=20;
-if(t.sp){for(const o of ENTS)if(o.type==='reaver'&&!o.dead&&o.sp&&dd(o.x,o.y,t.x,t.y)<=R*R&&BRG.length<6)BRG.push(o);return BRG.length}
 const h=GHEAD[0],x0=clamp(((t.x-R-8)/GC)|0,0,GCW-1),x1=clamp(((t.x+R+8)/GC)|0,0,GCW-1),y0=clamp(((t.y-R-8)/GC)|0,0,GCH-1),y1=clamp(((t.y+R+8)/GC)|0,0,GCH-1);
-for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.type==='reaver'&&!o.dead&&!o.sp&&!o.hid&&dd(o.x,o.y,t.x,t.y)<=R*R&&BRG.length<6)BRG.push(o)}}
+for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.type==='reaver'&&!o.dead&&!o.sp&&!o.hid&&!o.asc&&dd(o.x,o.y,t.x,t.y)<=R*R&&BRG.length<6)BRG.push(o)}}
 return BRG.length}
 const BRU={larva:brFlee,drone:brFlee,royal:brRoyal,borer:brBorer,lancer:brLancer,reaver:brReaver,ucocoon:brUCocoon};
 function brThreats(e){BRTH.length=0;const R=e.s.sight||30,h=GHEAD[1],m=Math.max(R,62)+12,
@@ -1894,13 +1893,13 @@ function brFleeEnd(e){e.fle=0;e.flq=0;e.ptx=NaN;if(e.type==='larva'){e.st='';e.g
 function brAnchor(){const q=G.queen;if(q&&!q.dead&&!q.sp)return q;const h=G.heart;return h&&!h.dead?h:null}
 function brGuardFoe(e,A){const r=BRC.guard,h=GHEAD[1],m=r+14,x0=clamp(((A.x-m)/GC)|0,0,GCW-1),x1=clamp(((A.x+m)/GC)|0,0,GCW-1),y0=clamp(((A.y-m)/GC)|0,0,GCH-1),y1=clamp(((A.y+m)/GC)|0,0,GCH-1);let b=null,bs=1e18;
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];
-if(o.d.bld||!canHit(e,o))continue;const lim=r+o.r+(A.d.bld?A.r:0);if(dd(A.x,A.y,o.x,o.y)>lim*lim)continue;const d=dd(e.x,e.y,o.x,o.y);if(d<bs){bs=d;b=o}}}
+if(!canHit(e,o))continue;const lim=r+o.r+(A.d.bld?A.r:0);if(dd(A.x,A.y,o.x,o.y)>lim*lim)continue;const d=dd(e.x,e.y,o.x,o.y)+(o.d.bld?4e3:0);if(d<bs){bs=d;b=o}}}
 return b}
 function brRoyal(e,dt){const s=e.s,A=brAnchor(),q=G.queen;
 if(e.hp<e.mhp){let r=onCreep(e.x,e.y)?1:0;const b=brU().bond;if(b&&q&&!q.dead&&!q.sp&&dd(e.x,e.y,q.x,q.y)<BRC.guard*BRC.guard)r+=BRC.bond[b];if(r)e.hp=Math.min(e.mhp,e.hp+r*dt)}
 if(!A){updCombat(e,dt);return true}
 const L=BRC.leash+(A.d.bld?A.r:0);let t=e.tgt;
-if(t&&(!canHit(e,t)||t.d.bld||dd(t.x,t.y,A.x,A.y)>L*L||dd(e.x,e.y,A.x,A.y)>(L+24)*(L+24)))t=e.tgt=null;
+if(t&&(!canHit(e,t)||dd(t.x,t.y,A.x,A.y)>L*L||dd(e.x,e.y,A.x,A.y)>(L+24)*(L+24)))t=e.tgt=null;
 e.scan-=dt;if(e.scan<=0){e.scan=.25+Math.random()*.1;const n=brGuardFoe(e,A);if(n&&n!==t&&(!t||dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.6))t=e.tgt=n}
 if(t){const dx=t.x-e.x,dy=t.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),reach=(s.rng||0)+e.r+t.r;e.ord='attack';
 if(dist<=reach){stopMove(e);e.face=dx<0?-1:1;if(e.cd<=0){doAttack(e,t);e.cd=s.cd*(G.frz>0?.7:1)}}else goTo(e,t.x,t.y,dt,1);return true}
@@ -1993,24 +1992,25 @@ const c=BRC.ultra,wasSel=e.sel;G.bio-=c.bio;G.dna-=c.dna;setType(e,'ucocoon');e.
 fxMorph(e.x,e.y);fxRing(e.x,e.y-6,3,30,.7,'#ff5fae');sfx('morph',e.x,e.y);G.sup=supUsed();
 brNote('THE ULTRA BROOD STIRS - IT HATCHES IN 4:00','INTEL: THE HIVE IS GROWING AN ULTRA BROOD',1);if(G.pt)ping(e.x,e.y);return true}
 function brPool(){for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='pool'&&e.prog>=1)return e;return null}
-function brPoolAsc(){const p=brPool();return!!(p&&p.asc)}
-function brCanUpgradePool(){const p=brPool(),c=BRC.pool;if(!p)return'BUILD A GENE POOL FIRST';if(p.asc)return'THE POOL IS ASCENDANT';if(p.ascT>0)return'ASCENDING';
+function brPoolAsc(){const p=brPool();return!!(p&&p.bAsc)}
+function brCanUpgradePool(){const p=brPool(),c=BRC.pool;if(!p)return'BUILD A GENE POOL FIRST';if(p.bAsc)return'THE POOL IS ASCENDANT';if(p.bAscT>0)return'ASCENDING';
 if(G.lv<c.lv)return'QUEEN LEVEL 5 NEEDED';if(G.bio<c.bio)return'NEED 220 BIOMASS';if(G.dna<c.dna)return'NEED 60 DNA';return''}
 function brUpgradePool(quiet){const w=brCanUpgradePool();if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
-const p=brPool(),c=BRC.pool;G.bio-=c.bio;G.dna-=c.dna;p.ascT=c.t;fxMorph(p.x,p.y);sfx('evolve',p.x,p.y);addXP(10);
+const p=brPool(),c=BRC.pool;G.bio-=c.bio;G.dna-=c.dna;p.bAscT=c.t;fxMorph(p.x,p.y);sfx('evolve',p.x,p.y);addXP(10);
 brNote('THE GENE POOL BEGINS TO ASCEND (45S)','INTEL: THE HIVE IS ASCENDING ITS GENE POOL');return true}
-function brCanAscendHeart(){const h=G.heart,c=BRC.heart;if(!h||h.dead||h.prog<1)return'NO HIVE HEART';if(G.brHA)return'THE HEART HAS ASCENDED';if(h.ascT>0)return'ASCENDING';
+function brCanAscendHeart(){const h=G.heart,c=BRC.heart;if(!h||h.dead||h.prog<1)return'NO HIVE HEART';if(G.brHA)return'THE HEART HAS ASCENDED';if(h.bAscT>0)return'ASCENDING';
 if(!brPoolAsc())return'NEEDS AN ASCENDANT POOL';if(G.bio<c.bio)return'NEED 320 BIOMASS';if(G.dna<c.dna)return'NEED 100 DNA';return''}
 function brAscendHeart(quiet){const w=brCanAscendHeart();if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
-const h=G.heart,c=BRC.heart;G.bio-=c.bio;G.dna-=c.dna;h.ascT=c.t;fxMorph(h.x,h.y);sfx('evolve',h.x,h.y);addXP(15);
+const h=G.heart,c=BRC.heart;G.bio-=c.bio;G.dna-=c.dna;h.bAscT=c.t;fxMorph(h.x,h.y);sfx('evolve',h.x,h.y);addXP(15);
 brNote('THE HIVE HEART BEGINS TO ASCEND (60S)','INTEL: THE HIVE HEART IS ASCENDING');if(G.pt)ping(h.x,h.y);return true}
-function brAscDone(e){e.ascT=0;e.asc=1;fxRing(e.x,e.y-e.r,3,34,.8,'#ffe14d');fxHatch(e.x,e.y);sfx('level',e.x,e.y);
+function brAscDone(e){e.bAscT=0;e.bAsc=1;fxRing(e.x,e.y-e.r,3,34,.8,'#ffe14d');fxHatch(e.x,e.y);sfx('level',e.x,e.y);
 if(e.type==='pool'){e.spr='pool_asc';brNote('THE ASCENDANT POOL IS READY: ASCEND THE HEART','')}
 else{e.spr='heart_asc';G.brHA=1;recalcEff();applyHp();shake(3);brNote('THE HEART HAS ASCENDED - SUPER BROODS UNLOCKED','INTEL: THE HIVE HEART HAS ASCENDED',1)}}
-function brCanAscend(){return G.vxOn&&G.ms&&!G.ms.dead?'':'NO MOTHERSHIP IN ORBIT YET'}
-function brOrderAscend(list){if(brCanAscend())return 0;let n=0;for(const e of list){if(!e||e.dead||e.t!==0||e.sp||!e.d.asc)continue;spAscend(e);n++}return n}
-function brOrderReturn(list,x,y){let n=0;for(const e of list){if(!e||e.dead||e.t!==0||!e.sp)continue;spDescend(e,clamp(x+(FORM[n*2]||0),8,WW-8),clamp(y+(FORM[n*2+1]||0),8,WH-8));n++}return n}
+function brCanAscend(){return G.ms&&!G.ms.dead&&!G.over?'':'NO MOTHERSHIP IN ORBIT YET'}
+function brOrderAscend(list){if(brCanAscend())return 0;let n=0;for(const e of list){if(!e||e.t!==0||!spCanAscend(e))continue;e.lnc=0;e.lnT=null;if(spAscend(e))n++}return n}
+function brOrderReturn(list,x,y){let n=0;for(const e of list){if(!e||e.dead||e.t!==0||!e.sp)continue;if(spDescend(e,clamp(x+(FORM[n*2]||0),8,WW-8),clamp(y+(FORM[n*2+1]||0),8,WH-8)))n++}return n}
 function brInSpace(){const r=[];for(const e of ENTS)if(!e.dead&&e.t===0&&e.sp)r.push(e);return r}
+function brSpaceN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.sp)n++;return n}
 function brCanRegrow(){const q=G.queen,h=G.heart;if(h&&!h.dead)return h.rg?'A NEW HEART IS GROWING':'THE HEART STILL BEATS';if(!q||q.dead||q.sp)return'NO QUEEN';
 if(G.bio<BRC.regrow.bio)return'NEED 250 BIOMASS';return''}
 function brHeartOK(x,y){const r=DEF.heart.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4||inPool(x,y))return false;
@@ -2030,7 +2030,7 @@ function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,
 for(const e of ENTS){if(e.dead||e.t!==0)continue;if(c[e.type]!==undefined)c[e.type]++;if(e.sp)c.inSpace++;if(e.bur)c.burrowed++;if(e.fle)c.fleeing++;if(e.lnc>0)c.charging++;if(e.type==='royal')rd+=e.dfl|0}
 const u=ENTS.find(e=>!e.dead&&e.type==='ucocoon');
 return{eggs:c.egg,eggMax:brEggMax(),auto:G.brAuto|0,overload:brOverload(),larvae:c.larva,royals:c.royal,royalDfl:rd,queenDfl:G.queen&&!G.queen.dead?G.queen.dfl|0:0,
-poolAsc:p?(p.asc?1:p.ascT>0?.5:0):0,heartAsc:G.brHA?1:h&&h.ascT>0?.5:0,superOK:brSuperOK()?1:0,reaver:c.reaver,lancer:c.lancer,ultra:c.ultra,ucocoon:c.ucocoon,ultraT:u?Math.round(u.tm):0,
+poolAsc:p?(p.bAsc?1:p.bAscT>0?.5:0):0,heartAsc:G.brHA?1:h&&h.bAscT>0?.5:0,superOK:brSuperOK()?1:0,reaver:c.reaver,lancer:c.lancer,ultra:c.ultra,ucocoon:c.ucocoon,ultraT:u?Math.round(u.tm):0,
 inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU())}}
 function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
 const inG=()=>G&&MODE==='game'&&!G.pt;
@@ -2061,22 +2061,23 @@ const r=CASTES.map(c=>{const d=DEF[c],lock=G.lv<(d.lv||1),ok=!lock&&G.bio>=d.cos
 if(G.lv>=BRC.pool.lv||sup||brPoolAsc())r.push(['SUPER','brsup',1,0,sup?'READY':'LOCKED',sup?UIC.ac:UIC.dim]);
 return r}
 function brAscBtn(k){if(k==='pool'){const p=brPool(),w=brCanUpgradePool(),c=BRC.pool;if(!p)return null;
-const sub=p.asc?'DONE':p.ascT>0?Math.ceil(p.ascT)+'S':G.lv<c.lv?'LV5':c.bio+'+'+c.dna;
-return['ASCND','brascp',0,w?(p.asc?4:1):32,sub,p.asc?UIC.ac:p.ascT>0||G.lv<c.lv?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,p.ascT>0?p.ascT/c.t:0]}
+const sub=p.bAsc?'DONE':p.bAscT>0?Math.ceil(p.bAscT)+'S':G.lv<c.lv?'LV5':c.bio+'+'+c.dna;
+return['ASCND','brascp',0,w?(p.bAsc?4:1):32,sub,p.bAsc?UIC.ac:p.bAscT>0||G.lv<c.lv?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,p.bAscT>0?p.bAscT/c.t:0]}
 const h=G.heart,w=brCanAscendHeart(),c=BRC.heart;if(!h||h.dead||h.rg)return null;
-const sub=G.brHA?'DONE':h.ascT>0?Math.ceil(h.ascT)+'S':!brPoolAsc()?'POOL':c.bio+'+'+c.dna;
-return['ASCND','brasch',0,w?(G.brHA?4:1):32,sub,G.brHA?UIC.ac:h.ascT>0||!brPoolAsc()?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,h.ascT>0?h.ascT/c.t:0]}
+const sub=G.brHA?'DONE':h.bAscT>0?Math.ceil(h.bAscT)+'S':!brPoolAsc()?'POOL':c.bio+'+'+c.dna;
+return['ASCND','brasch',0,w?(G.brHA?4:1):32,sub,G.brHA?UIC.ac:h.bAscT>0||!brPoolAsc()?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,h.bAscT>0?h.bAscT/c.t:0]}
 function brPanelExtra(lists,sk){brReg();const r2=lists[1];
 for(let i=0;i<r2.length;i++)if(r2[i]&&r2[i][1]==='egg')r2[i]=brEggBtn();
 if(UI.place||UI.rally||UI.menu==='build')return;
 if(sk==='larva'){lists[1]=brMorphRow();return}
 const ins=(at,b)=>{if(b&&r2.length<7)r2.splice(at,0,b)},ci=()=>{const i=r2.findIndex(b=>b&&b[1]==='clear');return i<0?r2.length:i};
 if(sk==='army'){const sp=SEL.filter(e=>!e.dead&&e.t===0&&!e.sp&&e.d.asc);if(sp.length){const w=brCanAscend();ins(ci(),['ASCND','brasc',0,w?1:0,w?'NO SHIP':sp.length+' UP',w?UIC.dim:UIC.cy])}
-const up=brInSpace().length;if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);return}
+const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);return}
 const ei=r2.findIndex(b=>b&&b[1]==='egg');if(ei>=0)ins(ei+1,brAutoBtn());
 if(sk==='drone')return;
 const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
-if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}}
+if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
+else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
 function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
 switch(e.type){
 case'royal':return'ROYAL BROOD'+hp+' - GUARD'+(e.dfl>0?' - DEFLECT '+e.dfl:e.dfl===0?' - ARMOR BROKEN':'');
@@ -2085,8 +2086,8 @@ case'ucocoon':return'ULTRA COCOON: HATCHES IN '+fmtT(e.tm);
 case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
 case'lancer':return e.lnc>0?'VOID LANCER'+hp+' - CHARGING':'';
 case'larva':case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
-case'pool':return e.prog<1?'':e.asc?'ASCENDANT POOL'+hp:e.ascT>0?'GENE POOL - ASCENDING '+Math.ceil(e.ascT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
-case'heart':return e.rg&&e.prog<1?'NEW HEART GROWING '+Math.floor(e.prog*100)+'%':e.ascT>0?'HIVE HEART - ASCENDING '+Math.ceil(e.ascT)+'S':G.brHA?'ASCENDED HEART'+hp:brPoolAsc()?'HIVE HEART - ASCEND: 320 BIO + 100 DNA':''}
+case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
+case'heart':return e.rg&&e.prog<1?'NEW HEART GROWING '+Math.floor(e.prog*100)+'%':e.bAscT>0?'HIVE HEART - ASCENDING '+Math.ceil(e.bAscT)+'S':G.brHA?'ASCENDED HEART'+hp:brPoolAsc()?'HIVE HEART - ASCEND: 320 BIO + 100 DNA':''}
 return''}
 function brHUD(x,y){const n=brEggCount(),m=brEggMax(),s='EGG '+n+'/'+m;txt(s,x,y,n>=m?UIC.dn:n>=10?UIC.wa:'#e8d7a8',1,0,UIC.sh);let xx=x+tw(s)+4;
 if(G.brAuto){const w=brAutoWait(),a=w?'AUTO:SUPPLY':'AUTO';txt(a,xx,y,w?UIC.wa:UIC.ac,1,0,UIC.sh);xx+=tw(a)+4}
@@ -2099,7 +2100,7 @@ function brDrawEnt(e,x,y,t,left,wh){
 switch(e.type){
 case'borer':{if(!e.bur)return false;const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=mv?((t*8+e.id)|0)%3:0;dS('mound',fr,x,y+1,left,wh);
 if(RUN&&mv&&Math.random()<.35)part(e.x+rr(-4,4),e.y,rr(-10,10),rr(-14,-4),rr(.25,.5),pick(['#463452','#2e2238','#62507a']),Math.random()<.4?2:1,0,60);return true}
-case'lancer':{if(!(e.lnc>0))return false;const p=1-e.lnc/(e.s.chg||3.5),bob=hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id)),yy=y-e.z+bob,fr=((t*9+e.id)|0)%2;
+case'lancer':{if(!(e.lnc>0)||e.asc)return false;const p=1-e.lnc/(e.s.chg||3.5),bob=hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id)),yy=y-e.z+bob,fr=((t*9+e.id)|0)%2;
 const tx=x+e.face*9,ty=yy-4;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.55*p;const g=glowSpr(5+Math.round(p*7),'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(tx-gw/2),rnd(ty-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 dS('lancer_charge',fr,x,yy+1,left,wh);const o=p<.35?1:p<.75?2:3,fl=((t*12)|0)%2;ctx.fillStyle=fl?'#ffffff':'#ffb3dc';ctx.fillRect(rnd(tx-o/2),rnd(ty-o/2),o,o);
 if(p>.75&&fl){ctx.fillStyle='#ff5fae';ctx.fillRect(rnd(tx-o/2-1),rnd(ty),o+2,1);ctx.fillRect(rnd(tx),rnd(ty-o/2-1),1,o+2)}return true}
@@ -2113,7 +2114,7 @@ return false}
 function brBars(e,bx,by,w,u){const n=e.dfl;if(!(n>0)||(e.type!=='royal'&&e.type!=='queen'))return;const on=e.type==='royal'||brRoyalNear(e,BRC.guard),x0=bx+(w-n*u)/2,y=by+u*3;
 ctx.fillStyle=UIC.sh;ctx.fillRect(x0-u*.5,y-u*.5,n*u+u,u*2);for(let i=0;i<n;i++){ctx.fillStyle=on?(i%2?'#4fe3ff':'#c9f8ff'):(i%2?'#4a3a5a':'#6a5a7a');ctx.fillRect(x0+i*u,y,u,u)}}
 function brDrawUI(cx,cy,z){for(const e of BRLAB){if(e.dead)continue;const sx=(e.x-cx)*z,sy=(e.y-cy)*z;if(sx<-40||sx>L.viewR+40||sy<L.viewT-20||sy>L.viewB+30)continue;
-let s,c;if(e.type==='ucocoon'){s='ULTRA '+fmtT(e.tm);c='#ff8fd0'}else if(e.rg&&e.prog<1){s='NEW HEART '+Math.floor(e.prog*100)+'%';c=UIC.wa}else if(e.ascT>0){s='ASCENDING '+Math.ceil(e.ascT)+'S';c='#ffe14d'}else continue;
+let s,c;if(e.type==='ucocoon'){s='ULTRA '+fmtT(e.tm);c='#ff8fd0'}else if(e.rg&&e.prog<1){s='NEW HEART '+Math.floor(e.prog*100)+'%';c=UIC.wa}else if(e.bAscT>0){s='ASCENDING '+Math.ceil(e.bAscT)+'S';c='#ffe14d'}else continue;
 const ty=sy-(e.type==='ucocoon'?33:e.r*1.8+14)*z-4;ctx.fillStyle='rgba(8,3,13,.7)';const w=tw(s)+4;ctx.fillRect(Math.round(sx-w/2),Math.round(ty-2),w,9);txt(s,sx,ty,c,1,1)}}
 function brEvoScreen(){brReg();dimBg(.9);const pad=4+SAFE.l,w=W-pad*2-SAFE.r+SAFE.l,land=L.land,tab=UI.evoTab|0,hasPool=liveBlds('pool').length>0;let y=L.top+5;
 txt('EVOLUTION',pad,y,UIC.ac,2,0,UIC.sh);
@@ -2143,9 +2144,9 @@ Object.keys(BRUPG).filter(k=>BRUPG[k].ln===ln).forEach((k,i)=>{const u=BRUPG[k],
 const b=button(pad+lw+i*(bw+3),y,bw,rh,u.nm+' '+R[l],'evsel','b:'+k,mx?4:lock?1:0,mx?'MAX':lock?'LV7':u.cost[l]+' DNA',mx?UIC.ac:lock?UIC.wa:G.dna>=u.cost[l]?'#ff8fd0':UIC.dn);brEvoSel(b,E&&E.k==='b'&&E.id===k)});y+=rh+3}
 return y}
 function brEvoAsc(y,pad,w){const lw=42,rh=bH(),E=UI.evo,p=brPool(),h=G.heart,sel=id=>E&&E.k==='b'&&E.id===id,bw3=Math.floor((w-lw-6)/3);
-{const c=BRC.pool,st=p&&p.asc?'ASCENDANT':p&&p.ascT>0?'ASCENDING '+Math.ceil(p.ascT)+'S':!p?'NEEDS A GENE POOL':G.lv<c.lv?'QUEEN LEVEL 5':c.bio+' BIO + '+c.dna+' DNA';
-brEvoLabel(pad,y,rh,'POOL');brEvoSel(button(pad+lw,y,w-lw,rh,'ASCENDANT POOL','evsel','b:apool',p&&p.asc?4:0,st,p&&p.asc?UIC.ac:brCanUpgradePool()?UIC.wa:'#7cff4f'),sel('apool'));y+=rh+3}
-{const c=BRC.heart,st=G.brHA?'ASCENDED':h&&!h.dead&&h.ascT>0?'ASCENDING '+Math.ceil(h.ascT)+'S':!brPoolAsc()?'NEEDS THE ASCENDANT POOL':c.bio+' BIO + '+c.dna+' DNA';
+{const c=BRC.pool,st=p&&p.bAsc?'ASCENDANT':p&&p.bAscT>0?'ASCENDING '+Math.ceil(p.bAscT)+'S':!p?'NEEDS A GENE POOL':G.lv<c.lv?'QUEEN LEVEL 5':c.bio+' BIO + '+c.dna+' DNA';
+brEvoLabel(pad,y,rh,'POOL');brEvoSel(button(pad+lw,y,w-lw,rh,'ASCENDANT POOL','evsel','b:apool',p&&p.bAsc?4:0,st,p&&p.bAsc?UIC.ac:brCanUpgradePool()?UIC.wa:'#7cff4f'),sel('apool'));y+=rh+3}
+{const c=BRC.heart,st=G.brHA?'ASCENDED':h&&!h.dead&&h.bAscT>0?'ASCENDING '+Math.ceil(h.bAscT)+'S':!brPoolAsc()?'NEEDS THE ASCENDANT POOL':c.bio+' BIO + '+c.dna+' DNA';
 brEvoLabel(pad,y,rh,'HEART');brEvoSel(button(pad+lw,y,w-lw,rh,'ASCEND HEART','evsel','b:aheart',G.brHA?4:0,st,G.brHA?UIC.ac:brCanAscendHeart()?UIC.wa:'#7cff4f'),sel('aheart'));y+=rh+3}
 brEvoLabel(pad,y,rh,'SUPER',brSuperOK()?'':'LOCK',brSuperOK()?UIC.ac:UIC.dk);
 BRSUPER.forEach((c,i)=>{const w0=brCanMorph(c),un=c==='ultra'?G.lv>=BRC.ultra.lv&&brSuperOK():brSuperOK();
@@ -2154,7 +2155,7 @@ brEvoSel(button(pad+lw+i*(bw3+3),y,bw3,rh,c==='reaver'?'SKYREAVER':c==='lancer'?
 return y}
 function brEvoInfo(id){const R=['I','II','III'];
 if(BRUPG[id]){const u=BRUPG[id],l=brU()[id],w=brCanBuyUp(id);return{nm:(u.ln==='royal'?'ROYAL BROOD':'ULTRA BROOD')+' > '+u.nm+' '+(l>=3?'(MAX)':R[l]),ds:u.ds+' 3 LEVELS.',spr:u.ln,stats:brEvoStats(id),bio:0,dna:l<3?u.cost[l]:0,why:w==='MAXED'?'':w,done:l>=3,lbl:'EVOLVE'}}
-if(id==='apool'){const p=brPool();return{nm:'ASCENDANT POOL',ds:BRINFO.apool+' QUEEN LEVEL 5.',spr:'pool_asc',stats:[],bio:BRC.pool.bio,dna:BRC.pool.dna,why:brCanUpgradePool(),done:!!(p&&p.asc),lbl:'ASCEND'}}
+if(id==='apool'){const p=brPool();return{nm:'ASCENDANT POOL',ds:BRINFO.apool+' QUEEN LEVEL 5.',spr:'pool_asc',stats:[],bio:BRC.pool.bio,dna:BRC.pool.dna,why:brCanUpgradePool(),done:!!(p&&p.bAsc),lbl:'ASCEND'}}
 if(id==='aheart')return{nm:'ASCEND THE HEART',ds:BRINFO.aheart,spr:'heart_asc',stats:G.brHA?[]:['HEART HEALTH '+EFF.heart.hp+' > '+EFF.heart.hp*2,'SPORES: 22 DAMAGE, RANGE 96'],bio:BRC.heart.bio,dna:BRC.heart.dna,why:brCanAscendHeart(),done:!!G.brHA,lbl:'ASCEND'};
 if(DEF[id]&&DEF[id].sb){const d=EFF[id]||DEF[id],lar=ENTS.some(e=>!e.dead&&e.type==='larva'&&!e.sp);let w=brCanMorph(id);if(!w&&!lar)w='NO LARVAE - LAY AN EGG';
 return{nm:d.nm,ds:BRINFO[id],spr:id,stats:['HEALTH '+Math.round(d.hp)+'  ARMOR '+(d.ar||0),'DAMAGE '+fmtN(d.dmg)+'  RANGE '+d.rng+'  SPEED '+Math.round(d.spd),'COST '+d.cost+' BIO'+(d.dna?' + '+d.dna+' DNA':'')+'  SUPPLY '+d.sup],bio:d.cost,dna:d.dna||0,why:w,done:false,lbl:'MORPH'}}
@@ -3525,6 +3526,7 @@ if(!brCanAscend()&&!foe&&(sbs>=24||brState().ultra&&sbs>=16))brOrderAscend(sb);
 if(foe&&B.c%6===0){const up=brInSpace();if(up.length&&fs<70*70)brOrderReturn(up,hx,hy+16)}
 if(B.c%3===0){if(foe)botCmd(army,foe.x,foe.y);
 else{let op=null,os=1e18;for(const o of ENTS)if(!o.dead&&o.t===1&&!o.sp&&o.d.bld){const s=dd(o.x,o.y,hx,hy);if(s<os){os=s;op=o}}let as=0;for(const e of army)as+=e.s.sup||1;
+if(!op&&sup>=cap-3&&cap>=100){let fb=1e18;for(const o of ENTS)if(!o.dead&&o.t===1&&!o.sp&&!o.hid&&o.z<=3){const s=dd(o.x,o.y,hx,hy);if(s<fb){fb=s;op=o}}}// supply capped: trade the army for DNA
 if(op&&as>=24)botCmd(army,op.x,op.y);else botCmd(army.filter(e=>dd(e.x,e.y,hx,hy+20)>40*40),hx,hy+20)}}
 if(q.hp<q.mhp*.45&&near>0&&foe){const dx=q.x-foe.x,dy=q.y-foe.y,d=Math.hypot(dx,dy)||1;q.ord='move';q.tx=clamp(q.x+dx/d*45,10,WW-10);q.ty=clamp(q.y+dy/d*45,10,WH-10);q.ptx=NaN}
 else if(dd(q.x,q.y,hx,hy)>35*35&&near===0){q.ord='move';q.tx=hx;q.ty=hy+14;q.ptx=NaN}}
