@@ -9,6 +9,9 @@ let BLK=new Uint8Array(PN),BLKS=new Uint8Array(PN),BLKW=new Uint8Array(PN);const
 // BLKW: VERTX wall cells, bit 1 = fence (blocks everyone), bit 2 = gate (blocks the brood only). Path queries take a team:
 // tm 1 (VERTX) walks through gates, tm 2 (a burrowed borer) ignores walls, anything else (brood, default) is blocked by both.
 function wallMask(tm){return tm===1?1:tm===2?0:3}
+// BLK (terrain, 07g_terra): bit 1 = solid obstacle (rock, tree, plant), bit 2 = hive blister (an overgrown obstacle: open to the
+// brood, tm 0, and to a burrowed borer, tm 2; it blocks VERTX and callers that give no team)
+function blkMask(tm){return tm===0||tm===2?1:3}
 function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;PGW=WW/PG;PGH=WH/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);BLKW=new Uint8Array(PN);
  AG=new Float32Array(PN);AF=new Float32Array(PN);AC=new Int32Array(PN);AS=new Int32Array(PN);ACL=new Int32Array(PN);AH=new Int32Array(PN*8);AST=0;gridAlloc();miniCv=null;
  if(typeof layout==='function')layout()}
@@ -51,6 +54,7 @@ function genMap(seed){const R=mulberry32(seed);const m={seed:seed,rocks:[],pools
  for(let i=0,n=Math.round(30*ka);i<n;i++)m.cry.push({x:R()*WW,y:R()*WH,h:3+R()*4|0,c:R()<.6?0:1,n:1+(R()*3|0)});
  for(let i=0,n=Math.round(8*ka);i<n;i++)m.bones.push({x:20+R()*(WW-40),y:20+R()*(WH-40),s:R()<.5?1:-1});
  for(let i=0,n=Math.round(22*ka);i<n;i++)m.craters.push({x:R()*WW,y:R()*WH,r:4+R()*10});
+ terGen(m);// trees, plants and spires by planet look; MAP.obj = every obstacle, MAP.rocks = the ones that stand (07g_terra)
  return m}
 
 function inPool(x,y){for(const p of MAP.pools){const nx=(x-p.x)/p.rx,ny=(y-p.y)/p.ry;if(nx*nx+ny*ny<1)return true}return false}
@@ -58,13 +62,12 @@ function inPool(x,y){for(const p of MAP.pools){const nx=(x-p.x)/p.rx,ny=(y-p.y)/
 function renderTerrain(){
  NOISE=makeNoise(MAP.seed^0x9e3779b9);
  terrCv=mkCv(WW,WH);const x=cx2d(terrCv),img=x.createImageData(WW,WH),D=img.data;
- const GP=['#160b1b','#1c0f23','#22132b','#291833','#301d3b','#382244'].map(hex2rgb);
+ const GP=terGP();
  for(let y=0;y<WH;y++)for(let i=0;i<WW;i++){const j=y*WW+i,n=NOISE[j],h=hsh(i,y);let k=Math.floor((n-.18)*6.2+(h-.5)*.9);k=clamp(k,0,4);
   if(h>.993)k=5;const c=GP[k];D[j*4]=c[0];D[j*4+1]=c[1];D[j*4+2]=c[2];D[j*4+3]=255}
  x.putImageData(img,0,0);terrainFeatures(x,1);hdReset();
  creepCv=mkCv(WW,WH);creepX=cx2d(creepCv);CREEP=new Uint8Array(WW*WH);
- BLK.fill(0);for(let cy=0;cy<PGH;cy++)for(let cx=0;cx<PGW;cx++){const px=cx*PG+PG/2,py=cy*PG+PG/2;for(const k of MAP.rocks)if(dd(px,py,k.x,k.y)<(k.r+3)*(k.r+3))BLK[cy*PGW+cx]=1}
-}
+ terBlkAll();terReset()}
 const CRC=['#2a0a2e','#3a0d3c','#4a1449','#561a57','#7a2a72','#a8408f','#ff5fae'].map(hex2rgb);
 function creepMark(x0,y0,x1,y1){if(!CD.on){CD.on=true;CD.x0=x0;CD.y0=y0;CD.x1=x1;CD.y1=y1}else{CD.x0=Math.min(CD.x0,x0);CD.y0=Math.min(CD.y0,y0);CD.x1=Math.max(CD.x1,x1);CD.y1=Math.max(CD.y1,y1)}}
 function creepMarkE(e,r){r=(r||e.d.creep||0)+8;creepMark(e.x-r,e.y-r,e.x+r,e.y+r)}
@@ -86,29 +89,24 @@ function noiseAt(x,y){x=clamp(x,0,WW-1.001);y=clamp(y,0,WH-1.001);const ix=x|0,i
  const a=NOISE[i],b=NOISE[i+i2],c=iy<WH-1?NOISE[i+WW]:a,d=iy<WH-1?NOISE[i+WW+i2]:b;return lerp(lerp(a,b,fx),lerp(c,d,fx),fy)}
 function hdJob(){if(HDT.done)return;const q=HDT.q,w=WW*q,h=WH*q;
  if(!HDT.cv||HDT.seed!==MAP.seed){HDT.cv=mkCv(w,h);HDT.img=cx2d(HDT.cv).createImageData(w,h);HDT.row=0;HDT.seed=MAP.seed}
- const D=HDT.img.data,GP=HDGP,t0=performance.now();
+ const D=HDT.img.data,GP=terGP(),t0=performance.now();
  while(HDT.row<h&&performance.now()-t0<7){const y=HDT.row++,wy=(y+.5)/q;for(let x=0;x<w;x++){const wx=(x+.5)/q,n=noiseAt(wx,wy)+(hsh(x*3+1,y*5+7)-.5)*.05,hc=hsh(wx|0,wy|0),hf=hsh(x,y);
   let k=(n-.18)*6.2+(hc*.6+hf*.4-.5)*.9;let ki=clamp(Math.floor(k),0,4);if(hc>.993&&hf>.3)ki=5;const fr=k-Math.floor(k),c=GP[ki],c2=GP[Math.min(5,ki+1)],m=ki<4&&fr>.82?.5:0,j=(y*w+x)*4;
   D[j]=c[0]+(c2[0]-c[0])*m;D[j+1]=c[1]+(c2[1]-c[1])*m;D[j+2]=c[2]+(c2[2]-c[2])*m;D[j+3]=255}}
  if(HDT.row>=h){const x=cx2d(HDT.cv);x.putImageData(HDT.img,0,0);HDT.img=null;terrainFeatures(x,q);HDT.done=1;hdCreepAll()}}
-const HDGP=['#160b1b','#1c0f23','#22132b','#291833','#301d3b','#382244'].map(hex2rgb);
-// rocks, pools, craters, bones and crystals, drawn at any detail level q (1 = the classic map)
-function terrainFeatures(x,q){const R=mulberry32(MAP.seed^0x1234),P=(px,py,w,h)=>{const ww=Math.round((w===undefined?1:w)*q)||1,hh=Math.round((h===undefined?1:h)*q)||1;x.fillRect(Math.round(px*q),Math.round(py*q),ww,hh)};
+// pools, craters, bones and crystals, drawn at any detail level q (1 = the classic map). Rocks, trees and plants are
+// sprites drawn over the creep (07g_terra), so they can be overgrown, blown up and regrow.
+function terrainFeatures(x,q){const TP=terPal(),R=mulberry32(MAP.seed^0x1234),P=(px,py,w,h)=>{const ww=Math.round((w===undefined?1:w)*q)||1,hh=Math.round((h===undefined?1:h)*q)||1;x.fillRect(Math.round(px*q),Math.round(py*q),ww,hh)};
  const f=1/q;
- for(let i=0,ns=Math.round(60*WW*WH/290304);i<ns;i++){const c1=R()<.5;let cx=R()*WW,cy=R()*WH;const n=6+R()*10;for(let k=0;k<n;k++){x.fillStyle=c1?'#3a2646':'#120914';if(q>1){x.globalAlpha=.85;P(cx+.15,cy+.15,.7,.7);x.globalAlpha=1}else P(cx|0,cy|0);cx+=R()<.5?1:-1;cy+=R()<.6?1:0}}
- for(const c of MAP.craters){for(let a=0;a<TAU;a+=.12*f){const px=c.x+Math.cos(a)*c.r,py=c.y+Math.sin(a)*c.r*.6;x.fillStyle=Math.sin(a)<0?'#3e2a4b':'#110812';if(q>1)P(px,py,f*1.6,f*1.6);else P(px|0,py|0)}
-  x.fillStyle='#140a18';x.globalAlpha=.6;for(let k=0;k<c.r*1.5;k++)P(q>1?c.x+(R()-.5)*c.r*1.3:c.x+(R()-.5)*c.r*1.3|0,q>1?c.y+(R()-.5)*c.r*.7:c.y+(R()-.5)*c.r*.7|0,q>1?.8:1,q>1?.6:1);x.globalAlpha=1}
+ for(let i=0,ns=Math.round(60*WW*WH/290304);i<ns;i++){const c1=R()<.5;let cx=R()*WW,cy=R()*WH;const n=6+R()*10;for(let k=0;k<n;k++){x.fillStyle=c1?TP.sp[0]:TP.sp[1];if(q>1){x.globalAlpha=.85;P(cx+.15,cy+.15,.7,.7);x.globalAlpha=1}else P(cx|0,cy|0);cx+=R()<.5?1:-1;cy+=R()<.6?1:0}}
+ for(const c of MAP.craters){for(let a=0;a<TAU;a+=.12*f){const px=c.x+Math.cos(a)*c.r,py=c.y+Math.sin(a)*c.r*.6;x.fillStyle=Math.sin(a)<0?TP.cr[0]:TP.cr[1];if(q>1)P(px,py,f*1.6,f*1.6);else P(px|0,py|0)}
+  x.fillStyle=TP.cr[2];x.globalAlpha=.6;for(let k=0;k<c.r*1.5;k++)P(q>1?c.x+(R()-.5)*c.r*1.3:c.x+(R()-.5)*c.r*1.3|0,q>1?c.y+(R()-.5)*c.r*.7:c.y+(R()-.5)*c.r*.7|0,q>1?.8:1,q>1?.6:1);x.globalAlpha=1}
  for(const b of MAP.bones){x.fillStyle='#8a7a5a';for(let k=0;k<5;k++){const bx=b.x+k*4*b.s;for(let t=0;t<7*q;t++){const tt=t/q;P(q>1?bx+Math.sin(tt*.45)*3*b.s:bx+Math.sin(t*.45)*3*b.s|0,b.y-6+tt*2,q>1?f*1.5:1,q>1?f*1.5:1)}}
   x.fillStyle='#d8c9a0';P(b.x-2,b.y-7,14*b.s||1,q>1?.7:1);for(let k=0;k<5;k++)P(b.x+k*4*b.s,b.y-6,1,1)}
  for(const p of MAP.pools){for(let y=(-p.ry-1)*q;y<=(p.ry+1)*q;y++)for(let i=(-p.rx-1)*q;i<=(p.rx+1)*q;i++){const nx=i/q/p.rx,ny=y/q/p.ry,d=nx*nx+ny*ny;if(d>1.15)continue;
    x.fillStyle=d>1?'#0c2a1a':d>.7?'#1f5e2e':d>.35?'#2a8a40':'#37b24a';if(d<.12&&hsh((i/q)|0,(y/q)|0)>.5)x.fillStyle='#7cff4f';
    if(q>1){if(d<=1&&d>.6&&hsh(i,y)>.9)x.fillStyle='#4fc864';if(d<.55&&(nx-ny*.6)<-.35&&d>.2)x.fillStyle='#5ad46a'}
    x.fillRect((p.x*q+i)|0,(p.y*q+y)|0,1,1)}}
- for(const k of MAP.rocks){const r=k.r;x.fillStyle='rgba(8,3,12,.55)';for(let y=-r*.5*q;y<=r*.5*q;y++)for(let i=-r*q;i<=r*q;i++){const ii=i/q,yy=y/q;if((ii*ii)/(r*r)+(yy*yy)/(r*r*.25)<=1)x.fillRect(((k.x+2)*q+i)|0,((k.y+r*.35)*q+y)|0,1,1)}
-  for(let y=-r*q;y<=r*.6*q;y++)for(let i=-r*q;i<=r*q;i++){const ii=q>1?i/q:i,yy=q>1?y/q:y,nx=ii/r,ny=yy/(r*.8),d=nx*nx+ny*ny+(hsh((ii|0)+(k.x|0),yy|0)-.5)*.25+(q>1?(hsh(i+(k.x*q|0),y)-.5)*.06:0);if(d>1)continue;
-   const s=-nx*.5-ny*.8+(q>1?(hsh(i*3,y*7+(k.y|0))-.5)*.18:0);x.fillStyle=d>(q>1?.9:.82)?'#0e0712':s>.5?'#7e6a96':s>.1?'#62507a':s>-.4?'#463452':'#2e2238';
-   if(q>1&&d>.82&&d<=.9)x.fillStyle=s>0?'#3a2a48':'#1a1020';if(q>1&&s>.75&&d<.5)x.fillStyle='#a08cba';x.fillRect((k.x*q+i)|0,(k.y*q+y)|0,1,1)}
-  x.fillStyle='#9a88b2';P(k.x-r*.4|0,k.y-r*.55|0,q>1?.8:1,q>1?.8:1)}
  for(const c of MAP.cry){const col=c.c?['#ff5fae','#ffb3dc','#6b1f5e']:['#4fe3ff','#c9f8ff','#1a6f8a'];for(let n=0;n<c.n;n++){const cx=(c.x+n*3)|0,h=c.h-n;
   x.fillStyle='#0b0410';P(cx-1,c.y-h-1,3,h+2);if(q>1){x.fillStyle=col[2];P(cx-.3,c.y-h,1.6,h);x.fillStyle=col[0];P(cx,c.y-h+.4,1,h-1);x.fillStyle=col[1];P(cx+.1,c.y-h,.5,h*.6)}else{x.fillStyle=col[2];P(cx,c.y-h,1,h);x.fillStyle=col[0];P(cx,c.y-h,1,h-1);x.fillStyle=col[1];P(cx,c.y-h,1,1)}}}}
 // HD creep: same veins and edges as the classic creep, sampled at 3x so edges and veins come out fine and smooth
@@ -129,17 +127,18 @@ function onCreep(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<WW&&y<WH&&CREEP[y*WW+x]>0}
 
 // ---- path grid ----
 function rebuildObs(){OBS.length=0;if(MAP)for(const k of MAP.rocks)OBS.push(k);for(const e of ENTS)if(!e.dead&&e.d.bld)OBS.push(e)}
-function rebuildBlockS(){BLKS.fill(0);BLKW.fill(0);rebuildObs();for(const e of ENTS){if(e.dead||!e.d.bld||e.sp)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?2:1):0;
+// d.ovl (hive blister, 07g_terra): no footprint, its overgrown rock already blocks VERTX in BLK
+function rebuildBlockS(){BLKS.fill(0);BLKW.fill(0);rebuildObs();for(const e of ENTS){if(e.dead||!e.d.bld||e.sp||e.d.ovl)continue;const r=e.r+2,wb=e.d.wall?(e.d.gate?2:1):0;
  for(let cy=Math.max(0,((e.y-r)/PG)|0);cy<=Math.min(PGH-1,((e.y+r)/PG)|0);cy++)for(let cx=Math.max(0,((e.x-r)/PG)|0);cx<=Math.min(PGW-1,((e.x+r)/PG)|0);cx++){
   const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,e.x,e.y)<r*r+16){if(wb)BLKW[cy*PGW+cx]|=wb;else BLKS[cy*PGW+cx]=1}}}}
-function blockedAt(x,y,tm){const cx=(x/PG)|0,cy=(y/PG)|0;if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;const i=cy*PGW+cx;return BLK[i]||BLKS[i]||(BLKW[i]&wallMask(tm))}
+function blockedAt(x,y,tm){const cx=(x/PG)|0,cy=(y/PG)|0;if(cx<0||cy<0||cx>=PGW||cy>=PGH)return true;const i=cy*PGW+cx;return(BLK[i]&blkMask(tm))||BLKS[i]||(BLKW[i]&wallMask(tm))}
 // A straight line is clear when no blocked cell lies on it. Blocked cells right at the start are ignored
 // until the line has left them (a unit standing next to a wall); er lets the line end inside a blocked target.
 function lineClear(x0,y0,x1,y1,er,tm){const dx=x1-x0,dy=y1-y0,d=Math.sqrt(dx*dx+dy*dy),n=Math.ceil(d/3);let free=0;er=er||4;
  for(let k=1;k<n;k++){const t=k/n,x=x0+dx*t,y=y0+dy*t;if(blockedAt(x,y,tm)){if(!free&&t*d<10)continue;if((1-t)*d<er)continue;return false}free=1}return true}
 let AG=new Float32Array(PN),AF=new Float32Array(PN),AC=new Int32Array(PN),AS=new Int32Array(PN),ACL=new Int32Array(PN),AH=new Int32Array(PN*8),AST=0;
 // tm: the mover's path team (see wallMask): the brood cannot path through fences or gates, VERTX walks through its gates
-function findPath(sx,sy,tx,ty,force,tm){const wm=wallMask(tm);
+function findPath(sx,sy,tx,ty,force,tm){const wm=wallMask(tm),bm=blkMask(tm);
  tx=clamp(tx,1,WW-1);ty=clamp(ty,1,WH-1);const er=blockedAt(tx,ty,tm)?14:4;if(!force&&lineClear(sx,sy,tx,ty,er,tm))return null;
  const s=clamp((sy/PG)|0,0,PGH-1)*PGW+clamp((sx/PG)|0,0,PGW-1),t=clamp((ty/PG)|0,0,PGH-1)*PGW+clamp((tx/PG)|0,0,PGW-1);if(s===t)return null;
  AST++;let hn=0;const tcx=t%PGW,tcy=(t/PGW)|0;
@@ -149,7 +148,7 @@ function findPath(sx,sy,tx,ty,force,tm){const wm=wallMask(tm);
  AS[s]=AST;AG[s]=0;AF[s]=H(s);AC[s]=-1;push(s);let found=false,iter=0,best=s,bh=H(s);
  while(hn>0&&iter++<Math.max(7000,PN*1.6)){const c=pop();if(c===t){found=true;break}if(ACL[c]===AST)continue;ACL[c]=AST;const hc=AF[c]-AG[c];if(hc<bh){bh=hc;best=c}const cx=c%PGW,cy=(c/PGW)|0;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=PGW||ny>=PGH)continue;const ni=ny*PGW+nx;
-   if(ni!==t&&(BLK[ni]||BLKS[ni]||(BLKW[ni]&wm)))continue;if(ox&&oy&&(BLK[cy*PGW+nx]||BLK[ny*PGW+cx]))continue;
+   if(ni!==t&&((BLK[ni]&bm)||BLKS[ni]||(BLKW[ni]&wm)))continue;if(ox&&oy&&((BLK[cy*PGW+nx]&bm)||(BLK[ny*PGW+cx]&bm)))continue;
    const g=AG[c]+(ox&&oy?1.414:1);if(AS[ni]===AST&&g>=AG[ni])continue;AS[ni]=AST;AG[ni]=g;AF[ni]=g+H(ni);AC[ni]=c;push(ni)}}
  let end=t;if(!found){if(best===s)return null;end=best}
  const pts=[];let c=end;while(c!==-1&&c!==s){pts.push((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2);c=AC[c]}if(!pts.length)return null;

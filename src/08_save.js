@@ -55,7 +55,7 @@ function serObj(){const g={};for(const k in G){if(GSKIP[k]!==undefined)continue;
 function serialize(){return JSON.stringify(serObj())}
 // str: a battle save (JSON string or the parsed object)
 function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!o||o.v!==SAVEV||!o.g||!Array.isArray(o.e))throw new Error('BAD SAVE');
- const g=o.g;newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
+ const g=o.g;terPre(g);newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
  // plain G values first (stats need lv/mut/up/h before units spawn), entity references after the entities exist
  const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
  if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
@@ -65,7 +65,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  for(const[e,s]of made){const f=s.f||{};for(const k in f)e[k]=fromJ(f[k],idm);if(s.m)e.mhp=s.m;e.hp=Math.min(e.mhp,s.h);e.ptx=NaN;e.path=null}
  for(const k of refs)G[k]=fromJ(g[k],idm);
  for(const k of['queen','heart','hq','ms'])if(G[k]&&G[k].dead)G[k]=null;if(!Array.isArray(G.aeg))G.aeg=[];
- EID=Math.max(g.eid|0,maxId)+1;
+ EID=Math.max(g.eid|0,maxId)+1;terLoad();
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();
  if(g.cam){CAM.x=g.cam[0];CAM.y=g.cam[1]}clampCam();
  cmpLoadData(o.cmp===undefined?null:o.cmp);
