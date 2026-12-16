@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xenobrood</title>
-<meta name="claude:search" content="Xenobrood is a retro pixel-art sci-fi strategy game where you play the alien queen: lay eggs, evolve a brood and survive waves of human invaders arriving by dropship. The page has a playable preview and a Copy button for a Scriptable script that runs the game offline on an iPhone. Similar to reverse tower defense and real-time strategy games.">
+<meta name="claude:search" content="Xenobrood is a retro pixel-art sci-fi strategy game about a war for a whole star system: play the alien queen and her brood, or the VERTX mining megacorp and its mothership, against an AI that plays like a real opponent. The page has a playable preview and a Copy button for a Scriptable script that runs the game offline on an iPhone. Similar to reverse tower defense and real-time strategy games.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -57,7 +57,7 @@ code{font:15px Menlo,Consolas,monospace;background:#0d0715;padding:1px 6px;color
  </div>
  <div>
   <h1>Xenobrood</h1>
-  <p class="lede">Flip the script: <b>you are the alien queen.</b> Lay eggs, evolve your brood and hold your world against waves of human invaders. Retro pixel strategy that runs fully offline on your iPhone through Scriptable.</p>
+  <p class="lede">A war for a whole star system. <b>Be the alien queen</b> whose seedstone falls on a mining world, or <b>the VERTX commander</b> sent to burn the hive out. Conquer the system world by world. Retro pixel strategy that runs fully offline on your iPhone through Scriptable.</p>
   <div class="copy"><button id="cp" disabled>Loading script...</button><span id="st"></span></div>
   <div id="box"><textarea id="tx" readonly spellcheck="false"></textarea><p>Copying was blocked here. Tap in the box, choose Select All, then Copy.</p><button class="alt" id="sa">Select all</button></div>
   <ol class="steps">
@@ -84,30 +84,27 @@ code{font:15px Menlo,Consolas,monospace;background:#0d0715;padding:1px 6px;color
 </div>
 <div class="band"><div class="wrap cols">
  <div><h2>How to play</h2><ul>
-  <li><b>Egg</b> lays an egg for 10 biomass. It hatches into a larva.</li>
-  <li><b>Larva</b> selects your larvae; then pick a caste: Drone, Skitter, Spitter, Brute or Wingling.</li>
-  <li>Drones gather glowing fungus. When the near fungus runs dry, plant a <b>Gut Pit</b> by far fungus.</li>
-  <li>Tap <b>Army</b>, then tap the ground to move and fight. Tap a human to attack it.</li>
-  <li>Drag to pan. Hold, then drag to box-select. Double-tap a unit to grab its whole caste.</li>
-  <li><b>Scream</b> stuns nearby humans. At level 3 the queen learns <b>Frenzy</b>.</li>
-  <li>The pause button beside the menu freezes time but still lets you give orders. Pinch or use +/- to zoom; 1X resets.</li>
+  <li><b>New Game</b> makes a universe: a random star system of 5 to 30 worlds. Pick <b>the Brood</b> or <b>VERTX</b>.</li>
+  <li>On the system map, attack an enemy world or grow your own. Win a battle to pick a <b>permanent upgrade</b> and carry units onward.</li>
+  <li><b>Brood:</b> lay eggs (or turn on <b>Auto-lay</b>), morph larvae into castes, guard the queen with her Royal Brood, then ascend the hive and send super broods up to shoot down the mothership.</li>
+  <li><b>VERTX:</b> drop troops in up to 3 dropships at once, <b>clear</b> ground, build command posts, fences and gates, and kill the hive heart and the queen.</li>
+  <li>Tap a unit or <b>Army</b>, then tap the ground to move and fight. Drag to pan, hold and drag to box-select.</li>
+  <li>The pause button freezes time but still takes orders. Pinch to zoom smoothly; 1X resets.</li>
  </ul></div>
  <div><h2>What's inside</h2><ul>
-  <li>20 waves, then the mothership siege, then Endless.</li>
-  <li>A human commander that scouts you and counters your army: flamers against swarms, snipers against brutes, walkers and gunships later, outposts, raids and orbital strikes.</li>
-  <li>5 castes with 2 mutations each, plus chitin, claw and acid genes.</li>
-  <li>Easy, Normal and Hard, a guided first wave, and a summary after every wave.</li>
-  <li>3 save slots plus autosave every wave and on pause. Load Brood can export a backup code.</li>
-  <li><b>Invasion mode:</b> play as the humans. Buy troops on your mothership, drop them in, call orbital strikes and burn out the hive.</li>
-  <li>A big map, smarter pathing, a tactical pause that still takes orders, zoom with high-detail art, and a sideways layout.</li>
-  <li>Chiptune music for both sides with separate music and sound volume, CRT scanlines, keyboard keys and controller support.</li>
+  <li>No waves: the other side is an AI that plays by your rules and acts like a real opponent.</li>
+  <li>A universe campaign with system maps, permanent upgrades, free reinforcements and enemy invasions.</li>
+  <li>Easy, Normal, Hard and <b>Extreme</b>, where the enemy has already taken 3 worlds and you are its fourth target.</li>
+  <li>Royal Brood guards, the Borer, Skyreavers, Void Lancers and one Ultra Brood. Arc troopers, Warhawk combat ships and Aegis shield ships for VERTX.</li>
+  <li>Space battles over the planet, bigger maps, high-detail art when zoomed in, and a sideways layout.</li>
+  <li>3 universe slots with autosave and backup codes. Chiptune music, keyboard keys and controller support.</li>
  </ul></div>
  <div><h2>Good to know</h2><ul>
   <li><b>Stuck on a dark screen?</b> Close it and run XENOBROOD again. If it still won't start, the game shows a message saying what went wrong. Screenshot it and send it to Claude, along with the XENOBROOD lines in Scriptable's log.</li>
   <li>Pause before closing the game so the latest save is written.</li>
   <li>If Scriptable's close button covers the top bar, raise <b>HUD top margin</b> in Options.</li>
   <li>Saves live in Scriptable's own storage, in a folder named xenobrood_saves. Deleting Scriptable deletes them, so keep an exported code in Notes.</li>
-  <li>Lost a fight? <b>Retry wave</b> restarts from the start of that wave.</li>
+  <li>The <b>Update log</b> button on the title screen shows what changed in each version.</li>
  </ul></div>
 </div></div>
 <script>
