@@ -3,7 +3,7 @@ const NP=900,PX=new Float32Array(NP),PY=new Float32Array(NP),PVX=new Float32Arra
 // type 0 normal, 1 additive glow. While the space layer simulates (SPX, 07s_space) these fx calls go to the orbit fx lists.
 function part(x,y,vx,vy,life,col,size,type,grav){if(SPX){spPart(x,y,vx,vy,life,col,size,type===1);return}const i=pHead;pHead=(pHead+1)%NP;PX[i]=x;PY[i]=y;PVX[i]=vx;PVY[i]=vy;PL[i]=life;PML[i]=life;PC[i]=col;PSZ[i]=size||1;PTY[i]=type||0;PGR[i]=grav||0}
 function partsUpd(dt){for(let i=0;i<NP;i++){if(PL[i]<=0)continue;PL[i]-=dt;PX[i]+=PVX[i]*dt;PY[i]+=PVY[i]*dt;PVY[i]+=PGR[i]*dt;const dr=1-dt*1.5;PVX[i]*=dr;PVY[i]*=dr}}
-function partsDraw(cx,cy,add){const hd=hdOn(),hs=hd?.62:1;for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;let x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;
+function partsDraw(cx,cy,add){const hd=hdOn(),hs=hd?.62:1,vt=fogView();for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;let x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;if(vt>=0&&!fogSees(vt,PX[i],PY[i]))continue;
  let s=PL[i]<PML[i]*.3&&PSZ[i]>1?PSZ[i]-1:PSZ[i];ctx.fillStyle=PC[i];if(add)ctx.globalAlpha=Math.min(1,PL[i]/PML[i]*1.6);if(hd){s*=hs;x-=s*.2;y-=s*.2}else{x|=0;y|=0}ctx.fillRect(x,y,s,s)}if(add)ctx.globalAlpha=1}
 // ---- projectiles ----
 const NQ=400,QX=new Float32Array(NQ),QY=new Float32Array(NQ),QSX=new Float32Array(NQ),QSY=new Float32Array(NQ),QTX=new Float32Array(NQ),QTY=new Float32Array(NQ),QT=new Float32Array(NQ),QD=new Float32Array(NQ),QA=new Float32Array(NQ),QDM=new Float32Array(NQ),QSP=new Float32Array(NQ),QTM=new Uint8Array(NQ),QK=new Uint8Array(NQ),QL=new Uint8Array(NQ),QPI=new Uint8Array(NQ),QOX=new Float32Array(NQ),QOY=new Float32Array(NQ);
@@ -20,7 +20,7 @@ function projUpd(dt){for(let i=0;i<NQ;i++){if(!QL[i])continue;const t=QTG[i];if(
  if(QSP[i]>0){blast(x,y+2,QSP[i],QDM[i],QTM[i],src&&!src.dead?src:null,k===3&&t&&t.z>3);if(k===6){fxBoom(x,y,QSP[i]*.8);sfx('boom',x,y)}else{fxAcidSplash(x,y,QSP[i]);sfx('splat',x,y)}}
  else if(t&&!t.dead&&!t.hid){hurt(t,QDM[i],src&&!src.dead?src:null,QPI[i]);if(QTM[i]===0){for(let n=0;n<4;n++)part(x,y,rr(-25,25),rr(-25,10),.35,k===2?'#a46ad6':'#7cff4f',1,0,60)}else{part(x,y,rr(-15,15),rr(-15,15),.15,'#ffc23d',1,1,0);sfx('hit',x,y)}}
  else{part(x,y,0,0,.3,QTM[i]?'#ffc23d':'#7cff4f',1,0,0)}}}
-function projDraw(cx,cy){for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<VX0-6||y<VY0-6||x>VX1+6||y>VY1+6)continue;
+function projDraw(cx,cy){const vt=fogView();for(let i=0;i<NQ;i++){if(!QL[i])continue;const x=(QX[i]-cx)|0,y=(QY[i]-cy)|0;if(x<VX0-6||y<VY0-6||x>VX1+6||y>VY1+6)continue;if(vt>=0&&!fogSees(vt,QX[i],QY[i]))continue;
  switch(QK[i]){case 1:ctx.fillStyle='#2fa83f';ctx.fillRect(x-1,y-1,2,2);ctx.fillStyle='#d4ff9a';ctx.fillRect(x,y-1,1,1);break;
  case 2:ctx.fillStyle='#a46ad6';ctx.fillRect(x-1,y,2,1);ctx.fillStyle='#ffb3dc';ctx.fillRect(x,y,1,1);break;
  case 3:dImg(glowSpr(3,'#7cff4f'),x-3,y-3);ctx.fillStyle='#d4ff9a';ctx.fillRect(x-1,y-1,2,2);break;

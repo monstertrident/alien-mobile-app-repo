@@ -86,18 +86,15 @@ function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=d
 function vxaAct(A,c){if(A.ap<c)return false;A.ap-=c;return true}
 
 // ---------------- what VERTX can see and remember ----------------
-// a coarse sight grid (the 16 px unit grid): cells within sight of any VERTX unit or building on the planet
-function vxaVis(){const n=GCW*GCH;if(!VXA.vis||VXA.vis.length!==n)VXA.vis=new Uint8Array(n);const V=VXA.vis;V.fill(0);
- for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.asc||e.type==='mother'||e.type==='aegis')continue;const s=e.s.sight||(e.d.wall?18:e.d.bld?32:e.type==='dropship'?40:30);
-  const cx=(e.x/GC)|0,cy=(e.y/GC)|0,k=Math.ceil(s/GC),r2=(s+GC*.5)*(s+GC*.5);
-  for(let y=Math.max(0,cy-k);y<=Math.min(GCH-1,cy+k);y++)for(let x=Math.max(0,cx-k);x<=Math.min(GCW-1,cx+k);x++){const px=(x+.5)*GC-e.x,py=(y+.5)*GC-e.y;if(px*px+py*py<=r2)V[y*GCW+x]=1}}}
 // a spot as the minimap shows it (one minimap pixel is about 15 px of the map)
 function vxaMiniP(x,y){const m=Math.max(WW/36,WH/56);return[Math.floor(x/m)*m+m/2|0,Math.floor(y/m)*m+m/2|0]}
-function vxaSees(x,y){const V=VXA.vis;if(!V||V.length!==GCW*GCH)return false;return V[clamp((y/GC)|0,0,GCH-1)*GCW+clamp((x/GC)|0,0,GCW-1)]===1}
+// it sees exactly what the VERTX player would see through the fog (07f_fog): unit and building sight, raider trails
+function vxaVis(){fogReady()}
+function vxaSees(x,y){return fogSees(1,x,y)}
 // refresh sightings: what is in sight now goes into memory (G.vai.iv); memories of things seen gone, or not seen for
 // 150 s, are dropped. The heart and the queen positions are only known from sightings.
 function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.length=0;idm.clear();
- for(const o of ENTS){if(o.dead||o.t!==0||o.sp)continue;idm.set(o.id,o);if(o.hid||o.asc||!vxaSees(o.x,o.y))continue;S.push(o);const ty=o.type;
+ for(const o of ENTS){if(o.dead||o.t!==0||o.sp)continue;idm.set(o.id,o);if(o.hid||o.asc||!fogVisE(1,o))continue;S.push(o);const ty=o.type;
   if(ty==='heart'){iv.h=[o.x|0,o.y|0,now,o.id];iv.hx=[o.x|0,o.y|0];G.h.seen=1}
   else if(ty==='queen')iv.q=[o.x|0,o.y|0,now,o.id];
   else if(o.d.bld)iv.b[o.id]=[ty,o.x|0,o.y|0,now];
@@ -108,8 +105,8 @@ function vxaSee(A){vxaVis();const iv=A.iv,now=G.t,S=VXA.seen,idm=VXA.idm;S.lengt
  if(iv.h&&((!idm.has(iv.h[3])&&vxaSees(iv.h[0],iv.h[1]))||!G.heart||G.heart.dead||G.heart.id!==iv.h[3]))iv.h=null;// seen gone, or the HUD says the heart died
  // the minimap: once the heart is gone the queen's blinking dot is easy to pick out, and so is a new heart she plants
  const H=G.heart,q=G.queen,hGone=!H||H.dead||(H.rg&&H.prog<1);
- if(hGone&&q&&!q.dead&&!q.sp&&!(iv.q&&iv.q[2]===now)){const m=vxaMiniP(q.x,q.y);iv.q=[m[0],m[1],now-2,q.id]}
- if(H&&!H.dead&&H.rg&&!iv.h)iv.hx=vxaMiniP(H.x,H.y);
+ if(hGone&&q&&!q.dead&&!q.sp&&fogVisE(1,q)&&!(iv.q&&iv.q[2]===now)){const m=vxaMiniP(q.x,q.y);iv.q=[m[0],m[1],now-2,q.id]}
+ if(H&&!H.dead&&H.rg&&!iv.h&&fogVisE(1,H))iv.hx=vxaMiniP(H.x,H.y);
  if(iv.uc&&((!idm.has(iv.uc[3])&&vxaSees(iv.uc[0],iv.uc[1]))||now-iv.uc[2]>240))iv.uc=null;
  // a good look at the hive (the heart and most of its surroundings in sight) refreshes the strength estimate
  if(iv.h&&vxaSees(iv.h[0],iv.h[1])&&vxaSees(iv.h[0]+40,iv.h[1])+vxaSees(iv.h[0]-40,iv.h[1])+vxaSees(iv.h[0],iv.h[1]+40)+vxaSees(iv.h[0],iv.h[1]-40)>=2)iv.scT=now}
@@ -152,9 +149,9 @@ function vxaBusy(e){const s=e.site;return!!s&&!s.dead&&(s.prog<1||s.hp<s.mhp*.97
 // Every 2 s: brood dots off the creep within 230 px of a post; 6 or more = an attack is coming (A.inc): the army
 // gathers at that post and no new clearing starts.
 function vxaMini(A){const now=G.t;if(now-(A.miT||0)<2)return;A.miT=now;let best=null,bn=0,nd=0;
- for(const o of ENTS)if(!o.dead&&o.t===0&&!o.d.bld&&!o.sp&&!o.hid&&!o.gone&&o.type!=='queen')nd++;A.dots=nd;
+ for(const o of ENTS)if(!o.dead&&o.t===0&&!o.d.bld&&!o.sp&&!o.hid&&!o.gone&&o.type!=='queen'&&fogVisE(1,o))nd++;A.dots=nd;
  for(const c of VXA.cps){let n=0,sx=0,sy=0;for(const o of ENTS){if(o.dead||o.t!==0||o.d.bld||o.sp||o.hid||o.type==='egg'||o.type==='larva')continue;
-   if(dd(o.x,o.y,c.x,c.y)>230*230||onCreep(o.x,o.y))continue;n++;sx+=o.x;sy+=o.y}
+   if(dd(o.x,o.y,c.x,c.y)>230*230||onCreep(o.x,o.y)||!fogVisE(1,o))continue;n++;sx+=o.x;sy+=o.y}
   if(n>bn){bn=n;best=[c,sx/n,sy/n]}}
  if(best&&bn>=6){const p=vxaMiniP(best[1],best[2]);A.inc={x:p[0],y:p[1],n:bn,id:best[0].id,t:now}}else if(A.inc&&now-A.inc.t>12)A.inc=null}
 

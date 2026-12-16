@@ -80,7 +80,7 @@ function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit
  if(t.t===0)a=brHurt(t,a,src);else if(!t.sp)a/=vxAura(t).hp;
  if(t.sp)a=spHurt(t,a,src);
  if(!(a>0))return;
- t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;if(src&&src.t!==t.t)G.fightT=G.t;
+ t.hp-=a;if(t.fl<=-.14)t.fl=.06;t.hurt=3;if(src&&src.t!==t.t){G.fightT=G.t;if(src.x!==undefined)src.rvT=G.t+FOGRV}
  if(t.t===G.pt&&!t.sp)hurtAlert(t);
  if(src&&src.s&&src.s.ls&&!src.dead&&src.hp<src.mhp)src.hp=Math.min(src.mhp,src.hp+a*src.s.ls);
  if(t.hp<=0)killE(t,src)}

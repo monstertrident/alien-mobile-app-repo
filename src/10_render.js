@@ -28,13 +28,13 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  for(const s of D.strikes){const x=s.x-cx,y=s.y-cy,p=s.t/2.7;ctx.fillStyle=((NOW*8)|0)%2?'#ff3b4a':'#ffc23d';circDraw(x,y,s.r,.6);circDraw(x,y,Math.max(1,s.r*p),.6);ctx.fillRect((x-s.r-3)|0,y|0,5,1);ctx.fillRect((x+s.r-1)|0,y|0,5,1);ctx.fillRect(x|0,(y-4)|0,1,9);
   ctx.globalAlpha=.25*(1-p);ctx.fillRect((x-2)|0,VY0,5,y-VY0);ctx.globalAlpha=1}
  if(G.rally){const x=G.rally.x-cx,y=G.rally.y-cy;ctx.fillStyle='#ffe14d';circDraw(x,y,3,.6);dS('flag',0,x+2,y,false)}
- drawListSync();
+ drawListSync();fogMark(DRAW);fogGhosts(cx,cy);
  for(const e of DRAW)drawUnder(e,cx,cy);
  if(G.tp)drawPlans(cx,cy);
  for(const e of DRAW)drawEnt(e,cx,cy,t);
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
- fxDraw(cx,cy);cmpDrawWorld(cx,cy);
+ fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);
  for(const e of DRAW)drawBars(e,cx,cy);
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);
  if(UI.place&&!DEF[UI.place].wall){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
@@ -45,7 +45,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  ctx.clearRect(0,0,W,H);
  if(G.tp){const a=.5+.5*Math.sin(NOW*4);ctx.fillStyle='rgba(79,227,255,'+(.25+.35*a).toFixed(2)+')';ctx.fillRect(0,L.viewT,W,1);ctx.fillRect(0,L.viewB-1,W,1);ctx.fillRect(0,L.viewT,1,L.viewB-L.viewT);ctx.fillRect(L.viewR-1,L.viewT,1,L.viewB-L.viewT)}
  const z=ZM.z;
- for(const f of FT){if(f.t<=0)continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,(f.x-cx)*z,(f.y-cy)*z,f.c,1,1,UIC.sh)}ctx.globalAlpha=1;
+ const fvt=fogView();for(const f of FT){if(f.t<=0||(fvt>=0&&!fogSees(fvt,f.x,f.y)))continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,(f.x-cx)*z,(f.y-cy)*z,f.c,1,1,UIC.sh)}ctx.globalAlpha=1;
  if(G.mode!=='human'||G.vxOn)brDrawUI(cx,cy,z);
  if(PT.mode==='box'&&Math.abs(PT.x-PT.sx)<4&&Math.abs(PT.y-PT.sy)<4&&MODE==='game'&&G){const e=selCand(PT.sx,PT.sy),r=6+((NOW*8)|0)%3,c=e?(e.sel?UIC.wa:'#7cff4f'):UIC.dim;ctx.fillStyle=c;for(let i=0;i<24;i++){const a=i/24*TAU;ctx.fillRect(Math.round(PT.sx+Math.cos(a)*r),Math.round(PT.sy+Math.sin(a)*r),1,1)}
   txt(e?(e.sel?'- REMOVE ':'+ ADD ')+nameOf(e):'DRAG FOR A BOX',PT.sx,PT.sy-r-9,c,1,1,UIC.sh)}
@@ -64,11 +64,11 @@ function edgeArrow(wx,wy,col){const z=ZM.z,sx=(wx-CAM.x)*z,sy=(wy-CAM.y)*z,top=L
  const mx=(lft+rgt)/2,my=(top+bot)/2,dx=sx-mx,dy=sy-my,k=Math.min(((rgt-lft)/2-2)/Math.max(.001,Math.abs(dx)),((bot-top)/2)/Math.max(.001,Math.abs(dy))),ax=(mx+dx*k)|0,ay=(my+dy*k)|0;
  if(((NOW*4)|0)%2)return;const a=Math.atan2(dy,dx),ux=Math.cos(a),uy=Math.sin(a);ctx.fillStyle=UIC.sh;ctx.fillRect(ax-3,ay-3,7,7);ctx.fillStyle=col;
  for(let i=0;i<4;i++){const w=3-i;for(let j=-w;j<=w;j++)ctx.fillRect((ax+ux*(i-1)-uy*j*.6)|0,(ay+uy*(i-1)+ux*j*.6)|0,1,1)}}
-function drawUnder(e,cx,cy){if(e.hid)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-60||x>VX1+60||y<VY0-40||y>VY1+40)return;
+function drawUnder(e,cx,cy){if(e.hid||e.fh)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-60||x>VX1+60||y<VY0-40||y>VY1+40)return;
  if(!e.d.bld){if(e.z>3){const rx=Math.max(2,e.r),ry=Math.max(1,(e.r*.4)|0);dImg(ellSpr(rx,ry,'#000000',false,.22),rnd(x-rx),rnd(y-ry))}
   else{const rx=e.r+1,ry=Math.max(1,(e.r*.45)|0);dImg(ellSpr(rx,ry,'#000000',false,.35),rnd(x-rx),rnd(y-ry+1))}}
  if(e.sel||UI.info===e){const rx=e.r+(e.d.bld?4:2),ry=Math.ceil(rx*.55),c=e.t===G.pt?'#7cff4f':'#ff3b4a';dImg(ellSpr(rx,ry,c,true,1),rnd(x-rx),rnd(y-ry+1))}}
-function drawEnt(e,cx,cy,t){if(e.hid||e.dead)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-60||y>VY1+70)return;const left=e.face<0,wh=e.fl>0;
+function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-60||y>VY1+70)return;const left=e.face<0,wh=e.fl>0;
  switch(e.type){
  case'dropship':{const yy=y-e.z;dS('dropship',e.ph==='unload'?1:0,x,yy+5,left,wh);if(RUN&&e.z>1&&Math.random()<.8){part(e.x-6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0);part(e.x+6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0)}return}
  case'turret':{dS('turret',0,x,y+3,false,wh);const tg=e.tgt;let a=e.face<0?Math.PI:0;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y,tg.x-e.x);ctx.fillStyle='#a9c1d9';if(hdOn()){ctx.fillRect(x-.5,y-3.5,1,1);ctx.strokeStyle='#a9c1d9';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+Math.cos(a)*5.5,y-3+Math.sin(a)*3.9);ctx.stroke()}else for(let i=1;i<6;i++)ctx.fillRect((x+Math.cos(a)*i)|0,(y-3+Math.sin(a)*i*.7)|0,1,1);return}
@@ -91,7 +91,7 @@ function drawEnt(e,cx,cy,t){if(e.hid||e.dead)return;const x=e.x-cx,y=e.y-cy;if(x
  if(e.stun>0&&((t*6)|0)%2){ctx.fillStyle='#ffb3dc';ctx.fillRect((x-2)|0,(yy-e.r*2-4)|0,1,1);ctx.fillRect((x+2)|0,(yy-e.r*2-5)|0,1,1)}
  if(e.aim>0&&e.aimT&&!e.aimT.dead){ctx.globalAlpha=.6;ctx.fillStyle='#ff3b4a';lineDraw(x+e.face*3,yy-3,e.aimT.x-cx,e.aimT.y-cy-2-e.aimT.z);ctx.globalAlpha=1}
  if(e.inPool){e.inPool=0;if(RUN&&Math.random()<.3)part(e.x+rr(-2,2),e.y-2,0,-12,.4,'#7cff4f',1,1,0)}}
-function drawBars(e,cx,cy){if(e.hid||e.dead)return;const show=e.sel||e.hurt>0||UI.info===e||(e.d.bld&&(e.hp<e.mhp*.995||e.prog<1))||(e.t===1&&e.d.bld&&!e.d.wall);if(!show)return;
+function drawBars(e,cx,cy){if(e.hid||e.dead||e.fh)return;const show=e.sel||e.hurt>0||UI.info===e||(e.d.bld&&(e.hp<e.mhp*.995||e.prog<1))||(e.t===1&&e.d.bld&&!e.d.wall);if(!show)return;
  if(e.type==='egg'&&!e.sel&&e.hurt<=0)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-30||x>VX1+30||y<VY0-60||y>VY1+20)return;
  const hd=hdOn(),u=hd?clamp(1.6/ZM.z,.45,1):1,o=hd?u*.5:1;
  const w=e.d.bld?e.r*2+2:Math.max(6,e.r*2+1),top=y-e.z-(e.d.bld?e.r*1.7+7:e.r*2+6),bx=hd?rnd(x-w/2):(x-w/2)|0,by=hd?rnd(top+2-2*u):top|0,f=clamp(e.hp/e.mhp,0,1);

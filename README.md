@@ -70,6 +70,11 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 
 ### Both sides
 
+- **Fog of war:** you only see what your units and buildings see. Black means never seen; dim means seen before but not right now. Enemy buildings you've seen stay on your map as you last saw them until you look again.
+  - **VERTX:** raiders are scouts. Ground a raider saw stays in sight for 20 seconds after it leaves (or dies). Orbital strikes light up where they land.
+  - **Brood:** the hive sees all over its creep and a little past the edge, so spreading the creep spreads its eyes.
+  - Everything either side builds sees around it. An enemy that shoots you shows for a moment.
+  - Both AIs play with the same fog: they only know what their own units, buildings and creep have seen.
 - **Selecting:** tap a unit to select only it. Double-tap selects every unit of that kind on screen, and hold then drag selects a box. **Hold a unit for a moment, then let go, to add it to the group, or take it out if it is already in.** The info bar at the bottom shows the health of what you selected. Keyboard: Shift+click adds or removes one, Shift+drag adds a box. Controller: hold LT and press A.
 - **Tactical pause** (Space) freezes the battle but still takes orders. **Pinch** to zoom smoothly; zoomed in, the art switches to high detail. 1X (or 0) resets.
 - Turn the phone sideways for the landscape layout. Music and sound have separate volume sliders.

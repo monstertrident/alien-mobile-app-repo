@@ -66,7 +66,7 @@ const HORB={strike:{nm:'ORBITAL STRIKE',cost:80,cd:35,ds:'BLASTS A CIRCLE FROM O
 const HBOUNTY={drone:5,skitter:4,spitter:6,brute:14,borer:8,royal:60,reaver:10,lancer:16,ultra:200,ucocoon:60,larva:1,egg:1,cocoon:3,queen:150,heart:0,sac:30,pit:30,tower:35,pool:50,burrow:25};
 const ROMAN=['0','I','II','III','IV','V'];
 const HKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyZ:'army',KeyE:'hsel:eng',KeyQ:'hq',KeyT:'ship',KeyB:'build',KeyH:'hold',KeyX:'stop',KeyF:'stim',KeyR:'horb:strike',KeyC:'horb:pod',KeyV:'horb:medevac',KeyG:'rally',KeyU:'vclear',KeyO:'wrot'};
-const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','ROOTMAT EATS METAL: CLEAR GROUND FIRST.','SELECT TROOPS, TAP CLEAR, HOLD THE ZONE.','COMMAND POSTS NEED CLEARED GROUND.',
+const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','SEND A RAIDER TO SCOUT: WHAT IT SEES STAYS LIT FOR 20 SECONDS.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','ROOTMAT EATS METAL: CLEAR GROUND FIRST.','SELECT TROOPS, TAP CLEAR, HOLD THE ZONE.','COMMAND POSTS NEED CLEARED GROUND.',
  'BUILD TURRETS AND FENCES NEAR A CP.','GATES LET TROOPS THROUGH, NOT THE BROOD.','DRAG FROM THE FENCE CURSOR TO LAY A LINE.','TROOPS NEAR A CP GET THE FIELD LINK BOOST.',
  'ARC TROOPERS CHAIN LIGHTNING THROUGH SWARMS.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','SEVERAL DROPSHIPS CAN FLY AT ONCE.','CPS EARN CREDITS. BOARD FUNDING RUNS OUT.',
  'A DEAD QUEEN IS REBORN IN 75 SECONDS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
@@ -441,7 +441,7 @@ function vxScorchCv(){if(vxScorch)return vxScorch;const r=VXZR,w=r*2+1,c=mkCv(w,
 function vxDots(x,y,r,step,ph){const n=Math.max(12,Math.round(TAU*r/step)),hd=hdOn(),s=hd?.7:1;for(let i=0;i<n;i++){const a=i/n*TAU+(ph||0);const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;ctx.fillRect(hd?px-s/2:px|0,hd?py-s/2:py|0,s,s)}}
 // under units: scorched zones, purge rings, command post build radius
 function vxDrawGround(cx,cy){const Z=G.h&&G.h.zones;if(!Z)return;const sc=vxScorchCv(),hs=hdC(sc),placing=G.pt===1&&!!UI.place,t=NOW;
- for(const z of Z){const x=z.x-cx,y=z.y-cy,r=z.r;if(x<VX0-r-4||x>VX1+r+4||y<VY0-r-4||y>VY1+r+4)continue;
+ const vt=fogView();for(const z of Z){const x=z.x-cx,y=z.y-cy,r=z.r;if(x<VX0-r-4||x>VX1+r+4||y<VY0-r-4||y>VY1+r+4)continue;if(vt===0&&!fogEx(0,z.x,z.y))continue;
   if(z.p>=1){ctx.globalAlpha=.85;ctx.drawImage(hs,Math.round(x-r),Math.round(y-r),sc.width,sc.height);ctx.globalAlpha=placing&&UI.place==='hq'?.9:.35;ctx.fillStyle=placing&&UI.place==='hq'?'#7cff4f':'#5a3c1c';vxDots(x,y,r,4,0);ctx.globalAlpha=1;continue}
   if(z.p>0){ctx.globalAlpha=.85*z.p;ctx.drawImage(hs,Math.round(x-r),Math.round(y-r),sc.width,sc.height);ctx.globalAlpha=1}
   const bad=z.s===2||z.s===3,n=Math.max(16,Math.round(TAU*r/3)),lit=Math.floor(n*z.p),fl=((t*8)|0)%2,hd=hdOn(),s=hd?.8:1;
@@ -454,7 +454,7 @@ function vxDrawGround(cx,cy){const Z=G.h&&G.h.zones;if(!Z)return;const sc=vxScor
  if(placing&&UI.place==='hq'){const h=G.heart;if(h&&!h.dead){ctx.globalAlpha=.55;ctx.fillStyle='#ff3b4a';vxDots(h.x-cx,h.y-cy,VXCPHEART,6,0);ctx.globalAlpha=1}}}
 // over units: lightning, the clear aim ring, the fence/gate placement preview
 function vxDrawTop(cx,cy){const hd=hdOn();
- for(const b of VXB){if(b.t<=0)continue;const R=mulberry32(b.s+((NOW*30)|0)),n=4,dx=b.x1-b.x0,dy=b.y1-b.y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;let px=b.x0-cx,py=b.y0-cy;
+ const vt=fogView();for(const b of VXB){if(b.t<=0||(vt===0&&!fogSees(0,b.x0,b.y0)&&!fogSees(0,b.x1,b.y1)))continue;const R=mulberry32(b.s+((NOW*30)|0)),n=4,dx=b.x1-b.x0,dy=b.y1-b.y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;let px=b.x0-cx,py=b.y0-cy;
   const a=Math.min(1,b.t/.22*1.5);ctx.globalAlpha=a*.8;ctx.globalCompositeOperation='lighter';const g=glowSpr(6,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(b.x1-cx-gw/2),rnd(b.y1-cy-gh/2));ctx.globalCompositeOperation='source-over';
   ctx.globalAlpha=a;for(let i=1;i<=n;i++){const f=i/n,j=i<n?(R()-.5)*Math.min(6,L*.3):0,qx=b.x0+dx*f+nx*j-cx,qy=b.y0+dy*f+ny*j-cy;ctx.fillStyle='#4fe3ff';lineDraw(px,py+1,qx,qy+1);lineDraw(px+1,py,qx+1,qy);ctx.fillStyle=i%2?'#ffffff':'#c9f8ff';lineDraw(px,py,qx,qy);px=qx;py=qy}
   ctx.globalAlpha=1}

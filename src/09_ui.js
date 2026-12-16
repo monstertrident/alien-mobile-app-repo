@@ -74,7 +74,7 @@ function centroid(list){let x=0,y=0,n=0;for(const e of list)if(!e.dead){x+=e.x;y
 function selKind(){if(G.pt){let en=0,arm=0,bld=0;for(const e of SEL){if(e.dead)continue;if(e.type==='engineer')en++;else if(e.d.bld)bld++;else if(isArmy(e))arm++}return arm?'army':en?'eng':bld?'bld':''}
  let lar=0,dr=0,arm=0,q=0,bld=0,other=0;for(const e of SEL){if(e.dead)continue;if(e.type==='larva')lar++;else if(e.type==='drone')dr++;else if(e.type==='queen')q++;else if(e.d.bld)bld++;else if(isArmy(e))arm++;else other++}
  return lar?'larva':dr&&!arm?'drone':arm||(q&&!bld)?'army':bld?'bld':other?'other':''}
-function pickAt(wx,wy){let best=null,bs=1e9;for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp)continue;const cy=e.y-(e.d.bld?e.r*.6:e.r)-e.z,rad=e.d.bld?e.r+3:Math.max(8,e.r+5),d=dd(wx,wy,e.x,cy);
+function pickAt(wx,wy){let best=null,bs=1e9;const vt=fogView();for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp||(vt>=0&&e.t!==vt&&!fogVisE(vt,e)))continue;const cy=e.y-(e.d.bld?e.r*.6:e.r)-e.z,rad=e.d.bld?e.r+3:Math.max(8,e.r+5),d=dd(wx,wy,e.x,cy);
  if(d>rad*rad)continue;const s=d+(e.d.bld?30:0);if(s<bs){bs=s;best=e}}return best}
 function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd(wx,wy,n.x,n.y-2);if(d<bs&&n.amt>=1){bs=d;b=n}}return b}
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
@@ -250,9 +250,11 @@ function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv
  for(const n of G.fungus)if(n.amt>5){ctx.fillStyle='#2fa83f';ctx.fillRect(x+(n.x/M|0),y+(n.y/M|0),1,1)}
  if(G.vxOn)vxMini(x,y,M);
  const pt=G.pt||0,bl=((NOW*4)|0)%2;
- for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp)continue;const px=x+(e.x/M|0),py=y+(e.y/M|0);if(px<x||py<y||px>=x+w||py>=y+h)continue;
+ const fv=fogView();if(fv>=0)fogMiniGhosts(x,y,M);
+ for(const e of ENTS){if(e.dead||e.hid||e.gone||e.sp||(fv>=0&&e.t!==fv&&!fogVisE(fv,e)))continue;const px=x+(e.x/M|0),py=y+(e.y/M|0);if(px<x||py<y||px>=x+w||py>=y+h)continue;
   if(e.t===pt){ctx.fillStyle=e.type==='queen'||e.type==='hq'?'#ffe14d':e.d.bld?(pt?'#4fe3ff':'#ff5fae'):e.sel?'#ffffff':'#7cff4f';const s=e.d.bld||e.type==='queen'||e.type==='mech'?2:1;ctx.fillRect(px,py,s,s)}
   else{ctx.fillStyle=(bl&&(e.d.bld||e.type==='queen'))?'#ffffff':'#ff3b4a';const s=e.d.bld||e.type==='mech'||e.type==='dropship'||e.type==='queen'?2:1;ctx.fillRect(px,py,s,s)}}
+ fogMini(x,y,w,h);
  for(const p of PING)if(p.t>0){ctx.fillStyle=((NOW*6)|0)%2?'#ffe14d':'#ff3b4a';circDraw(x+p.x/M,y+p.y/M,2+(3-p.t)*1.5,1)}
  const z=ZM.z,rx=Math.round(CAM.x/M),ry=Math.round((CAM.y+L.viewT/z)/M),rw=Math.round(L.viewR/z/M),rh=Math.round((L.viewB-L.viewT)/z/M);
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();rectO(x+rx,y+ry,Math.max(2,rw),Math.max(2,rh),'rgba(255,255,255,.7)');ctx.restore();rectO(x-1,y-1,w+2,h+2,UIC.bd2)}
@@ -267,7 +269,7 @@ function infoTxt(s,cx,y,c,hr){if(!(hr>=0)||!s){txt(s,cx,y,c,1,1);return}const bw
  ctx.fillStyle='#000';ctx.fillRect(x-1,y,bw+2,5);ctx.fillStyle='#3a2347';ctx.fillRect(x,y+1,bw,3);ctx.fillStyle=f>.6?'#7cff4f':f>.3?'#ffe14d':'#ff3b4a';ctx.fillRect(x,y+1,Math.max(1,Math.round(bw*f)),3);
  txt(s,x+bw+4,y,c,1,0)}
 function infoW(){return(L.land?L.viewR-SAFE.l:W)-8}
-const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
+const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','SPREAD THE CREEP TO SEE FARTHER: THE HIVE SEES ALL OVER IT.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
 function drawPanel(){const hm=G.mode==='human';
  let info,ic=UIC.dim,hr=-1;const hi=hm?hInfo():null;
  if(hi){info=hi[0];ic=hi[1]}

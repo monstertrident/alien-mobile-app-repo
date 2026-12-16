@@ -444,7 +444,7 @@ function brDrawEnt(e,x,y,t,left,wh){
 function brBars(e,bx,by,w,u){const n=e.dfl;if(!(n>0)||(e.type!=='royal'&&e.type!=='queen'))return;const on=e.type==='royal'||brRoyalNear(e,BRC.guard),x0=bx+(w-n*u)/2,y=by+u*3;
  ctx.fillStyle=UIC.sh;ctx.fillRect(x0-u*.5,y-u*.5,n*u+u,u*2);for(let i=0;i<n;i++){ctx.fillStyle=on?(i%2?'#4fe3ff':'#c9f8ff'):(i%2?'#4a3a5a':'#6a5a7a');ctx.fillRect(x0+i*u,y,u,u)}}
 // brDrawUI(cx,cy,z): screen-space labels over the map (ultra countdown, ascension and regrow timers)
-function brDrawUI(cx,cy,z){for(const e of BRLAB){if(e.dead)continue;const sx=(e.x-cx)*z,sy=(e.y-cy)*z;if(sx<-40||sx>L.viewR+40||sy<L.viewT-20||sy>L.viewB+30)continue;
+function brDrawUI(cx,cy,z){for(const e of BRLAB){if(e.dead||e.fh)continue;const sx=(e.x-cx)*z,sy=(e.y-cy)*z;if(sx<-40||sx>L.viewR+40||sy<L.viewT-20||sy>L.viewB+30)continue;
  let s,c;if(e.type==='ucocoon'){s='ULTRA '+fmtT(e.tm);c='#ff8fd0'}else if(e.rg&&e.prog<1){s='NEW HEART '+Math.floor(e.prog*100)+'%';c=UIC.wa}else if(e.bAscT>0){s='ASCENDING '+Math.ceil(e.bAscT)+'S';c='#ffe14d'}else continue;
  const ty=sy-(e.type==='ucocoon'?33:e.r*1.8+14)*z-4;ctx.fillStyle='rgba(8,3,13,.7)';const w=tw(s)+4;ctx.fillRect(Math.round(sx-w/2),Math.round(ty-2),w,9);txt(s,sx,ty,c,1,1)}}
 
