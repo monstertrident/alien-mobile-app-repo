@@ -6329,8 +6329,10 @@ function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(t
 function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}
 function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
 if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
+const t0=performance.now();
 try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}
 if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}
+if(performance.now()-t0>600)lastTs=0;
 if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
 function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
@@ -6417,11 +6419,11 @@ if(q.hp<q.mhp*.45&&near>0&&foe){const dx=q.x-foe.x,dy=q.y-foe.y,d=Math.hypot(dx,
 else if(dd(q.x,q.y,hx,hy)>35*35&&near===0){q.ord='move';q.tx=hx;q.ty=hy+14;q.ptx=NaN}}
 window.XBT={
 start(diff,seed,bot,o){newMatch(Object.assign({side:0,diff:diff,seed:seed,slot:1},o||{}));G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
-startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot===2?2:bot?1:0;MODE='game';SCR='';return this.hstate()},
+startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot===2?2:bot?1:0;MODE='game';SCR='';lastTs=0;return this.hstate()},
 hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h;return Object.assign(this.state(),{cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),fund:Math.round(hs.fundT),pop:hPop(),cap:hCap(),
 hq:countType('hq',1),qlv:G.lv,heart:this.state().hhp,zones:hs.zones.filter(z=>z.p>=1).length+'/'+hs.zones.length,fence:countType('fence',1),gate:countType('gate',1),
 arc:countType('arc',1),ds:vxDsActive()+'/'+(hs.dsMax||3),dsPk:G.hbot?G.hbot.dsPk|0:0,launches:G.hbot?G.hbot.launches|0:0})},
-sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(G.over)break}return G.pt?this.hstate():this.state()},
+sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(G.over)break}lastTs=0;return G.pt?this.hstate():this.state()},
 state(){if(!G)return{mode:MODE};const c={},h={};let hum=0;for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else{hum++;h[e.type]=(h[e.type]||0)+1}}
 const ms=G.ms&&!G.ms.dead?G.ms:null;
 return{mode:MODE,scr:SCR,side:G.pt,t:Math.round(G.t),clock:Math.round(G.stats.time),vxT:Math.max(0,Math.round(G.vxT)),vxOn:G.vxOn,ms:ms?Math.round(ms.hp):0,msMax:ms?Math.round(ms.mhp):0,aeg:G.aeg.filter(a=>!a.dead).length,

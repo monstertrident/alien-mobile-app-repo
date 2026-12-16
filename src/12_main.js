@@ -110,8 +110,12 @@ function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(t
 function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}
 function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
  if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
+ const t0=performance.now();
  try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}
  if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}
+ // a long frame of our own work (a match starting with its head-start sim, a big load) is not the app sleeping: the next
+ // frame must not read it as time away and open the pause menu
+ if(performance.now()-t0>600)lastTs=0;
  if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
 function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
