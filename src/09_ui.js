@@ -65,7 +65,7 @@ function selToggle(sx,sy){const e=selCand(sx,sy);if(!e)return false;UI.info=null
 function selHp(){let h=0,m=0;for(const e of SEL)if(!e.dead&&e.mhp>0){h+=Math.max(0,e.hp);m+=e.mhp}return m?h/m:-1}
 // the player's army: VERTX fighters on the planet, or commandable brood fighters (isBrood)
 function isArmy(e){if(G.pt)return vxIsArmy(e);return isBrood(e)}
-function vxIsArmy(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.sp&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
+function vxIsArmy(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.sp&&e.type!=='commander'&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
 function selArmy(){const a=ENTS.filter(isArmy);if(!a.length){toast('NO ARMY YET - MORPH LARVAE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
 function selDrones(){const a=ENTS.filter(e=>!e.dead&&e.type==='drone');if(!a.length){toast('NO DRONES',UIC.wa);return}selectOnly(a);sfx('sel')}
 function selLarva(){const a=ENTS.filter(e=>!e.dead&&e.type==='larva');if(!a.length){toast('NO LARVAE - TAP EGG TO LAY ONE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
@@ -375,7 +375,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
-  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());
+ const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);infoTxt(info,cx,iy,ic,hr)}
