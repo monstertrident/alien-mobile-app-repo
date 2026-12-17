@@ -48,18 +48,23 @@
 //   'w' wounded falling back to a medic; '' or absent = main army). Shared files touched: 07s_space.js (spAiTurn skips
 //   team 1 while vxaOwnsSpace()). G.h.seen is set when the heart is first seen.
 
-// Difficulty knobs (decision quality, reaction and APM only - never resources or stats). EXTREME uses HARD.
+// Difficulty knobs (decision quality, reaction and APM only - never resources or stats). Rows: EASY, NORMAL, HARD, EXTREME
+// (HARD with faster hands - more APM, quicker answers - that waits for an even clearer edge before a push).
 // apm: actions per second; react: s before it answers a threat; micro: 0 none, 1 some, 2 full; counter: 0..1 how much it
 // counters what it saw; cpAt: s after arrival at which it wants its 1st..4th command post; maxCP; pushK: strength ratio
 // it wants before pushing; retK: retreat when the army falls below this share of its strength at the push start; orb:
 // chance to use orbital support when it should; wall: fence stages (1 arc, 2 wide arc, 3 ring); techD: tech timing
 // factor; arm: armory diligence; scout: s between scouting runs; noise: misjudgement of the hive strength.
+// Final balance pass: HARD waits for a clearer edge before a push (pushK 1.3 -> 1.5). Measured in AI-vs-AI matches this was
+// the strongest single knob: thrown-away pushes fed the hive DNA and an early ascension. HARD also keeps one watch tower
+// and one CP MK II (towers and refits cost it more than they won it).
 const VXQ=[
  {pick:0,apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,1500],maxCP:3,pushK:1.05,retK:.38,orb:.4,wall:1,techD:1.35,arm:.6,scout:240,noise:.3},
  {pick:1,apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
- {pick:2,apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
+ {pick:2,apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.5,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0},
+ {pick:2,apm:12,react:.5,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.65,retK:.5,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
 function vxaD(){const d=G.vxd!==undefined&&G.vxd!==null?G.vxd:G.diff;return clamp(d|0,0,DIFF.length-1)}
-function vxaQ(){return VXQ[Math.min(vxaD(),2)]}
+function vxaQ(){return VXQ[Math.min(vxaD(),VXQ.length-1)]}
 // rough fighting value of a unit, for strength estimates (both sides)
 const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,
  skitter:.8,spitter:1.5,brute:4.5,borer:2.6,royal:12,reaver:3,lancer:4.5,ultra:30,ucocoon:0,queen:4,tower:3.2,drone:0};
@@ -76,7 +81,7 @@ function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap
 
 // ---------------- the turn ----------------
 function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=dt;if(A.t>0)return;
- const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
+ const d=vxaD(),Q=VXQ[Math.min(d,VXQ.length-1)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
  const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
  if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
  vxaFrame(A);typeof ugVxTurn==='function'&&ugVxTurn(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
@@ -521,9 +526,10 @@ function vxaIntel(){const A=G.vai;if(!A||A.v!==3)return null;const iv=A.iv;let n
 const VXQ4=[
  {cp1:0,cpu:1500,cpu2:0,tup:.35,sell:0,dem:1,route:0,burn:0,blis:.4,met:0,dodge:0,pun:9,fwd:0,guard:2,cmdK:.35,wt:0,wtu:0,fop:0,jeep:0,jeepU:0},
  {cp1:1,cpu:600,cpu2:0,tup:.8,sell:1,dem:1,route:1,burn:1,blis:1,met:1,dodge:1,pun:.75,fwd:2,guard:3,cmdK:.25,wt:1,wtu:0,fop:1,jeep:1,jeepU:0},
- {cp1:1,cpu:420,cpu2:1,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:2,wtu:1,fop:2,jeep:1,jeepU:1}];
+ {cp1:1,cpu:600,cpu2:0,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:1,wtu:1,fop:2,jeep:1,jeepU:1},
+ {cp1:1,cpu:600,cpu2:0,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:1,wtu:1,fop:2,jeep:1,jeepU:1}];
 const VXA4K={cpu:1,tup:1,dem:1,save:1,cp4:1,fwd:1,wt:1,wtu:1,fop:1,jup:1};
-function vxaQ4(){return VXQ4[Math.min(vxaD(),2)]}
+function vxaQ4(){return VXQ4[Math.min(vxaD(),VXQ4.length-1)]}
 function vxa4S(A){let S=A.v4;if(!S||!S.n)S=A.v4={n:{sell:0,sellCr:0,dem:0,burn:0,cpu:0,tup:0,blis:0,fwd:0,cp4:0,dodge:0,strike:0,punish:0,guard:0,route:0,metG:0,wt:0,wtu:0,fop:0,ferry:0,jup:0},
   sT:0,bT:0,rT:-99,rN:0,rO:-1,mT:-99,mx:-1,my:-1,pT:-999,stT:-99,gT:0};return S}
 // a move / attack order for one unit with the fields cmdMove / cmdAttack leave (no stale breach, flow field or group state)

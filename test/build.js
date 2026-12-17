@@ -83,12 +83,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   const tq = await run(c => { const sp = hFindSpot('turret', c.x - 34, c.y - 30); const e = spawn('turret', sp[0], sp[1]); G.blkDirty = 1; return e.id }, base);
   await tapEnt(tq); up = await btn('bup'); ok(up && !(up.fl & 1), 'turret UPGRD shown and ready with the TURRET perk');
   cr0 = await run(() => G.h.cr); await tapBtn('bup'); const paid = cr0 - await run(() => G.h.cr);
+  const UC = await run(() => ({ t2: BLDC.tur[2].cost, t3: BLDC.tur[3].cost, w2: BLDC.tow[2].cost, tb: HBLD.turret.cost, sell: BLDC.sell }));// tuned costs come from the tables
   const t2 = await run((id) => { XBT.sim(12.5); const e = byId(id); return { lvl: e.lvl, mhp: e.mhp, dmg: +(e.s.dmg / EFF.turret.dmg).toFixed(2), rng: e.s.rng, nm: e.d.nm, upc: e.upc } }, tq);
-  ok(t2.lvl === 2 && t2.mhp === 406 && t2.rng === 48 && t2.nm === 'TURRET MK II' && t2.upc === 80 && paid > 78 && paid <= 80, 'TURRET MK II for 80 CR (paid ' + paid.toFixed(1) + '): ' + JSON.stringify(t2));
+  ok(t2.lvl === 2 && t2.mhp === 406 && t2.rng === 48 && t2.nm === 'TURRET MK II' && t2.upc === UC.t2 && paid > UC.t2 - 2 && paid <= UC.t2, 'TURRET MK II for ' + UC.t2 + ' CR (paid ' + paid.toFixed(1) + '): ' + JSON.stringify(t2));
   await run(() => { G.h.tech = 2 }); await p.waitForTimeout(80); up = await btn('bup'); ok(up && (up.fl & 1), 'MK III is locked below ship level III');
   await run(() => { G.h.tech = 4 }); await p.waitForTimeout(80); await tapBtn('bup');
   const t3 = await run((id) => { XBT.sim(16.5); const e = byId(id); return { lvl: e.lvl, mhp: e.mhp, ar: e.s.ar, rng: e.s.rng, nm: e.d.nm, val: bldSellValue(e) } }, tq);
-  ok(t3.lvl === 3 && t3.mhp === 580 && t3.ar === 3 && t3.rng === 52 && t3.val === 140, 'TURRET MK III (value includes the upgrades): ' + JSON.stringify(t3));
+  ok(t3.lvl === 3 && t3.mhp === 580 && t3.ar === 3 && t3.rng === 52 && t3.val === Math.floor((UC.tb + UC.t2 + UC.t3) * UC.sell), 'TURRET MK III (value includes the upgrades): ' + JSON.stringify(t3));
   await run(id => { const e = byId(id); selectOnly([e]); centerOn(e.x, e.y + 10); setZoomK(ZM.R * 2) }, tq); await p.waitForTimeout(400); await shot('build_turret3_zoom');
   await run(() => setZoomK(Math.round(ZM.R)));
   // ---- save / load keeps the levels and stats ----
@@ -129,7 +130,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   up = await btn('bup'); ok(up && !(up.fl & 1), 'EVOLVE shown with the TOWER perk'); await shot('build_tower_v');
   bio0 = await run(() => G.bio); await tapBtn('bup'); const paidB = bio0 - await run(() => G.bio);
   const w2 = await run(id => { XBT.sim(10.5); const e = byId(id); return { lvl: e.lvl, spr: e.spr, mhp: e.mhp, rng: e.s.rng, dmg: +(e.s.dmg / EFF.tower.dmg).toFixed(2), upc: e.upc } }, hv.tw);
-  ok(w2.lvl === 2 && w2.spr === 'tower2' && w2.mhp === 480 && w2.upc === 70 && paidB > 68 && paidB <= 70, 'SPORE TOWER II for 70 bio (paid ' + paidB.toFixed(1) + '): ' + JSON.stringify(w2));
+  ok(w2.lvl === 2 && w2.spr === 'tower2' && w2.mhp === 480 && w2.upc === UC.w2 && paidB > UC.w2 - 2 && paidB <= UC.w2, 'SPORE TOWER II for ' + UC.w2 + ' bio (paid ' + paidB.toFixed(1) + '): ' + JSON.stringify(w2));
   await p.waitForTimeout(100); up = await btn('bup'); ok(up && (up.fl & 1), 'level III is locked below queen level 4');
   await run(() => { addXP(QXP[3] - G.xp + 1) }); await p.waitForTimeout(100); await tapBtn('bup');
   const w3 = await run(id => { XBT.sim(14.5); const e = byId(id); return { lvl: e.lvl, spr: e.spr, mhp: e.mhp, ar: e.s.ar, nm: e.d.nm } }, hv.tw);

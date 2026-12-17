@@ -39,7 +39,8 @@ const SC={
   for(const r of MAP.rocks){if(r.ovg||r.off)continue;const d=dd(r.x,r.y,c.x,c.y);if(d>40*40&&d<(vxCPR(c)+30)**2&&d<bs){bs=d;o=r}}if(!o)return{ok:0,why:'no rock'};
   terMakeBlister(o,null);XBT.sim(40);const b=ENTS.find(e=>!e.dead&&e.type==='blister'&&e.toi===o.i);return{ok:!b?1:0,blis:N().blis,left:b?Math.round(b.hp):0}}`,
  // a meteor invasion against a VERTX-held world: gather while the meteors are inbound, punish the landing
- met:`(s)=>{XBT.startH(2,s,2,{front:{hold:1,tier:'r',tmin:12,inv:'meteor',stier:'o'}});G.vxd=2;
+ // (a short hold, so the brood war chest stays small: a 12 min hold brings ~43 brood and the AI rightly holds back)
+ met:`(s)=>{XBT.startH(2,s,2,{front:{hold:1,tier:'r',tmin:5,inv:'meteor',stier:'o'}});G.vxd=2;
   for(let i=0;i<50;i++){XBT.sim(5);if(G.over)break;const n=N();if(n.metG&&(n.punish||n.strike)&&G.fr.met&&G.fr.met.ph==='done')break}
   const n=N();return{ok:n.metG>=1&&(n.punish+n.strike)>=1?1:0,metG:n.metG,dodge:n.dodge,strike:n.strike,punish:n.punish}}`,
  // ship level IV, two posts, money: a zone is cleared for a WATCH TOWER and the tower goes up in it

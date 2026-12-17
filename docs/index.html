@@ -4232,9 +4232,10 @@ vxBuildAt('gate',m[0],m[1],[hBotNear(eng,m[0],m[1])],hz?0:1)}
 const VXQ=[
 {pick:0,apm:2.2,react:4,micro:0,counter:.3,cpAt:[0,420,960,1500],maxCP:3,pushK:1.05,retK:.38,orb:.4,wall:1,techD:1.35,arm:.6,scout:240,noise:.3},
 {pick:1,apm:4.5,react:2,micro:1,counter:.75,cpAt:[0,300,660,1080],maxCP:3,pushK:1.2,retK:.45,orb:.8,wall:2,techD:1.12,arm:.9,scout:170,noise:.12},
-{pick:2,apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.3,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
+{pick:2,apm:8,react:.8,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.5,retK:.55,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0},
+{pick:2,apm:12,react:.5,micro:2,counter:1,cpAt:[0,240,540,900],maxCP:4,pushK:1.65,retK:.5,orb:1,wall:3,techD:1,arm:1,scout:130,noise:0}];
 function vxaD(){const d=G.vxd!==undefined&&G.vxd!==null?G.vxd:G.diff;return clamp(d|0,0,DIFF.length-1)}
-function vxaQ(){return VXQ[Math.min(vxaD(),2)]}
+function vxaQ(){return VXQ[Math.min(vxaD(),VXQ.length-1)]}
 const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,
 skitter:.8,spitter:1.5,brute:4.5,borer:2.6,royal:12,reaver:3,lancer:4.5,ultra:30,ucocoon:0,queen:4,tower:3.2,drone:0};
 const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['wpn',420],['arm',480],['wpn',660],['arm',720],['med',800],['med',1000]];
@@ -4246,7 +4247,7 @@ iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-99
 zid:0,zT:0,zbad:[],siteT:-99,st:'hold',sT:0,ordT:-99,p0:0,pCd:0,pH:1,pHT:0,thr:null,thS:0,thL:-99,inc:null,miT:0,dots:0,fT:-99,rcT:0,spD:-99,spT:0,estN:1,estT:-99,wr:{},ns:{},rsK:'',rsT:0,myP:0,est:0,pushes:0,whWant:0,whUrg:0};
 if(!A.ns)A.ns={};return A}
 function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=dt;if(A.t>0)return;
-const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
+const d=vxaD(),Q=VXQ[Math.min(d,VXQ.length-1)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
 const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
 if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
 vxaFrame(A);typeof ugVxTurn==='function'&&ugVxTurn(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
@@ -4545,9 +4546,10 @@ units:nu,comp:Object.assign({},VXA.comp),zid:A.zid,cps:VXA.cpa.length,thr:A.thr?
 const VXQ4=[
 {cp1:0,cpu:1500,cpu2:0,tup:.35,sell:0,dem:1,route:0,burn:0,blis:.4,met:0,dodge:0,pun:9,fwd:0,guard:2,cmdK:.35,wt:0,wtu:0,fop:0,jeep:0,jeepU:0},
 {cp1:1,cpu:600,cpu2:0,tup:.8,sell:1,dem:1,route:1,burn:1,blis:1,met:1,dodge:1,pun:.75,fwd:2,guard:3,cmdK:.25,wt:1,wtu:0,fop:1,jeep:1,jeepU:0},
-{cp1:1,cpu:420,cpu2:1,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:2,wtu:1,fop:2,jeep:1,jeepU:1}];
+{cp1:1,cpu:600,cpu2:0,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:1,wtu:1,fop:2,jeep:1,jeepU:1},
+{cp1:1,cpu:600,cpu2:0,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:1,wtu:1,fop:2,jeep:1,jeepU:1}];
 const VXA4K={cpu:1,tup:1,dem:1,save:1,cp4:1,fwd:1,wt:1,wtu:1,fop:1,jup:1};
-function vxaQ4(){return VXQ4[Math.min(vxaD(),2)]}
+function vxaQ4(){return VXQ4[Math.min(vxaD(),VXQ4.length-1)]}
 function vxa4S(A){let S=A.v4;if(!S||!S.n)S=A.v4={n:{sell:0,sellCr:0,dem:0,burn:0,cpu:0,tup:0,blis:0,fwd:0,cp4:0,dodge:0,strike:0,punish:0,guard:0,route:0,metG:0,wt:0,wtu:0,fop:0,ferry:0,jup:0},
 sT:0,bT:0,rT:-99,rN:0,rO:-1,mT:-99,mx:-1,my:-1,pT:-999,stT:-99,gT:0};return S}
 function vxaMv1(e,x,y,mode){e.ord=mode||'move';e.tx=x;e.ty=y;e.gx=x;e.gy=y;e.tgt=null;e.otg=null;e.brk=null;e.eng=null;e.fk=0;e.grp=0;e.garr=0;e.aim=0;e.ptx=NaN}
@@ -5131,10 +5133,10 @@ for(const s2 of stats){if(sy+7>eby)break;txt(s2,tx,sy,'#9ad7ec');sy+=7}
 if(lbl&&eby>y+12){const ebw=Math.min(96,w-10),cs=(bio?bio+' BIO':'')+(bio&&dna?' + ':'')+(dna?dna+' DNA':'');
 button(x+((w-ebw)>>1),eby,ebw,bH(),done?'DONE':lbl,'evbuy',0,can?32:1,done?'':why||cs,done?UIC.ac:why?UIC.wa:can?'#d4ff9a':UIC.dn)}}
 const HVQ=[
-{apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:1500,planT:1050},
-{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
-{apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:1350,planT:0},
-{apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
+{apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.7,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:840,planT:480},
+{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},
+{apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420},
+{apm:2.4,att:5.5,react:1,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),3)]}
 const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,turret:2.6,pylon:3.5,hq:3,
@@ -6069,8 +6071,8 @@ function terJobs(t){return G.ter?G.ter.j.filter(j=>t===undefined||j.t===t):[]}
 function terObj(i){return MAP&&MAP.obj?MAP.obj[i]||null:null}
 const BLDC={sell:.5,site:.75,lock:2.5,arm:3,
 cp:{cost:250,t:25,tech:4,rm:1.25,hm:1.5,dm:1.75,cd:.75,rng:10,ar:1,sight:14},
-tur:[null,null,{cost:80,t:12,pk:1,req:1,dm:1.45,hm:1.4,rng:4,ar:0,cd:1},{cost:140,t:16,pk:2,req:3,dm:1.9,hm:2,rng:8,ar:1,cd:.9}],
-tow:[null,null,{cost:70,t:10,pk:1,req:1,dm:1.55,hm:1.5,rng:6,ar:0,cd:.9},{cost:120,t:14,pk:2,req:4,dm:2.2,hm:2,rng:10,ar:1,cd:.8}]};
+tur:[null,null,{cost:65,t:12,pk:1,req:1,dm:1.45,hm:1.4,rng:4,ar:0,cd:1},{cost:120,t:16,pk:2,req:3,dm:1.9,hm:2,rng:8,ar:1,cd:.9}],
+tow:[null,null,{cost:70,t:10,pk:1,req:1,dm:1.55,hm:1.5,rng:6,ar:0,cd:.9},{cost:95,t:14,pk:2,req:4,dm:2.2,hm:2,rng:10,ar:1,cd:.8}]};
 const BLDNOSELL={heart:1,queen:1,empress:1,citadel:1,mother:1,aegis:1};
 const BLDNM={hq:['','COMMAND POST','CP MK II'],turret:['','AUTOTURRET','TURRET MK II','TURRET MK III'],tower:['','SPORE TOWER','SPORE TOWER II','SPORE TOWER III']};
 function bldHQ2Rows(fr){const P=new Painter(26,23);
@@ -7807,6 +7809,7 @@ const CROLL=[['g',.6],['o',.3],['r',.1]];
 const CSTRIP=['g','o','g','g','r','g','o','g','g','o'];
 const CTIERUP=[0,0,2,5];// upgrade points spent to open tree tier 1/2/3
 const CHOLD=5,CSETMAX=30,CMSBASE=3;
+const CVXWIN=5;
 const CTREE={0:[
 {k:'soil',t:1,nm:'RICH SOIL',ds:'+50% STARTING BIOMASS',mx:3,ai:2,sp:'i_bio'},
 {k:'clutch',t:1,nm:'BIGGER CLUTCH',ds:'+4 MAX EGGS',mx:3,ai:2,sp:'egg'},
@@ -7871,7 +7874,9 @@ function cmpPerkLv(team,k){const u=CMP.u;return u&&u.perks[team]?(u.perks[team][
 function cmpRfV(u,team){const c=cmpCount(u,team);return c.c>=2?Math.round(Math.min(24,3+2*c.c+.6*c.g)*10)/10:0}
 function cmpRollTier(R){R=R||Math.random;let r=R();for(const t of CROLL){r-=t[1];if(r<0)return t[0]}return'g'}
 function cmpTierMin(t,R){R=R||Math.random;const m=CTIER[t].m;return m[0]+Math.floor(R()*(m[1]-m[0]+1))}
-function cmpUniState(u){if(!cmpCount(u,0).n)return u.side===0?'lost':'won';if(u.ms<=0)return u.side===1?'lost':'won';return'map'}
+function cmpUniState(u){const b=cmpCount(u,0).n,v=cmpCount(u,1).n;if(!b)return u.side===0?'lost':'won';if(u.ms<=0)return u.side===1?'lost':'won';
+if(v>=cmpVxNeed(u)&&v>=b)return u.side===0?'lost':'won';return'map'}
+function cmpVxNeed(u){return Math.min(CVXWIN,Math.ceil(u.planets.length/2))}
 function cmpLog(u,s){u.log.push(s);if(u.log.length>40)u.log.shift()}
 function cmpLayout(n,R){const nR=clamp(Math.round(Math.sqrt(n)*1.3),2,7),w=[];let ws=0;for(let i=0;i<nR;i++){w.push(i+1.6);ws+=w[i]}
 const c=w.map(x=>Math.max(1,Math.round(n*x/ws)));let t=c.reduce((a,b)=>a+b,0);
@@ -7948,7 +7953,7 @@ function cmpClaimResolve(u,pi,team,min,snap){const p=u.planets[pi];min=clamp(min
 if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{}),x:snap.x||null}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
 let n=0;for(const q of u.planets)if(cmpSideOf(q)===1-team){q.gm=(q.gm|0)+min;n++}
 u.stats.claims=(u.stats.claims|0)+1;cmpLog(u,CSIDE[team]+' CLAIMED '+p.nm+' ('+min+' MIN), '+CTIER[r.tier].nm+(n?'. '+n+' '+CSIDE[1-team]+' WORLDS +'+min+' MIN':''));
-u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);return r}
+u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);if(u.st==='map')u.st=cmpUniState(u);return r}
 function cmpHold(u,team){let n=0;for(const p of u.planets)if(cmpSideOf(p)===team){p.gm=(p.gm|0)+CHOLD;n++}u.turn=1-team;u.tn++;cmpLog(u,CSIDE[team]+' HELD: '+n+' WORLDS +'+CHOLD+' MIN');return n}
 function cmpPow(u,i){const p=u.planets[i],t=cmpTierOf(p),s=cmpSideOf(p);return cmpTmin(p)+[0,5,10,20][CTIER[t||'g'].v]+(s>=0&&u.dc[s]===i?12:0)}
 function cmpAIDecide(u,team){const foe=1-team,q=DIFF[u.diff].aiQ,R=Math.random,mine=cmpOwnList(u,team),theirs=cmpOwnList(u,foe),free=cmpFree(u);
@@ -8110,8 +8115,9 @@ if(R.ms)l.push('A VERTX MOTHERSHIP IS DOWN: '+u.ms+' LEFT');
 if(R.died)l.push((R.hold?'THE COMMANDER':'THE EMPRESS')+' IS DEAD');
 if(R.dcf)l.push(R.hold===me?'YOUR DREADCROWN IS LOST'+(u.dcl[me]?' FOR GOOD':''):CSIDE[R.hold]+' LOST ITS DREADCROWN');
 if(R.pk)l.push(CSIDE[1-me]+' GAINS '+R.pk.nm);else if(R.pt)l.push('+1 UPGRADE POINT');
-if(R.st==='lost')l.push(me?'NO MOTHERSHIPS LEFT. THE BOARD GIVES UP':'NO WORLDS LEFT. THE BROOD IS GONE');
-else if(R.st==='won')l.push(me?'THE BROOD HOLDS NO WORLD. THE SYSTEM IS YOURS':'ALL MOTHERSHIPS DOWN. VERTX FLEES THE SYSTEM');
+const vh='VERTX HOLDS '+cmpCount(u,1).n+' WORLDS TO '+cmpCount(u,0).n;
+if(R.st==='lost')l.push(me?'NO MOTHERSHIPS LEFT. THE BOARD GIVES UP':cmpCount(u,0).n?vh+': THE SYSTEM IS LOST':'NO WORLDS LEFT. THE BROOD IS GONE');
+else if(R.st==='won')l.push(me?(cmpCount(u,0).n?vh+': THE SYSTEM IS YOURS':'THE BROOD HOLDS NO WORLD. THE SYSTEM IS YOURS'):'ALL MOTHERSHIPS DOWN. VERTX FLEES THE SYSTEM');
 return l}
 function cmpEndText(t,won){const R=CMP.res,me=CMP.u.side,pn=R.pnm;t=t.replace('O-187',pn);
 if(!won&&me===0&&!R.chg)t='THE HEART AND THE QUEEN ARE DEAD. PURGE CHARGES BURN THE ROOTMAT. '+pn+' STAYS IN VERTX HANDS.';
@@ -8198,7 +8204,7 @@ ctx.fillStyle=UIC.sh;ctx.fillRect(bx-1,y2-1,cw+2,12);ctx.fillStyle=u.turn<0?'#2a
 txt(s,cx,y2+3,u.turn<0?UIC.tx:my?'#d4ff9a':'#ffb0b8',1,1);
 cmpFleet(x1,y2+2,u);
 const y3=y2+13,c0=cmpCount(u,0).n,c1=cmpCount(u,1).n,cf=cmpFree(u).length,w3=(x1-x0)/3;
-txt('BROOD '+c0,x0+w3*.5,y3,'#ff8fd0',1,1);txt('VERTX '+c1,x0+w3*1.5,y3,'#9ad7ec',1,1);txt('FREE '+cf,x0+w3*2.5,y3,UIC.dim,1,1)}
+txt('BROOD '+c0,x0+w3*.5,y3,'#ff8fd0',1,1);txt('VERTX '+c1+'/'+cmpVxNeed(u),x0+w3*1.5,y3,'#9ad7ec',1,1);txt('FREE '+cf,x0+w3*2.5,y3,UIC.dim,1,1)}
 function cmpOwnTxt(u,p){const s=cmpSideOf(p);if(s<0)return['FREE WORLD',UIC.dim];if(s===u.side)return[p.cq?'YOUR WORLD':'YOUR SEED WORLD',CCOL2[s]];return[CSIDE[s]+(p.cq?' WORLD':' SEED WORLD'),CCOL2[s]]}
 function cmpBaseTxt(u,p){const b=p.base,s=cmpSideOf(p);if(s<0)return'NOBODY HOLDS IT';if(!b||b.s!==s)return'NO BASE YET';let n=0;for(const k in b.u)n+=b.u[k];return(s===u.side?'YOUR BASE: ':'BASE: ')+b.b.length+' BUILDINGS, '+n+' UNITS'}
 function cmpPlanetPanel(x,y,w,h,i,hint,hc){const u=CMP.u,p=u.planets[i],sd=cmpSideOf(p),me=u.side,dc=sd>=0&&u.dc[sd]===i,t=cmpTierOf(p),ot=cmpOwnTxt(u,p);
@@ -8472,8 +8478,8 @@ function cmpScrEnd(dt){const u=CMP.u,won=SCR==='uwon',me=u.side,cx=W>>1;cmpBg();
 const g=cmpGeo(1);cmpDrawSys(g,{});dimBg(.6);let y=L.top+Math.round(H*.07);
 if(won){y=hTitle(me?'SYSTEM':'VERTX FLEES',y,'#ffe14d');y=hTitle(me?'CONQUERED':'THE SYSTEM',y,'#ffe14d')}else{y=hTitle('UNIVERSE',y,UIC.dn);y=hTitle('LOST',y,UIC.dn)}y+=4;
 if(me||!won){const fw=Math.max(cmpMsMax(u),u.ms)*15-2;cmpFleet(cx+fw/2,y,u);y+=10}
-const n=u.planets.length,t=won?[[me?'THE BROOD HOLDS NO WORLD OF THE '+u.sys+' SYSTEM ANY MORE.':'ALL VERTX MOTHERSHIPS ARE DOWN. THE BOARD GIVES UP THE '+u.sys+' SYSTEM.',UIC.tx],[me?'THE BOARD IS PLEASED: REWARDS ARE ON THE WAY.':'ALL HAIL THE QUEEN.',UIC.ac]]
-:[[me?'THE LAST MOTHERSHIP IS GONE. THE '+u.sys+' SYSTEM BELONGS TO THE BROOD.':'THE BROOD HOLDS NO WORLD. THE '+u.sys+' SYSTEM BELONGS TO VERTX.',UIC.tx],[me?'THE BOARD FIRES YOU.':'THE LAST SEEDSTONE IS DUST.',UIC.wa]];
+const n=u.planets.length,nb=cmpCount(u,0).n,vh='VERTX HOLDS '+cmpCount(u,1).n+' OF THE '+n+' WORLDS, THE BROOD '+nb+'.',t=won?[[me?(nb?vh+' THE '+u.sys+' SYSTEM IS YOURS.':'THE BROOD HOLDS NO WORLD OF THE '+u.sys+' SYSTEM ANY MORE.'):'ALL VERTX MOTHERSHIPS ARE DOWN. THE BOARD GIVES UP THE '+u.sys+' SYSTEM.',UIC.tx],[me?'THE BOARD IS PLEASED: REWARDS ARE ON THE WAY.':'ALL HAIL THE QUEEN.',UIC.ac]]
+:[[me?'THE LAST MOTHERSHIP IS GONE. THE '+u.sys+' SYSTEM BELONGS TO THE BROOD.':(nb?vh:'THE BROOD HOLDS NO WORLD.')+' THE '+u.sys+' SYSTEM BELONGS TO VERTX.',UIC.tx],[me?'THE BOARD FIRES YOU.':'THE LAST SEEDSTONE IS DUST.',UIC.wa]];
 y=cmpTxtBlock(t,mX(),y,mW(),UIC.tx,1)+4;
 if(won&&((NOW*2)|0)%2)txt('MORE SYSTEMS COMING SOON',cx,y,UIC.cy,1,1,UIC.sh);if(won)y+=12;
 panel(mX(),y,mW(),8*6+6,'#140a1f',UIC.bd);y+=4;const S=u.stats;y=statRow(y,'DIFFICULTY',DIFF[u.diff].nm,UIC.wa);y=statRow(y,'BATTLES WON',S.won+' / '+S.bat,UIC.ac);
@@ -8548,9 +8554,10 @@ const FRT={g:{nm:'GREEN',c:'#7cff4f',k:1,cap:0,arm:0,reg:0,spd:1},o:{nm:'ORANGE'
 r:{nm:'RED',c:'#ff3b4a',k:1.15,cap:25,arm:0,reg:0,spd:1},b:{nm:'BLACK',c:'#e4dcf4',k:1.25,cap:50,arm:.25,reg:.5,spd:1.2}};
 const FRRATE={0:{bio:240,dna:6,xp:60},1:{cr:170}};
 const FRRES=.1;
+const FRATK=.4;
 const FRMET={warn:25,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
 mix:{g:['skitter','spitter','skitter'],o:['spitter','skitter','brute','spitter'],r:['brute','spitter','borer','spitter','skitter'],b:['brute','spitter','borer','brute','spitter']},
-bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3};
+bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3,chest:60};
 const FRROLL={disc:.25,r3:.25,r4:.01};
 const FRM={k:[1,1],cap:[0,0],arm:[0,0],reg:[0,0],spd:[1,1]};// per-team cache, rebuilt by frontEff
 const FRCR={lo:null,hd:null};// the terrain canvases that already carry this battle's craters
@@ -8705,6 +8712,7 @@ if(F.elite[1]&&Math.random()<FRROLL.disc){F.roll.disc=1;if(typeof eliteDiscount=
 const dm=Math.max(0,F.tmin-F.pm);if(hold!==null&&dm>0){B=frBudget(hold,dm,0);if(hold!==G.pt){frontAutoBuild(hold,B,FRRES);B=null}}
 if(F.elite[0]&&G.queen&&!G.queen.dead){const r=Math.random(),n=r<FRROLL.r4?4:r<FRROLL.r3?3:0;if(n){F.roll.roy=n;frRoyals(n);F.msg.push(['t',n===4?'THE EMPRESS SENDS TWO MORE ROYAL GUARDS':'THE EMPRESS SENDS A THIRD ROYAL GUARD',UIC.mg])}}
 if(F.inv==='meteor')frMetInit();
+if(hold!==null&&F.tmin>0){const W=frBudget(1-hold,F.tmin*FRATK,0);if(hold===0)G.h.cr+=W.cr|0;else{G.bio+=frMetChest(W.bio|0);G.dna+=W.dna|0}}
 });
 if(B)frFortInit(B);
 if(F.tier)F.msg.push(['t',frTierText(F),FRT[F.tier].c]);
@@ -8780,6 +8788,9 @@ for(let i=0;i<n;i++){const k=K[0]+((Math.random()*(K[1]-K[0]+1))|0),u=[];for(let
 pas.forEach((t,i)=>list[i%n].u.push(t));list.push({big:1,u:big,q:qT,hit:0});
 F.met={ph:'warn',t:FRMET.warn,ft:0,list:list};G.bio+=FRMET.bio[src]||150;const lv=FRMET.lv[src]||1;if(G.lv<lv)addXP(QXP[lv-1]-G.xp);
 const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ()}
+function frMetChest(bio){const M=G.fr.met,sm=M?M.list.filter(m=>!m.big):[];if(!sm.length)return bio;
+const mix=FRMET.mix[G.fr.src]||FRMET.mix.g;for(let k=0;k<FRMET.chest;k++){const d=DEF[mix[k%mix.length]];if(!d||d.cost>bio)break;bio-=d.cost;sm[k%sm.length].u.push(mix[k%mix.length])}
+return bio}
 function frMetSpot(big,c){let best=null,bs=-1e9;
 for(let k=0;k<(big?48:30);k++){let x,y;if(c&&k<24){const a=Math.random()*TAU,d=rr(FRMET.cl[0],FRMET.cl[1]);x=Math.round(clamp(c[0]+Math.cos(a)*d,40,WW-40));y=Math.round(clamp(c[1]+Math.sin(a)*d*.85,44,WH-40))}else{x=Math.round(rr(40,WW-40));y=Math.round(rr(44,WH-40))}
 if(big){if(!brHeartOK(x,y))continue}else{if(inPool(x,y))continue;let ok=true;for(const q of MAP.rocks)if(dd(x,y,q.x,q.y)<(q.r+6)*(q.r+6)){ok=false;break}if(!ok)continue;for(const f of G.fungus)if(dd(x,y,f.x,f.y)<64){ok=false;break}if(!ok)continue}
@@ -9653,7 +9664,9 @@ const UL_LOG=[
 'HUMAN OR MONSTER? PLAY THE VERTX TROOPS OR THE ALIEN BROOD',
 'A TURN-BASED WAR FOR THE SYSTEM: ON YOUR TURN ATTACK, CLAIM, HOLD OR FORTIFY',
 'VERTX BRING A FLEET OF 3 MOTHERSHIPS. THE BROOD STARTS WITH 3 WORLDS AND INVADES BY METEOR',
+'VERTX TAKE THE SYSTEM WITH 5 WORLDS (HALF OF A SMALL ONE) WHEN THE BROOD HOLDS NO MORE',
 'CLAIM FREE WORLDS WITH A SETTLE TIME, FORTIFY YOUR WORLDS BEFORE THE ENEMY LANDS',
+'ATTACK A HELD WORLD WITH A WAR CHEST: THE LONGER THE ENEMY HELD IT, THE MORE YOU BRING',
 'WORLD TIERS: GREEN, ORANGE, RED AND BLACK WORLDS GIVE THEIR OWNER A HEAD START AND BONUSES',
 'THE DREADCROWN: YOUR FIRST BLACK WORLD BECOMES YOUR HOME',
 'VERTX: THE COMMANDER AND HIS HUGE COMMAND CITADEL',
@@ -10413,8 +10426,8 @@ const HELPS=[
 ['hq','ENGINEERS BUILD A COMMAND POST (300) ON CLEARED GROUND, FAR FROM THE HEART. IT EARNS CREDITS, IS A LANDING POINT, AND ITS FIELD LINK GIVES TROOPS NEAR IT +5% DAMAGE AND HEALTH.'],
 ['turret','TURRETS, OUTPOSTS, PYLONS, FENCES AND GATES ONLY GO UP INSIDE THE RING OF A COMMAND POST, OR OF A WATCH TOWER MK II. THE FORWARD OUTPOSTS UPGRADE LETS AN OUTPOST GO UP ON ANY CLEARED GROUND.'],
 ['gate_c','FENCES STOP EVERYONE. GATES LET VERTX THROUGH AND STOP THE BROOD UNTIL IT BREAKS THEM. BUILD > WALL: DRAG FROM THE FENCE CURSOR TO LAY A LINE. ROTATE: KEY O. GATE (KEY I) SWITCHES TO A GATE.']]},
-{t:'UPGRADE AND SELL',l:[['hq','CP MK II: SELECT A FINISHED COMMAND POST, TAP UPGRD. NEEDS SHIP LEVEL IV (TECH IV) AND 250 CREDITS. AFTER A 25 S REFIT ITS RING IS 25% WIDER, IT HAS +50% HEALTH AND A STRONGER GUN.'],
-['turret','TURRET MK II (80 CR) AND MK III (140 CR, SHIP LEVEL III): UNLOCK THEM WITH TURRET SCHEMATICS IN THE UPGRADE TREE, THEN SELECT A TURRET AND TAP UPGRD. IT KEEPS SHOOTING WHILE IT REFITS.'],
+{t:'UPGRADE AND SELL',l:[['hq','CP MK II: SELECT A FINISHED COMMAND POST, TAP UPGRD. NEEDS SHIP LEVEL '+ROMAN[BLDC.cp.tech]+' (TECH '+ROMAN[BLDC.cp.tech]+') AND '+BLDC.cp.cost+' CREDITS. AFTER A '+BLDC.cp.t+' S REFIT ITS RING IS '+Math.round((BLDC.cp.rm-1)*100)+'% WIDER, IT HAS +'+Math.round((BLDC.cp.hm-1)*100)+'% HEALTH AND A STRONGER GUN.'],
+['turret','TURRET MK II ('+BLDC.tur[2].cost+' CR) AND MK III ('+BLDC.tur[3].cost+' CR, SHIP LEVEL III): UNLOCK THEM WITH TURRET SCHEMATICS IN THE UPGRADE TREE, THEN SELECT A TURRET AND TAP UPGRD. IT KEEPS SHOOTING WHILE IT REFITS.'],
 ['outpost','SELL: SELECT ONE OF YOUR BUILDINGS, TAP SELL, THEN SURE? (OR HOLD SELL, OR PRESS DELETE TWICE). YOU GET 50% OF ITS COST BACK, LESS IF IT IS DAMAGED. AN UNFINISHED SITE RETURNS 75% OF WHAT WAS PAID. NOT WHILE IT IS UNDER FIRE.'],
 ['','THE LONG-RANGE COMMS UPGRADE MAKES EVERY COMMAND POST RING 10% WIDER PER LEVEL.',UIC.dim]]},
 {t:'DEMOLISH',l:[['engineer','ROCKS AND TREES BLOCK THE WAY. SELECT ENGINEERS, TAP DEMOLISH (KEY D), THEN TAP A ROCK, A TREE OR A HIVE BLISTER. THEY PLANT CHARGES, STEP CLEAR AND BLOW IT UP. STAND CLEAR OF THE BLAST.'],
@@ -10437,7 +10450,7 @@ const HELPS=[
 ['commander|marine','WHEN THE CITADEL FALLS THE COMMANDER WALKS OUT: A SMALL OFFICER WITH A PISTOL. TROOPS NEAR HIM GET +20% DAMAGE (RALLY). IF HE DIES THE BATTLE IS LOST, AND THE DREADCROWN WITH IT.'],
 ['i_rank','WHILE THE COMMANDER LIVES, A BATTLE HAS A 25% CHANCE OF A COMMANDER DISCOUNT: EVERY VERTX BUILDING 40% CHEAPER THERE.']]},
 {t:'MOTHERSHIPS',l:[['dropship','YOUR FLEET HAS 3 MOTHERSHIPS (RESERVE FLEET IN THE UPGRADE TREE ADDS ONE). YOU LOSE ONE EACH TIME YOUR MOTHERSHIP IS DESTROYED IN A BATTLE, ATTACKING OR DEFENDING.'],
-['i_skull','WITH NO MOTHERSHIP LEFT THE BOARD GIVES UP AND THE BROOD WINS THE SYSTEM. YOU WIN IT WHEN THE BROOD HOLDS NO WORLD.'],
+['i_skull','WITH NO MOTHERSHIP LEFT THE BOARD GIVES UP AND THE BROOD WINS THE SYSTEM. YOU WIN IT WHEN YOU HOLD '+CVXWIN+' WORLDS (HALF OF A SMALLER SYSTEM) AND THE BROOD NO MORE, OR WHEN IT HOLDS NO WORLD. THE MAP SHOWS VERTX 3/'+CVXWIN+'.'],
 ['seedstone','YOU ATTACK FROM ORBIT WITH DROPSHIPS. THE BROOD ATTACKS YOUR WORLDS WITH A METEOR SHOWER: DEFEND WITH YOUR BASE AND THE MOTHERSHIP OVERHEAD.']]},
 {t:'KNOW THE BROOD',l:[['skitter','SKITTERS SWARM: FLAMERS AND ARC TROOPERS MELT THEM.'],['brute','BRUTES AND THE QUEEN ARE BIG: SNIPERS HIT THEM HARD. ROYAL BROOD GUARD THE QUEEN AND SHRUG OFF THEIR FIRST HITS.'],
 ['borer','BORERS TUNNEL UNDER FENCES AND WRECK BUILDINGS.'],['reaver','AN ASCENDED HEART BREEDS SUPER BROODS THAT FLY UP TO YOUR MOTHERSHIP. BRING TROOPS THAT HIT FLYERS, AND WARHAWKS.'],
@@ -10466,7 +10479,7 @@ const HELPS=[
 ['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND FENCES AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],
 ['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
 {t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY AND ONE MORE LARVA SLOT.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],
-['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR. VENOM STRAINS IN THE UPGRADE TREE UNLOCK TOWER II (70 BIOMASS) AND III (120, QUEEN LV4): SELECT A TOWER, TAP EVOLVE.'],
+['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR. VENOM STRAINS IN THE UPGRADE TREE UNLOCK TOWER II ('+BLDC.tow[2].cost+' BIOMASS) AND III ('+BLDC.tow[3].cost+', QUEEN LV4): SELECT A TOWER, TAP EVOLVE.'],
 ['pool','GENE POOL: UNLOCKS EVOLUTION. ONLY ONE.'],['burrow','BURROW: BUILD TWO. YOUR BROOD TUNNELS BETWEEN THEM.'],['','ALL OTHER STRUCTURES MUST GROW ON CREEP. SELECT A DRONE, TAP BUILD.']]},
 {t:'OVERGROW AND SELL',l:[['drone','ROCKS AND TREES BLOCK THE WAY. SELECT DRONES, TAP OVERGROW (KEY O), THEN TAP A ROCK OR A TREE: THE DRONES TURN IT INTO A HIVE BLISTER. 39 TO 76 BIOMASS BY SIZE, SKITTERS INCLUDED. MORE DRONES WORK FASTER.'],
 ['','THE BROOD WALKS OVER A BLISTER, VERTX MUST GO AROUND. 2 OR 3 SKITTERS WAIT INSIDE AND BURST OUT WHEN VERTX DESTROY IT. THEY TAKE NO SUPPLY BUT WITHER AFTER '+WTC.bl.wither+' S. A SOLD BLISTER DISSOLVES WITH THEM.'],
@@ -10515,12 +10528,13 @@ const HELPS=[
 {t:'THE UNIVERSE',l:[['@#4fe3ff','NEW GAME MAKES A STAR SYSTEM. THE BROOD STARTS WITH 3 WORLDS: O-187 AND 2 SEEDS. VERTX STARTS WITH NO WORLD BUT A FLEET OF 3 MOTHERSHIPS.'],
 ['','THE FIRST BATTLE IS ALWAYS O-187: VERTX ATTACKS THE FRESH SEED. WHOEVER WINS TAKES THE FIRST TURN.'],
 ['','THEN THE SIDES TAKE TURNS. ON YOUR TURN PICK ONE: ATTACK AN ENEMY WORLD, CLAIM A FREE WORLD, OR HOLD (ALL YOUR WORLDS GROW 5 MINUTES). WHEN THE ENEMY ATTACKS ONE OF YOUR WORLDS, YOU DEFEND IT.'],
-['','THE BROOD LOSES THE SYSTEM WHEN IT HOLDS NO WORLD. VERTX LOSES IT WITH ITS LAST MOTHERSHIP.'],
+['','THE BROOD LOSES THE SYSTEM WHEN IT HOLDS NO WORLD, OR WHEN VERTX HOLDS '+CVXWIN+' WORLDS (HALF OF A SMALLER SYSTEM) AND THE BROOD NO MORE. VERTX LOSES IT WITH ITS LAST MOTHERSHIP.'],
 ['','EXTREME: THE ENEMY ALREADY HOLDS 3 WORLDS, ONE OF THEM ITS DREADCROWN, AND HAS 3 UPGRADES.',UIC.dn]]},
 {t:'CLAIM AND FORTIFY',l:[['flag','CLAIM: PICK A SETTLE TIME OF 1-30 MINUTES (-5 -1 +1 +5). YOU GET THAT MUCH TIME OF RESOURCES AND BUILD THE WORLD AT ONCE, BUT EVERY ENEMY WORLD GROWS BY THE SAME MINUTES.'],
 ['','SETTLING: TIME STANDS STILL AND ALL YOU BUY OR PLACE IS DONE AT ONCE. AUTO SPENDS THE REST FOR YOU, COMPLETE ENDS IT.'],
 ['','FORTIFY: WHEN YOU DEFEND A WORLD, SPEND ITS BANKED RESOURCES THE SAME WAY BEFORE THE ENEMY ARRIVES. SKIP LETS THE PLANNER DO IT.'],
-['','A WORLD THAT IS FOUGHT OVER STARTS DEVELOPED BY ITS TIER AND THE MINUTES IT GREW.']]},
+['','A WORLD THAT IS FOUGHT OVER STARTS DEVELOPED BY ITS TIER AND THE MINUTES IT GREW.'],
+['','THE ATTACKER BRINGS A WAR CHEST WORTH '+Math.round(FRATK*100)+'% OF THOSE MINUTES: VERTX AS CREDITS, THE BROOD AS FIGHTERS IN ITS METEORS.']]},
 {t:'WORLD TIERS',l:[['','EVERY WORLD A SIDE HOLDS HAS A TIER. YOUR WORLDS SHOW LEVEL: RED, ENEMY WORLDS SHOW THREAT: RED.'],
 ['','THE FIRST WORLDS A SIDE CONQUERS BECOME BLACK, UP TO 3 BLACK WORLDS (BLACK SITES OR BLACK BLOOM ADD MORE). AFTER THAT EVERY CONQUEST ROLLS: GREEN 60%, ORANGE 30%, RED 10%.'],
 ['@#7cff4f','GREEN: NO EXTRA HEAD START, NO BONUS.','#9dff7a'],['@#ffa53d','ORANGE: THE OWNER IS 2-3 MINUTES AHEAD. +10% HEALTH AND DAMAGE.','#ffc98a'],

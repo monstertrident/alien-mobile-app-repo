@@ -100,7 +100,8 @@ Open `xenobrood.html`. Saves go to the browser's local storage. A connected cont
 - **Upgrade tree.** Each battle won gives a point. Tier 2 opens after 2 points spent, and tier 3 after 5.
 - **Reinforcements.** With 2 or more worlds, a free CALL REINFORCEMENTS button sometimes shows in battle.
 - **World view.** On the universe map, pick one of your worlds and tap VIEW to walk around it. On an enemy world you get INTEL: what you saw there in your last battle.
-- **Winning.** VERTX lose the system with their last mothership. The Brood loses it when it holds no world.
+- **War chest.** Attack a world the enemy has held for a while and you bring supplies worth 40% of its head start: credits for VERTX, extra fighters in the meteors for the Brood.
+- **Winning.** VERTX lose the system with their last mothership. The Brood loses it when it holds no world, or when VERTX hold 5 worlds (half of a smaller system) and the Brood holds no more. The map shows VERTX 3/5.
 - **Difficulty.** Easy, Normal, Hard and Extreme change only how quickly and sharply the enemy plays, never its stats or income.
   - Easy is lazier. Hard is sharp but beatable.
   - Extreme starts the enemy with 3 worlds (one its Dreadcrown) and 3 upgrades.
