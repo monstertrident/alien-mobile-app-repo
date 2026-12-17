@@ -241,7 +241,7 @@ function cmpAIDecide(u,team){const foe=1-team,q=DIFF[u.diff].aiQ,R=Math.random,m
  // hold: grows its own worlds without feeding the enemy; worth more with many worlds and a young Dreadcrown to protect
  const dc=u.dc[team];let best={a:'hold',s:(1.5+mine.length*.45+(dc>=0&&cmpTmin(u.planets[dc])<20?1.5:0)+(!free.length?1:0))*nz()};
  // attack: weak or valuable enemy worlds; VERTX minds its motherships, the brood launches from its strongest world
- if(theirs.length&&(team===1?u.ms>0:mine.length>0)){let src=-1;if(team===0){src=mine[0];for(const i of mine)if(cmpPow(u,i)>cmpPow(u,src))src=i}
+ if(theirs.length&&(team===1?u.ms>0:mine.length>0)){let src=-1;if(team===0){const sv=i=>CTIER[cmpTierOf(u.planets[i])||'g'].v*100+cmpPow(u,i);src=mine[0];for(const i of mine)if(sv(i)>sv(src))src=i}// meteors from the best tier (count, queen level, biomass)
   const my=team===0?1+Math.min(.6,cmpPow(u,src)/80):1+Math.min(.5,cmpSpent(u,1)*.05),risk=team===1?(u.ms<=1?.45:u.ms===2?.8:1):1;
   for(const i of theirs){const val=6+(u.dc[foe]===i?3:0)+(theirs.length===1?6:0)+(u.planets[i].cq?1:0),s=val*my*risk*16/(12+cmpPow(u,i))*nz();
    if(s>best.s)best={a:'attack',pi:i,src:src,s:s}}}

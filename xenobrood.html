@@ -5123,9 +5123,9 @@ for(const s2 of stats){if(sy+7>eby)break;txt(s2,tx,sy,'#9ad7ec');sy+=7}
 if(lbl&&eby>y+12){const ebw=Math.min(96,w-10),cs=(bio?bio+' BIO':'')+(bio&&dna?' + ':'')+(dna?dna+' DNA':'');
 button(x+((w-ebw)>>1),eby,ebw,bH(),done?'DONE':lbl,'evbuy',0,can?32:1,done?'':why||cs,done?UIC.ac:why?UIC.wa:can?'#d4ff9a':UIC.dn)}}
 const HVQ=[
-{apm:.8,att:13,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:600,pcd:150,armyF:.5,tAsc:1500,planT:1050},
+{apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:1500,planT:1050},
 {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
-{apm:2.5,att:4,react:1.2,dpn:2.2,dmax:22,sacM:6,sacX:16,eggT:7,pool:130,pitAt:.7,tw:3,twX:5,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:30,armyF:1,tAsc:1150,planT:0},
+{apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:1350,planT:0},
 {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),3)]}
@@ -5149,19 +5149,20 @@ if(G.t-A.mT>=Q.att*(G.pre?.7:1)){A.mT=G.t;hvTech(A,Q);hvBuild(A,Q);hvEggs(A,Q);h
 typeof ugHiveTick==='function'&&ugHiveTick(A,Q);// the underhive: royal guard mode, gate (07k_under)
 hvScout(A,Q);hvArmy(A,Q);hvQueen(A,Q);
 if(G.t-A.spT>=1.5){A.spT=G.t;hvSpace(A,Q)}
-hvReinf(A,Q)}
+hvReinf(A,Q);
+hv4Turn(A,Q)}
 function hvFrame(A){const F=HVA,hv=F.have;F.army.length=F.flock.length=F.drones.length=F.larvae.length=F.royals.length=F.up.length=0;
 F.pits.length=F.towers.length=F.burrows.length=F.sites.length=F.blds.length=0;for(const k in hv)hv[k]=0;let sup=0,cap=4+2*G.lv,eggs=0;F.pool=null;
 for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type,dd0=e.d;
 if(dd0.bld){hv[ty]=(hv[ty]||0)+1;F.blds.push(e);if(e.prog<1)F.sites.push(e);else if(dd0.addsup)cap+=dd0.addsup;
 if(ty==='pit')F.pits.push(e);else if(ty==='tower')F.towers.push(e);else if(ty==='burrow')F.burrows.push(e);else if(ty==='pool')F.pool=e;continue}
 if(ty==='cocoon'){const k=e.into;hv[k]=(hv[k]||0)+1;sup+=DEF[k].sup||0;continue}
-sup+=dd0.sup||0;
+if(!e.free)sup+=dd0.sup||0;
 if(e.sp){F.up.push(e);hv[ty]=(hv[ty]||0)+1;continue}
 switch(ty){case'egg':eggs++;break;case'larva':F.larvae.push(e);break;case'royal':F.royals.push(e);break;case'queen':case'hiveling':break;
 case'drone':F.drones.push(e);hv.drone=(hv.drone||0)+1;break;case'ucocoon':hv.ultra=(hv.ultra||0)+1;break;
 default:hv[ty]=(hv[ty]||0)+1;if(e.asc)break;if(dd0.sb)F.flock.push(e);else F.army.push(e)}}
-F.eggs=eggs;F.sup=sup;F.cap=Math.min(120,cap);
+F.eggs=eggs;F.sup=sup;F.cap=F.capB=Math.min(120,cap);F.cap+=hv4Cap();
 const h=G.heart,q=G.queen;F.heart=h&&!h.dead?h:null;F.queen=q&&!q.dead?q:null;
 const b=F.heart||F.queen;F.home[0]=b?b.x:MAP.hx;F.home[1]=b?b.y:MAP.hy;
 let fx=0,fy=0,n=0;const iv=A.iv;for(const k in iv.b){const r=iv.b[k];fx+=r[1];fy+=r[2];n++}for(const k in iv.z){const r=iv.z[k];fx+=r[0];fy+=r[1];n++}
@@ -5194,10 +5195,10 @@ let st=0,wl=0;for(const k in iv.b){const t=iv.b[k][0];if(t==='turret'||t==='pylo
 n=Math.max(n,6);c.as=((c.flamer|0)+(c.arc|0))/n;c.big=(c.sniper|0)/n;c.mech=(c.mech|0)/n;c.air=((c.gunship|0)+(c.warhawk|0))/n;c.st=st;c.wl=wl;c.tot=n}
 function hvPowAt(A,x,y,r,Q){const iv=A.iv,now=G.t,r2=r*r;let p=0;
 for(const k in iv.u){const u=iv.u[k];if(now-u[3]>75||dd(u[1],u[2],x,y)>r2)continue;p+=HVPOW[u[0]]||1}
-for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+20)*(r+20);if(dd(b[1],b[2],x,y)<rr2)p+=w}
-return p*(1+(Q?Q.noise:0)*Math.sin(G.t*.013+x*.07))}
-function hvPowSeen(x,y,r){let p=0;const r2=r*r;for(const o of HVA.seen)if(!o.dead&&dd(o.x,o.y,x,y)<r2)p+=(HVPOW[o.type]||(o.d.bld?0:1))*(.4+.6*o.hp/o.mhp);return p}
-function hvPow(list){let p=0;for(const e of list)if(!e.dead)p+=(HVPOW[e.type]||.5)*(.4+.6*e.hp/e.mhp);const u=G.up;return p*(1+.07*(u.chitin+u.claws+u.acid))}
+for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+hv4Reach(b[0]))**2;if(dd(b[1],b[2],x,y)<rr2)p+=w}
+return p*(1+(Q?Q.noise:0)*Math.sin(G.t*.013+x*.07))*hv4K(1)}
+function hvPowSeen(x,y,r){let p=0;const r2=r*r;for(const o of HVA.seen)if(!o.dead&&dd(o.x,o.y,x,y)<r2)p+=(HVPOW[o.type]||(o.d.bld?0:1))*(.4+.6*o.hp/o.mhp);return p*hv4K(1)}
+function hvPow(list){let p=0;for(const e of list)if(!e.dead)p+=(HVPOW[e.type]||.5)*(.4+.6*e.hp/e.mhp);const u=G.up;return p*(1+.07*(u.chitin+u.claws+u.acid))*hv4K(0)}
 function hvCen(list){let x=0,y=0,n=0;for(const e of list)if(!e.dead){x+=e.x;y+=e.y;n++}return n?[x/n,y/n]:null}
 function hvNear(list,x,y,f){let b=null,bs=1e18;for(const e of list){if(e.dead||(f&&!f(e)))continue;const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;b=e}}return b}
 function hvThreat(A,Q){const F=HVA,S=HVA.seen,now=G.t,h=F.heart,q=F.queen;let best=null,bs=1e18,home=0;
@@ -5214,7 +5215,7 @@ const close=h&&dd(best.x,best.y,h.x,h.y)<70*70||q&&dd(best.x,best.y,q.x,q.y)<50*
 T.on=close||now-T.t0>=Q.react?1:0}
 function hvReserve(A,Q){const F=HVA,lv=G.lv;let r=0;
 if(!F.heart&&F.queen)r=BRC.regrow.bio;
-else if(F.sup>=F.cap-Q.sacM&&F.cap<120&&(F.have.sac|0)<Q.sacX&&!hvSiteOf('sac'))r=DEF.sac.cost;
+else if(F.sup>=F.cap-Q.sacM&&F.capB<120&&(F.have.sac|0)<hv4SacX(Q)&&!hvSiteOf('sac'))r=DEF.sac.cost;
 if(!F.have.pool&&G.t>Q.pool)r=Math.max(r,DEF.pool.cost);
 const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;
 if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0)&&G.dna>=BRC.pool.dna*.7)r=Math.max(r,BRC.pool.bio);
@@ -5247,19 +5248,19 @@ if(!b||dna<b[3]||!hvAct(A,2))return;
 if(b[0]===0)buyMut(b[1],b[2]);else if(b[0]===1)buyUpg(b[1]);else brBuyUp(b[1],1)}
 function hvBuild(A,Q){const F=HVA,h=F.heart;if(!h||h.prog<1||G.t-A.bT<1.5)return;
 if(A.c%5===0)for(const b of F.sites){if(b.rg)continue;if(b.hvp!==b.prog){b.hvp=b.prog;b.hvT=G.t;continue}if(G.t-b.hvT<20||G.t-b.hvT>80)continue;
-const dr=hvNear(F.drones,b.x,b.y,e=>e.st!=='build'&&!e.fle&&!e.hvr);if(dr&&hvAct(A,1)){dr.st='build';dr.site=b;dr.ptx=NaN;dr.carry=0;dr.nf=3;b.hvT=G.t-10}break}
+const dr=hvNear(F.drones,b.x,b.y,e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(dr&&hvAct(A,1)){dr.st='build';dr.site=b;dr.ptx=NaN;dr.carry=0;dr.nf=3;b.hvT=G.t-10}break}
 const lv=G.lv,hv=F.have,ns=F.sites.length,now=G.t,thr=A.thr&&A.thr.on&&A.thr.home;
 const want=[];
-if(F.cap<120&&(hv.sac|0)<Q.sacX&&F.sup>=F.cap-Q.sacM-(G.t>600?4:0)&&(!hvSiteOf('sac')||(ns<2&&F.sup>=F.cap-2&&G.t>500)))want.push('sac');
+if(F.capB<120&&(hv.sac|0)<hv4SacX(Q)&&F.sup>=F.cap-Q.sacM-(G.t>600?4:0)&&(!hvSiteOf('sac')||(ns<2&&F.sup>=F.cap-2&&G.t>500)))want.push('sac');
 if(!hv.pool&&now>Q.pool*(G.bio>300?.6:1))want.push('pool');
-let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}
+let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}m=m||1;// no fungus by the heart (a meteor seed): fields far out
 const pitN=F.pits.length+(hvSiteOf('pit')?1:0),wantPit=(a/m<Q.pitAt?1:0)+(a/m<Q.pitAt*.6?1:0)+(F.drones.length>=12?1:0)+(now>900?1:0)+(Q.deny>1&&now>600?1:0);
 if(pitN<Math.min(5,wantPit))want.push('pit');
 const twW=Math.min(Q.twX,Q.tw+Math.floor(now/360)+(G.vxOn?1:0)+(thr?1:0)+(G.brHA?1:0));if((hv.tower|0)<twW&&now>150)want.push('tower');
 if(Q.bur&&F.pits.length&&(hv.burrow|0)<Math.min(4,1+F.pits.length))want.push('burrow');
 for(const t of want){if(ns>=(G.t>400?3:2)&&t!=='sac')break;const c=DEF[t].cost;
 if(G.bio<c+(t==='sac'||t==='pool'?0:A.res))continue;
-const sp=hvBuildSpot(A,Q,t);if(!sp)continue;const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr);if(!dr||!hvAct(A,2))return;
+const sp=hvBuildSpot(A,Q,t);if(!sp)continue;const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;
 if(brBuildAt(t,sp[0],sp[1],dr)){A.bT=now;if(t==='pit'&&sp[2]!==undefined)A.pits[sp[2]]=now;return}}}
 let HVL=null,HVLS=0;
 function hvFree(i,bx,by,b2){if(BLK[i]||BLKS[i]||(BLKW[i]&3))return false;if(b2){const px=(i%PGW)*PG+PG/2,py=((i/PGW)|0)*PG+PG/2;if(dd(px,py,bx,by)<b2)return false}return true}
@@ -5302,10 +5303,10 @@ for(const k in A.iv.b){const b=A.iv.b[k];if(dd(b[1],b[2],f.x,f.y)<120*120)s+=200
 if(s<bs){bs=s;best=f;bi=i}});
 if(!best)return null;const dx=hx-best.x,dy=hy-best.y,dl=Math.hypot(dx,dy)||1,s=hvSpot('pit',best.x+dx/dl*16,best.y+dy/dl*16);if(s)s.push(bi);return s}
 return null}
-function hvEggs(A,Q){const F=HVA,lar=F.larvae.length,eg=F.eggs,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0),free=F.cap-F.sup;
+function hvEggs(A,Q){if(hv4Eggs(A,Q))return;const F=HVA,lar=F.larvae.length,eg=F.eggs,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0),free=F.cap-F.sup;
 const on=!!F.queen&&lar+eg<want&&eg<10&&lar<Math.max(2,Math.min(want,free))&&G.bio>=10+A.res*.35&&free>=1;
 if((G.brAuto|0)!==(on?1:0)&&hvAct(A,.5))brSetAutoLay(on)}
-function hvEggStop(A){const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup))&&hvAct(A,.5))brSetAutoLay(false)}
+function hvEggStop(A){if(hv4EggStop(A))return;const F=HVA;if(G.brAuto&&(F.eggs>=10||F.larvae.length+F.eggs>Math.max(2,F.cap-F.sup))&&hvAct(A,.5))brSetAutoLay(false)}
 function hvMined(){let n=0;const F=HVA;for(const f of MAP.fields){let drop=f.near&&!!F.heart;if(!drop)for(const p of F.pits)if(p.prog>=1&&dd(p.x,p.y,f.x,f.y)<50*50){drop=true;break}
 if(!drop)continue;for(const nd of G.fungus)if(MAP.fields[nd.f]===f&&nd.amt>60)n++}return n}
 function hvDrones(A,Q){const F=HVA;A.dT=clamp(Math.round(hvMined()*Q.dpn)+(G.vxOn?0:2),6,Q.dmax);
@@ -5324,12 +5325,12 @@ if((hv.drone|0)<A.dT&&!thr)return'drone';
 const g=(hv.skitter|0)+(hv.spitter|0)*2+(hv.brute|0)*3+(hv.borer|0)*2,sb=brSuperOK();
 if(sb){const rv=hv.reaver|0,ln=hv.lancer|0,flock=rv+ln*1.5;if(!thr||flock*2<g+20||F.sup>F.cap-10)return rv>=ln*2+1?'lancer':'reaver'}
 const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
-if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)-4))return null;
+if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)*hv4Plan(sb)-4))return null;
 const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
 borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
 if(!G.vxOn){w.borer*=.3;w.brute*=.8}
 let best=null,bs=1e9;for(const c in w){if(!(w[c]>0))continue;const s=(hv[c]|0)/w[c];if(s<bs){bs=s;best=c}}return best}
-function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(Q.sacX,30)))}
+function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(hv4SacX(Q),30)))+hv4Cap()}
 function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
 function hvMorph(A,Q){const F=HVA;if(!F.larvae.length)return;let sup=F.sup;
 for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCaste(A,Q);if(!c)return;const d=DEF[c];
@@ -5341,20 +5342,20 @@ if(e&&(e.dead||e.hp<e.mhp*.45||e.type!=='skitter'&&e.type!=='reaver')){if(!e.dea
 if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>(o.type==='skitter'||o.type==='reaver')&&o.hp>o.mhp*.8);if(!e)return;
 S.id=e.id;S.t=now;S.i=0;e.hvr='s';S.wp=hvScoutRoute(A)}
 const W=S.wp||[];if(S.i>=W.length){e.hvr='';S.id=0;hvGo(A,[e],F.home[0],F.home[1],'move');return}
-const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260)S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
+const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260||hv4Avoid(A,p[0],p[1]))S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
 function hvScoutRoute(A){const F=HVA,pts=[];for(const p of A.iv.pg)pts.push([p[0],p[1]]);
 const ref=pts.length?pts[pts.length-1]:[WW/2,40];const fs=MAP.fields.filter(f=>!f.near).map(f=>[f.x,f.y,dd(f.x,f.y,ref[0],ref[1])]).sort((a,b)=>a[2]-b[2]);
 for(const f of fs.slice(0,4))pts.push([f[0],f[1]]);
 const out=[];let cx=F.home[0],cy=F.home[1];while(pts.length&&out.length<6){let bi=0,bs=1e18;for(let i=0;i<pts.length;i++){const s=dd(pts[i][0],pts[i][1],cx,cy);if(s<bs){bs=s;bi=i}}
 const p=pts.splice(bi,1)[0];out.push(p);cx=p[0];cy=p[1]}return out}
 function hvById(id){for(const e of ENTS)if(e.id===id)return e.dead?null:e;return null}
-function hvGo(A,list,x,y,mode){if(!list.length)return 0;x=clamp(x,6,WW-6);y=clY(y,6);mode=mode||'amove';let n=0;
-for(const e of list)if(e.ord!==mode||dd(e.gx,e.gy,x,y)>40*40)n++;if(!n||!hvAct(A,1))return 0;aiMove(list.slice(),x,y,mode);return n}
+function hvGo(A,list,x,y,mode){if(!list.length)return 0;x=clamp(x,6,WW-6);y=clY(y,6);mode=mode||'amove';const L=hv4Need(list,x,y,mode),n=L.length;
+if(!n||!hvAct(A,1))return 0;aiMove(L,x,y,mode);return n}
 function hvRally(){const F=HVA;return[F.home[0]+F.front[0]*26,F.home[1]+F.front[1]*26]}
 function hvTargets(A){const iv=A.iv,now=G.t,T=[];
 for(const id in iv.z){const z=iv.z[id];if(!z[4]){T.push([z[0],z[1],10,'z',id]);continue}
 let cp=false;for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44){cp=true;break}}if(!cp&&now-z[3]<300)T.push([z[0],z[1],4,'c',id])}
-for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:0;if(v)T.push([b[1],b[2],v,'b',id])}
+for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:hv4TgtV(t);if(v)T.push([b[1],b[2],v,'b',id])}
 for(const id in iv.u){const u=iv.u[id],age=now-u[3];if(age>45)continue;T.push([u[1],u[2],u[0]==='engineer'?4:Math.min(3,.6+(HVPOW[u[0]]||1)*.5),'u',id])}
 iv.pg.forEach((p,i)=>{if(now-p[2]<40)T.push([p[0],p[1],2.5,'p',i])});
 return T}
@@ -5377,14 +5378,14 @@ if(lost){A.st='back';A.pCd=now+Q.pcd;hvGo(A,main,R[0],R[1],'move');return}
 if(!hvTgtAlive(A,tg)){const nt=hvPick(A,Q,myP,cen||R,160);if(nt){A.tg=tg=nt}else{A.st='back';A.pCd=now+Math.min(10,Q.pcd);hvGo(A,main,R[0],R[1],'move');return}}
 hvGo(A,main,tg[0],tg[1],'amove');return}
 if(A.st==='back'){if(!cen||dd(cen[0],cen[1],R[0],R[1])<50*50)A.st='hold';else{hvGo(A,main,R[0],R[1],'move');return}}
-if(now>=A.pCd&&G.vxOn&&main.length&&G.stats.time>=Q.first){const tg=hvPick(A,Q,myP,R,9999);
+if(now>=A.pCd&&G.vxOn&&main.length&&G.stats.time>=Q.first&&!hv4Hold(A,Q,myP)){const tg=hvPick(A,Q,myP,R,9999);
 if(tg){A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
 hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove')}
 function hvTrade(Q){const F=HVA;return brSuperOK()&&F.sup>=F.cap-8&&F.cap>=hvCapMax(Q)-8}
 function hvPick(A,Q,myP,from,range){const tr=hvTrade(Q);if(myP<Q.minP*(tr?.5:1))return null;const T=hvTargets(A);let b=null,bs=0;
-const early=G.vxOn&&G.stats.time<300&&Q.arrive||tr,pk=Q.pushK*(tr?.55:1);
+const early=G.vxOn&&G.stats.time<300&&Q.arrive&&!hv4Met()||tr,pk=Q.pushK*(tr?.55:1);
 for(const t of T){const dx=t[0]-from[0],dy=t[1]-from[1],dist=Math.sqrt(dx*dx+dy*dy);if(dist>range)continue;
-const g=hvPowAt(A,t[0],t[1],80,Q)+(early?0:2+G.stats.time*.004);
+const g=hv4Guard(A,t,hvPowAt(A,t[0],t[1],80,Q)+(early?0:2+G.stats.time*.004));
 if(myP<pk*g+2)continue;const s=t[2]/(1+g/(myP+1))/(1+dist/350);if(s>bs){bs=s;b=t}}
 if(!b&&tr&&A.iv.pg.length){const p=A.iv.pg[A.iv.pg.length-1];return[p[0],p[1],1,'p',A.iv.pg.length-1]}
 return b?b.slice():null}
@@ -5416,6 +5417,116 @@ if(left<4||home||G.pre||A.st==='push'){if(hvAct(A,1))cmpCall(0)}}
 function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=0,b=0,z=0,cp=0;for(const k in iv.u)u++;for(const k in iv.b){b++;if(iv.b[k][0]==='hq')cp++}for(const k in iv.z)z++;
 return{st:A.st,tg:A.tg?A.tg[3]+A.tg[2]:'',pushes:A.pushes|0,thr:A.thr&&A.thr.on?Math.round(A.thr.p)+(A.thr.home?'H':''):'',units:u,blds:b,cps:cp,zones:z,pings:(iv.pg||[]).length,
 dT:A.dT|0,res:A.res|0,ap:Math.round((A.ap||0)*10)/10,army:F.army.length,flock:F.flock.length,up:F.up.length,pow:Math.round(hvPow(F.army))}}
+const HVQ4=[
+{fillN:0,fillE:10,blN:0,blX:0,blT:999,blB:250,sell:0,twU:.35,twB:200,domW:3,domV:4,domM:0,metHold:45,metTw:1,metK:.6,metSac:1},
+{fillN:8,fillE:14,blN:3,blX:2000,blT:75,blB:150,sell:1,twU:.8,twB:100,domW:4,domV:5,domM:1,metHold:180,metTw:2,metK:1,metSac:6},
+{fillN:12,fillE:16,blN:5,blX:1500,blT:45,blB:110,sell:1,twU:1,twB:60,domW:5,domV:6.5,domM:1,metHold:120,metTw:2,metK:1.2,metSac:4},
+{fillN:14,fillE:18,blN:7,blX:1200,blT:30,blB:90,sell:1,twU:1,twB:50,domW:5,domV:6.5,domM:2,metHold:60,metTw:3,metK:1.2,metSac:4}];
+function hvQ4(){return HVQ4[Math.min(hvD(),3)]}
+HVPOW.watch=4.5;HVPOW.jeep=2.5;
+function hv4Reach(t){return t==='watch'?130:20}// how far past r a remembered building still shoots
+function hv4Plan(sb){const F=HVA;if(!hv4Met()||sb||G.brHA||F.pool&&F.pool.bAscT>0||F.heart&&F.heart.bAscT>0)return 1;
+return G.dna>=(brPoolAsc()?BRC.heart.dna:BRC.pool.dna)*.75?1:.5}
+function hv4Avoid(A,x,y){const iv=A.iv;for(const k in iv.b){const b=iv.b[k];if(b[0]==='watch'&&dd(b[1],b[2],x,y)<140*140)return true}return false}
+function hv4TgtV(t){return t==='watch'?5:0}// target value: a spotter outside the command post rings
+function hv4S(A){const V=A.v4;if(V&&V.v===1)return V;return A.v4={v:1,bl:0,blT:-99,sell:0,sv:0,twu:0,dom:0,domN:0,fill:0,fT:0,mL:0,mb:null,mt:0,eT:-99,sT:-99,qT:-99}}
+function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[hvD()].aiT;
+if(hv4Met())hv4MetTick(A,Q,Q4,V);
+hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
+function hv4Cap(){return typeof frontCap==='function'?frontCap(0):0}
+function hv4SacX(Q){return Q.sacX+(hv4Met()?hvQ4().metSac:0)}
+function hv4K(t){if(!G||!G.fr||typeof FRM==='undefined')return 1;let k=FRM.k[t]||1;if(t===1&&FRM.arm[1])k*=1.15;if(t===0&&FRM.reg[0])k*=1.1;return k}
+function hv4Need(list,x,y,mode){const out=[],R=16+Math.sqrt(list.length)*7.5,R2=R*R,G2=NV&&NV.grp;
+for(const e of list){if(e.dead)continue;
+if(e.ord===mode){const g=G2&&e.grp?G2.get(e.grp):null;if(g&&g.m===mode&&dd(g.x,g.y,x,y)<=40*40)continue;if(!g&&dd(e.gx,e.gy,x,y)<=40*40)continue}
+else if((e.ord==='idle'||e.ord==='hold')&&!e.tgt&&dd(e.x,e.y,x,y)<=R2)continue;
+out.push(e)}
+return out}
+function hv4Fight(A){return A.st==='push'||!!(A.thr&&A.thr.on&&A.thr.p>=4)}
+function hv4Eggs(A,Q){const F=HVA,Q4=hvQ4(),V=hv4S(A),lar=F.larvae.length,eg=F.eggs,free=F.cap-F.sup;
+const fight=Q4.fillN>0&&hv4Fight(A)&&free<=6,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0)+(fight?Q4.fillN:0),eMax=fight?Q4.fillE:10;
+const room=fight?want:Math.max(2,Math.min(want,free)),on=!!F.queen&&lar+eg<want&&eg<eMax&&lar<room&&G.bio>=10+A.res*.35&&(free>=1||fight);
+const m=on?(fight&&G.bio>=A.res+120&&lar+eg+brClutch()>brLarvaMax()?2:1):0;
+V.eMax=eMax;V.bank=want;V.fg=fight?1:0;
+if((G.brAuto|0)!==m&&hvAct(A,.5)){brSetAutoLay(m);if(m===2)V.fill++}return true}
+function hv4EggStop(A){const F=HVA,V=hv4S(A),em=V.eMax||10,n=F.larvae.length+F.eggs,lim=V.fg?(V.bank||0)+2:Math.max(2,F.cap-F.sup);
+if(G.brAuto&&(F.eggs>=em||n>lim)&&hvAct(A,.5))brSetAutoLay(false);return true}
+function hv4Blister(A,Q,Q4,V){if(!Q4.blN||typeof terOrder!=='function'||!G.ter||!G.vxOn)return;const F=HVA,h=F.heart,now=G.t;
+if(!h||h.prog<1||now-V.blT<Q4.blT||A.thr&&A.thr.on&&A.thr.home||F.drones.length<8)return;
+let have=0;for(const b of F.blds)if(b.type==='blister')have++;for(const j of G.ter.j)if(j.t===0&&j.k==='ovg')have++;
+if(have>=Q4.blN+(Q4.blX&&G.bio>Q4.blX?Math.min(Q4.blN,Math.floor((G.bio-Q4.blX)/1500)+1):0))return;V.blT=now-Q4.blT*.7;// look again in a while when nothing fits
+const hx=h.x,hy=h.y,fx=F.front[0],fy=F.front[1],tg=A.tg,line=tg?terOnLine(hx,hy,tg[0],tg[1],5,0):null;
+let best=null,bs=2;
+for(const o of terTargets(0,'ovg',hx,hy,200)){const dx=o.x-hx,dy=o.y-hy,dl=Math.sqrt(dx*dx+dy*dy)||1;if(dl<60)continue;const al=(dx*fx+dy*fy)/dl;if(al<.1)continue;
+if(hvPowAt(A,o.x,o.y,90)>.8)continue;// VERTX about: the drones would not live through it
+let s=al*2;if(line&&line.indexOf(o)>=0)s+=4;
+let ridge=0;for(const k of MAP.rocks)if(k!==o&&dd(k.x,k.y,o.x,o.y)<(k.r+o.r+14)*(k.r+o.r+14))ridge++;s+=Math.min(3,ridge)*1.2;
+for(const t of F.towers){const r=(t.s.rng||48)+o.r;if(dd(t.x,t.y,o.x,o.y)<r*r){s+=2;break}}
+for(const p of F.pits)if(dd(p.x,p.y,o.x,o.y)<70*70){s+=1.5;break}
+s*=(1-Math.min(.5,dl/400))*40/terCost(o,'ovg');if(s>bs){bs=s;best=o}}
+if(!best)return;const c=terCost(best,'ovg');if(G.bio<c+A.res+Q4.blB)return;
+const ws=F.drones.filter(e=>e.st==='gather'&&!e.fle&&!e.hvr&&!e.tj).sort((a,b)=>dd(a.x,a.y,best.x,best.y)-dd(b.x,b.y,best.x,best.y)).slice(0,2);
+if(!ws.length||!hvAct(A,2))return;
+const j=terOrder(ws,best,'ovg');if(j){V.blT=now;if(TER.newJob)V.bl++}}
+function hv4Sell(A,Q,Q4,V){if(!Q4.sell||typeof bldSell!=='function'||G.t-V.sT<1.5)return;V.sT=G.t;const F=HVA,h=F.heart;if(!h)return;
+const myP=hvPow(F.army),T=A.thr,D=[],B=[];
+for(const e of F.blds){if(e.dead||e.type==='heart'||e.type==='blister'||e.type==='pool'&&(e.bAsc||e.bAscT>0))continue;
+if(typeof UGB==='number'&&e.y>UGB||dd(e.x,e.y,h.x,h.y)<110*110||bldSellWhy(e))continue;B.push(e)}// the underhive nest is never sold
+const doom=(e,r)=>{let near=0,cl=1e18;for(const o of HVA.seen){if(o.dead||o.d.bld||o.z>3)continue;const v=dd(o.x,o.y,e.x,e.y);if(v<r*r){near+=HVPOW[o.type]||1;if(v<cl)cl=v}}
+if(near<3||cl>(r-15)*(r-15))return 0;near*=hv4K(1);
+let def=0;for(const u of F.army)if(dd(u.x,u.y,e.x,e.y)<110*110)def+=(HVPOW[u.type]||.5)*hv4K(0);for(const t of F.towers)if(t!==e&&D.indexOf(t)<0&&dd(t.x,t.y,e.x,e.y)<60*60)def+=2.4*bldLevel(t);
+const coming=T&&T.on&&dd(T.x,T.y,e.x,e.y)<130*130&&(T.home||myP>=T.p*.9);
+return near>=def*1.6+2&&!(coming&&near<myP*1.2)};
+for(const e of B)if(doom(e,100))D.push(e);
+if(D.length)for(const e of B)if(D.indexOf(e)<0&&D.some(d=>dd(d.x,d.y,e.x,e.y)<70*70)&&doom(e,170))D.push(e);
+if(D.length){for(const e of D){if(!hvAct(A,1))return;const v=bldSell(e);if(v){V.sell++;V.sv+=v}}return}
+if(A.c%9||G.bio>=A.res||A.res<=0)return;
+for(const p of F.pits){if(p.prog<1||bldSellWhy(p))continue;let left=0;for(const n of G.fungus)if(dd(n.x,n.y,p.x,p.y)<50*50)left+=n.amt;if(left>=40)continue;
+if(F.drones.some(e=>e.node&&dd(e.node.x,e.node.y,p.x,p.y)<50*50))continue;
+if(F.blds.some(b=>b!==p&&!b.dead&&b.type!=='blister'&&dd(b.x,b.y,p.x,p.y)<(p.cr||30)*(p.cr||30)))continue;
+if(!hvAct(A,1))return;const v=bldSell(p);if(v){V.sell++;V.sv+=v}return}}
+function hv4Towers(A,Q,Q4,V){if(typeof bldTurretUp!=='function'||bldPerk(0,'tower')<1||!HVA.towers.length||A.c%3)return;
+if(Q4.twU<1&&Math.random()>Q4.twU)return;const F=HVA,T=A.thr;let best=null,bs=-1e18;
+for(const e of F.towers){if(e.dead||e.prog<1||e.bu||bldTurretUpOK(e))continue;if(G.bio<bldUpCost(e)+A.res+Q4.twB)continue;
+let s=-Math.sqrt(dd(e.x,e.y,F.home[0]+F.front[0]*60,F.home[1]+F.front[1]*60))-bldLevel(e)*40;if(T&&T.on)s-=Math.sqrt(dd(e.x,e.y,T.x,T.y))*.5;
+if(s>bs){bs=s;best=e}}
+if(best&&hvAct(A,1)&&bldTurretUp(best))V.twu++}
+function hv4Dominion(){return true}// elAI (07i) leaves the brood's DOMINION to this AI while it runs the brood
+function hv4Empress(A,Q,Q4,V){if(typeof eliteEmpress!=='function')return;const q=eliteEmpress();if(!q||q.dead||q.sp||q.asc)return;
+const T=eliteDominionTargets();
+if(T.cd<=0&&T.n){let v=0,mech=0;for(const o of T.list){v+=HVPOW[o.type]||1;if(o.type==='mech')mech++}v*=hv4K(1);
+const hurt=q.hp<q.mhp*.5;
+if((T.w>=Q4.domW||v>=Q4.domV||hurt&&T.w>=2||mech&&T.w>=Q4.domW-1)&&hvAct(A,1)){const n=eliteDominion();if(n){V.dom++;V.domN+=n}return}}
+if(!Q4.domM||T.cd>4||q.hp<q.mhp*.55||G.t-V.qT<2)return;const h=HVA.heart,R=(typeof ELC!=='undefined'?ELC.domR:70)+q.r;
+let bx=0,by=0,bw=0;
+for(const o of HVA.seen){if(o.dead||o.d.bld||o.d.fly||o.z>3||o.type==='medic'||o.dom>0)continue;const s=dd(o.x,o.y,q.x,q.y);if(s>160*160)continue;
+if(Q4.domM<2&&!(h&&dd(o.x,o.y,h.x,h.y)<150*150))continue;
+let w=0;for(const p of HVA.seen)if(!p.dead&&!p.d.bld&&!p.d.fly&&p.z<=3&&p.type!=='medic'&&dd(p.x,p.y,o.x,o.y)<50*50)w+=p.type==='mech'?2:1;
+if(w>bw){bw=w;bx=o.x;by=o.y}}
+if(bw<Q4.domW)return;const dx=bx-q.x,dy=by-q.y,dl=Math.sqrt(dx*dx+dy*dy)||1;if(dl<R*.75)return;
+V.qT=G.t;hvQMove(A,q,q.x+dx/dl*(dl-R*.55),q.y+dy/dl*(dl-R*.55))}
+function hv4Met(){const F=G&&G.fr;return!!(F&&F.inv==='meteor'&&F.hold===1)}
+function hv4Hold(A,Q,myP){if(!hv4Met())return false;const V=hv4S(A),M=G.fr.met;if(M&&M.ph!=='done')return true;if(!V.mL)return true;return G.t-V.mL<hvQ4().metHold}
+function hv4Guard(A,t,g){if(!hv4Met())return g;const V=hv4S(A),Q4=hvQ4(),b=V.mb;if(!b)return g;
+const near=dd(t[0],t[1],b[0],b[1])<220*220;let cps=0;for(const k in A.iv.b)if(A.iv.b[k][0]==='hq')cps++;
+const est=(6+2.4*(G.fr.tmin||0))*(1+Math.min(1,(G.t-(V.mL||G.t))/900))*hv4K(1)*Q4.metK*(cps?.55:1)*(near?1:.35);
+return Math.max(g,est)}
+function hv4MetTick(A,Q,Q4,V){const M=G.fr.met;if(M&&M.ph!=='done')return;const F=HVA,h=F.heart;
+if(!V.mL){V.mL=G.t;const l=G.h&&G.h.lz;if(l)V.mb=[l.x|0,l.y|0];A.st='hold';A.pCd=G.t+Q4.metHold}
+if(!h||h.prog<1||V.mt>=Q4.metTw||G.t-V.eT<3)return;let n=0;for(const t of F.towers)n++;for(const s of F.sites)if(s.type==='tower')n++;if(n>=Q4.metTw){V.mt=n;return}
+if(G.bio<DEF.tower.cost)return;const sp=hvBuildSpot(A,Q,'tower');if(!sp)return;
+const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;
+if(brBuildAt('tower',sp[0],sp[1],dr)){V.eT=G.t;V.mt=n+1}}
+function hv4Jeeps(A,Q,V){if(!Q.micro||G.t-(V.jT||0)<1)return;V.jT=G.t;const F=HVA,h=F.heart;
+for(const o of HVA.seen){if(o.dead||o.type!=='jeep'||o.hid)continue;
+const home=h&&dd(o.x,o.y,h.x,h.y)<130*130,R=home?90:45,L=[];
+for(const e of F.army){if(e.dead||e.hvr||e.tgt===o||!canHit(e,o)||e.tgt&&!e.tgt.dead&&e.tgt.type!=='jeep'&&dd(e.tgt.x,e.tgt.y,e.x,e.y)<30*30)continue;
+const v=dd(e.x,e.y,o.x,o.y);if(v<R*R)L.push([v,e])}
+if(!L.length)continue;L.sort((a,b)=>a[0]-b[0]);const n=Math.min(L.length,Q.micro>1?8:5);if(!hvAct(A,1))return;
+for(let i=0;i<n;i++){const e=L[i][1];e.ord='attack';e.tgt=o;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=o.x;e.ty=o.y;e.ptx=NaN;e.gx=o.x;e.gy=o.y}
+V.jk=(V.jk|0)+1}}
+function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e of ENTS)if(!e.dead&&e.t===0){if(e.type==='blister')bl++;else if(e.type==='tower')tw[Math.max(1,e.lvl|0)-1]++}
+return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),jk:V.jk|0,auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
 const FC=8,FOGLIN=20,FOGRV=2.5,FOGCR=14,FOGEXA=.56,FOGUNA=.93;
 const FOG={G:null,w:0,h:0,v:[null,null],ex:[null,null],lin:null,cr:null,cb:null,crT:-99,t:0,a:null,cv:null,cx:null,img:null,
 tmp:[],gh:new Map(),idm:new Map(),svT:0,vt:-2,hs:0};
@@ -6247,7 +6358,7 @@ function elBurnt(id){const B=G.el.burn;for(let i=0;i<B.length;i++)if(B[i][3]===i
 function elHash(){if(EL.hash===G.seed)return;EL.hash=G.seed;let h='';try{h=String(location.hash||'')}catch(e){}
 if(h.indexOf('dread')<0||(typeof cmpActive==='function'&&cmpActive()))return;eliteSetup(0);eliteSetup(1)}
 function elAI(dt){EL.ai-=dt;if(EL.ai>0)return;const D=DIFF[G.diff]||DIFF[1];EL.ai=D.aiT;const Q=D.aiQ;
-const bAI=G.pt===1||(G.pt===0&&G.bot),vAI=G.pt===0||(G.pt===1&&G.bot);
+const bAI=(G.pt===1&&typeof hv4Dominion!=='function')||(G.pt===0&&G.bot),vAI=G.pt===0||(G.pt===1&&G.bot);// the hive AI (07e hv4Empress) casts for itself
 if(bAI&&EL.emp&&G.el.dcd<=0&&Math.random()<.45+.55*Q){const T=eliteDominionTargets(),q=EL.emp,need=Q>=1?5:Q>=.7?4:3;
 if(T.n&&(T.w>=need||(q.hp<q.mhp*.5&&T.w>=2)||T.list.some(o=>o.type==='mech')&&T.w>=need-1)){const a=G.aiq;G.aiq=1;eliteDominion();G.aiq=a}}
 const m=EL.cmd;if(vAI&&m&&!m.dead)elCmdAI(m,Q)}
@@ -7836,7 +7947,7 @@ function cmpPow(u,i){const p=u.planets[i],t=cmpTierOf(p),s=cmpSideOf(p);return c
 function cmpAIDecide(u,team){const foe=1-team,q=DIFF[u.diff].aiQ,R=Math.random,mine=cmpOwnList(u,team),theirs=cmpOwnList(u,foe),free=cmpFree(u);
 const nz=()=>1+(1-q)*R()*1.6;
 const dc=u.dc[team];let best={a:'hold',s:(1.5+mine.length*.45+(dc>=0&&cmpTmin(u.planets[dc])<20?1.5:0)+(!free.length?1:0))*nz()};
-if(theirs.length&&(team===1?u.ms>0:mine.length>0)){let src=-1;if(team===0){src=mine[0];for(const i of mine)if(cmpPow(u,i)>cmpPow(u,src))src=i}
+if(theirs.length&&(team===1?u.ms>0:mine.length>0)){let src=-1;if(team===0){const sv=i=>CTIER[cmpTierOf(u.planets[i])||'g'].v*100+cmpPow(u,i);src=mine[0];for(const i of mine)if(sv(i)>sv(src))src=i}// meteors from the best tier (count, queen level, biomass)
 const my=team===0?1+Math.min(.6,cmpPow(u,src)/80):1+Math.min(.5,cmpSpent(u,1)*.05),risk=team===1?(u.ms<=1?.45:u.ms===2?.8:1):1;
 for(const i of theirs){const val=6+(u.dc[foe]===i?3:0)+(theirs.length===1?6:0)+(u.planets[i].cq?1:0),s=val*my*risk*16/(12+cmpPow(u,i))*nz();
 if(s>best.s)best={a:'attack',pi:i,src:src,s:s}}}
@@ -8692,7 +8803,7 @@ G.sup=supUsed()}
 function frSeed(m){const F=G.fr,x=m.x,y=m.y,h=spawn('heart',x,y);h.cr=0;h.prog=1;G.heart=h;
 const q=spawn(DEF[m.q]&&DEF[m.q].t===0?m.q:'queen',x,clamp(y+17,8,WH-8));q.gx=q.x;q.gy=q.y;G.queen=q;G.qT=-1;
 let ri=0;for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;let p;if(t==='royal'){p=[x+(ri%2?14:-14)+(ri>1?(ri%2?8:-8):0),y+27];ri++}else p=frNear(x,y+8,10,26);frUnit(t,p[0],p[1])}
-MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);
+MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);for(const f of MAP.fields)f.near=dd(f.x,f.y,x,y)<70*70?1:0;// the fungus by the new heart is its near fungus (dry hint, AIs)
 if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART TAKES ROOT - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','KILL THE HEART AND THE QUEEN',UIC.dn)}
 function frCrater(x,y,r){const F=G.fr;if(!F.cr)F.cr=[];const c={x:Math.round(x),y:Math.round(y),r:r,t:G.t};F.cr.push(c);
 if(FRCR.lo===terrCv&&terrCv)frCraterPaint(cx2d(terrCv),1,c);if(HDT.done&&HDT.cv&&FRCR.hd===HDT.cv)frCraterPaint(cx2d(HDT.cv),HDT.q,c)}

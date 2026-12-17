@@ -189,7 +189,7 @@ function elHash(){if(EL.hash===G.seed)return;EL.hash=G.seed;let h='';try{h=Strin
 
 // ---------------- AI (the same calls as the buttons; difficulty = reaction time and judgement only) ----------------
 function elAI(dt){EL.ai-=dt;if(EL.ai>0)return;const D=DIFF[G.diff]||DIFF[1];EL.ai=D.aiT;const Q=D.aiQ;
- const bAI=G.pt===1||(G.pt===0&&G.bot),vAI=G.pt===0||(G.pt===1&&G.bot);
+ const bAI=(G.pt===1&&typeof hv4Dominion!=='function')||(G.pt===0&&G.bot),vAI=G.pt===0||(G.pt===1&&G.bot);// the hive AI (07e hv4Empress) casts for itself
  // brood: DOMINION when enough troops are close (a sharper AI waits for a better catch, or saves a hurt Empress)
  if(bAI&&EL.emp&&G.el.dcd<=0&&Math.random()<.45+.55*Q){const T=eliteDominionTargets(),q=EL.emp,need=Q>=1?5:Q>=.7?4:3;
   if(T.n&&(T.w>=need||(q.hp<q.mhp*.5&&T.w>=2)||T.list.some(o=>o.type==='mech')&&T.w>=need-1)){const a=G.aiq;G.aiq=1;eliteDominion();G.aiq=a}}
