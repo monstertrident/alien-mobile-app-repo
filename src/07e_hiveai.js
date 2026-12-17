@@ -406,7 +406,7 @@ function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
  if(hold&&met&&hv4S(A).mL&&G.vxOn&&main.length&&hv5Army(A,Q,main,myP,R,1))return;
  if(go&&hv5Busy(A)&&hv5Army(A,Q,main,myP,R))return;
  if(now>=A.pCd&&go){const tg=hvPick(A,Q,myP,R,9999);
-  if(tg){hv5Stop(A);A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
+  if(tg&&!hv5Owns(A,tg)){hv5Stop(A);A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
  if(go&&hv5Army(A,Q,main,myP,R))return;
  hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove')}
 // the best target within range of from: value over (guard strength, distance); null when none is worth a push
@@ -692,11 +692,11 @@ function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e 
 //  win: 1 strikes back after a won defence.
 const HVQ5=[
  {sg:1,minB:9,full:.65,massT:70,heal:.6,bombT:0,flank:0,dodge:0,fwd:0,fwT:0,tiN:1,tiB:300,tiK:0,twK:0,twX:0,sacK:0,sacX:0,fire:0,win:0},
- {sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:2500,twK:1200,twX:4,sacK:900,sacX:8,fire:1.5,win:1},
- {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:4,tiB:100,tiK:2000,twK:1000,twX:6,sacK:800,sacX:10,fire:1,win:1},
- {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:5,tiB:80,tiK:1800,twK:900,twX:6,sacK:700,sacX:12,fire:.6,win:1}];
+ {sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:2500,twK:1200,twX:4,sacK:1500,sacX:3,fire:1.5,win:1},
+ {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:4,tiB:100,tiK:2000,twK:1000,twX:6,sacK:1500,sacX:3,fire:1,win:1},
+ {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:5,tiB:80,tiK:1800,twK:900,twX:6,sacK:1300,sacX:4,fire:.6,win:1}];
 function hvQ5(){return HVQ5[Math.min(hvD(),3)]}
-function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,est:0,
+function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,oT:-99,oB:null,est:0,
  n:{mass:0,bomb:0,wave:0,heal:0,swell:0,dodge:0,fire:0,fpit:0,ftw:0,btw:0,win:0}}}
 // how far a remembered VERTX building reaches (gun range + a little; a watch tower's snipers 150)
 const HV5R={turret:58,pylon:58,hq:70,citadel:96,outpost:0,watch:154};
@@ -720,6 +720,9 @@ function hv5Target(A,S){const iv=A.iv;let b=null,bs=1e18,bid=0;
  for(const k in iv.b){const r=iv.b[k];if(dd(r[1],r[2],S.bx,S.by)>170*170)continue;const t=r[0];if(t==='fence'||t==='gate')continue;
   const s=Math.sqrt(dd(r[1],r[2],S.sx,S.sy))+(t==='hq'||t==='citadel'?45:t==='outpost'?30:HV5R[t]?0:60)+(r[4]?15:0);if(s<bs){bs=s;b=r;bid=+k}}
  return b?[b[1],b[2],bid]:null}
+// a push target inside the fortified base is the siege's: no lone push into it
+function hv5Owns(A,tg){const Q5=hvQ5();if(!Q5.sg||!G.vxOn)return false;const S=hv5S(A);if(G.t-S.oT>=4){S.oT=G.t;S.oB=hv5Base(A,Q5)}const B=S.oB;
+ return!!B&&!B.est&&dd(tg[0],tg[1],B.x,B.y)<150*150}
 function hv5Busy(A){const S=A.v5;return!!(S&&(S.ph==='bomb'||S.ph==='wave'||S.ph==='heal'||S.ph==='mass'&&hv4Met()))}
 function hv5Stop(A){const S=hv5S(A);if(S.ph)S.ph=''}
 function hv5Go(A,S,ph){S.ph=ph;S.t0=G.t;S.fl=0;S.n[ph]=(S.n[ph]|0)+1}

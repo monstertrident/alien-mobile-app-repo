@@ -306,9 +306,9 @@ function brLanceFire(e,t){const dmg=e.s.dmg*dmgMul(e,t),x0=e.x+e.face*9,y0=e.y-e
 // ---- BILE TITAN (v4.1): a brute swells into a siege beast. Select brutes, TITAN (key J): 150 biomass, queen lv4, no more
 // supply than the brute, at most 6 titans; 12 s rooted while it swells (VERTX that sees it gets an intel note). It sees 90 px.
 // A titan plants for 1 s, then lobs a bile bomb up to 92 px
-// (not at troops closer than 24): 1.5 s in flight while a green ring marks where it lands, 14 px splash, x3 against
-// structures, ground only, and only at what the brood can see. Answers: leave the ring, orbital strikes on the planted beast,
-// snipers, gunships, fast troops inside its reach, watch towers (they outrange it). Player and hive AI use the same calls:
+// at a building (never at troops: they are hurt only by the splash): 1.5 s in flight while a green ring marks where it
+// lands, 14 px splash, x2.5 against structures, ground only, and only at what the brood can see. Answers: leave the ring,
+// orbital strikes on the planted beast, any troops that walk up to it (snipers, gunships), watch towers (they outrange it). Player and hive AI use the same calls:
 // brCanSwell / brSwell. Bombs live in G.brBomb (saved): {x,y,sx,sy,t,T,r,d,vb,sid}.
 const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5,max:6};
 const BRDUM={d:{},s:{}};
@@ -327,27 +327,27 @@ function brTSwell(e,dt){e.tm-=dt;e.vx*=.6;e.vy*=.6;
  if(e.tm<=0)brTitanHatch(e);return true}
 function brTitanHatch(e){const f=e.hp/e.mhp,ws=e.sel;setType(e,'titan');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=0;e.tpl=0;e.cd=.5;e.ttg=null;
  if(e.ord==='idle'||!e.ord){e.gx=e.x;e.gy=e.y}fxHatch(e.x,e.y);fxAcidSplash(e.x,e.y,8);sfx('hatch',e.x,e.y);G.sup=supUsed();if(!G.pt&&!G.bot)toast('A BILE TITAN HAS SWOLLEN',UIC.ac)}
-// can the titan lob at o now (reach, minimum range for troops, ground, in the brood's sight)
-function brTitanCan(e,o){if(!canHit(e,o)||o.z>3||o.d.wall||o.d.ovl)return false;const d2=dd(e.x,e.y,o.x,o.y),R=e.s.rng+e.r+o.r,m=(e.s.minR||0)+e.r;
- if(d2>R*R||(!o.d.bld&&d2<m*m))return false;return fogVisE(0,o)}
-// the best target in reach: guns first (turrets, pylons, command posts, watch towers), then walkers and snipers, then the rest
+// can the titan lob at o now: a building (not a wall: those only when ordered or in the way) in reach and in the brood's sight.
+// A titan shells buildings only; troops are hurt only by the splash around them.
+function brTitanCan(e,o){if(!o.d.bld||!canHit(e,o)||o.z>3||o.d.wall||o.d.ovl)return false;const d2=dd(e.x,e.y,o.x,o.y),R=e.s.rng+e.r+o.r;
+ if(d2>R*R)return false;return fogVisE(0,o)}
+// the best target in reach: guns first (turrets, pylons, command posts, watch towers), then the rest
 function brTitanPick(e){const h=GHEAD[1],R=e.s.rng+e.r,m=R+24,x0=clamp(((e.x-m)/GC)|0,0,GCW-1),x1=clamp(((e.x+m)/GC)|0,0,GCW-1),y0=clamp(((e.y-m)/GC)|0,0,GCH-1),y1=clamp(((e.y+m)/GC)|0,0,GCH-1);let b=null,bs=1e9;
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!brTitanCan(e,o))continue;
-  let sc=Math.sqrt(dd(e.x,e.y,o.x,o.y));if(o.d.bld)sc-=o.s.dmg||o.type==='watch'?300:120;else if(o.type==='mech'||o.type==='sniper')sc-=60;if(o===e.ttg)sc-=40;if(sc<bs){bs=sc;b=o}}}
+  let sc=Math.sqrt(dd(e.x,e.y,o.x,o.y));if(o.s.dmg||o.type==='watch')sc-=300;if(o===e.ttg)sc-=40;if(sc<bs){bs=sc;b=o}}}
  return b}
 function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
  const wall=e.eng&&e.tgt===e.eng;e.otg=null;
  if(e.ord==='move'&&!wall){e.tpl=0;e.ttg=e.tgt=null;return false}
  let t=null,fo=false;
- if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
+ if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(o.d.bld&&canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
  if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+Math.random()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
  if(!t){e.tpl=0;return false}
- const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r,near=!t.d.bld&&dist<(s.minR||0)+e.r;
+ const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r;
  if(!fo&&e.ord==='idle'&&dd(e.x,e.y,e.gx,e.gy)>90*90){e.ttg=null;e.ord='move';e.tx=e.gx;e.ty=e.gy;e.ptx=NaN;e.tpl=0;return false}
- if(dist<=reach&&!near&&fogVisE(0,t)){stopMove(e);e.face=t.x<e.x?-1:1;e.tpl=(e.tpl||0)+dt;
+ if(dist<=reach&&fogVisE(0,t)){stopMove(e);e.face=t.x<e.x?-1:1;e.tpl=(e.tpl||0)+dt;
   if(e.tpl>=BRTI.plant&&e.cd<=0){brLob(e,t);e.cd=s.cd*(G.frz>0?.7:1)}return true}
  e.tpl=0;if(e.ord==='hold'){stopMove(e);e.ttg=null;return true}
- if(near){if(!fo){e.ttg=null;return false}const ux=(e.x-t.x)/(dist||1),uy=(e.y-t.y)/(dist||1);goTo(e,e.x+ux*26,e.y+uy*26,dt,2);return true}
  if(fo){goTo(e,t.x,t.y,dt,1);return true}
  e.ttg=null;return false}
 function brLob(e,t){const s=e.s,lx=t.x+rr(-1.5,1.5),ly=t.y+rr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
