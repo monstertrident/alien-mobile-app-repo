@@ -5,31 +5,31 @@
 // Painting is lazy and cached per zoom scale q (01c_hi.js). Each structure paints its static body ONCE per q (hbBase) and
 // every animation frame copies it and adds only what moves (lights, dishes, pulses), so extra frames are cheap.
 // Draw-side hooks (all guarded, all fall back to the plain look when the hi art is off):
-//   hbFr(name,fr0,t,id)            frame to draw: the hi frame count at the hi frame rate, else the plain frame fr0
+//   hbFrS(name,fr0,t,id)            frame to draw: the hi frame count at the hi frame rate, else the plain frame fr0
 //   hbSite(e,sn,x,fy,t,wh)->bool   a structure under construction (VERTX: hologram + scaffold rising; brood: a fleshy bud)
 //   hbDmg(e,sn,x,fy,t)             damage on a hurt structure (scorch, cracks, smoke / wounds, ooze)
 //   hbTurret(e,lv,x,y,t,wh)->bool  turret base + a rotating head sprite (16 directions) instead of the line barrels
 // Helpers are prefixed hb (painters) and HB (data). Colours are rgb arrays (fast in HP.px).
-function hbRm(a){return a.map(hpC)}
+function hkRm(a){return a.map(hpC)}
 const HBP={
  // VERTX
- st:hbRm(['#0c0b1a','#151a2e','#1e2842','#283752','#334663','#425a78','#56718f','#6e8aa8','#8ca6c0','#afc6da','#d6e4f0','#f6fbff']),
- gm:hbRm(['#08070f','#10111c','#181b2a','#22273a','#2e364d','#3d4862','#4f5c78']),
- hz:hbRm(['#3a1c06','#7a420c','#bc7414','#eda222','#ffc23d','#ffe14d','#fff3a8']),
- cy:hbRm(['#061e2c','#0c3c52','#14607c','#2096b8','#4fe3ff','#a2f4ff','#eafeff']),
- rd:hbRm(['#22030c','#5a0c1a','#9a1828','#d82838','#ff3b4a','#ff8c8c','#ffe4e4']),
- cn:hbRm(['#0f0e15','#18171f','#211f29','#2b2934','#363341','#43404f','#535061','#686477','#807c8e']),
- sb:hbRm(['#241a10','#3e3020','#5c4a30','#7c6a4a','#9c8a64','#b8a67e','#d0c098','#e6dab8']),
+ st:hkRm(['#0c0b1a','#151a2e','#1e2842','#283752','#334663','#425a78','#56718f','#6e8aa8','#8ca6c0','#afc6da','#d6e4f0','#f6fbff']),
+ gm:hkRm(['#08070f','#10111c','#181b2a','#22273a','#2e364d','#3d4862','#4f5c78']),
+ hz:hkRm(['#3a1c06','#7a420c','#bc7414','#eda222','#ffc23d','#ffe14d','#fff3a8']),
+ cy:hkRm(['#061e2c','#0c3c52','#14607c','#2096b8','#4fe3ff','#a2f4ff','#eafeff']),
+ rd:hkRm(['#22030c','#5a0c1a','#9a1828','#d82838','#ff3b4a','#ff8c8c','#ffe4e4']),
+ cn:hkRm(['#0f0e15','#18171f','#211f29','#2b2934','#363341','#43404f','#535061','#686477','#807c8e']),
+ sb:hkRm(['#241a10','#3e3020','#5c4a30','#7c6a4a','#9c8a64','#b8a67e','#d0c098','#e6dab8']),
  // BROOD
- fl:hbRm(['#160418','#28082c','#3e0f3c','#55184f','#6f2262','#8c2c74','#ac3a86','#cc4f98','#ea6dad','#ff9cc8','#ffd2e6']),
- ch:hbRm(['#0c0416','#180a28','#26103c','#341852','#432268','#552e80','#6a3c9a','#8252b4','#9c6ccc','#bf96e6']),
- ac:hbRm(['#061a0c','#0e3618','#185226','#227234','#2e9440','#45be48','#6aea4c','#9cff72','#cfff9c','#f0ffd8']),
- bn:hbRm(['#241a14','#3e3022','#5e4c36','#7e6c50','#9e8c6a','#bcab84','#d6c79e','#ebdfbc','#fff4d8']),
- cr:hbRm(['#100414','#1a0820','#260c2c','#321238','#401846','#521f56']),
- vn:hbRm(['#22051e','#6a2270','#8a3a8a','#c47ac0'])};
+ fl:hkRm(['#160418','#28082c','#3e0f3c','#55184f','#6f2262','#8c2c74','#ac3a86','#cc4f98','#ea6dad','#ff9cc8','#ffd2e6']),
+ ch:hkRm(['#0c0416','#180a28','#26103c','#341852','#432268','#552e80','#6a3c9a','#8252b4','#9c6ccc','#bf96e6']),
+ ac:hkRm(['#061a0c','#0e3618','#185226','#227234','#2e9440','#45be48','#6aea4c','#9cff72','#cfff9c','#f0ffd8']),
+ bn:hkRm(['#241a14','#3e3022','#5e4c36','#7e6c50','#9e8c6a','#bcab84','#d6c79e','#ebdfbc','#fff4d8']),
+ cr:hkRm(['#100414','#1a0820','#260c2c','#321238','#401846','#521f56']),
+ vn:hkRm(['#22051e','#6a2270','#8a3a8a','#c47ac0'])};
 const HBW=hpC('#ffffff'),HBK0=hpC('#05030a');
 // the light: from the upper left, a little in front
-const HBLX=-.45,HBLY=-.6,HBLZ=.66;
+const HKLX=-.45,HKLY=-.6,HKLZ=.66;
 // tone t (0..1) on ramp R with an ordered-dither band between neighbours (crisp bands, a pixel-art transition)
 function hbT(R,t,x,y){const n=R.length-1;if(!(t>0))return R[0];if(t>=1)return R[n];const f=t*n;let i=f|0;const fr=f-i;
  if(fr>.7)i++;else if(fr>.3&&hpDith(x,y)<(fr-.3)/.4)i++;return R[i]}
@@ -41,7 +41,7 @@ function hbBase(key,P,fn){const k=key+'|'+P.q;let B=HBK.get(k);if(!B||B.w!==P.w|
 // shaded ellipsoid; o.amb ambient, o.fl flatness (0..1: lower = flatter top), o.sp specular threshold, o.ao bottom shade,
 // o.n noise, o.s seed, o.tm tone map (t)->t
 function hbEll(P,cx,cy,rx,ry,R,o){o=o||{};const q=P.q,amb=o.amb===undefined?.2:o.amb,fl=o.fl===undefined?1:o.fl,sp=o.sp||0,ao=o.ao===undefined?.35:o.ao,nn=o.n||0,sd=o.s|0,tm=o.tm;
- P.ell(cx*q,cy*q,rx*q,ry*q,(x,y,nx,ny)=>{const d=Math.min(1,nx*nx+ny*ny),nz=Math.sqrt(1-d)*fl+.0001,m=Math.hypot(nx,ny,nz),l=(HBLX*nx+HBLY*ny+HBLZ*nz)/m;
+ P.ell(cx*q,cy*q,rx*q,ry*q,(x,y,nx,ny)=>{const d=Math.min(1,nx*nx+ny*ny),nz=Math.sqrt(1-d)*fl+.0001,m=Math.hypot(nx,ny,nz),l=(HKLX*nx+HKLY*ny+HKLZ*nz)/m;
   let t=amb+(1-amb)*Math.max(0,l);if(ny>.45)t-=(ny-.45)*ao;if(nn)t+=(hbN(x,y,sd)-.5)*nn;if(tm)t=tm(t,x,y,nx,ny);if(sp&&l>1-sp)return R[R.length-1];return hbT(R,t,x,y)})}
 // flat rectangle [x0,x1) x [y0,y1) in world units, colour or fn(x,y,u,v) with u,v 0..1 across it
 function hbRect(P,x0,y0,x1,y1,c){const q=P.q,X0=Math.round(x0*q),Y0=Math.round(y0*q),X1=Math.round(x1*q),Y1=Math.round(y1*q),w=Math.max(1,X1-X0),h=Math.max(1,Y1-Y0);
@@ -50,7 +50,7 @@ function hbPoly(P,pts,c){const q=P.q;P.poly(pts.map(p=>[p[0]*q,p[1]*q]),c)}
 function hbLine(P,x0,y0,x1,y1,c,a){const q=P.q;P.line(x0*q,y0*q,x1*q,y1*q,c,a)}
 // a thick line (width w world px) with a light edge on the upper-left side
 function hbBar(P,x0,y0,x1,y1,w,R,t){const q=P.q,dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;t=t===undefined?.5:t;
- hbPoly(P,[[x0+nx,y0+ny],[x1+nx,y1+ny],[x1-nx,y1-ny],[x0-nx,y0-ny]],(x,y)=>{const s=((x/q-x0)*nx+(y/q-y0)*ny)/(w*w/4);return hbT(R,t-s*.22*(nx*HBLX+ny*HBLY>0?-1:1),x,y)})}
+ hbPoly(P,[[x0+nx,y0+ny],[x1+nx,y1+ny],[x1-nx,y1-ny],[x0-nx,y0-ny]],(x,y)=>{const s=((x/q-x0)*nx+(y/q-y0)*ny)/(w*w/4);return hbT(R,t-s*.22*(nx*HKLX+ny*HKLY>0?-1:1),x,y)})}
 // a lamp: a bright core with a soft additive glow (R: a light ramp; on=0 dim)
 function hbLamp(P,x,y,R,on,r){const q=P.q,X=Math.floor(x*q),Y=Math.floor(y*q),n=R.length-1,s=Math.max(1,Math.round(q/3));
  if(on){P.glow(X+s/2,Y+s/2,(r||1.6)*q,R[n-2],.9);P.rect(X,Y,s,s,R[n]);if(s>1)P.px(X,Y,HBW)}else{P.rect(X,Y,s,s,R[2]);P.px(X,Y,R[3])}}
@@ -83,7 +83,7 @@ function hbBags(P,x0,x1,y1,rows,s){const q=P.q;s=s|0;for(let r=0;r<rows;r++){con
 function hbBlob(P,cx,cy,rx,ry,R,o){o=o||{};const q=P.q,sd=o.s|0,wob=o.wob===undefined?.12:o.wob,k=o.k||5,amb=o.amb===undefined?.18:o.amb,sp=o.sp===undefined?.06:o.sp,nn=o.n===undefined?.1:o.n,ao=o.ao===undefined?.4:o.ao,tm=o.tm;
  const ph=hbN(sd,3,sd)*TAU,ph2=hbN(sd,9,sd)*TAU;const X0=Math.floor((cx-rx*1.2)*q),X1=Math.ceil((cx+rx*1.2)*q),Y0=Math.floor((cy-ry*1.2)*q),Y1=Math.ceil((cy+ry*1.2)*q);
  for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const nx=(x+.5-cx*q)/(rx*q),ny=(y+.5-cy*q)/(ry*q),an=Math.atan2(ny,nx),rr2=1+wob*(Math.sin(an*k+ph)*.6+Math.sin(an*(k+3)+ph2)*.4),d=Math.hypot(nx,ny)/rr2;
-  if(d>1)continue;const nz=Math.sqrt(Math.max(0,1-d*d))+.0001,mx=nx/rr2,my=ny/rr2,m=Math.hypot(mx,my,nz),l=(HBLX*mx+HBLY*my+HBLZ*nz)/m;
+  if(d>1)continue;const nz=Math.sqrt(Math.max(0,1-d*d))+.0001,mx=nx/rr2,my=ny/rr2,m=Math.hypot(mx,my,nz),l=(HKLX*mx+HKLY*my+HKLZ*nz)/m;
   let t=amb+(1-amb)*Math.max(0,l)+(hbN(x>>1,y>>1,sd)-.5)*nn;if(my>.4)t-=(my-.4)*ao;if(tm)t=tm(t,x,y,mx,my,d);
   P.px(x,y,sp&&l>1-sp&&hbN(x,y,sd+5)>.25?R[R.length-1]:hbT(R,t,x,y))}}
 // a wiggly raised vein from (x0,y0) to (x1,y1) (world units), drawn only over opaque pixels: a lit edge toward the light,
@@ -97,7 +97,7 @@ function hbVein(P,x0,y0,x1,y1,R,s,w,br){const q=P.q,n=Math.max(4,Math.round(Math
 // stroke a vein along canvas-px points X,Y: shadow edge away from the light, core, lit edge toward it (edges blend with the
 // surface under them so a vein keeps the same contrast on light and dark flesh); w=1 thick, tapering toward the end
 function hbVeinPath(P,X,Y,R,w){R=R||HBP.vn;const q=P.q,n=X.length-1,thick=w&&q>=4,edges=q>=3;
- const pass=(sg,c,a,t1,k)=>{const m=Math.max(1,Math.round(n*t1));for(let i=1;i<=m;i++){let dx=X[i]-X[i-1],dy=Y[i]-Y[i-1];const l=Math.hypot(dx,dy)||1;let px=-dy/l,py=dx/l;if(px*HBLX+py*HBLY<0){px=-px;py=-py}
+ const pass=(sg,c,a,t1,k)=>{const m=Math.max(1,Math.round(n*t1));for(let i=1;i<=m;i++){let dx=X[i]-X[i-1],dy=Y[i]-Y[i-1];const l=Math.hypot(dx,dy)||1;let px=-dy/l,py=dx/l;if(px*HKLX+py*HKLY<0){px=-px;py=-py}
   const ox=(Math.abs(px)>.38?Math.sign(px):0)*sg*k,oy=(Math.abs(py)>.38?Math.sign(py):0)*sg*k;P.line(X[i-1]+ox,Y[i-1]+oy,X[i]+ox,Y[i]+oy,(xx,yy)=>P.on(xx,yy)?c:null,a)}};
  if(edges)pass(-1,R[0],.6,thick?.9:.7,thick?2:1);
  pass(0,R[1],.85,1,0);if(thick)pass(-1,R[2],.85,.8,1);
@@ -109,7 +109,7 @@ function hbMerid(P,cx,cy,rx,ry,phis,R,s,w){const q=P.q;for(let k=0;k<phis.length
 // a bone spike / tusk from base (x0,y0) to tip (x1,y1), w wide at the base, curving by c
 function hbSpike(P,x0,y0,x1,y1,w,R,c){R=R||HBP.bn;c=c||0;const q=P.q,dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,px=-dy/l,py=dx/l,L=[],Rt=[];
  for(let i=0;i<=8;i++){const t=i/8,bend=Math.sin(t*Math.PI*.9)*c,hw=w/2*(1-t)*(1-t*.15),x=x0+dx*t+px*bend,y=y0+dy*t+py*bend;L.push([x+px*hw,y+py*hw]);Rt.push([x-px*hw,y-py*hw])}
- const pts=L.concat(Rt.reverse());hbPoly(P,pts,(x,y)=>{const u=((x/q-x0)*dx+(y/q-y0)*dy)/(l*l),v=((x/q-x0)*px+(y/q-y0)*py)/(w/2+.001),lit=(px*HBLX+py*HBLY)>0?v:-v;return hbT(R,.45+u*.35+lit*.28,x,y)});
+ const pts=L.concat(Rt.reverse());hbPoly(P,pts,(x,y)=>{const u=((x/q-x0)*dx+(y/q-y0)*dy)/(l*l),v=((x/q-x0)*px+(y/q-y0)*py)/(w/2+.001),lit=(px*HKLX+py*HKLY)>0?v:-v;return hbT(R,.45+u*.35+lit*.28,x,y)});
  P.px(Math.floor(x1*q),Math.floor(y1*q),R[R.length-1])}
 // a glowing pustule / nodule: a lit ball of ramp R with a hot core and a glint
 function hbPust(P,cx,cy,r,R,on){const q=P.q;hbEll(P,cx,cy,r,r*.9,R,{amb:on?.45:.25,ao:.2,tm:(t,x,y,nx,ny)=>t+(on?.15:0)-(nx*nx+ny*ny)*.1});if(on)P.glow(cx*q,cy*q,r*q*2.2,R[R.length-3],.45);
@@ -415,7 +415,7 @@ function hbWatch(lv){return(P,fr)=>{const A=lv>=2?WART.watch2:WART.watch,W=A.w,H
  if(lv>=2){hbLamp(P,1.4,1.8,HBP.cy,fr&1,1.2);for(let x=3;x<W-1;x+=5)hbLamp(P,x+1,py-1.1,HBP.cy,((x+fr)&1),1)}
  hbOut(P)}}
 // ---------------- shared BROOD pieces ----------------
-const HBCR=hbRm(['#12041a','#200a2a','#33103a','#46174c','#5c1f5e','#742a72','#93398a','#b856a6','#d888c4']);
+const HBCR=hkRm(['#12041a','#200a2a','#33103a','#46174c','#5c1f5e','#742a72','#93398a','#b856a6','#d888c4']);
 // creep mat under a hive structure: a flat, lumpy organic skin with roots creeping out, wet glints and glowing pores
 function hbCreep(P,cx,cy,rx,ry,s,o){o=o||{};const q=P.q,W=P.w/q,H=P.h/q,n=o.roots===undefined?9:o.roots;
  for(let i=0;i<n;i++){const a=(i+.5)/n*TAU+(hbN(i,s,s)-.5)*.5,len=.8+hbN(i,s+1,s)*1.8;let x1=cx+Math.cos(a)*(rx+len),y1=cy+Math.sin(a)*(ry+len*.45);
@@ -621,4 +621,4 @@ function hiBld(){if(typeof elArtOK==='function'&&typeof EL!=='undefined')try{elA
  for(let lv=1;lv<=3;lv++){const T=HBTU[lv];if(!SPR['hbth'+lv])defS('hbth'+lv,null,[Array(T.hh).fill('.'.repeat(T.hw))])}
  for(const r of HB_LIST){const s=defHi(r[0],r[1],r[2]);if(s)s.hbFps=r[3]||0}}
 // the frame to draw: hi art on and a hi frame rate set -> the hi frame at that rate, else the plain frame fr0
-function hbFr(name,fr0,t,id){const s=SPR[name];if(!s||!s.hbFps||!hiOn(s))return fr0;return((t*s.hbFps+(id|0)*.37)|0)%s.hiN}
+function hbFrS(name,fr0,t,id){const s=SPR[name];if(!s||!s.hbFps||!hiOn(s))return fr0;return((t*s.hbFps+(id|0)*.37)|0)%s.hiN}

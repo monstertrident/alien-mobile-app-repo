@@ -76,7 +76,7 @@ const arg = process.argv[2] || '';
       await p.evaluate(() => XBT.run(String(() => {
         // a VERTX army parade near the command post: every unit type, some walking, some shooting, one jeep of each mark
         // a clear spot far from the hive: the brood near it is removed, the banner hidden
-        const h = G.heart || { x: WW / 2, y: WH / 2 }; let best = null, bs = -1;
+        const h = G.heart || { x: WW / 2, y: WH / 2 }; let best = null, bs = -1e9;
         for (let i = 0; i < 400; i++) { const x = 60 + Math.random() * (WW - 160), y = 60 + Math.random() * (WH - 160); if (dd(x, y, h.x, h.y) < 160 * 160) continue; let c = 0; for (const o of (MAP.obj || MAP.rocks || [])) if (dd(o.x, o.y, x + 40, y + 40) < 70 * 70) c++; const sc = -c; if (sc > bs) { bs = sc; best = [x, y] } }
         const hq = { x: best[0] + 40, y: best[1] - 34 }; UI.banner = null;
         for (const o of ENTS) if (!o.dead && o.t === 0 && dd(o.x, o.y, hq.x, hq.y + 60) < 140 * 140) { o.dead = 1; o.gone = 1 }
