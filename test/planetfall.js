@@ -24,6 +24,7 @@ function ok(c, msg, extra) { n++; if (!c) { fails++; console.log('FAIL', msg, ex
     const s = await p.evaluate(([x, y]) => XBT.toScreen(x, y), [t.x + t.w / 2, t.y + t.h / 2]); await p.touchscreen.tap(s[0], s[1]); await p.waitForTimeout(90); return true };
   const tapWorldAt = async (p, wx, wy) => { await run(p, (x, y) => { centerOn(x, y) }, wx, wy); await live(p); await p.waitForTimeout(80);
     const s = await p.evaluate(([x, y]) => XBT.world(x, y), [wx, wy]); await p.touchscreen.tap(s[0], s[1]); await p.waitForTimeout(90) };
+  const keepAim = (p) => run(p, () => { const M = G.fr.met; if (M && M.ph === 'warn' && !pfS().lk) M.t = Math.max(M.t, 24) });
   // a brood player in orbit over a black VERTX world with a base (the survey has run)
   const orbit = (p, seed) => run(p, (seed) => { XBT.start(1, seed, 0, { front: { hold: 1, tier: 'b', tmin: 0, src: 'b' } }); frontAutoBuild(1, 10, 0); G.fr.intro = 1;
     for (let i = 0; i < 30 * 6; i++) update(1 / 30); UI.banner = null; UI.toasts.length = 0; return { open: pfKbOn(), known: pfKnown().length, t: G.fr.met.t } }, seed);
@@ -39,15 +40,16 @@ function ok(c, msg, extra) { n++; if (!c) { fails++; console.log('FAIL', msg, ex
     const ps = L.B.filter(q => q.act === 'pfsel'), inside = ps.every(q => q.x >= 0 && q.y >= 0 && q.x + q.w <= L.W && q.y + q.h <= L.H);
     const over = ps.some(q => L.B.some(r => r !== q && r.act !== 'pfsel' && q.x < r.x + r.w && r.x < q.x + q.w && q.y < r.y + r.h && r.y < q.y + q.h));
     ok(ps.length === 2 && inside && !over && ps.every(q => q.w >= 40 && q.h >= 14), tag + ': SEED and WAR buttons fit the screen and overlap nothing (the D-pad focus ring reaches them)', ps);
-    // WAR by button, then a tap on the VERTX base
-    ok(await tapBtn(p, 'pfsel', 'w'), tag + ': WAR button tapped');
+    // WAR by button, then a tap on the VERTX base (the warning clock is topped up between steps: on a busy machine the
+    // real-time taps could otherwise outlast the 20 s aiming window and meet the lock)
+    await keepAim(p); ok(await tapBtn(p, 'pfsel', 'w'), tag + ': WAR button tapped');
     const war = await run(p, () => ({ sel: pfS().sel, w: pfPickWar(pfKnown()) }));
     ok(war.sel === 'w' && war.w, tag + ': WAR is selected', war);
     await tapWorldAt(p, war.w[0], war.w[1]);
     const a1 = await run(p, () => ({ wx: pfS().wx, wy: pfS().wy }));
     ok(Math.abs(a1.wx - war.w[0]) <= 3 && Math.abs(a1.wy - war.w[1]) <= 3, tag + ': a tap on the map aims the war meteors there', { a1, w: war.w });
     // the key switches back to SEED; a spot VERTX sees is refused, a hidden one is taken
-    await live(p); await p.keyboard.press('KeyN'); await p.waitForTimeout(60);
+    await keepAim(p); await live(p); await p.keyboard.press('KeyN'); await p.waitForTimeout(60);
     const s0 = await run(p, () => { let seen = null, hid = null; for (const e of ENTS) { if (seen) break; if (e.dead || e.t !== 1 || !e.d.bld || e.sp) continue;
         for (let k = 0; k < 24 && !seen; k++) { const a = k * TAU / 12, d = e.r + 22 + (k >= 12 ? 14 : 0), x = Math.round(e.x + Math.cos(a) * d), y = Math.round(e.y + Math.sin(a) * d);
           if (fogSees(1, x, y) && brHeartOK(x, y) && x > 90 && x < WW - 90 && y > 90 && y < WH - 90) seen = [x, y] } }
@@ -56,7 +58,7 @@ function ok(c, msg, extra) { n++; if (!c) { fails++; console.log('FAIL', msg, ex
     await tapWorldAt(p, s0.seen[0], s0.seen[1]);
     const s1 = await run(p, () => ({ sx: pfS().sx, toast: (UI.toasts.find(t => /VERTX SEES/.test(t.s)) || {}).s || '' }));
     ok(s1.sx === -1 && s1.toast, tag + ': tapping a seen spot leaves the seed unaimed and says why', s1);
-    await tapWorldAt(p, s0.hid[0], s0.hid[1]);
+    await keepAim(p); await tapWorldAt(p, s0.hid[0], s0.hid[1]);
     const s2 = await run(p, () => ({ sx: pfS().sx, sy: pfS().sy }));
     ok(Math.abs(s2.sx - s0.hid[0]) <= 3 && Math.abs(s2.sy - s0.hid[1]) <= 3, tag + ': a hidden spot takes the seed', { s2, hid: s0.hid });
     await run(p, () => { UI.toasts.length = 0 }); await live(p); await p.waitForTimeout(150);
@@ -128,11 +130,14 @@ function ok(c, msg, extra) { n++; if (!c) { fails++; console.log('FAIL', msg, ex
   // ---------- AI vs AI: the VERTX AI strikes rings or the nest, the hive AI takes the sky path when it lands at level 5 ----------
   {
     const p = await page(390, 844);
-    const v = await run(p, () => { XBT.startH(1, 93, 2, { front: { hold: 1, tier: 'b', tmin: 25, src: 'b' } }); G.vxd = 2; XBT.sim(150, 1 / 30);
+    const v = await run(p, () => { XBT.startH(1, 93, 2, { front: { hold: 1, tier: 'b', tmin: 25, src: 'b' } }); G.vxd = 2;
+      // the pool can fall to a HARD VERTX raid before 150 s (the heart is buried, the pool is not): watch for it all along
+      let pool = 0, pAsc = 0, poolT = -1, ascT = -1; for (let i = 0; i < 150 && !G.over; i++) { XBT.sim(1, 1 / 30); const q = brPool();
+        if (q && !pool) { pool = 1; poolT = Math.round(G.t) } if (q && (q.bAsc || q.bAscT > 0) && !pAsc) { pAsc = 1; ascT = Math.round(G.t) } }
       const S = pfS(), S4 = G.vai && G.vai.v4;
-      return { sx: S.sx, wx: S.wx, asc: S.asc, nM: S.nM, nT: Math.round(S.nT), pool: !!(HVA.pool), pAsc: typeof brPoolAsc === 'function' && (brPoolAsc() || (HVA.pool && HVA.pool.bAscT > 0)), strikes: S4 ? S4.n.strike : -1, metG: S4 ? S4.n.metG : -1, vs: S.vs, over: G.over } });
+      return { sx: S.sx, wx: S.wx, asc: S.asc, nM: S.nM, nT: Math.round(S.nT), pool, poolT, pAsc, ascT, strikes: S4 ? S4.n.strike : -1, metG: S4 ? S4.n.metG : -1, vs: S.vs, over: G.over } });
     ok(v.sx >= 0 && v.wx >= 0 && v.asc === 1, 'AI vs AI: the hive aims both and lands at the ascension level', v);
-    ok(v.pool && v.pAsc, 'AI vs AI: the hive builds its gene pool and ascends it early', v);
+    ok(v.pool && v.pAsc, 'AI vs AI: the hive builds its gene pool and starts its ascension early', v);
     ok(v.nT > 0 && v.nT <= v.nM - 100, 'AI vs AI: the nest timer runs', v);
     ok(v.strikes >= 1 && v.metG >= 1, 'AI vs AI (HARD VERTX): it met the war rings (' + v.metG + ') and struck rings or the nest (' + v.strikes + ')', v);
     await p.close();
