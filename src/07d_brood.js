@@ -303,20 +303,22 @@ function brLancer(e,dt){const s=e.s;e.scan=9;
 function brLanceFire(e,t){const dmg=e.s.dmg*dmgMul(e,t),x0=e.x+e.face*9,y0=e.y-e.z-4,x1=t.x,y1=t.y-2-t.z;
  hurt(t,dmg,e,1);fxBeam(x0,y0,x1,y1,'#ff5fae',.35);fxBeam(x0,y0+1,x1,y1+1,'#ffffff',.22);fxBeam(x0,y0-1,x1,y1-1,'#a46ad6',.3);
  fxRing(x1,y1,1,9,.3,'#ff5fae');for(let i=0;i<8;i++)part(x1,y1,rr(-35,35),rr(-35,15),rr(.2,.45),pick(['#ff5fae','#ffffff','#a46ad6']),1,1,0);sfx('rail',e.x,e.y);shake(1)}
-// ---- BILE TITAN (v4.1): a brute swells into a siege beast. Select brutes, TITAN (key J): 150 biomass, queen lv4, +1 supply,
-// 12 s rooted while it swells (VERTX that sees it gets an intel note). A titan plants for 1 s, then lobs a bile bomb up to 92 px
+// ---- BILE TITAN (v4.1): a brute swells into a siege beast. Select brutes, TITAN (key J): 150 biomass, queen lv4, no more
+// supply than the brute, at most 6 titans; 12 s rooted while it swells (VERTX that sees it gets an intel note). It sees 90 px.
+// A titan plants for 1 s, then lobs a bile bomb up to 92 px
 // (not at troops closer than 24): 1.5 s in flight while a green ring marks where it lands, 14 px splash, x3 against
 // structures, ground only, and only at what the brood can see. Answers: leave the ring, orbital strikes on the planted beast,
 // snipers, gunships, fast troops inside its reach, watch towers (they outrange it). Player and hive AI use the same calls:
 // brCanSwell / brSwell. Bombs live in G.brBomb (saved): {x,y,sx,sy,t,T,r,d,vb,sid}.
-const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5};
+const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5,max:6};
 const BRDUM={d:{},s:{}};
 // what a titan is worth to the other side's bounty and threat tables (07b / 07c load first; their own entries win)
 if(typeof HBOUNTY!=='undefined'){if(HBOUNTY.titan===undefined)HBOUNTY.titan=22;if(HBOUNTY.tswell===undefined)HBOUNTY.tswell=18}
 if(typeof VXPOW!=='undefined'){if(VXPOW.titan===undefined)VXPOW.titan=6;if(VXPOW.tswell===undefined)VXPOW.tswell=3}
-const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, +1 SUPPLY, QUEEN LV'+BRTI.lv+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+BRTI.max+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
 function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
- if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(supCap()-supUsed()<1)return'NEED 1 SUPPLY - BUILD A BROOD SAC';return''}
+ if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
 function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
  G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
  G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
@@ -509,9 +511,9 @@ function brPanelExtra(lists,sk){brReg();const r2=lists[1],r1=lists[0];
  const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
  if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
  else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
-// TITAN: shown while brutes are selected (dim below queen lv4, short of biomass or supply); hold it for the numbers
-function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,sf=supCap()-supUsed()>=1,ok=!lk&&sf&&G.bio>=BRTI.cost;
- return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:!sf?'SUPPLY':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
+// TITAN: shown while brutes are selected (dim below queen lv4, short of biomass, or 6 titans live); hold it for the numbers
+function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,mx=brTitanN()>=BRTI.max,ok=!lk&&!mx&&G.bio>=BRTI.cost;
+ return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:mx?'MAX':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
 // the info line for a group of larvae: how many, and how much supply is free to morph them ('' = the default summary)
 function brSelSum(n){for(const e of SEL)if(!e.dead&&e.type!=='larva')return'';const c=brCounts();return'LARVA X'+n+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 // one line describing a brood unit for the panel info line ('' = use the default text)

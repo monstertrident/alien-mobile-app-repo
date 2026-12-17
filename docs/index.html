@@ -2880,8 +2880,8 @@ skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cos
 spitter:{t:0,nm:'SPITTER',hp:46,dmg:9,rng:40,cd:1.25,spd:24,r:3,sight:52,sup:2,cost:35,mt:7,pr:'acid',air:1,lv:2},
 brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
 borer:{t:0,nm:'BORER',hp:120,ar:1,dmg:12,rng:4,cd:1.2,spd:14,spdB:18,r:4,sight:44,sup:2,cost:60,mt:9,melee:1,lv:4,vsBld:2.5},
-titan:{t:0,nm:'BILE TITAN',hp:440,ar:3,dmg:24,spl:14,rng:92,minR:24,cd:4.5,pr:'glob',spd:11,r:6,sight:56,sup:4,cost:220,big:1,lv:4,vsBld:3},// a brute swollen by the TITAN order (07d_brood.js): lobs bile bombs
-tswell:{t:0,nm:'SWELLING TITAN',hp:340,ar:2,r:5,sight:40,sup:4,noatk:1,big:1},
+titan:{t:0,nm:'BILE TITAN',hp:440,ar:3,dmg:24,spl:14,rng:92,minR:24,cd:4.5,pr:'glob',spd:11,r:6,sight:90,sup:3,cost:220,big:1,lv:4,vsBld:3},// a brute swollen by the TITAN order (07d_brood.js): lobs bile bombs
+tswell:{t:0,nm:'SWELLING TITAN',hp:340,ar:2,r:5,sight:40,sup:3,noatk:1,big:1},
 royal:{t:0,nm:'ROYAL BROOD',hp:750,ar:3,dmg:22,rng:5,cd:1.3,spd:20,r:6,sight:46,sup:0,melee:1,big:1},
 empress:{t:0,nm:'BROOD EMPRESS',boss:1,hp:5400,ar:3,dmg:32,spl:14,rng:54,cd:1.15,spd:13,r:11,sight:64,pr:'acid',air:1,big:1},// Dreadcrown queen (07i_elite.js): a 'queen' entity with these stats
 reaver:{t:0,nm:'SKYREAVER',hp:95,dmg:11,rng:4,cd:.8,spd:46,r:3,sight:52,sup:2,cost:90,mt:11,melee:1,fly:1,air:1,sb:1,asc:1},
@@ -4950,13 +4950,14 @@ steer(e,t.x,t.y,dt,1);return true}
 function brLanceFire(e,t){const dmg=e.s.dmg*dmgMul(e,t),x0=e.x+e.face*9,y0=e.y-e.z-4,x1=t.x,y1=t.y-2-t.z;
 hurt(t,dmg,e,1);fxBeam(x0,y0,x1,y1,'#ff5fae',.35);fxBeam(x0,y0+1,x1,y1+1,'#ffffff',.22);fxBeam(x0,y0-1,x1,y1-1,'#a46ad6',.3);
 fxRing(x1,y1,1,9,.3,'#ff5fae');for(let i=0;i<8;i++)part(x1,y1,rr(-35,35),rr(-35,15),rr(.2,.45),pick(['#ff5fae','#ffffff','#a46ad6']),1,1,0);sfx('rail',e.x,e.y);shake(1)}
-const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5};
+const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5,max:6};
 const BRDUM={d:{},s:{}};
 if(typeof HBOUNTY!=='undefined'){if(HBOUNTY.titan===undefined)HBOUNTY.titan=22;if(HBOUNTY.tswell===undefined)HBOUNTY.tswell=18}
 if(typeof VXPOW!=='undefined'){if(VXPOW.titan===undefined)VXPOW.titan=6;if(VXPOW.tswell===undefined)VXPOW.tswell=3}
-const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, +1 SUPPLY, QUEEN LV'+BRTI.lv+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+BRTI.max+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
 function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
-if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(supCap()-supUsed()<1)return'NEED 1 SUPPLY - BUILD A BROOD SAC';return''}
+if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
 function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
 G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
 G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
@@ -5126,8 +5127,8 @@ if(sk==='drone')return;
 const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
 if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
 else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
-function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,sf=supCap()-supUsed()>=1,ok=!lk&&sf&&G.bio>=BRTI.cost;
-return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:!sf?'SUPPLY':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
+function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,mx=brTitanN()>=BRTI.max,ok=!lk&&!mx&&G.bio>=BRTI.cost;
+return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:mx?'MAX':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
 function brSelSum(n){for(const e of SEL)if(!e.dead&&e.type!=='larva')return'';const c=brCounts();return'LARVA X'+n+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
 switch(e.type){
@@ -10590,7 +10591,7 @@ const HELPS=[
 ['i_crest','THE QUEEN LEVELS UP AS THE HIVE THRIVES (8 LEVELS): NEW CASTES AND POWERS.']]},
 {t:'CASTES',l:[['skitter','SKITTER: CHEAP, FAST BITER. STRONG IN SWARMS.'],['spitter','SPITTER (LV2): SPITS ACID FROM RANGE. HITS FLYERS.'],['brute','BRUTE (LV3): HUGE AND ARMORED. SMASHES WALKERS.'],
 ['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND FENCES AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],
-['titan','BILE TITAN (LV4): SELECT BRUTES, TAP TITAN (KEY J). '+BRTI.cost+' BIOMASS AND 1 SUPPLY. IT ROOTS '+BRTI.t+' S TO SWELL, THEN LOBS BILE '+DEF.titan.rng+' FAR: X'+DEF.titan.vsBld+' ON BUILDINGS, NOT AT FLYERS OR TROOPS CLOSER THAN '+DEF.titan.minR+'.'],
+['titan','BILE TITAN (LV4): SELECT BRUTES, TAP TITAN (KEY J). '+BRTI.cost+' BIOMASS, AT MOST '+BRTI.max+'. IT ROOTS '+BRTI.t+' S TO SWELL, THEN LOBS BILE '+DEF.titan.rng+' FAR: X'+DEF.titan.vsBld+' ON BUILDINGS, NOT AT FLYERS OR TROOPS CLOSER THAN '+DEF.titan.minR+'.'],
 ['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
 {t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY AND ONE MORE LARVA SLOT.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],
 ['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR. VENOM STRAINS IN THE UPGRADE TREE UNLOCK TOWER II ('+BLDC.tow[2].cost+' BIOMASS) AND III ('+BLDC.tow[3].cost+', QUEEN LV4): SELECT A TOWER, TAP EVOLVE.'],
