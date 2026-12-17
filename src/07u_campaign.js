@@ -327,7 +327,7 @@ function cmpPlace(type,x,y){const d=DEF[type],b=spawn(type,x,y);b.prog=1;if(d.t=
 function cmpRestore(team,base){if(!base)return;
  for(const it of base.b||[]){const t=it[0],d=DEF[t],x=it[1],y=it[2];if(!d||!d.bld||d.t!==team||t==='heart'||d.boss||CMP_NOBASE[t])continue;
   if(d.max&&countType(t,team)>=d.max)continue;if(team===1&&!cmpVxOk(t,x,y))continue;if(!cmpSpotOk(t,x,y))continue;cmpPlace(t,x,y)}
- if(team===0){creepMark(0,0,WW,WH);creepFlush()}else vxHQ();
+ if(team===0){creepMark(0,0,WW,WH);creepFlush();if(base.ug&&typeof ugRestore==='function')ugRestore(base.ug)}else vxHQ();
  cmpRestoreUnits(team,base.u||{})}
 // units come back round-robin (so a capped restore keeps the army mix) while there is supply / troop room
 function cmpRestoreUnits(team,U){const types=Object.keys(U).filter(t=>DEF[t]&&DEF[t].t===team&&!DEF[t].bld&&!CMP_NOBASE[t]),left={};let n=0,more=true;
@@ -348,8 +348,9 @@ function cmpGrowBase(team,g){g=clamp(g|0,0,5);if(!g)return;const U={};
  cmpRestoreUnits(team,U)}
 // compact base snapshot of team: finished buildings [type,x,y] + unit counts
 function cmpSnapBase(team){const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==team||e.sp||e.elite||e.d.boss||CMP_NOBASE[e.type]===2)continue;
-  if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80)b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
-  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}return{s:team,b:b,u:u,x:typeof frontBaseX==='function'?frontBaseX(team):null}}
+  if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80&&!e.d.ug&&e.type!=='mgate')b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
+  if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}
+ const o={s:team,b:b,u:u,x:typeof frontBaseX==='function'?frontBaseX(team):null};if(team===0&&typeof ugSnap==='function'){const s=ugSnap();if(s)o.ug=s}return o}
 function cmpSurv(team){const r=[];for(const e of ENTS)if(!e.dead&&!e.gone&&e.t===team&&!e.sp&&!e.d.bld&&!CMP_NOBASE[e.type]&&e.type!=='larva'&&r.length<200)r.push(e.type);return r}
 function cmpAutoCarry(list){return list.slice().sort((a,b)=>(CMP_VAL[b]||1)-(CMP_VAL[a]||1)).slice(0,6)}
 
@@ -409,6 +410,7 @@ function cmpOnBattleEnd(won){if(!cmpActive())return;const u=CMP.u,c=G.cmp,pi=c.p
  const me=u.side,W=won?me:1-me,hold=c.hold,by=c.by!=null?c.by:(c.kind==='attack'?me:1-me);
  const msLost=!!(G.msDead||(G.ms&&G.ms.dead)||c.msLost),died=!!c.home&&cmpEliteDied(hold),wasDc=u.dc[hold]===pi;
  p.base=cmpSnapBase(W);u.surv={0:cmpSurv(0),1:cmpSurv(1)};
+ typeof wvIntelEnd==='function'&&wvIntelEnd(u,p);// what the player saw here, for the INTEL card (07w_view)
  const R={won:won?1:0,pnm:p.nm,pi:pi,W:W,hold:hold,chg:cmpSideOf(p)!==W?1:0,ms:0,died:died?1:0,roll:null,pk:null,dcf:0,st:'map',pt:0};
  if(msLost){u.ms=Math.max(0,u.ms-1);R.ms=1;cmpLog(u,'A VERTX MOTHERSHIP WAS DESTROYED ('+u.ms+' LEFT)')}
  if(R.chg){R.roll=cmpConquer(u,pi,W);if(wasDc){R.dcf=1;cmpDcFall(u,hold,died)}}
@@ -555,7 +557,7 @@ function cmpBaseTxt(u,p){const b=p.base,s=cmpSideOf(p);if(s<0)return'NOBODY HOLD
 function cmpPlanetPanel(x,y,w,h,i,hint,hc){const u=CMP.u,p=u.planets[i],sd=cmpSideOf(p),me=u.side,dc=sd>=0&&u.dc[sd]===i,t=cmpTierOf(p),ot=cmpOwnTxt(u,p);
  panel(x,y,w,h,dc?'rgba(34,8,58,.92)':'rgba(16,8,28,.88)',dc?CDC:sd>=0?(sd===me?CCOL[sd]:UIC.bd2):UIC.bd);
  let nx=x+5;if(dc){cmpSkull(x+4,y+3,CDC2,1);nx+=10;txt('DREADCROWN',nx,y+4,CDC2);nx+=tw('DREADCROWN')+4;txt(p.nm,nx,y+4,UIC.dim);nx+=tw(p.nm)+4}else{txt(p.nm,nx,y+4,sd>=0?CCOL2[sd]:UIC.tx);nx+=tw(p.nm)+4}
- const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);
+ const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(typeof wvPanel==='function'&&wvPanel(x,y,w,h,i)){}else if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);// the INTEL tag (07w_view)
  txt(ot[0],x+5,y+13,ot[1]);if(sd>=0)cmpChip(x+w-4,y+11,(sd===me?'LEVEL ':'THREAT ')+CTIER[t].nm,t,2);
  let ly=y+22;if(sd>=0){const m=cmpTmin(p),s='PROGRESS '+m+' MIN',d=p.tm||p.gm?' ('+CTIER[t].nm+' '+(p.tm|0)+' + GROWN '+(p.gm|0)+')':'';txt(tw(s+d)<=w-10?s+d:s,x+5,ly,m?UIC.wa:UIC.dim)}
  else txt('FREE WORLD: CLAIM IT TO SETTLE',x+5,ly,UIC.dim);ly+=8;
@@ -644,6 +646,7 @@ function cmpScrMap(dt){const u=CMP.u,crown=SCR==='crown';
  else if(u.turn<0){lab='FIRST BATTLE';sub='O-187 DECIDES WHO MOVES';fl=1}
  else if(sd===ai){act='cmpatk';lab='ATTACK';sub=me?'FROM ORBIT':'BY METEORS';fl=32;subc='#ffd0a0'}
  else if(sd<0){act='cmpclaim';lab='CLAIM';sub='SETTLE '+P.nm;fl=32;subc='#d4ff9a'}
+ else if(typeof wvOpen==='function'){act='wvview';lab='VIEW';sub='BASE, ARMY AND THREATS';fl=0;subc=CCOL2[me]}// the world view (07w_view)
  else{lab='YOUR WORLD';sub='PICK ANOTHER WORLD'}
  const hAct=!myT?'cmpaiskip':src?'cmpcancel':crown?'cmpnop':'cmphold',hLab=!myT?'SKIP':src?'CANCEL':'HOLD',hFl=!myT?0:src?16:crown||u.turn<0?1:0,hSub=!myT?'':src?'':'+'+CHOLD+' MIN ALL';
  const panelI=()=>{if(!myT)return null;return sel};

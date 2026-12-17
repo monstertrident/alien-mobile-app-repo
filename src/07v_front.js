@@ -126,6 +126,8 @@ function frPlanBrood(B,res){B=B||{};G.bio+=B.bio|0;G.dna+=B.dna|0;if(B.xp>0)addX
  const nt=clamp(Math.round(2+tot/450),2,16);for(let i=countType('tower',0),k=0;i<nt&&k<nt+6;k++){if(bld('tower',28,72,fa,1.4))i++;else if(left<DEF.tower.cost)break}
  // 6. burrows for the borers
  if(G.lv>=4&&tot>=1500){const nb=tot>=4000?2:1;for(let i=countType('burrow',0),k=0;i<nb&&k<4;k++)if(bld('burrow',24,60,fa,1.2))i++}
+ // 6b. the underhive: found it, dig and furnish it in proportion to the budget (07k_under)
+ if(typeof ugFrontBuild==='function')ugFrontBuild(tot,pay);
  // 7. DNA
  frBroodDNA();
  // 8. the army, while biomass and supply (and room for sacs) last
