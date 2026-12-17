@@ -15,7 +15,8 @@
 //  agent). If the unit dies there the Dreadcrown is lost for good (u.dcl[team]=1) unless the side has SUCCESSION: then it
 //  crowns another black world. If the world falls but the unit lives, the side crowns another black world (or the next one).
 // MOTHERSHIPS: u.ms = VERTX motherships left (3 + RESERVE FLEET). One is lost whenever the VERTX mothership is destroyed in
-//  a battle. 0 left: VERTX gives up, the brood wins the universe. The brood with no world: VERTX wins the universe.
+//  a battle. 0 left: VERTX gives up, the brood wins the universe. VERTX wins the universe when the brood holds no world,
+//  or when VERTX holds CVXWIN worlds (half the system if that is fewer) and no fewer than the brood (cmpVxNeed).
 //
 // Public API (team = 0 brood / 1 VERTX), for the AI agents and feature modules:
 //  cmpActive()        true while a campaign battle runs. G.cmp describes it (see the hand-off fields at cmpStartBattle).
@@ -44,6 +45,9 @@ const CROLL=[['g',.6],['o',.3],['r',.1]];
 const CSTRIP=['g','o','g','g','r','g','o','g','g','o'];
 const CTIERUP=[0,0,2,5];// upgrade points spent to open tree tier 1/2/3
 const CHOLD=5,CSETMAX=30,CMSBASE=3;
+// VERTX takes the system with this many worlds (or half of it, if fewer) when the brood holds no more. Without it VERTX had
+// to take every brood world while each lost battle cost a mothership: in AI-vs-AI campaigns it never won a system.
+const CVXWIN=5;
 // UPGRADE TREE per side. k = perk key (u.perks[team][k] = level; G.perks[team][k] in battle), t = tree tier, a = levels of
 // the same key that an earlier node covers (a later node continues the key), mx = levels in this node, ai = how much the
 // AI likes it, sp = icon sprite ('#' = drawn here)
@@ -123,7 +127,10 @@ function cmpRfV(u,team){const c=cmpCount(u,team);return c.c>=2?Math.round(Math.m
 function cmpRollTier(R){R=R||Math.random;let r=R();for(const t of CROLL){r-=t[1];if(r<0)return t[0]}return'g'}
 function cmpTierMin(t,R){R=R||Math.random;const m=CTIER[t].m;return m[0]+Math.floor(R()*(m[1]-m[0]+1))}
 // the universe is decided: the brood holds no world (VERTX wins) or VERTX has no mothership left (the brood wins)
-function cmpUniState(u){if(!cmpCount(u,0).n)return u.side===0?'lost':'won';if(u.ms<=0)return u.side===1?'lost':'won';return'map'}
+function cmpUniState(u){const b=cmpCount(u,0).n,v=cmpCount(u,1).n;if(!b)return u.side===0?'lost':'won';if(u.ms<=0)return u.side===1?'lost':'won';
+ if(v>=cmpVxNeed(u)&&v>=b)return u.side===0?'lost':'won';return'map'}
+// the worlds VERTX needs to take the system (it must also hold no fewer than the brood)
+function cmpVxNeed(u){return Math.min(CVXWIN,Math.ceil(u.planets.length/2))}
 function cmpLog(u,s){u.log.push(s);if(u.log.length>40)u.log.shift()}
 // orbit slots: rings around the star, more planets on the outer rings
 function cmpLayout(n,R){const nR=clamp(Math.round(Math.sqrt(n)*1.3),2,7),w=[];let ws=0;for(let i=0;i<nR;i++){w.push(i+1.6);ws+=w[i]}
@@ -228,7 +235,7 @@ function cmpClaimResolve(u,pi,team,min,snap){const p=u.planets[pi];min=clamp(min
  if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{}),x:snap.x||null}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
  let n=0;for(const q of u.planets)if(cmpSideOf(q)===1-team){q.gm=(q.gm|0)+min;n++}
  u.stats.claims=(u.stats.claims|0)+1;cmpLog(u,CSIDE[team]+' CLAIMED '+p.nm+' ('+min+' MIN), '+CTIER[r.tier].nm+(n?'. '+n+' '+CSIDE[1-team]+' WORLDS +'+min+' MIN':''));
- u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);return r}
+ u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);if(u.st==='map')u.st=cmpUniState(u);return r}
 // HOLD: every world of team grows CHOLD minutes; the turn passes
 function cmpHold(u,team){let n=0;for(const p of u.planets)if(cmpSideOf(p)===team){p.gm=(p.gm|0)+CHOLD;n++}u.turn=1-team;u.tn++;cmpLog(u,CSIDE[team]+' HELD: '+n+' WORLDS +'+CHOLD+' MIN');return n}
 
@@ -441,8 +448,9 @@ function cmpEndLines(won){const R=CMP.res;if(!R||!cmpActive())return null;const 
  if(R.died)l.push((R.hold?'THE COMMANDER':'THE EMPRESS')+' IS DEAD');
  if(R.dcf)l.push(R.hold===me?'YOUR DREADCROWN IS LOST'+(u.dcl[me]?' FOR GOOD':''):CSIDE[R.hold]+' LOST ITS DREADCROWN');
  if(R.pk)l.push(CSIDE[1-me]+' GAINS '+R.pk.nm);else if(R.pt)l.push('+1 UPGRADE POINT');
- if(R.st==='lost')l.push(me?'NO MOTHERSHIPS LEFT. THE BOARD GIVES UP':'NO WORLDS LEFT. THE BROOD IS GONE');
- else if(R.st==='won')l.push(me?'THE BROOD HOLDS NO WORLD. THE SYSTEM IS YOURS':'ALL MOTHERSHIPS DOWN. VERTX FLEES THE SYSTEM');
+ const vh='VERTX HOLDS '+cmpCount(u,1).n+' WORLDS TO '+cmpCount(u,0).n;
+ if(R.st==='lost')l.push(me?'NO MOTHERSHIPS LEFT. THE BOARD GIVES UP':cmpCount(u,0).n?vh+': THE SYSTEM IS LOST':'NO WORLDS LEFT. THE BROOD IS GONE');
+ else if(R.st==='won')l.push(me?(cmpCount(u,0).n?vh+': THE SYSTEM IS YOURS':'THE BROOD HOLDS NO WORLD. THE SYSTEM IS YOURS'):'ALL MOTHERSHIPS DOWN. VERTX FLEES THE SYSTEM');
  return l}
 // the end screen story line for this planet (the skirmish text names O-187 and assumes the brood holds it)
 function cmpEndText(t,won){const R=CMP.res,me=CMP.u.side,pn=R.pnm;t=t.replace('O-187',pn);
@@ -550,7 +558,7 @@ function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1
  txt(s,cx,y2+3,u.turn<0?UIC.tx:my?'#d4ff9a':'#ffb0b8',1,1);
  cmpFleet(x1,y2+2,u);
  const y3=y2+13,c0=cmpCount(u,0).n,c1=cmpCount(u,1).n,cf=cmpFree(u).length,w3=(x1-x0)/3;
- txt('BROOD '+c0,x0+w3*.5,y3,'#ff8fd0',1,1);txt('VERTX '+c1,x0+w3*1.5,y3,'#9ad7ec',1,1);txt('FREE '+cf,x0+w3*2.5,y3,UIC.dim,1,1)}
+ txt('BROOD '+c0,x0+w3*.5,y3,'#ff8fd0',1,1);txt('VERTX '+c1+'/'+cmpVxNeed(u),x0+w3*1.5,y3,'#9ad7ec',1,1);txt('FREE '+cf,x0+w3*2.5,y3,UIC.dim,1,1)}
 function cmpOwnTxt(u,p){const s=cmpSideOf(p);if(s<0)return['FREE WORLD',UIC.dim];if(s===u.side)return[p.cq?'YOUR WORLD':'YOUR SEED WORLD',CCOL2[s]];return[CSIDE[s]+(p.cq?' WORLD':' SEED WORLD'),CCOL2[s]]}
 function cmpBaseTxt(u,p){const b=p.base,s=cmpSideOf(p);if(s<0)return'NOBODY HOLDS IT';if(!b||b.s!==s)return'NO BASE YET';let n=0;for(const k in b.u)n+=b.u[k];return(s===u.side?'YOUR BASE: ':'BASE: ')+b.b.length+' BUILDINGS, '+n+' UNITS'}
 // the planet panel: name (or DREADCROWN), owner, LEVEL / THREAT tier chip, progress minutes, base, hint
@@ -857,8 +865,8 @@ function cmpScrEnd(dt){const u=CMP.u,won=SCR==='uwon',me=u.side,cx=W>>1;cmpBg();
  const g=cmpGeo(1);cmpDrawSys(g,{});dimBg(.6);let y=L.top+Math.round(H*.07);
  if(won){y=hTitle(me?'SYSTEM':'VERTX FLEES',y,'#ffe14d');y=hTitle(me?'CONQUERED':'THE SYSTEM',y,'#ffe14d')}else{y=hTitle('UNIVERSE',y,UIC.dn);y=hTitle('LOST',y,UIC.dn)}y+=4;
  if(me||!won){const fw=Math.max(cmpMsMax(u),u.ms)*15-2;cmpFleet(cx+fw/2,y,u);y+=10}
- const n=u.planets.length,t=won?[[me?'THE BROOD HOLDS NO WORLD OF THE '+u.sys+' SYSTEM ANY MORE.':'ALL VERTX MOTHERSHIPS ARE DOWN. THE BOARD GIVES UP THE '+u.sys+' SYSTEM.',UIC.tx],[me?'THE BOARD IS PLEASED: REWARDS ARE ON THE WAY.':'ALL HAIL THE QUEEN.',UIC.ac]]
-  :[[me?'THE LAST MOTHERSHIP IS GONE. THE '+u.sys+' SYSTEM BELONGS TO THE BROOD.':'THE BROOD HOLDS NO WORLD. THE '+u.sys+' SYSTEM BELONGS TO VERTX.',UIC.tx],[me?'THE BOARD FIRES YOU.':'THE LAST SEEDSTONE IS DUST.',UIC.wa]];
+ const n=u.planets.length,nb=cmpCount(u,0).n,vh='VERTX HOLDS '+cmpCount(u,1).n+' OF THE '+n+' WORLDS, THE BROOD '+nb+'.',t=won?[[me?(nb?vh+' THE '+u.sys+' SYSTEM IS YOURS.':'THE BROOD HOLDS NO WORLD OF THE '+u.sys+' SYSTEM ANY MORE.'):'ALL VERTX MOTHERSHIPS ARE DOWN. THE BOARD GIVES UP THE '+u.sys+' SYSTEM.',UIC.tx],[me?'THE BOARD IS PLEASED: REWARDS ARE ON THE WAY.':'ALL HAIL THE QUEEN.',UIC.ac]]
+  :[[me?'THE LAST MOTHERSHIP IS GONE. THE '+u.sys+' SYSTEM BELONGS TO THE BROOD.':(nb?vh:'THE BROOD HOLDS NO WORLD.')+' THE '+u.sys+' SYSTEM BELONGS TO VERTX.',UIC.tx],[me?'THE BOARD FIRES YOU.':'THE LAST SEEDSTONE IS DUST.',UIC.wa]];
  y=cmpTxtBlock(t,mX(),y,mW(),UIC.tx,1)+4;
  if(won&&((NOW*2)|0)%2)txt('MORE SYSTEMS COMING SOON',cx,y,UIC.cy,1,1,UIC.sh);if(won)y+=12;
  panel(mX(),y,mW(),8*6+6,'#140a1f',UIC.bd);y+=4;const S=u.stats;y=statRow(y,'DIFFICULTY',DIFF[u.diff].nm,UIC.wa);y=statRow(y,'BATTLES WON',S.won+' / '+S.bat,UIC.ac);
