@@ -263,7 +263,7 @@ function spMother(m,dt,S){
    SPWR.t0=NOW;SPWR.x=m.x;SPWR.y=m.y;SPWR.on=1;SPVF.t=.6;SPVF.c='#ffffff';SPVF.s=7;spSfx('boom');m.untarg=0;killE(m,null);
    SPX=0;shake(8);flash('#ffffff',.6);sfx('boom');for(let i=0;i<14;i++){const x=CAM.x+rr(0,L.viewR/ZM.z),y=CAM.y+rr(0,(L.viewB-L.viewT)/ZM.z);part(x,y-rr(60,140),rr(-30,30),rr(90,160),rr(.7,1.3),pick(['#ffe14d','#ff7a1a','#ffc23d']),2,1,0)}SPX=1}
   return}
- if(G.t-S.hitT>=8&&m.hp<m.mhp){const cap=msRepairMax();if(S.rep<cap){const h=Math.min(m.mhp-m.hp,cap-S.rep,m.mhp*.006*dt);m.hp+=h;S.rep+=h;
+ if(G.t-S.hitT>=8&&m.hp<m.mhp&&!zhOn()){const cap=msRepairMax();if(S.rep<cap){const h=Math.min(m.mhp-m.hp,cap-S.rep,m.mhp*.006*dt);m.hp+=h;S.rep+=h;
    if(Math.random()<dt*4){const a=Math.random()*TAU;part(m.x+Math.cos(a)*20,m.y+Math.sin(a)*6,0,-8,.6,'#7cff4f',1,1,0)}
    if(S.rep>=cap-.01){S.rep=cap;if(G.pt===1){const o=SPX;SPX=0;warnP('MOTHERSHIP REPAIR RESERVE EMPTY',UIC.wa);SPX=o}}}}
  for(let i=0;i<4;i++){const T=SPTU[i],tx=m.x+SPTUR[i][0],ty=m.y+SPTUR[i][1],R=m.s.rng||80;T.cd-=dt;if(T.f>0)T.f-=dt;let t=T.t;
@@ -278,7 +278,7 @@ function spHurt(t,a,src){const S=spS();
  if(t.type==='mother'||t.type==='aegis'){if(src&&src.t!==t.t){if(t.type==='mother')S.hitT=G.t;
    if(G.pt===t.t&&G.t-S.alertT>22){S.alertT=G.t;const o=SPX;SPX=0;warnP(t.type==='mother'?'THE MOTHERSHIP IS UNDER ATTACK!':'AN AEGIS IS UNDER ATTACK IN ORBIT',UIC.dn);sfx('warn');SPX=o}}}
  if(t===G.ms){if(S.die>0)return 0;let n=0;for(const g of G.aeg)if(g&&!g.dead&&g.sp)n++;
-  if(n){const tot=Math.min(.8,.35*n),each=a*tot/n;for(const g of G.aeg)if(g&&!g.dead&&g.sp){hurt(g,each,src,1);g.fl=.06}a*=1-tot}
+  if(n&&!zhOn()){const tot=Math.min(.8,.35*n),each=a*tot/n;for(const g of G.aeg)if(g&&!g.dead&&g.sp){hurt(g,each,src,1);g.fl=.06}a*=1-tot}
   if(t.hp-a<=0){t.hp=Math.max(1,t.hp);t.untarg=1;S.die=3.2;const o=SPX;SPX=0;
    if(MODE==='game'&&!SCR&&!G.bot){SCR='sky';UI.skyAuto=1;UI.skyFrom=''}
    if(G.pt===1)warnP('THE VANGUARD IS BREAKING UP!',UIC.dn);else warnP('THE MOTHERSHIP IS BREAKING UP!',UIC.ac);sfx('alarm');SPX=o;return 0}

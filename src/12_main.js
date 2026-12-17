@@ -76,6 +76,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
  if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);typeof ugUpdate==='function'&&ugUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);typeof wvSeeTick==='function'&&wvSeeTick(dt);matchCheck()}
+ if(!G.over)zhTick(dt);// ZERO HOUR, the battle-wide draw-breaker (07z_zero)
  AU.battle=G.t-G.fightT<8?1:0;
  terUpdate(dt);// fungus regrowth, overgrow/demolish jobs, tree regrowth (07g_terra)
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
@@ -144,6 +145,7 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
   if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD();typeof frontHUD==='function'&&frontHUD()}
+  if(MODE==='game'&&!G.over)zhHUD();// the ZERO HOUR bar (07z_zero)
   if(MODE==='game')drawToasts(dt);
   if(MODE==='game'&&!SCR&&!G.over)kbHover();// the mouse rests on a button: its key (09f_keys)
   if(SCR||MODE!=='game'){nB=0;menuScroll(drawOverlay,dt)}else{UI.sy=0;UI.smax=0}
