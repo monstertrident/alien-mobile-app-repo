@@ -75,7 +75,7 @@ function spReg(){if(typeof ACTS==='undefined'||ACTS.sky)return;
   const w=spBuyWarhawk();if(w){toast('WARHAWK LAUNCHED - '+(w.stance==='strike'?'STRIKE':'DEFEND'),UIC.cy);sfx('build')}};
  ACTS.spst=function(arg){let n=0,st='';if(typeof arg==='string'&&arg.slice(0,4)==='all:'){st=arg.slice(4);n=spSetStance('all',st);toast('ALL WARHAWKS: '+(st==='strike'?'STRIKE - HUNT THE BROOD':'DEFEND - GUARD THE MOTHERSHIP'),UIC.cy)}
   else{const e=byId(+arg);if(e){st=e.stance==='strike'?'defend':'strike';n=spSetStance(e,st)}}sfx(n?'cmd':'ui')};
- SCRS.sky=scrSky;BKEYS.KeyK='sky';HKEYS.KeyK='sky'}
+ SCRS.sky=scrSky}// the SKY VIEW key (K unless rebound) is in 09f_keys
 
 // ---------------- actions (both sides, player or AI) ----------------
 function spBuyWarhawk(){const hs=G.h,m=G.ms;if(!m||m.dead||!G.vxOn||hs.tech<5||hs.cr<SPWHC||spWhCount()>=spWhMax())return null;

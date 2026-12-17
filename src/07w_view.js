@@ -102,7 +102,7 @@ function wvHome(){let c=null;if(WV.hold===0&&G.heart&&!G.heart.dead)c=G.heart;el
 // ---------------- the living world (called from tick before renderWorld) ----------------
 function wvFrame(dt){if(!G||!G.wv){wvClose(1);return}
  wvLay();G.t+=dt;if(WV.msgT>0)WV.msgT-=dt;
- const sp=180*dt/ZM.z;let k=0;if(KEYS.ArrowLeft||KEYS.KeyA){CAM.x-=sp;k=1}if(KEYS.ArrowRight||KEYS.KeyD){CAM.x+=sp;k=1}if(KEYS.ArrowUp||KEYS.KeyW){CAM.y-=sp;k=1}if(KEYS.ArrowDown||KEYS.KeyS){CAM.y+=sp;k=1}if(k)clampCam();
+ const sp=180*dt/ZM.z,v=kbPanVec();if(v[0]||v[1]){CAM.x+=v[0]*sp;CAM.y+=v[1]*sp;clampCam()}// the arrows and the pan keys (W A S D unless rebound, 09f_keys)
  const e=WV.sel;if(e&&(e.dead||e.gone)){WV.sel=null;UI.info=null}else if(e){UI.info=e;UI.infoT=30}
  wvMill(Math.min(dt,.1));
  if(typeof HDC!=='undefined'&&HDC.done&&HDC.dirty&&typeof uxCreepStep==='function')uxCreepStep()}
@@ -210,7 +210,7 @@ function wvDesc(t){if(!WV.desc){const D=WV.desc=Object.assign({},WVD);
   try{for(const S of HELPS)for(const pg of S.p)for(const it of pg.l){const ic=(it[0]||'').split('|');for(const k of ic){const d=DEF[k];if(!d||D[k])continue;const s=it[1]||'',nm=d.nm;
      if(s.indexOf(nm)===0&&(s[nm.length]===':'||s[nm.length]===' '&&s[nm.length+1]==='('))D[k]=s}}}catch(err){}
   if(typeof HROLE!=='undefined')for(const k in HROLE)if(!D[k]&&HROLE[k]&&HROLE[k][1])D[k]=HROLE[k][1]}
- return WV.desc[t]||''}
+ return kbFmt(WV.desc[t]||'')}
 
 // ---------------- input ----------------
 // onDown in MODE 'view': buttons first, then a press on the map (a tap inspects, a drag pans, two fingers pinch)
@@ -226,7 +226,7 @@ function wvTap(sx,sy){if(MODE!=='view'||!wvInMap(sx,sy))return;const e=pickAt(s2
 function wvWheel(ev,p){if(MODE!=='view')return false;if(ev.ctrlKey){uxWheelPinch(ev.deltaY,p[0],p[1]);return true}
  if(Math.abs(ev.deltaY)>=40&&!ev.deltaX){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=40){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return true}
  const z=ZM.z;CAM.x+=ev.deltaX*.5/z;CAM.y+=ev.deltaY*.5/z;clampCam();return true}
-const WVPAN={ArrowLeft:1,ArrowRight:1,ArrowUp:1,ArrowDown:1,KeyW:1,KeyA:1,KeyS:1,KeyD:1};
+const WVPAN={ArrowLeft:1,ArrowRight:1,ArrowUp:1,ArrowDown:1};
 // keys: on the universe map V (or Enter on your own world) opens the view / the intel; in the view see the help page
 function wvKey(c){wvReg();
  if(MODE==='title'){if(UI.conf)return false;
@@ -236,8 +236,10 @@ function wvKey(c){wvReg();
   if((c==='Enter'||c==='Space')&&k==='view'){wvOpen(CMP.sel);return true}
   return false}
  if(MODE!=='view')return false;
- if(c==='Escape'||c==='Backspace'||c==='KeyV'||c==='KeyB'){wvClose();return true}
- if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);return true}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);return true}if(c==='Digit0'||c==='Numpad0'){zoomReset();return true}
+ if(c==='Escape'||c==='Backspace'){wvClose();return true}
+ if(kbPanKey(c))return true;// the pan keys pan (held: wvFrame), whatever else the letter does here
+ if(c==='KeyV'||c==='KeyB'){wvClose();return true}
+ const zk=kbZoomKey(c);if(zk){if(zk==='zreset')zoomReset();else zoomStep(zk==='zin'?1:-1);return true}
  if(c==='Tab'||c==='KeyE'){doAct('wvtab',(WV.tab+1)%WVTABS.length);return true}if(c==='Digit1'||c==='Digit2'||c==='Digit3'||c==='Digit4'){doAct('wvtab',+c.slice(5)-1);return true}
  if(c==='KeyH'){doAct('wvhide');return true}
  if(c==='KeyU'||c==='KeyI'){doAct('wvug');return true}

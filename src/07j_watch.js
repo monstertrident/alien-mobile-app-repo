@@ -44,9 +44,9 @@ DEF.jeep={t:1,nm:'JEEP',hp:WTC.jeep.hp,ar:WTC.jeep.ar,r:WTC.jeep.r,spd:WTC.jeep.
 const WTD2=Object.create(DEF.watch),WJD2=Object.create(DEF.jeep);WTD2.nm='WATCH TOWER MK II';WTD2.barY=36;WJD2.nm='JEEP MK II';
 HBLD.watch={cost:WTC.tw.cost,bt:WTC.tw.bt,lv:WTC.tw.lv,lb:'WATCH'};VXBLDS.push('watch');
 HCOST.jeep=WTC.jeep.cost;HUNITS.splice(HUNITS.indexOf('gunship'),0,'jeep');HLOAD.jeep=WTC.jeep.seats;HUTECH.jeep=WTC.jeep.lv;
-HROLE.jeep=['TRANSPORT','FAST HOVER JEEP, NO GUN. CARRIES 6 INFANTRY, SAFE INSIDE: TAP THE JEEP WITH TROOPS SELECTED (OR LOAD, KEY L). UNLOAD: KEY J. MK II ADDS A ROBOT TURRET. TAKES 2 SEATS.'];
+HROLE.jeep=['TRANSPORT','FAST HOVER JEEP, NO GUN. CARRIES 6 INFANTRY, SAFE INSIDE: TAP THE JEEP WITH TROOPS SELECTED (OR LOAD, KEY $jload). UNLOAD: KEY $junload. MK II ADDS A ROBOT TURRET. TAKES 2 SEATS.'];
 HTECH[2].ds='WALKERS, JEEPS, PYLONS, STIM';HTECH[3].ds='GUNSHIPS, WATCH TOWERS, STRIKES';
-HKEYS.KeyL='jload';HKEYS.KeyJ='junload';HKEYS.KeyI='wgate';
+// keys: LOAD JEEP, UNLOAD JEEP and FENCE OR GATE (while placing a fence) are in the keybinds table (09f_keys)
 HROLE.engineer[1]=HROLE.engineer[1].replace('PYLONS, FENCES','PYLONS, WATCH TOWERS, FENCES');
 HHINTS.push('WATCH TOWERS SWEEP A SEARCHLIGHT: BROOD IN THE BEAM SHOW FOR 3 S.','A JEEP CARRIES 6 INFANTRY: TAP IT WITH TROOPS SELECTED.');
 // infantry that fit in a jeep

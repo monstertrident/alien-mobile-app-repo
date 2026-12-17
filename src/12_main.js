@@ -145,12 +145,13 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
   renderWorld(dt);
   if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD();typeof frontHUD==='function'&&frontHUD()}
   if(MODE==='game')drawToasts(dt);
+  if(MODE==='game'&&!SCR&&!G.over)kbHover();// the mouse rests on a button: its key (09f_keys)
   if(SCR||MODE!=='game'){nB=0;menuScroll(drawOverlay,dt)}else{UI.sy=0;UI.smax=0}
   if(UI.pad&&MODE==='game'&&!SCR)drawPadCursor()}
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();artBuild();typeof ugArt==='function'&&ugArt();sprFallback();
+function boot(){loadOpts();kbLoad();buildSprites();artBuild();typeof ugArt==='function'&&ugArt();sprFallback();
  typeof hiBrood==='function'&&hiBrood();
  typeof hiVx==='function'&&hiVx();// HI-BIT VERTX art (01e_hi_vx.js)
  typeof hiBld==='function'&&hiBld();
