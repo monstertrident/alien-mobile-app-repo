@@ -15,10 +15,11 @@
 // heart); 07s_space repairs and the aegis soak; 12_main
 // update() zhTick and the HUD; 07e_hiveai one line (zhHive: the hive mind sends its super broods at the mothership);
 // 07c_vxai reads zhOn() (pushes and strikes the cores).
-// The hive AI musters super broods from the warning on and sends them at the mothership (zhHive).
+// The hive AI musters super broods in ZERO HOUR and sends them at the mothership (zhHive).
 // Skipped in the tutorial and in settle battles (no VERTX). State: G.zh {t0: battle clock (G.stats.time) when both sides
 // were down, w: the warning was given, on, lv: the damage step, hT: hive order time} - saved with G.
-const ZH={t:24*60,warn:5*60,step:5*60,mul:[2,3,4],reg:0};
+// t: ZERO HOUR after both are down, warn: the countdown shows, must: the hive AI musters (s before), step: the next x
+const ZH={t:24*60,warn:5*60,must:0,step:5*60,mul:[2,3,4],reg:0};
 function zhS(){let z=G.zh;if(!z||typeof z!=='object')z=G.zh={t0:-1,w:0,on:0,lv:0,hT:-99};return z}
 // both sides are down on the planet and the battle clock runs
 function zhOK(){if(!G||G.pre||!G.vxOn||G.tut>=0||(G.cmp&&G.cmp.mode==='settle'))return false;const F=G.fr;return!(F&&(F.ph||F.done||(F.met&&F.met.ph!=='done')))}
@@ -45,10 +46,10 @@ function zhTick(dt){if(!G||G.over)return;const z=zhS();
   // the cores stop healing, whatever the source (regeneration, creep, a level up); a new max health keeps the share. A heart
   // still growing is left to grow.
   if(e.prog<1)continue;const f=e.hp/e.mhp;if(e.zhF===undefined||f<e.zhF)e.zhF=f;else if(f>e.zhF)e.hp=e.zhF*e.mhp}}
-// the hive mind and ZERO HOUR (one hook line in hiveAI, 07e): from the warning on it musters (zhMuster); in ZERO HOUR every
-// super brood that can fly goes up at the mothership (unless the hive is under attack or the flock was just called home
+// the hive mind and ZERO HOUR (one hook line in hiveAI, 07e): ZH.must s before ZERO HOUR (0: at it) it musters (zhMuster);
+// in ZERO HOUR every super brood that can fly goes up at the mothership (unless the hive is under attack or the flock was just called home
 // to heal). The same orders the EGG, MORPH and ASCEND buttons give, out of the same attention budget.
-function zhHive(A,Q){const left=zhLeft();if(left===null||left>ZH.warn||!G.vxOn||typeof HVA==='undefined'||brCanAscend())return;const z=G.zh,now=G.t;
+function zhHive(A,Q){const left=zhLeft();if(left===null||left>ZH.must||!G.vxOn||typeof HVA==='undefined'||brCanAscend())return;const z=G.zh,now=G.t;
  if(now-(z.mT||0)>=2){z.mT=now;zhMuster(A)}
  if(!zhOn()||now-(z.hT||0)<3)return;z.hT=now;
  if(now-(A.flT||-99)<25||(A.thr&&A.thr.on&&A.thr.home))return;

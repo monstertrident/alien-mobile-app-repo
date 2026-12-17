@@ -9173,7 +9173,7 @@ ACTS.wvx=()=>{if(MODE!=='view')return false;WV.sel=null;UI.info=null;sfx('ui2')}
 ACTS.wvug=()=>{if(MODE!=='view')return false;if(typeof ugOn!=='function'||!ugOn()){WV.msg='NO UNDERHIVE ON THIS WORLD';WV.msgT=2;sfx('err');return}if(typeof ugToggleView==='function')ugToggleView()};
 const pb=ACTS.back;ACTS.back=(a,l,t2)=>{if(MODE==='view'){wvClose();return}if(MODE==='title'&&SCR==='wvintel'){wvIntelClose();return}return pb?pb(a,l,t2):false};}
 setTimeout(wvReg,0);
-const ZH={t:24*60,warn:5*60,step:5*60,mul:[2,3,4],reg:0};
+const ZH={t:24*60,warn:5*60,must:0,step:5*60,mul:[2,3,4],reg:0};
 function zhS(){let z=G.zh;if(!z||typeof z!=='object')z=G.zh={t0:-1,w:0,on:0,lv:0,hT:-99};return z}
 function zhOK(){if(!G||G.pre||!G.vxOn||G.tut>=0||(G.cmp&&G.cmp.mode==='settle'))return false;const F=G.fr;return!(F&&(F.ph||F.done||(F.met&&F.met.ph!=='done')))}
 function zhClock(){const z=G&&G.zh;return z&&z.t0>=0?G.stats.time-z.t0:-1}
@@ -9194,7 +9194,7 @@ for(const e of[G.heart,G.queen]){if(!e||e.dead||e.sp)continue;
 if(!(e.rvT>G.t+.5))e.rvT=G.t+1;
 if(e.dfl>0)e.dfl=0;// the queen's deflect armor fails (as the aegis shields of the mothership do: spHurt)
 if(e.prog<1)continue;const f=e.hp/e.mhp;if(e.zhF===undefined||f<e.zhF)e.zhF=f;else if(f>e.zhF)e.hp=e.zhF*e.mhp}}
-function zhHive(A,Q){const left=zhLeft();if(left===null||left>ZH.warn||!G.vxOn||typeof HVA==='undefined'||brCanAscend())return;const z=G.zh,now=G.t;
+function zhHive(A,Q){const left=zhLeft();if(left===null||left>ZH.must||!G.vxOn||typeof HVA==='undefined'||brCanAscend())return;const z=G.zh,now=G.t;
 if(now-(z.mT||0)>=2){z.mT=now;zhMuster(A)}
 if(!zhOn()||now-(z.hT||0)<3)return;z.hT=now;
 if(now-(A.flT||-99)<25||(A.thr&&A.thr.on&&A.thr.home))return;
