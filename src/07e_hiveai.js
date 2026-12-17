@@ -55,7 +55,7 @@
 // minP: smallest army it pushes with; deny: 0 none, 1 hunts purges, 2 also plants gut pits on cleared ground; noise:
 // misjudgement of enemy strength; orbP: flock strength (SKY view units) it wants before going up; gene: DNA diligence;
 // att: s between macro rounds (tech, buildings, eggs, morphs, drones: how often the player looks at the hive); sacX: most
-// brood sacs it remembers to build (its supply ceiling, see hvCapMax; normal 4 since v4: larvae no longer hold supply, so
+// brood sacs it remembers to build (its supply ceiling, see hvCapMax; 4 since v4, NORMAL 5 again: larvae no longer hold supply, so
 // the room it used to lose to banked larvae is army now - one sac less keeps it about as strong as in v3); twX: most
 // spore towers; rf: 1 holds the campaign reinforcement offer and calls it itself; arrive: 1 goes for the landing zone
 // at once; first: s after VERTX arrives
@@ -68,10 +68,10 @@
 // answers). Final balance pass: every row heads for the sky after 13-14 min (it used to wait until 23-25 min, so NORMAL
 // games ran 26+ min and EASY ones mostly timed out), and EASY keeps its DNA for the ascension (gene .7). EXTREME no longer
 // camps the landing zone with an unlimited supply, 9 spore towers and full speed (it won almost every game against the
-// sharpest VERTX AI).
+// sharpest VERTX AI). NORMAL remembers one sac more (5): with 4 it lost about 70% of its games to the NORMAL VERTX AI.
 const HVQ=[
  {apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.7,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:840,planT:480},
- {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},
+ {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},
  {apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420},
  {apm:2.4,att:5.5,react:1,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}

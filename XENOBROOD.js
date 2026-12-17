@@ -5136,7 +5136,7 @@ const HTML = [
 "button(x+((w-ebw)>>1),eby,ebw,bH(),done?'DONE':lbl,'evbuy',0,can?32:1,done?'':why||cs,done?UIC.ac:why?UIC.wa:can?'#d4ff9a':UIC.dn)}}",
 "const HVQ=[",
 "{apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.7,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:840,planT:480},",
-"{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},",
+"{apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:5,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},",
 "{apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420},",
 "{apm:2.4,att:5.5,react:1,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420}];",
 "function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}",
