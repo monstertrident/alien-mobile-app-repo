@@ -3224,7 +3224,7 @@ let st=0,wl=0;for(const k in iv.b){const t=iv.b[k][0];if(t==='turret'||t==='pylo
 n=Math.max(n,6);c.as=((c.flamer|0)+(c.arc|0))/n;c.big=(c.sniper|0)/n;c.mech=(c.mech|0)/n;c.air=((c.gunship|0)+(c.warhawk|0))/n;c.st=st;c.wl=wl;c.tot=n}
 function hvPowAt(A,x,y,r,Q){const iv=A.iv,now=G.t,r2=r*r;let p=0;
 for(const k in iv.u){const u=iv.u[k];if(now-u[3]>75||dd(u[1],u[2],x,y)>r2)continue;p+=HVPOW[u[0]]||1}
-for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+20)*(r+20);if(dd(b[1],b[2],x,y)<rr2)p+=w}
+for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+hv4Reach(b[0]))**2;if(dd(b[1],b[2],x,y)<rr2)p+=w}
 return p*(1+(Q?Q.noise:0)*Math.sin(G.t*.013+x*.07))*hv4K(1)}
 function hvPowSeen(x,y,r){let p=0;const r2=r*r;for(const o of HVA.seen)if(!o.dead&&dd(o.x,o.y,x,y)<r2)p+=(HVPOW[o.type]||(o.d.bld?0:1))*(.4+.6*o.hp/o.mhp);return p*hv4K(1)}
 function hvPow(list){let p=0;for(const e of list)if(!e.dead)p+=(HVPOW[e.type]||.5)*(.4+.6*e.hp/e.mhp);const u=G.up;return p*(1+.07*(u.chitin+u.claws+u.acid))*hv4K(0)}
@@ -3354,7 +3354,7 @@ if((hv.drone|0)<A.dT&&!thr)return'drone';
 const g=(hv.skitter|0)+(hv.spitter|0)*2+(hv.brute|0)*3+(hv.borer|0)*2,sb=brSuperOK();
 if(sb){const rv=hv.reaver|0,ln=hv.lancer|0,flock=rv+ln*1.5;if(!thr||flock*2<g+20||F.sup>F.cap-10)return rv>=ln*2+1?'lancer':'reaver'}
 const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
-if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)-4))return null;
+if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)*hv4Plan(sb)-4))return null;
 const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
 borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
 if(!G.vxOn){w.borer*=.3;w.brute*=.8}
@@ -3371,7 +3371,7 @@ if(e&&(e.dead||e.hp<e.mhp*.45||e.type!=='skitter'&&e.type!=='reaver')){if(!e.dea
 if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>(o.type==='skitter'||o.type==='reaver')&&o.hp>o.mhp*.8);if(!e)return;
 S.id=e.id;S.t=now;S.i=0;e.hvr='s';S.wp=hvScoutRoute(A)}
 const W=S.wp||[];if(S.i>=W.length){e.hvr='';S.id=0;hvGo(A,[e],F.home[0],F.home[1],'move');return}
-const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260)S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
+const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260||hv4Avoid(A,p[0],p[1]))S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
 function hvScoutRoute(A){const F=HVA,pts=[];for(const p of A.iv.pg)pts.push([p[0],p[1]]);
 const ref=pts.length?pts[pts.length-1]:[WW/2,40];const fs=MAP.fields.filter(f=>!f.near).map(f=>[f.x,f.y,dd(f.x,f.y,ref[0],ref[1])]).sort((a,b)=>a[2]-b[2]);
 for(const f of fs.slice(0,4))pts.push([f[0],f[1]]);
@@ -3384,7 +3384,7 @@ function hvRally(){const F=HVA;return[F.home[0]+F.front[0]*26,F.home[1]+F.front[
 function hvTargets(A){const iv=A.iv,now=G.t,T=[];
 for(const id in iv.z){const z=iv.z[id];if(!z[4]){T.push([z[0],z[1],10,'z',id]);continue}
 let cp=false;for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44){cp=true;break}}if(!cp&&now-z[3]<300)T.push([z[0],z[1],4,'c',id])}
-for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:0;if(v)T.push([b[1],b[2],v,'b',id])}
+for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:hv4TgtV(t);if(v)T.push([b[1],b[2],v,'b',id])}
 for(const id in iv.u){const u=iv.u[id],age=now-u[3];if(age>45)continue;T.push([u[1],u[2],u[0]==='engineer'?4:Math.min(3,.6+(HVPOW[u[0]]||1)*.5),'u',id])}
 iv.pg.forEach((p,i)=>{if(now-p[2]<40)T.push([p[0],p[1],2.5,'p',i])});
 return T}
@@ -3452,10 +3452,16 @@ const HVQ4=[
 {fillN:12,fillE:16,blN:5,blX:1500,blT:45,blB:110,sell:1,twU:1,twB:60,domW:5,domV:6.5,domM:1,metHold:150,metTw:2,metK:1.2,metSac:4},
 {fillN:14,fillE:18,blN:7,blX:1200,blT:30,blB:90,sell:1,twU:1,twB:50,domW:5,domV:6.5,domM:2,metHold:120,metTw:3,metK:1.2,metSac:4}];
 function hvQ4(){return HVQ4[Math.min(hvD(),3)]}
+HVPOW.watch=4.5;HVPOW.jeep=2.5;
+function hv4Reach(t){return t==='watch'?130:20}// how far past r a remembered building still shoots
+function hv4Plan(sb){const F=HVA;if(!hv4Met()||sb||G.brHA||F.pool&&F.pool.bAscT>0||F.heart&&F.heart.bAscT>0)return 1;
+return G.dna>=(brPoolAsc()?BRC.heart.dna:BRC.pool.dna)*.75?1:.5}
+function hv4Avoid(A,x,y){const iv=A.iv;for(const k in iv.b){const b=iv.b[k];if(b[0]==='watch'&&dd(b[1],b[2],x,y)<140*140)return true}return false}
+function hv4TgtV(t){return t==='watch'?5:0}// target value: a spotter outside the command post rings
 function hv4S(A){const V=A.v4;if(V&&V.v===1)return V;return A.v4={v:1,bl:0,blT:-99,sell:0,sv:0,twu:0,dom:0,domN:0,fill:0,fT:0,mL:0,mb:null,mt:0,eT:-99,sT:-99,qT:-99}}
 function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[hvD()].aiT;
 if(hv4Met())hv4MetTick(A,Q,Q4,V);
-hv4Empress(A,Q,Q4,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
+hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
 function hv4Cap(){return typeof frontCap==='function'?frontCap(0):0}
 function hv4SacX(Q){return Q.sacX+(hv4Met()?hvQ4().metSac:0)}
 function hv4K(t){if(!G||!G.fr||typeof FRM==='undefined')return 1;let k=FRM.k[t]||1;if(t===1&&FRM.arm[1])k*=1.15;if(t===0&&FRM.reg[0])k*=1.1;return k}
@@ -3540,8 +3546,16 @@ if(!h||h.prog<1||V.mt>=Q4.metTw||G.t-V.eT<3)return;let n=0;for(const t of F.towe
 if(G.bio<DEF.tower.cost)return;const sp=hvBuildSpot(A,Q,'tower');if(!sp)return;
 const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;
 if(brBuildAt('tower',sp[0],sp[1],dr)){V.eT=G.t;V.mt=n+1}}
+function hv4Jeeps(A,Q,V){if(!Q.micro||G.t-(V.jT||0)<1)return;V.jT=G.t;const F=HVA,h=F.heart;
+for(const o of HVA.seen){if(o.dead||o.type!=='jeep'||o.hid)continue;
+const home=h&&dd(o.x,o.y,h.x,h.y)<130*130,R=home?90:45,L=[];
+for(const e of F.army){if(e.dead||e.hvr||e.tgt===o||!canHit(e,o)||e.tgt&&!e.tgt.dead&&e.tgt.type!=='jeep'&&dd(e.tgt.x,e.tgt.y,e.x,e.y)<30*30)continue;
+const v=dd(e.x,e.y,o.x,o.y);if(v<R*R)L.push([v,e])}
+if(!L.length)continue;L.sort((a,b)=>a[0]-b[0]);const n=Math.min(L.length,Q.micro>1?8:5);if(!hvAct(A,1))return;
+for(let i=0;i<n;i++){const e=L[i][1];e.ord='attack';e.tgt=o;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=o.x;e.ty=o.y;e.ptx=NaN;e.gx=o.x;e.gy=o.y}
+V.jk=(V.jk|0)+1}}
 function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e of ENTS)if(!e.dead&&e.t===0){if(e.type==='blister')bl++;else if(e.type==='tower')tw[Math.max(1,e.lvl|0)-1]++}
-return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
+return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),jk:V.jk|0,auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
 const FC=8,FOGLIN=20,FOGRV=2.5,FOGCR=14,FOGEXA=.56,FOGUNA=.93;
 const FOG={G:null,w:0,h:0,v:[null,null],ex:[null,null],lin:null,cr:null,cb:null,crT:-99,t:0,a:null,cv:null,cx:null,img:null,
 tmp:[],gh:new Map(),idm:new Map(),svT:0,vt:-2,hs:0};

@@ -152,7 +152,7 @@ function hvComp(A){const c=HVA.comp;for(const k in c)c[k]=0;const iv=A.iv;let n=
 // estimated VERTX strength around x,y within r: remembered troops (fresh), defences, plus noise for weaker minds
 function hvPowAt(A,x,y,r,Q){const iv=A.iv,now=G.t,r2=r*r;let p=0;
  for(const k in iv.u){const u=iv.u[k];if(now-u[3]>75||dd(u[1],u[2],x,y)>r2)continue;p+=HVPOW[u[0]]||1}
- for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+20)*(r+20);if(dd(b[1],b[2],x,y)<rr2)p+=w}
+ for(const k in iv.b){const b=iv.b[k];const w=HVPOW[b[0]];if(!w||b[4])continue;const rr2=(r+hv4Reach(b[0]))**2;if(dd(b[1],b[2],x,y)<rr2)p+=w}
  return p*(1+(Q?Q.noise:0)*Math.sin(G.t*.013+x*.07))*hv4K(1)}
 function hvPowSeen(x,y,r){let p=0;const r2=r*r;for(const o of HVA.seen)if(!o.dead&&dd(o.x,o.y,x,y)<r2)p+=(HVPOW[o.type]||(o.d.bld?0:1))*(.4+.6*o.hp/o.mhp);return p*hv4K(1)}
 function hvPow(list){let p=0;for(const e of list)if(!e.dead)p+=(HVPOW[e.type]||.5)*(.4+.6*e.hp/e.mhp);const u=G.up;return p*(1+.07*(u.chitin+u.claws+u.acid))*hv4K(0)}
@@ -319,7 +319,7 @@ function hvCaste(A,Q){const F=HVA,hv=F.have,lv=G.lv,C=HVA.comp,k=Q.counter;
  if(sb){const rv=hv.reaver|0,ln=hv.lancer|0,flock=rv+ln*1.5;if(!thr||flock*2<g+20||F.sup>F.cap-10)return rv>=ln*2+1?'lancer':'reaver'}
  // on the way to the super broods: keep supply free for them instead of more ground castes
  const plan=sb||brPoolAsc()||F.pool&&F.pool.bAscT>0||lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
- if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)-4))return null;
+ if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)*hv4Plan(sb)-4))return null;
  const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
   borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
  if(!G.vxOn){w.borer*=.3;w.brute*=.8}
@@ -340,7 +340,7 @@ function hvScout(A,Q){if(!G.vxOn)return;const S=A.sc,now=G.t,F=HVA;let e=S.id?hv
  if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>(o.type==='skitter'||o.type==='reaver')&&o.hp>o.mhp*.8);if(!e)return;
   S.id=e.id;S.t=now;S.i=0;e.hvr='s';S.wp=hvScoutRoute(A)}
  const W=S.wp||[];if(S.i>=W.length){e.hvr='';S.id=0;hvGo(A,[e],F.home[0],F.home[1],'move');return}
- const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260)S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
+ const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260||hv4Avoid(A,p[0],p[1]))S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
 // pings first, then the far fungus fields nearest to them (where command posts go), then home
 function hvScoutRoute(A){const F=HVA,pts=[];for(const p of A.iv.pg)pts.push([p[0],p[1]]);
  const ref=pts.length?pts[pts.length-1]:[WW/2,40];const fs=MAP.fields.filter(f=>!f.near).map(f=>[f.x,f.y,dd(f.x,f.y,ref[0],ref[1])]).sort((a,b)=>a[2]-b[2]);
@@ -360,7 +360,7 @@ function hvRally(){const F=HVA;return[F.home[0]+F.front[0]*26,F.home[1]+F.front[
 function hvTargets(A){const iv=A.iv,now=G.t,T=[];
  for(const id in iv.z){const z=iv.z[id];if(!z[4]){T.push([z[0],z[1],10,'z',id]);continue}
   let cp=false;for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44){cp=true;break}}if(!cp&&now-z[3]<300)T.push([z[0],z[1],4,'c',id])}
- for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:0;if(v)T.push([b[1],b[2],v,'b',id])}
+ for(const id in iv.b){const b=iv.b[id],t=b[0];const v=t==='hq'?(b[4]?9:6):t==='outpost'?7:t==='pylon'?3:t==='turret'?2.5:hv4TgtV(t);if(v)T.push([b[1],b[2],v,'b',id])}
  for(const id in iv.u){const u=iv.u[id],age=now-u[3];if(age>45)continue;T.push([u[1],u[2],u[0]==='engineer'?4:Math.min(3,.6+(HVPOW[u[0]]||1)*.5),'u',id])}
  iv.pg.forEach((p,i)=>{if(now-p[2]<40)T.push([p[0],p[1],2.5,'p',i])});
  return T}
@@ -465,6 +465,13 @@ function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=
 //  - METEOR INVASION (the brood attacks a VERTX world): no rush at the landing zone. The army holds at the seed, spore towers
 //    go up at once, it scouts, and it strikes once built up and clearly stronger than the base it knows of; the base's
 //    PROGRESS minutes (shown on the planet panel) set how much it expects there before it has seen it (hv4Hold, hv4Guard).
+//  - WATCH TOWERS and JEEPS (VERTX, v4 watch): a remembered watch tower counts with its snipers' reach (150) wherever the
+//    hive weighs VERTX strength (targets, blister spots, pits), and it is a raid target worth more than a turret (it spots
+//    the brood for VERTX and stands outside the command post rings). A jeep in sight counts as the infantry it may carry;
+//    brood close to one focus it (the passengers fall out hurt) while it is at the hive or right by them (hv4Jeeps).
+//    The scout skips waypoints under a known tower (hv4Avoid).
+//  - SUPER BROOD PLAN: in a meteor invasion (little DNA comes) only half the supply it keeps for reavers and lancers stays
+//    free until the DNA for the next ascension is in sight, so the biomass does not sit idle (hv4Plan).
 //  - ORDERS: group orders go through aiMove/navOrder only for the units that do not have them yet, and units that arrived
 //    in the group's area are left alone (hv4Need), so a group keeps its formation slots and arrival bookkeeping.
 // State: G.hv.v4 = {bl blisters ordered, blT, sell, sv (biomass from sales), twu (tower levels), dom (casts), domN (troops
@@ -484,11 +491,21 @@ const HVQ4=[
  {fillN:12,fillE:16,blN:5,blX:1500,blT:45,blB:110,sell:1,twU:1,twB:60,domW:5,domV:6.5,domM:1,metHold:150,metTw:2,metK:1.2,metSac:4},
  {fillN:14,fillE:18,blN:7,blX:1200,blT:30,blB:90,sell:1,twU:1,twB:50,domW:5,domV:6.5,domM:2,metHold:120,metTw:3,metK:1.2,metSac:4}];
 function hvQ4(){return HVQ4[Math.min(hvD(),3)]}
+// watch tower (2 garrison snipers, MK II 4) and jeep (no gun, up to 6 infantry inside, unseen) in the strength estimates
+HVPOW.watch=4.5;HVPOW.jeep=2.5;
+function hv4Reach(t){return t==='watch'?130:20}// how far past r a remembered building still shoots
+// the share of the super brood reserve it keeps free. A meteor invasion brings little DNA: until the DNA for the next
+// ascension step is in sight it keeps half (room for a flock later), so the supply does not sit empty with the biomass banked
+function hv4Plan(sb){const F=HVA;if(!hv4Met()||sb||G.brHA||F.pool&&F.pool.bAscT>0||F.heart&&F.heart.bAscT>0)return 1;
+ return G.dna>=(brPoolAsc()?BRC.heart.dna:BRC.pool.dna)*.75?1:.5}
+// the scout skips a waypoint under a known watch tower's snipers (it has seen that ground already)
+function hv4Avoid(A,x,y){const iv=A.iv;for(const k in iv.b){const b=iv.b[k];if(b[0]==='watch'&&dd(b[1],b[2],x,y)<140*140)return true}return false}
+function hv4TgtV(t){return t==='watch'?5:0}// target value: a spotter outside the command post rings
 function hv4S(A){const V=A.v4;if(V&&V.v===1)return V;return A.v4={v:1,bl:0,blT:-99,sell:0,sv:0,twu:0,dom:0,domN:0,fill:0,fT:0,mL:0,mb:null,mt:0,eT:-99,sT:-99,qT:-99}}
 // the turn's v4 part (after the v3 turn)
 function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[hvD()].aiT;
  if(hv4Met())hv4MetTick(A,Q,Q4,V);
- hv4Empress(A,Q,Q4,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
+ hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
 
 // ---------------- supply: tier capacity, the sac plan ----------------
 function hv4Cap(){return typeof frontCap==='function'?frontCap(0):0}
@@ -612,6 +629,17 @@ function hv4MetTick(A,Q,Q4,V){const M=G.fr.met;if(M&&M.ph!=='done')return;const 
  const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;
  if(brBuildAt('tower',sp[0],sp[1],dr)){V.eT=G.t;V.mt=n+1}}
 
+// ---------------- jeeps: focus a seen jeep at the hive or right by the brood ----------------
+// (like selecting the brood near it and tapping the jeep: the ATTACK order through canHit, one action per group)
+function hv4Jeeps(A,Q,V){if(!Q.micro||G.t-(V.jT||0)<1)return;V.jT=G.t;const F=HVA,h=F.heart;
+ for(const o of HVA.seen){if(o.dead||o.type!=='jeep'||o.hid)continue;
+  const home=h&&dd(o.x,o.y,h.x,h.y)<130*130,R=home?90:45,L=[];
+  for(const e of F.army){if(e.dead||e.hvr||e.tgt===o||!canHit(e,o)||e.tgt&&!e.tgt.dead&&e.tgt.type!=='jeep'&&dd(e.tgt.x,e.tgt.y,e.x,e.y)<30*30)continue;
+   const v=dd(e.x,e.y,o.x,o.y);if(v<R*R)L.push([v,e])}
+  if(!L.length)continue;L.sort((a,b)=>a[0]-b[0]);const n=Math.min(L.length,Q.micro>1?8:5);if(!hvAct(A,1))return;
+  for(let i=0;i<n;i++){const e=L[i][1];e.ord='attack';e.tgt=o;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=o.x;e.ty=o.y;e.ptx=NaN;e.gx=o.x;e.gy=o.y}
+  V.jk=(V.jk|0)+1}}
+
 // summary of the v4 behaviour (tests)
 function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e of ENTS)if(!e.dead&&e.t===0){if(e.type==='blister')bl++;else if(e.type==='tower')tw[Math.max(1,e.lvl|0)-1]++}
- return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
+ return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),jk:V.jk|0,auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}

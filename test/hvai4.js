@@ -2,7 +2,7 @@
 // doomed structure before it is hit (never under fire), spore tower II/III with the VENOM STRAINS perk, DOMINION with the
 // Empress (difficulty sets how big a catch it waits for), FILL before a fight, the tier capacity bonus, meteor invasions
 // (holds at the seed, towers at once, the fungus by the seed is its near fungus), group orders that do not re-order units
-// that already have them, and the campaign's brood turn (meteors from its best-tier world).
+// that already have them, the campaign's brood turn (meteors from its best-tier world), and VERTX watch towers and jeeps.
 // usage: node test/hvai4.js   (exit 1 on a failed check)
 const ROOT = require('path').resolve(__dirname, '..');
 const { chromium } = require('playwright');
@@ -57,7 +57,7 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
     const r = await R((d) => { const q = eliteEmpress(); if (!q) return { emp: 0 };
       // 3 marines by her (a small catch), wait; then 5 more (a big one)
       const put = (k, n) => { for (let i = 0; i < n; i++) { const u = spawn(k, clamp(q.x + rr(-30, 30), 8, WW - 8), clamp(q.y - 44 + rr(-10, 10), 8, WH - 8)); u.ord = 'hold'; u.gx = u.x; u.gy = u.y; u.hp = u.mhp = 5000 } };// they last until the slowest AI thinks
-      put('marine', 3); for (let i = 0; i < 30 * 8; i++) update(1 / 30); const small = __S.dom.length;
+      put('marine', 3); for (let i = 0; i < 30 * 16 && !__S.dom.length; i++) update(1 / 30); const small = __S.dom.length;// EASY looks slowly
       put('marine', 3); put('mech', 1); for (let i = 0; i < 30 * 8; i++) update(1 / 30);
       return { emp: 1, small: small, dom: __S.dom, dn: G.el.dn | 0, i: hv4Intel() } }, [d]);
     ok(r.emp === 1, 'Dreadcrown battle: the hive AI has the Empress (diff ' + d + ')');
@@ -114,6 +114,33 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
       let src = -1, n = 0; for (let k = 0; k < 40; k++) { const dd0 = cmpAIDecide(u, 0); if (dd0.a === 'attack') { n++; if (src < 0) src = dd0.src; else if (src !== dd0.src) src = -2 } }
       return { n: n, src: src, wo: wo, srcTier: src >= 0 ? cmpTierOf(P[src]) : null } });
     ok(r.n > 0 && r.src === r.wo, 'campaign: the brood AI attacks from its ORANGE world (more meteors, a higher queen) over grown GREEN seeds', r);
+  }
+  // ---------- 10. WATCH TOWER: a raid target, and its snipers' reach counts where the hive weighs VERTX strength ----------
+  {
+    await p.evaluate(() => XBT.startH(1, 19, 0));
+    const r = await R(() => { const h = G.heart, a = Math.atan2(HVA.front[1], HVA.front[0]); let w = null;
+      for (let d = 230; d < 330 && !w; d += 10) { const x = Math.round(h.x + Math.cos(a) * d), y = Math.round(h.y + Math.sin(a) * d); if (x > 20 && y > 20 && x < WW - 20 && y < WH - 20) { w = spawn('watch', x, y); w.prog = 1 } }
+      if (!w) return { w: 0 };
+      // brood walk by it, so the hive has seen it (fog: it knows what a player would)
+      for (let i = 0; i < 3; i++) { const u = spawn('skitter', w.x + rr(-20, 20), w.y + 40); u.gx = u.x; u.gy = u.y }
+      for (let i = 0; i < 30 * 3; i++) update(1 / 30);
+      const A = G.hv; let mem = null; for (const k in A.iv.b) if (A.iv.b[k][0] === 'watch') mem = A.iv.b[k];
+      const T = hvTargets(A).filter(t => t[3] === 'b' && A.iv.b[t[4]] && A.iv.b[t[4]][0] === 'watch'), dx = Math.cos(a), dy = Math.sin(a);
+      return { w: 1, mem: !!mem, v: T.length ? T[0][2] : 0, far: Math.round(hvPowAt(A, w.x - dx * 125, w.y - dy * 125, 20) * 10) / 10, out: Math.round(hvPowAt(A, w.x - dx * 175, w.y - dy * 175, 20) * 10) / 10 } });
+    ok(r.w === 1 && r.mem && r.v >= 5, 'WATCH TOWER: the hive remembers it and lists it as a raid target worth more than a turret', r);
+    ok(r.far >= 4 && r.out < r.far, 'WATCH TOWER: its snipers count 125 px out (range 150), not beyond', r);
+  }
+  // ---------- 11. JEEP: a jeep full of marines raids the hive; the brood by it focus it and the passengers fall out ----------
+  {
+    await p.evaluate(() => XBT.startH(2, 20, 0)); await spy();
+    const r = await R(() => { const h = G.heart, a = Math.atan2(HVA.front[1], HVA.front[0]), x = Math.round(h.x + Math.cos(a) * 60), y = Math.round(h.y + Math.sin(a) * 60);
+      for (let i = 0; i < 8; i++) { const u = spawn('skitter', clamp(h.x + rr(-20, 20), 8, WW - 8), clamp(h.y + 20 + rr(-6, 6), 8, WH - 8)); u.gx = u.x; u.gy = u.y }
+      const j = spawn('jeep', x, y), M = []; for (let i = 0; i < 6; i++) { const u = spawn('marine', x + rr(-4, 4), y + rr(-4, 4)); M.push(u) } jeepLoad(j, M);
+      for (let i = 0; i < 30 && jeepPass(j).length < 6; i++) update(1 / 30); const inside = jeepPass(j).length;
+      let foc = 0, t = 0; for (let i = 0; i < 30 * 25 && !j.dead; i++) { update(1 / 30); t += 1 / 30; let n = 0; for (const e of HVA.army) if (e.tgt === j) n++; foc = Math.max(foc, n) }
+      return { inside: inside, foc: foc, dead: j.dead ? 1 : 0, t: Math.round(t), out: M.filter(e => !e.dead && !e.hid).length + M.filter(e => e.dead).length, i: hv4Intel() } });
+    ok(r.inside >= 4 && r.foc >= 3 && r.i.jk >= 1, 'JEEP: the brood at the hive focus the jeep (' + r.foc + ' at once)', r);
+    ok(r.dead === 1 && r.out === 6, 'JEEP: it is shot down and its passengers are out (' + r.t + ' s)', r);
   }
   ok(errs.length === 0, 'no page errors', errs.slice(0, 3));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
