@@ -116,6 +116,7 @@ function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/10
  // a long frame of our own work (a match starting with its head-start sim, a big load) is not the app sleeping: the next
  // frame must not read it as time away and open the pause menu
  if(performance.now()-t0>600)lastTs=0;
+ if(wctx)hiIdle();
  if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
 function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
