@@ -15,7 +15,9 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  if(game&&ry)uxZoomBy(Math.exp(-ry*Math.abs(ry)*dt*1.6));
  let dir=null;const dp=now[12]?[0,-1]:now[13]?[0,1]:now[14]?[-1,0]:now[15]?[1,0]:(!game&&(lx||ly))?(Math.abs(lx)>Math.abs(ly)?[Math.sign(lx),0]:[0,Math.sign(ly)]):null;
  if(dp){PAD.rep-=dt;if(PAD.rep<=0){dir=dp;PAD.rep=PAD.st?.13:.38;PAD.st=1}}else{PAD.rep=0;PAD.st=0}
- if(dir)padMove(dir);
+ // the update log keeps its buttons pinned, so up / down scroll its page; the right stick scrolls any long menu
+ if(dir){if(SCR==='ulog'&&!dir[0]&&UI.smax>0)UI.sy=clamp((UI.sy||0)+dir[1]*28,0,UI.smax);else padMove(dir)}
+ if(!game&&ry&&UI.smax>0&&SCR!=='sky')UI.sy=clamp((UI.sy||0)+ry*Math.abs(ry)*dt*320,0,UI.smax);
  const fb=PAD.fk?padBtn(PAD.fk):null;if(PAD.fk&&!fb)PAD.fk='';
  if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();if(now[6]){PAD.ltU=1;selToggle(c[0],c[1])}else tapWorld(c[0],c[1])}else padMove([0,1])}
  if(hit(1)){if(UI.conf)doAct('cno');else if(game){if(PAD.fk)PAD.fk='';else if(UI.place||UI.menu||UI.rally||UI.strike)doAct('bx');else if(SEL.length)doAct('clear')}

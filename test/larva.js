@@ -154,11 +154,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   ok(r.old === 1 && /^AUTO\//.test(r.oldBtn), 'an older save with auto-lay on loads in AUTO mode (' + r.oldBtn + ')');
 
   // ---------- 9. the hive AI and the brood bot keep playing under the new rules ----------
-  r = await p.evaluate(() => { XBT.startH(1, 11, 2); let bad = 0, maxL = 0, laid = 0; for (let i = 0; i < 40; i++) { XBT.sim(12, 1 / 30);
+  // seeded (the same match every run). The army is read over minutes 4-8, not at one moment: a VERTX attack can thin it
+  // for a while just then, while a hive that stops breeding under the larva rules never reaches the peak
+  r = await p.evaluate(() => { XBT.run(String(() => { Math.random = mulberry32(911) })); XBT.startH(1, 11, 2); let bad = 0, maxL = 0, laid = 0, army = 0, drones = 0;
+    for (let i = 0; i < 40; i++) { XBT.sim(12, 1 / 30);
       const s = XBT.run(String(() => ({ a: G.brAuto | 0, l: brLarvaCount(), m: brLarvaMax(), e: brEggCount(), sup: supUsed(), cap: supCap() })));
-      if (s.a > 1 || s.l > s.m || s.sup > s.cap + 8) bad++; maxL = Math.max(maxL, s.l); laid += s.e }
-    const st = XBT.state(); return { bad: bad, maxL: maxL, laid: laid, army: Object.keys(st.brood).filter(k => ['skitter', 'spitter', 'brute', 'borer'].indexOf(k) >= 0).reduce((a, k) => a + st.brood[k], 0), drones: st.brood.drone | 0, t: st.clock } });
-  ok(r.bad === 0 && r.army >= 8 && r.drones >= 6, 'hive AI, 8 min: auto-lay stays OFF/AUTO, larvae within the cap (most ' + r.maxL + '), ' + r.drones + ' drones, ' + r.army + ' ground broods');
+      if (s.a > 1 || s.l > s.m || s.sup > s.cap + 8) bad++; maxL = Math.max(maxL, s.l); laid += s.e;
+      if (i >= 20) { const st = XBT.state(); army = Math.max(army, ['skitter', 'spitter', 'brute', 'borer'].reduce((a, k) => a + (st.brood[k] | 0), 0)); drones = Math.max(drones, st.brood.drone | 0) } }
+    return { bad: bad, maxL: maxL, laid: laid, army: army, drones: drones, hatched: XBT.run(String(() => G.stats.hatched | 0)), t: XBT.state().clock } });
+  ok(r.bad === 0 && r.army >= 12 && r.drones >= 6 && r.hatched >= 30, 'hive AI, 8 min: auto-lay stays OFF/AUTO, larvae within the cap (most ' + r.maxL + '), up to ' + r.drones + ' drones and ' + r.army + ' ground broods in minutes 4-8, ' + r.hatched + ' hatched');
   r = await p.evaluate(() => { XBT.start(1, 11, 1); XBT.sim(480, 1 / 30); const s = XBT.state(); let n = 0; for (const k of ['skitter', 'spitter', 'brute', 'borer']) n += s.brood[k] | 0;
     return { d: s.brood.drone | 0, n: n, lar: s.br.larvae, m: s.br.larvaMax, sup: s.sup, cap: s.cap } });
   ok(r.d >= 6 && r.n >= 4 && r.lar <= r.m && r.sup <= r.cap, 'brood bot, 8 min: ' + r.d + ' drones, ' + r.n + ' ground broods, larvae ' + r.lar + '/' + r.m + ', supply ' + r.sup + '/' + r.cap);

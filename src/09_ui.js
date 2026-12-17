@@ -98,7 +98,10 @@ function boxSelect(x0,y0,x1,y1,add){if(Math.abs(x1-x0)<4&&Math.abs(y1-y0)<4){if(
  const arm=all.filter(e=>isArmy(e)||e.type==='queen');let l=arm.length?arm:all;if(add){const n0=SEL.length;l=SEL.filter(e=>!e.dead&&!e.d.bld).concat(l.filter(e=>!e.sel));selectOnly(l);if(SEL.length>n0){sfx('sel');toast('ADDED '+(SEL.length-n0)+' - '+SEL.length+' SELECTED',UIC.ac)}return}
  selectOnly(l);if(SEL.length){sfx('sel');toast(SEL.length+' SELECTED',UIC.ac)}}
 // ---------- actions ----------
-function doAct(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.lastAct=a;UI.lastActT=NOW;
+// doAct runs a button, key or pad action. One that takes long (a new match or a load built inside a tap handler) marks
+// UI.busy: the next frame may come with a stale time stamp, and runFrame must not read our own work as the app sleeping.
+function doAct(a,arg,lng){const t0=performance.now();try{doAct1(a,arg,lng)}finally{if(performance.now()-t0>250)UI.busy=performance.now()}}
+function doAct1(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.lastAct=a;UI.lastActT=NOW;
  if(a!=='rally'&&a!=='bok'&&a!=='bx'&&MODE==='game')UI.rally=0;
  if(ACTS[a]&&ACTS[a](arg,lng,tap2)!==false)return;
  if(G&&G.pt&&MODE==='game'&&hAct(a,arg,lng,tap2))return;
@@ -206,6 +209,9 @@ function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}
   if(c==='Enter'&&UI.place){doAct('bok');return}
+  // in the build menu 1-9 pick the building on that button, left to right (not the game speed)
+  if(UI.menu==='build'&&!UI.place&&/^(Digit|Numpad)[1-9]$/.test(c)){ev.preventDefault();const l=[];for(let i=0;i<nB;i++){const b=BTN[i];if(b.act==='bpick'&&!(b.fl&256))l.push(b)}
+   const b=l[+c.slice(-1)-1];if(b)doAct(b.act,b.arg);return}
   const a=map[c];if(!a)return;ev.preventDefault();if(a[0]==='s'&&a.length===2){G.spd=+a[1];return}const p=a.split(':');doAct(p[0],p[1])}
  else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}}}
 // ---------- tutorial ----------
@@ -331,12 +337,12 @@ function drawHUD(){if(G.mode==='human'){hHUD();typeof ugHUD==='function'&&ugHUD(
  else{const cs2=fmtT(G.stats.time);txt(cs2,x0,ty+8,UIC.dim);const mx=x0+tw(cs2)+5,sx=spSkyBtn(rx,y,bh);spHudBar(mx,ty+8,Math.min(56,sx-mx-4))}
  // queen bar
  const q=G.queen;
- if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa);brHUD(qx,qy+16)}
+ if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa);UI.hudTx=brHUD(qx,qy+16)}
  else{const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);uiIcon('i_crest',qx+2,qy+1);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
   const hp=q.hp/q.mhp;uiBar(qx+2,qy+8,48,2,Math.ceil(48*hp)/48,hp>.5?'#ff5fae':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#2a0a1a',6);
   const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;uiBar(qx+2,qy+11,48,1,Math.ceil(48*clamp(xn,0,1))/48,'#ffe14d','#2a2208',0);
   txt(G.lv<QMAX?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
-  const fy=brHUD(qx,qy+16);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
+  const fy=brHUD(qx,qy+16);UI.hudTx=fy+(G.frz>0?7:0);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
  drawMinimap();drawZoomBtns();typeof ugHUD==='function'&&ugHUD()}
 function hudBar(){uiHudBar()}
 let miniCv=null;
@@ -389,7 +395,13 @@ function drawPanel(){const hm=G.mode==='human';
  const y=L.panelY,bh=L.btnH;
  uiBotPanel(y);
  infoTxt(info,W>>1,y+3,ic,hr);
- const r1y=y+L.infoH,r2y=r1y+bh+3,pad=3+SAFE.l,row=(list,ry)=>{const n=list.length;if(!n)return;const g=n===2?4:2,bw=Math.floor((W-pad*2-SAFE.r-g*(n-1))/n);list.forEach((t,i)=>{if(t)button(pad+i*(bw+g),ry,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])})};
+ const r1y=y+L.infoH,r2y=r1y+bh+3,pad=3+SAFE.l,row=(list,ry)=>{const n=list.length;if(!n)return;const g=n===2?4:2,av=W-pad*2-SAFE.r-g*(n-1),bw=Math.floor(av/n);
+  // a narrow phone and a long row (7 buttons): a word like TURRET would run over the frames, so each button gets the width
+  // its words need (short ones like X and CP give some up) and the rest is shared; equal widths whenever all words fit.
+  // Every button keeps at least 23 px to tap when that leaves room for the words, else 20
+  const nd=list.map(t=>t?Math.max(tw(''+(t[0]||'')),t[4]?tw(''+t[4]):0):0);let ws=null;
+  if(nd.some(v=>v+4>bw))for(const[m,f]of[[6,23],[4,23],[6,20],[4,20]]){const q=nd.map(v=>Math.max(v+m,Math.min(f,bw))),s=q.reduce((a,b)=>a+b,0);if(s<=av){const ex=(av-s)/n;let a=0;ws=q.map(v=>{const x0=Math.round(a);a+=v+ex;return Math.round(a)-x0});break}}
+  let x=pad;list.forEach((t,i)=>{const w=ws?ws[i]:bw;if(t)button(x,ry,w,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6]);x+=w+g})};
  row(lists[0],r1y);row(lists[1],r2y)}
 function aPanelLists(){const nl=countType('larva',0),r1=[['ARMY','army',0,0],['DRONE','drone',0,0],['QUEEN','queen',0,0],['LARVA','larva',0,nl?0:1,nl?'X'+nl:'',UIC.mg],['RALLY','rally',0,UI.rally||G.rally?4:0]];
  let r2;const sk=selKind();
@@ -404,7 +416,8 @@ function aPanelLists(){const nl=countType('larva',0),r1=[['ARMY','army',0,0],['D
  return[r1,r2]}
 function eggT(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',UIC.dn];const can=G.bio>=10&&G.sup<supCap()&&G.layCd<=0;return['EGG','egg',0,can?0:1,G.sup>=supCap()?'FULL':'10',G.sup>=supCap()?UIC.dn:G.bio>=10?'#7cff4f':UIC.dn,G.layCd>0?G.layCd/1.5:0]}
 function screamT(){return['SCREAM','scream',0,G.scrCd>0?1:0,G.scrCd>0?Math.ceil(G.scrCd)+'S':'READY',G.scrCd>0?UIC.dim:UIC.mg,G.scrCd/30]}
-function drawToasts(dt){let y=L.hudB+20;const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
+// toasts start under the brood lines (EGG, LARVA, AUTO...) left of them, so they never cover those lines
+function drawToasts(dt){let y=Math.max(L.hudB+20,G&&!G.pt?(UI.hudTx|0)+3:0);const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
  for(let i=Math.max(0,UI.toasts.length-3);i<UI.toasts.length;i++){const t=UI.toasts[i],lines=wrap(t.s,Math.min(VW-70,240));ctx.globalAlpha=Math.min(1,t.t*2);
   let mw=0;for(const l of lines)mw=Math.max(mw,tw(l)+8);uiPill(cx-(mw>>1),y-2,mw,lines.length*9,t.c);
   for(const l of lines){txt(l,cx,y,t.c,1,1);y+=9}ctx.globalAlpha=1;y+=1}

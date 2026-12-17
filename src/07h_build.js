@@ -240,6 +240,7 @@ function bldPadSell(){if(!bldSelList().length)return false;doAct('bsell','pad');
 let BLDREG=0;
 function bldReg(){if(BLDREG||typeof ACTS==='undefined')return;BLDREG=1;const inG=()=>G&&MODE==='game';
  ACTS.bsell=(arg,lng)=>{if(!inG())return false;bldSellAct(arg,lng)};
- ACTS.bup=()=>{if(!inG())return false;bldUpAct()};
+ // key Y upgrades the selected structure; with none selected it calls reinforcements (07u rfcall) in the campaign
+ ACTS.bup=()=>{if(!inG())return false;if(G.cmp&&!bldSelList().some(bldUpShown)){doAct('rfcall');return}bldUpAct()};
  ACTS.bfix=()=>{if(!inG()||!G.pt)return false;bldFixAct()};
- for(const M of[HKEYS,BKEYS]){M.Delete='bsell:key';M.Backspace='bsell:key';if(!M.KeyY)M.KeyY='bup'}}
+ for(const M of[HKEYS,BKEYS]){M.Delete='bsell:key';M.Backspace='bsell:key';if(!M.KeyY||M.KeyY==='rfcall')M.KeyY='bup'}}

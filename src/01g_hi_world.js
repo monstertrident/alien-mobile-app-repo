@@ -323,6 +323,8 @@ function hwDrawGround(cx,cy){const k=ZM.k,on=hwOn();
  if(on&&!HDT.done&&!(G&&G.bot))hdJob();
  const th=on&&HDT.done;ctx.imageSmoothingEnabled=th?k%HDT.q!==0:false;
  const tq=th?hwTileQ():0;
+ // once a zoom settles, the tiles of other zoom levels go (they come back a few per frame, over the base map, if needed)
+ if(tq!==HW.tq&&!uxZooming()){HW.tq=tq;for(const[k,t]of HW.tl)if(t.q!==tq){HW.tl.delete(k);if(t.cv){HW.tb-=t.cv.width*t.cv.height*4;t.cv.width=t.cv.height=1}}}
  if(tq)hwDrawTiles(cx,cy,tq,0);else blitWorld(th?HDT.cv:terrCv,cx,cy,th?HDT.q:1);
  const ch=th&&HDC.done;if(ch&&HW.cd.length)hwCreepStep(uxZooming()?1.5:3.5,cx,cy);
  ctx.imageSmoothingEnabled=ch?k%HDC.q!==0:false;
