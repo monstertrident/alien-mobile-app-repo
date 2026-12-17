@@ -1,5 +1,6 @@
 // HI-BIT brood art: contact sheets of every brood sprite (plain, every hi frame facing right and left, hit flash) at q=2,3,6
-// into test/shots/brood_q*.png, plus in-game shots of a brood battle (default zoom and zoomed in, portrait and landscape).
+// into test/shots/brood_q*.png, plus in-game shots of a brood battle (default zoom and zoomed in, portrait and landscape),
+// of the underhive (hivelings at work) and of the great mound on the surface.
 // Fails on a page error, a painting that throws, or a painting that comes out empty.
 // node test/art_brood.js [nogame]   (nogame: sheets only)
 const ROOT = require('path').resolve(__dirname, '..'); const fs = require('fs'); fs.mkdirSync(ROOT + '/test/shots', { recursive: true });
@@ -70,6 +71,26 @@ const qA = process.argv.find(a => a.startsWith('q=')), QS = qA ? qA.slice(2).spl
       await p2.waitForTimeout(900); await p2.screenshot({ path: SHOT + 'brood_game_' + nm + '.png' });
       await p2.evaluate(() => XBT.run(String(() => { const q = G.queen; UI.banner = null; UI.toasts.length = 0; setZoomK(ZM.k * 2.2); centerOn(q.x, q.y + 6) }))); await p2.waitForTimeout(1200);
       await p2.screenshot({ path: SHOT + 'brood_game_' + nm + '_zoom.png' }); console.log('game', SHOT + 'brood_game_' + nm + '.png');
+      await c2.close();
+    }
+    // the underhive: the hall dug out, hivelings at work, drones and royals below; then the great mound on the surface
+    const under = String(() => {
+      XBT.start(1, 22, 0); G.vxHold = 1; G.bio = 5000; G.tut = -1; G.lv = 4; ugFound(1); ugFoundDone(1); G.ug.hl = 0;
+      for (let dx = -7; dx <= 7; dx++) for (let dy = -1; dy <= 3; dy++) { const i = (G.ug.r0 + 1 + dy) * UG.cw + G.ug.c0 + dx; if (i >= 0 && UG.D[i] !== 1) ugDigDone(i) } navEnsure();
+      const U = ugHall(), q = G.queen; q.x = U[0]; q.y = U[1] + 4; q.ord = 'idle'; q.gx = q.x; q.gy = q.y; q.ptx = NaN;
+      ugHivSpawn(U[0] - 20, U[1] + 10, 5); for (let i = 0; i < 4; i++) { const e = spawn(['drone', 'skitter', 'spitter', 'royal'][i], U[0] + 14 + i * 9, U[1] + 14); e.ord = 'hold'; e.gx = e.x; e.gy = e.y }
+      for (let i = 0; i < 3; i++) spawn('egg', U[0] - 30 + i * 6, U[1] + 20); UI.banner = null; UI.toasts.length = 0; centerOn(U[0], U[1] + 8); return 1 });
+    for (const [nm, vp] of shots) {
+      const c2 = await b.newContext({ ...devices['iPhone 13'], viewport: vp }); const p2 = await c2.newPage();
+      p2.on('pageerror', e => errs.push('pageerror: ' + e.message));
+      await p2.goto('file://' + ROOT + '/xenobrood.html'); await p2.waitForTimeout(300);
+      await p2.evaluate((s) => XBT.run(s), under); await p2.evaluate(() => XBT.sim(0.5, 1 / 30));
+      await p2.evaluate(() => XBT.run(String(() => { const U = ugHall(); UI.banner = null; UI.toasts.length = 0; centerOn(U[0], U[1] + 8) }))); await p2.waitForTimeout(900);
+      await p2.screenshot({ path: SHOT + 'brood_under_' + nm + '.png' });
+      await p2.evaluate(() => XBT.run(String(() => { const U = ugHall(); UI.banner = null; UI.toasts.length = 0; setZoomK(ZM.k * 2.2); centerOn(U[0], U[1] + 8) }))); await p2.waitForTimeout(1200);
+      await p2.screenshot({ path: SHOT + 'brood_under_' + nm + '_zoom.png' });
+      await p2.evaluate(() => XBT.run(String(() => { const h = G.heart; UI.banner = null; UI.toasts.length = 0; centerOn(h.x, h.y) }))); await p2.waitForTimeout(1200);
+      await p2.screenshot({ path: SHOT + 'brood_mound_' + nm + '_zoom.png' }); console.log('game', SHOT + 'brood_under_' + nm + '.png');
       await c2.close();
     }
   }
