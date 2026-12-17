@@ -140,8 +140,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   await R(() => brSetAutoLay(2));
   for (const [w, h, n] of [[844, 390, 'l'], [320, 568, 'se'], [568, 320, 'sel']]) {
     await p.setViewportSize({ width: w, height: h }); await R(() => { UI.toasts.length = 0; UI.banner = null; const h = G.heart; centerOn(h.x, h.y + 10) }); await p.waitForTimeout(250);
-    T = await drawn(); r = await R(() => { const c = brCounts(); return { s: [c.egg + '/' + brEggMax(), c.lar + '/' + c.lmax], mx: L.mx, land: L.land } });
-    ok(has(T, 'EGG ' + r.s[0]) && has(T, 'LARVA ' + r.s[1]) && right(T, 'LARVA ' + r.s[1]) < r.mx, n + ' (' + w + 'x' + h + (r.land ? ' landscape' : '') + '): EGG ' + r.s[0] + ' and LARVA ' + r.s[1] + ' drawn left of the minimap');
+    // the counts keep changing while FILL lays eggs, so check the EGG and LARVA strings of the last frame drawn
+    T = await drawn(); r = await R(() => ({ em: brEggMax(), mx: L.mx, land: L.land }));
+    const lastOf = re => { for (let i = T.length - 1; i >= 0; i--) if (re.test(T[i][0])) return T[i][0]; return '' };
+    const eS = lastOf(new RegExp('^EGG \\d+/' + r.em + '$')), lS = lastOf(/^LARVA \d+\/\d+$/);
+    ok(eS && lS && right(T, lS) < r.mx && right(T, eS) < r.mx, n + ' (' + w + 'x' + h + (r.land ? ' landscape' : '') + '): ' + (eS || 'no EGG') + ' and ' + (lS || 'no LARVA') + ' drawn left of the minimap');
     const ab = await btn('autolay'); ok(ab && ab.w >= 20, n + ': the AUTO button is on screen (' + (ab ? ab.w + 'x' + ab.h : 'missing') + ')');
     await p.screenshot({ path: SHOT + 'larva_hud_' + n + '.png' });
   }
