@@ -844,7 +844,7 @@ if(e.d&&e.d.fly)return HBWK[((t*16+id)|0)&3]}
 return fr}
 const HB_NAMES=[];
 function hbDef(name,fn,nf){if(!SPR[name])return;if(defHi(name,(P,fr)=>{hbBeg(P);fn(P,fr);hbFin(P)},nf))HB_NAMES.push(name)}
-function hiBrood(){HB_NAMES.length=0;
+function hiBrood(){HB_NAMES.length=0;hbTitanPlain();
 hbDef('drone',(P,fr)=>hbDrone(P,fr,0),8);hbDef('drone_gorger',(P,fr)=>hbDrone(P,fr,1),8);hbDef('drone_mender',(P,fr)=>hbDrone(P,fr,2),8);
 hbDef('skitter',(P,fr)=>hbSkit(P,fr,0),8);hbDef('skitter_razor',(P,fr)=>hbSkit(P,fr,1),8);hbDef('skitter_bloat',(P,fr)=>hbSkit(P,fr,2),8);
 hbDef('spitter',(P,fr)=>hbSpit(P,fr,0),8);hbDef('spitter_lancer',(P,fr)=>hbSpit(P,fr,1),8);hbDef('spitter_mortar',(P,fr)=>hbSpit(P,fr,2),8);
@@ -856,6 +856,7 @@ hbDef('egg',hbEgg,4);hbDef('larva',hbLarva,4);hbDef('cocoon',hbCocoon,4);hbDef('
 hbDef('reaver',hbReaver,4);hbDef('lancer',(P,fr)=>hbLancer(P,fr,0),4);hbDef('lancer_charge',(P,fr)=>hbLancer(P,fr,1),2);
 hbDef('ultra',hbUltra,4);hbDef('ucocoon',hbUCocoon,2);hbDef('mound',hbMound,3);
 if(SPR.hiveling)hbDef('hiveling',hbHiv,8);if(SPR.gmound){hbDef('gmound',(P,fr)=>hbGMound(P,fr,0),4);hbDef('gmound_asc',(P,fr)=>hbGMound(P,fr,1),4)}
+hbDef('titan',(P,fr)=>hbTitan(P,fr),8);hbDef('tswell',(P,fr)=>hbTitan(P,4,(fr+1)/4),4);
 hbDef('borer',(P,fr)=>hbBorer(P,fr,0),8);hbDef('borer_sapper',(P,fr)=>hbBorer(P,fr,1),8);hbDef('borer_tremor',(P,fr)=>hbBorer(P,fr,2),8);
 }
 function hbDrone(P,fr,v){const z=hbPz(fr),b=hbBob(z),dy=v===2?1:0,ox=v===1?1:0,y0=dy+b,K=HBR.xk,at=z.atk?1:0;
@@ -925,6 +926,39 @@ hbMaw(P,hx+.85,hy+.6,1.7,1.35,at?1:z.br*.35,at,z.br>.9?.6:0,v===2?HBR.crim:K,v==
 const fx=at?12.2+ox:10.6+ox+sw,fy=at?6.0+y0:10+oy-lift*.6;
 hbDLeg(P,[[8.2+ox,6.8+y0,fx,fy,0,1]],{ph:-1,br:0},K,{o:.1},0,0,[.72,.58,.42],HBR.bone[5]);
 hbDLeg(P,LG,z,K,{o:0},.8,.7,[.66,.45,.32],HBR.bone[4])}
+const HBTI_T=['.....dGGGd.......','....dGaaaGd......','...dGaaAAaGd.....','..dGaAAaaaaGd.d.d','.dGaaaaaaaaGddpdP','.dGaaaaaaaaGpdpPq','..dGGaaaaGGpPPPPw',
+'.dpPPPPPPPPPPPMMb','dpPPPPPPPPPPPPMh.','d.MMMMMMMMMMMMMh.','dmmmmmmmmmmmmmm..'],
+HBTI_L=[['..mm...mm..mm....','.mm...mm..mm.....'],['...mm...mm..mm...','...mm....mm..mm..']],
+HBTS_T=[['.................','.....dGGd........','....dGaaGd.......','...dGaAAaGd...d.d','..dGaaaaaaGd.dpdP','..dGaaaaaGGpdpPPq','...dGGGGGdpPPPPPw'],
+['.................','....dGGGd........','...dGaaaGd.......','...dGaAAaGd...d.d','..dGaaaaaaGd.dpdP','..dGaaaaaGGpdpPPq','...dGGGGGdpPPPPPw']];
+function hbTitanPlain(){if(!SPR.titan)defS('titan',OUT_A,[HBTI_T.concat(HBTI_L[0]),HBTI_T.concat(HBTI_L[1])]);
+if(!SPR.tswell)defS('tswell',OUT_A,[HBTS_T[0].concat(HBTI_T.slice(7),HBTI_L[0]),HBTS_T[1].concat(HBTI_T.slice(7),HBTI_L[0])])}
+function hbTitan(P,fr,sw){const sv=sw!==undefined,pl=!sv&&fr>=6,fi=!sv&&fr===7,z=sv||pl?{ph:-1,br:sv?.5:0}:hbPz(fr),K=HBR.xk,M=HBR.xm,BO=HBR.xb;
+const b=hbBob(z)*1.6+(pl?.35:0)+(sv?.25:0),y0=b,S=sv?.42+.5*sw:fi?.9:pl?1.06:1+z.br*.04,sp=pl?.7:0;
+hbDLeg(P,[[6.4,10.6,5.4-sp*.5,14,0]],z,K,{o:-1.1},.9,.8,[.82,.56,.4],HBR.bone[3]);
+hbTail(P,[3.9,10.0+y0],[2.0,10.2+y0],[.9,12.0+y0],[1.9,13.6],1.0,.28,K,{o:-.15},HBR.bone,.8);
+hbDLeg(P,[[12.8,10.0,14.2+sp,14,.5,1]],z,K,{o:-1.1},.8,.7,[.78,.6,.46],HBR.bone[3]);
+hbEl(P,6.2,10.4+y0,3.7,2.5,K,{bx:[-.45,-.05,.35],bk:.35,sg:.6,o:.35,gc:HBG,sp:1});
+hbEl(P,10.6,9.8+y0,4.2,3.0*(1+z.br*.025),K,{bx:[-.5,-.15,.2,.55],bk:.4,sg:.6,o:.55,gc:HBG,sp:1,pit:.2});
+const cx=7.4,cy=5.9+y0+(1-S)*2.2,rx=5.0*S,ry=4.0*S;
+hbEl(P,cx,cy,rx,ry,HBR.acid,{sp:1,gc:1.15,o:fi?.6:pl?.2:-.35,tx:.7,pit:.15,f:(v2,nx,ny,x,y)=>v2+(hsh(x>>1,y>>1)>.92?1.1:0)+ny*.35+(pl?(1-Math.hypot(nx,ny))*.9:0)});
+for(let i=0;i<3;i++){const t=i/2,x=cx-rx*.62+t*rx*1.24,top=cy-ry*Math.sqrt(Math.max(0,1-Math.pow((x-cx)/rx,2)))-.1;
+hbCv(P,x-.5,cy+ry*.82,x-1.1-S*.4,cy-ry*.2,x+.3,top,.4*S+.14,.22,K,{o:.7,sp:1,gc:HBG,ct:.9},7)}
+hbGl(P,cx-rx*.45,cy-ry*.6,HBR.acid[7]);hbGl(P,cx+rx*.2,cy-ry*.3,HBR.acid[6]);hbLt(cx,cy,rx*1.15,HBR.acid[5],fi?.6:pl?.45:.3);
+if(sv){// the membrane still stretching: veins and a dim skin over the young sac
+hbLn(P,cx-rx*.7,cy+ry*.2,cx-rx*.1,cy-ry*.7,HBR.acid[2]);hbLn(P,cx+rx*.1,cy+ry*.5,cx+rx*.6,cy-ry*.4,HBR.acid[2])}
+const V=[[cx+rx*.62,cy-ry*.35,-1.2,2.0*S+.4,.46],[cx+rx*.85,cy+ry*.15,-.85,1.7*S+.3,.4],[cx+rx*.25,cy-ry*.75,-1.55,1.7*S+.3,.38]];
+for(const v of V){hbPipe(P,v[0],v[1],v[2],v[3],v[4],K,{o:1});const ex=v[0]+Math.cos(v[2])*v[3],ey=v[1]+Math.sin(v[2])*v[3];hbLt(ex,ey,fi?2.4:1.1,HBR.acid[fi?6:5],fi?.8:pl?.5:.3)}
+if(fi){const v=V[0],ex=v[0]+Math.cos(v[2])*v[3],ey=v[1]+Math.sin(v[2])*v[3];hbEl(P,ex+.5,ey-1.1,1.0,.95,HBR.acid,{o:2.2,sp:1,rim:0});hbGl(P,ex+.2,ey-1.5,HBR.acid[7]);hbLt(ex+.5,ey-1.1,3.2,HBR.acid[6],.8)}
+for(let i=0;i<3;i++)hbCv(P,4.2+i*1.7,8.6+y0,3.8+i*1.7,7.7+y0,3.0+i*1.7,7.4+y0,.3,.05,BO,{o:.9,sp:1,ct:.6},4);
+const at=fi?1:0,hx=16.6+at*.3,hy=9.4+y0-at*.5;
+hbCp(P,12.8,9.0+y0,hx-1.4,hy+.35,1.3,1.0,K,{o:-.1,gc:HBG});
+hbDome(P,hx,hy,hx-5.2,hy-3.4,.85,1.15,.42,K,{o:1,ct:1.4});
+hbCv(P,hx-.6,hy-1.0,hx-2.8,hy-2.7,hx-5.5,hy-3.5,.24,.16,BO,{o:.8,ct:0},6);
+hbMaw(P,hx+.85,hy+.65,1.9,1.4,fi?1:pl?.55:z.br*.35,at,1,K,HBR.acid[6]);hbSns(P,hx-.4,hy+.05,1.2,HBR.acid[5]);hbLt(hx+.5,hy+.8,1.3+at,HBR.acid[5],.45+at*.3);
+const lift=z.ph>=0?.6*Math.max(0,-Math.sin(TAU*(z.ph+.5))):0,swg=z.ph>=0?.55*Math.cos(TAU*(z.ph+.5)):0;
+hbDLeg(P,[[12.2,9.9+y0,14.6+swg+sp*1.1,14-lift*.6,0,1]],{ph:-1,br:0},K,{o:.1},0,0,[.82,.64,.46],HBR.bone[5]);
+hbDLeg(P,[[5.6,10.8,4.6-sp*.8,14,0]],z,K,{o:0},.9,.8,[.86,.58,.42],HBR.bone[4])}
 function hbBorer(P,fr,v){const z=hbPz(fr),b=hbBob(z)*.6,y0=b,M=HBR.xm,K=HBR.xk,at=z.atk?1:0;
 const LG=[[2.6,7.4,1.9,8.9,-.5,.5],[4.4,7.6,4.2,8.9,-.2,0],[6.2,7.6,6.4,8.9,.2,.5],[8.0,7.4,8.8,8.9,.5,0]];
 hbLegs(P,LG.map(l=>[l[0]+.6,l[1]-.15,l[2]+.7,l[3]-.15,l[4],l[5]+.5]),z,K,{o:-.6,gc:HBG},.45,.4,[.26,.2,.12]);
@@ -2846,6 +2880,8 @@ skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cos
 spitter:{t:0,nm:'SPITTER',hp:46,dmg:9,rng:40,cd:1.25,spd:24,r:3,sight:52,sup:2,cost:35,mt:7,pr:'acid',air:1,lv:2},
 brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
 borer:{t:0,nm:'BORER',hp:120,ar:1,dmg:12,rng:4,cd:1.2,spd:14,spdB:18,r:4,sight:44,sup:2,cost:60,mt:9,melee:1,lv:4,vsBld:2.5},
+titan:{t:0,nm:'BILE TITAN',hp:440,ar:3,dmg:24,spl:14,rng:92,cd:4.5,pr:'glob',spd:11,r:6,sight:90,sup:3,cost:220,big:1,lv:4,vsBld:2.5},// a brute swollen by the TITAN order (07d_brood.js): lobs bile bombs at buildings
+tswell:{t:0,nm:'SWELLING TITAN',hp:340,ar:2,r:5,sight:40,sup:3,noatk:1,big:1},
 royal:{t:0,nm:'ROYAL BROOD',hp:750,ar:3,dmg:22,rng:5,cd:1.3,spd:20,r:6,sight:46,sup:0,melee:1,big:1},
 empress:{t:0,nm:'BROOD EMPRESS',boss:1,hp:5400,ar:3,dmg:32,spl:14,rng:54,cd:1.15,spd:13,r:11,sight:64,pr:'acid',air:1,big:1},// Dreadcrown queen (07i_elite.js): a 'queen' entity with these stats
 reaver:{t:0,nm:'SKYREAVER',hp:95,dmg:11,rng:4,cd:.8,spd:46,r:3,sight:52,sup:2,cost:90,mt:11,melee:1,fly:1,air:1,sb:1,asc:1},
@@ -3727,7 +3763,7 @@ else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});if(G.pt){toast('TURRET POD INBOUND',U
 return true}
 function snapshot(){let sw=0,lg=0,rg=0,air=0,tw=0,ml=0,tot=0;
 for(const e of ENTS){if(e.dead||e.t!==0||e.sp)continue;switch(e.type){case'skitter':sw+=1;ml+=1;tot+=1;break;case'drone':sw+=.2;break;case'spitter':rg+=2;tot+=2;break;
-case'brute':case'royal':lg+=3;ml+=3;tot+=3;break;case'borer':ml+=2;lg+=1;tot+=2;break;case'reaver':air+=2;sw+=1;tot+=2;break;case'lancer':air+=3;rg+=1;tot+=3;break;case'ultra':air+=4;lg+=6;tot+=8;break;
+case'brute':case'royal':lg+=3;ml+=3;tot+=3;break;case'titan':case'tswell':lg+=4;rg+=2;tot+=4;break;case'borer':ml+=2;lg+=1;tot+=2;break;case'reaver':air+=2;sw+=1;tot+=2;break;case'lancer':air+=3;rg+=1;tot+=3;break;case'ultra':air+=4;lg+=6;tot+=8;break;
 case'tower':tw+=1;break;case'queen':lg+=G.lv*.1;break}}
 const T=Math.max(5,tot);return{sw:sw/T,lg:lg/T,rg:rg/T,air:air/T,ml:ml/T,tw:tw,tot:tot}}
 function vxFieldTick(dt){const D=G.dir;
@@ -4739,6 +4775,7 @@ else if(k==='heart'){e.hp=Math.round(e.hp*(1+.25*brPk('roots'))*(G.brHA?2:1));if
 else if(k==='borer'&&e.sap)e.sapD=95*(1+.15*((G.up&&G.up.claws)|0))}
 function brUpdate(dt){if(!BRREG)brReg();
 if(G.brAuto&&!brCanLay()&&!brAutoWait())layEgg();
+if(G.brBomb)brBombTick(dt);
 BRA+=dt;BRT-=dt;if(BRT>0)return;BRT=.2;const el=BRA;BRA=0;
 BRLAB.length=0;let ri=0,nw=0;
 for(const e of ENTS){if(e.dead||e.t!==0||e.sp)continue;
@@ -4747,6 +4784,8 @@ case'egg':if(brFoeNear(e.x,e.y,BRC.early,1))brEarlyHatch(e);if(e.wt&&e.type==='e
 case'royal':if(e.dfl===undefined)e.dfl=BRC.rdfl;e.ri=ri++;break;
 case'queen':if(e.dfl===undefined)e.dfl=BRC.qdfl;break;
 case'ucocoon':BRLAB.push(e);break;
+case'tswell':case'titan':if(!e.vxs&&fogVisE(1,e)){e.vxs=1;if(G.pt===1&&!(G.brTiW>G.t)){G.brTiW=G.t+25;ping(e.x,e.y);
+warnP(e.type==='tswell'?'INTEL: A BRUTE IS SWELLING INTO A BILE TITAN - STRIKE IT NOW':'INTEL: BILE TITAN SPOTTED - IT SHELLS BUILDINGS FROM AFAR',UIC.wa)}}break;
 case'pool':case'heart':
 if(e.bAscT>0){e.bAscT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.bAscT<=0)brAscDone(e)}
 if(e.rg){if(e.prog<1){const r=el/BRC.regrow.t;e.prog=Math.min(1,e.prog+r);e.hp=Math.min(e.mhp,e.hp+e.mhp*.9*r)}if(e.prog>=1)brHeartDone(e)}
@@ -4809,7 +4848,7 @@ function brGuards(t){BRG.length=0;const R=20;
 const h=GHEAD[0],x0=clamp(((t.x-R-8)/GC)|0,0,GCW-1),x1=clamp(((t.x+R+8)/GC)|0,0,GCW-1),y0=clamp(((t.y-R-8)/GC)|0,0,GCH-1),y1=clamp(((t.y+R+8)/GC)|0,0,GCH-1);
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.type==='reaver'&&!o.dead&&!o.sp&&!o.hid&&!o.asc&&dd(o.x,o.y,t.x,t.y)<=R*R&&BRG.length<6)BRG.push(o)}}
 return BRG.length}
-const BRU={larva:brFlee,drone:brFlee,royal:brRoyal,borer:brBorer,lancer:brLancer,reaver:brReaver,ucocoon:brUCocoon};
+const BRU={larva:brFlee,drone:brFlee,royal:brRoyal,borer:brBorer,lancer:brLancer,reaver:brReaver,ucocoon:brUCocoon,titan:(e,dt)=>brTitan(e,dt),tswell:(e,dt)=>brTSwell(e,dt)};
 function brThreats(e){BRTH.length=0;const R=e.s.sight||30,h=GHEAD[1],m=Math.max(R,62)+12,
 x0=clamp(((e.x-m)/GC)|0,0,GCW-1),x1=clamp(((e.x+m)/GC)|0,0,GCW-1),y0=clamp(((e.y-m)/GC)|0,0,GCH-1),y1=clamp(((e.y+m)/GC)|0,0,GCH-1);
 for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];
@@ -4920,6 +4959,63 @@ steer(e,t.x,t.y,dt,1);return true}
 function brLanceFire(e,t){const dmg=e.s.dmg*dmgMul(e,t),x0=e.x+e.face*9,y0=e.y-e.z-4,x1=t.x,y1=t.y-2-t.z;
 hurt(t,dmg,e,1);fxBeam(x0,y0,x1,y1,'#ff5fae',.35);fxBeam(x0,y0+1,x1,y1+1,'#ffffff',.22);fxBeam(x0,y0-1,x1,y1-1,'#a46ad6',.3);
 fxRing(x1,y1,1,9,.3,'#ff5fae');for(let i=0;i<8;i++)part(x1,y1,rr(-35,35),rr(-35,15),rr(.2,.45),pick(['#ff5fae','#ffffff','#a46ad6']),1,1,0);sfx('rail',e.x,e.y);shake(1)}
+const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5,max:6};
+const BRDUM={d:{},s:{}};
+if(typeof HBOUNTY!=='undefined'){if(HBOUNTY.titan===undefined)HBOUNTY.titan=22;if(HBOUNTY.tswell===undefined)HBOUNTY.tswell=18}
+if(typeof VXPOW!=='undefined'){if(VXPOW.titan===undefined)VXPOW.titan=6;if(VXPOW.tswell===undefined)VXPOW.tswell=3}
+const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+BRTI.max+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
+function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
+if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
+function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
+G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
+G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
+function brTSwell(e,dt){e.tm-=dt;e.vx*=.6;e.vy*=.6;
+if(RUN&&Math.random()<.25)part(e.x+rr(-4,4),e.y-8-rr(0,6),rr(-6,6),rr(-14,-4),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f','#ff5fae']),1,1,0);
+if(e.tm<=0)brTitanHatch(e);return true}
+function brTitanHatch(e){const f=e.hp/e.mhp,ws=e.sel;setType(e,'titan');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=0;e.tpl=0;e.cd=.5;e.ttg=null;
+if(e.ord==='idle'||!e.ord){e.gx=e.x;e.gy=e.y}fxHatch(e.x,e.y);fxAcidSplash(e.x,e.y,8);sfx('hatch',e.x,e.y);G.sup=supUsed();if(!G.pt&&!G.bot)toast('A BILE TITAN HAS SWOLLEN',UIC.ac)}
+function brTitanCan(e,o){if(!o.d.bld||!canHit(e,o)||o.z>3||o.d.wall||o.d.ovl)return false;const d2=dd(e.x,e.y,o.x,o.y),R=e.s.rng+e.r+o.r;
+if(d2>R*R)return false;return fogVisE(0,o)}
+function brTitanPick(e){const h=GHEAD[1],R=e.s.rng+e.r,m=R+24,x0=clamp(((e.x-m)/GC)|0,0,GCW-1),x1=clamp(((e.x+m)/GC)|0,0,GCW-1),y0=clamp(((e.y-m)/GC)|0,0,GCH-1),y1=clamp(((e.y+m)/GC)|0,0,GCH-1);let b=null,bs=1e9;
+for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!brTitanCan(e,o))continue;
+let sc=Math.sqrt(dd(e.x,e.y,o.x,o.y));if(o.s.dmg||o.type==='watch')sc-=300;if(o===e.ttg)sc-=40;if(sc<bs){bs=sc;b=o}}}
+return b}
+function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
+const wall=e.eng&&e.tgt===e.eng;e.otg=null;
+if(e.ord==='move'&&!wall){e.tpl=0;e.ttg=e.tgt=null;return false}
+let t=null,fo=false;
+if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(o.d.bld&&canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
+if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+Math.random()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
+if(!t){e.tpl=0;return false}
+const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r;
+if(!fo&&e.ord==='idle'&&dd(e.x,e.y,e.gx,e.gy)>90*90){e.ttg=null;e.ord='move';e.tx=e.gx;e.ty=e.gy;e.ptx=NaN;e.tpl=0;return false}
+if(dist<=reach&&fogVisE(0,t)){stopMove(e);e.face=t.x<e.x?-1:1;e.tpl=(e.tpl||0)+dt;
+if(e.tpl>=BRTI.plant&&e.cd<=0){brLob(e,t);e.cd=s.cd*(G.frz>0?.7:1)}return true}
+e.tpl=0;if(e.ord==='hold'){stopMove(e);e.ttg=null;return true}
+if(fo){goTo(e,t.x,t.y,dt,1);return true}
+e.ttg=null;return false}
+function brLob(e,t){const s=e.s,lx=t.x+rr(-1.5,1.5),ly=t.y+rr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
+B.push({x:lx,y:ly,sx:e.x+e.face*3,sy:e.y-12,t:0,T:BRTI.fly*(.75+.25*Math.min(1,d/s.rng)),r:s.spl||14,d:s.dmg*dmgMul(e,BRDUM),vb:s.vsBld||1,sid:e.id});
+e.tfx=BRTI.fx;e.rvT=Math.max(e.rvT||0,G.t+BRTI.rv);G.brTiS=(G.brTiS|0)+1;
+for(let i=0;i<7;i++)part(e.x+e.face*2+rr(-2,2),e.y-12,e.face*rr(4,16)+rr(-6,6),rr(-30,-10),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f']),Math.random()<.4?2:1,0,60);
+sfx('acid',e.x,e.y);sfx('shell',e.x,e.y)}
+function brBombTick(dt){const B=G.brBomb;if(!B||!B.length)return;
+for(let i=B.length-1;i>=0;i--){const b=B[i];b.t+=dt;if(b.t<b.T){if(RUN&&Math.random()<.6){const p=brBombPos(b);part(p[0],p[1],rr(-5,5),rr(-5,5),rr(.25,.45),pick(['#7cff4f','#2fa83f','#d4ff9a']),1,1,20)}continue}
+B.splice(i,1);brBombHit(b)}}
+function brBombPos(b){const p=Math.min(1,b.t/b.T),d=Math.sqrt(dd(b.sx,b.sy,b.x,b.y)),H=22+d*.3;return[b.sx+(b.x-b.sx)*p,b.sy+(b.y-b.sy)*p-H*4*p*(1-p),p]}
+function brBombHit(b){const src=byId(b.sid),h=GHEAD[1],r=b.r,x=b.x,y=b.y,und=y>UGB;
+const x0=clamp(((x-r-14)/GC)|0,0,GCW-1),x1=clamp(((x+r+14)/GC)|0,0,GCW-1),y0=clamp(((y-r-14)/GC)|0,0,GCH-1),y1=clamp(((y+r+14)/GC)|0,0,GCH-1);let n=0;
+for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||o.hid||o.untarg||o.z>3||o.sp||(o.y>UGB)!==und)continue;
+const lim=r+o.r,d2=dd(x,y,o.x,o.y);if(d2>lim*lim)continue;hurt(o,b.d*(1-.5*Math.sqrt(d2)/lim)*(o.d.bld?b.vb:1),src&&src.type==='titan'?src:null);n++}}
+G.brTiH=(G.brTiH|0)+n;fogReveal(0,x,y,20,1.5);
+fxAcidSplash(x,y,r);fxRing(x,y,2,r+5,.45,'#7cff4f');fxRing(x,y,1,r*.6,.3,'#d4ff9a');decal(x,y+1,1,true);shake(1.2);sfx('splat',x,y)}
+function brBombDraw(cx,cy){const B=G.brBomb;if(!B||!B.length)return;const bl=((NOW*8)|0)%2;
+for(const b of B){const x=b.x-cx,y=b.y-cy,p=Math.min(1,b.t/b.T);ctx.fillStyle=bl?'#7cff4f':'#ffe14d';circDraw(x,y,b.r,.6);circDraw(x,y,Math.max(1,b.r*(1-p)),.6);
+ctx.globalAlpha=.2+.25*p;ctx.fillStyle='#2fa83f';ctx.fillRect((x-1)|0,(y-1)|0,3,2);ctx.globalAlpha=1}
+ctx.globalCompositeOperation='lighter';for(const b of B){const q=brBombPos(b),x=q[0]-cx,y=q[1]-cy,g=glowSpr(5,'#7cff4f'),gw=g.lw||g.width;ctx.globalAlpha=.7;dImg(g,rnd(x-gw/2),rnd(y-gw/2))}
+ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+for(const b of B){const q=brBombPos(b),x=q[0]-cx,y=q[1]-cy;ctx.fillStyle='#1d5c2c';ctx.fillRect(rnd(x-1.5),rnd(y-1.5),3,3);ctx.fillStyle='#7cff4f';ctx.fillRect(rnd(x-1),rnd(y-1.5),2,2);ctx.fillStyle='#f4ffe0';ctx.fillRect(rnd(x-1),rnd(y-1.5),1,1)}}
 function brUCocoon(e,dt){e.tm-=dt;if(e.tm<=0)brUltraHatch(e);return true}
 function brUltraHatch(e){setType(e,'ultra');e.into='';e.ord='idle';e.gx=e.x;e.gy=e.y;e.tgt=null;G.stats.hatched++;addXP(25);
 fxHatch(e.x,e.y);fxHatch(e.x,e.y-6);fxRing(e.x,e.y-6,4,40,.8,'#ff5fae');fxRing(e.x,e.y-6,2,26,.6,'#ffe14d');shake(5);sfx('level',e.x,e.y);G.sup=supUsed();
@@ -4977,12 +5073,13 @@ function brCanBuyUp(k){const u=BRUPG[k];if(!u)return'UNKNOWN';const l=brU()[k];i
 if(u.ln==='ultra'&&G.lv<BRC.ultra.lv)return'QUEEN LEVEL 7 NEEDED';if(G.dna<u.cost[l])return'NEED '+u.cost[l]+' DNA';return''}
 function brBuyUp(k,quiet){const w=brCanBuyUp(k);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}const u=BRUPG[k],U=brU(),l=U[k];
 G.dna-=u.cost[l];U[k]++;recalcEff();applyHp();for(const e of ENTS)if(!e.dead&&e.type===u.ln)fxMorph(e.x,e.y);sfx('evolve');toast(u.nm+' '+['I','II','III'][l]+' GROWN',UIC.ac);addXP(6);return true}
-function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,egg:0,inSpace:0,burrowed:0,fleeing:0,charging:0},h=G.heart,p=brPool();let rd=0;
+function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,egg:0,inSpace:0,burrowed:0,fleeing:0,charging:0,titan:0,tswell:0},h=G.heart,p=brPool();let rd=0;
 for(const e of ENTS){if(e.dead||e.t!==0)continue;if(c[e.type]!==undefined)c[e.type]++;if(e.sp)c.inSpace++;if(e.bur)c.burrowed++;if(e.fle)c.fleeing++;if(e.lnc>0)c.charging++;if(e.type==='royal')rd+=e.dfl|0}
 const u=ENTS.find(e=>!e.dead&&e.type==='ucocoon');
 return{eggs:c.egg,eggMax:brEggMax(),auto:G.brAuto|0,autoMode:BRAUTO[G.brAuto|0],overload:brOverload(),larvae:c.larva,larvaMax:brLarvaMax(),eggWait:brCounts().wt,royals:c.royal,royalDfl:rd,queenDfl:G.queen&&!G.queen.dead?G.queen.dfl|0:0,
 poolAsc:p?(p.bAsc?1:p.bAscT>0?.5:0):0,heartAsc:G.brHA?1:h&&h.bAscT>0?.5:0,superOK:brSuperOK()?1:0,reaver:c.reaver,lancer:c.lancer,ultra:c.ultra,ucocoon:c.ucocoon,ultraT:u?Math.round(u.tm):0,
-inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU())}}
+inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU()),
+titan:c.titan,tswell:c.tswell,swells:G.brTiN|0,bombs:G.brBomb?G.brBomb.length:0,lobs:G.brTiS|0,bombHits:G.brTiH|0}}
 function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
 const inG=()=>G&&MODE==='game'&&!G.pt;
 ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')};
@@ -4998,6 +5095,9 @@ ACTS.morph=(arg,lng)=>{const d=DEF[arg];if(!d||!d.sb||!inG())return false;
 if(lng){if(arg==='ultra'||!brSuperOK()){toast(arg==='ultra'?'THE ULTRA BROOD CANNOT AUTO-MORPH':'ASCEND THE HIVE HEART FIRST',UIC.wa);sfx('err');return}
 G.autoM=G.autoM===arg?'':arg;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+d.nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui');return}
 const lv=SEL.find(e=>!e.dead&&e.type==='larva')||ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE LEFT',UIC.wa);sfx('err');return}brMorph(lv,arg,false)};
+ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
+if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
+if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}};
 ACTS.evtab=a=>{UI.evoTab=a|0;UI.evo=null;sfx('ui')};
 ACTS.evsel=a=>{const s=''+a;if(s.slice(0,2)!=='b:')return false;UI.evo={k:'b',id:s.slice(2)};sfx('ui')};
 ACTS.evbuy=()=>{const E=UI.evo;if(!E||E.k!=='b')return false;brEvoBuy(E.id)}}
@@ -5029,12 +5129,14 @@ if(UI.place||UI.rally||UI.menu==='build')return;
 if(sk==='larva'){lists[1]=brMorphRow();return}
 const ins=(at,b)=>{if(b&&r2.length<7)r2.splice(at,0,b)},ci=()=>{const i=r2.findIndex(b=>b&&b[1]==='clear');return i<0?r2.length:i};
 if(sk==='army'){const sp=SEL.filter(e=>!e.dead&&e.t===0&&!e.sp&&e.d.asc);if(sp.length){const w=brCanAscend();ins(ci(),['ASCND','brasc',0,w?1:0,w?'NO SHIP':sp.length+' UP',w?UIC.dim:UIC.cy])}
-const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);return}
+const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);ins(ci(),brTitanBtn());return}
 const ei=r2.findIndex(b=>b&&b[1]==='egg');if(ei>=0)ins(ei+1,brAutoBtn());
 if(sk==='drone')return;
 const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
 if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
 else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
+function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,mx=brTitanN()>=BRTI.max,ok=!lk&&!mx&&G.bio>=BRTI.cost;
+return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:mx?'MAX':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
 function brSelSum(n){for(const e of SEL)if(!e.dead&&e.type!=='larva')return'';const c=brCounts();return'LARVA X'+n+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
 switch(e.type){
@@ -5044,6 +5146,9 @@ case'ucocoon':return'ULTRA COCOON: HATCHES IN '+fmtT(e.tm);
 case'egg':return e.wt?'EGG: READY - WAITS FOR A FREE LARVA SLOT':'';
 case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
 case'lancer':return e.lnc>0?'VOID LANCER'+hp+' - CHARGING':'';
+case'tswell':return'SWELLING INTO A BILE TITAN'+hp+' - '+Math.ceil(e.tm)+' S';
+case'titan':return'BILE TITAN'+hp+(e.tpl>0?e.cd>0&&e.tpl>=BRTI.plant?' - RELOADING':' - PLANTED':' - RANGE '+e.s.rng);
+case'brute':return G.lv>=BRTI.lv&&SEL.length===1?nameOf(e)+hp+' - TITAN: '+BRTI.cost+' BIO':'';
 case'larva':{if(e.fle)return nameOf(e)+hp+' - FLEEING';const c=brCounts();return'LARVA'+hp+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
 case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
@@ -5066,6 +5171,13 @@ case'lancer':{if(!(e.lnc>0)||e.asc)return false;const p=1-e.lnc/(e.s.chg||3.5),b
 const tx=x+e.face*9,ty=yy-4;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.55*p;const g=glowSpr(5+Math.round(p*7),'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(tx-gw/2),rnd(ty-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 dS('lancer_charge',fr,x,yy+1,left,wh);const o=p<.35?1:p<.75?2:3,fl=((t*12)|0)%2;ctx.fillStyle=fl?'#ffffff':'#ffb3dc';ctx.fillRect(rnd(tx-o/2),rnd(ty-o/2),o,o);
 if(p>.75&&fl){ctx.fillStyle='#ff5fae';ctx.fillRect(rnd(tx-o/2-1),rnd(ty),o+2,1);ctx.fillRect(rnd(tx),rnd(ty-o/2-1),1,o+2)}return true}
+case'titan':{const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,S=SPR.titan,hi=S&&S.hiF&&hiOn(S),fr=hi?(mv?HBWK[((t*9+e.id*.74)|0)&3]:e.tfx>0?7:e.tpl>0?6:((t*2.2+e.id*.61)|0)&1?5:4):mv?((t*6+e.id*.37)|0)%2:0;
+if(e.tpl>0&&!mv){const p=Math.min(1,e.tpl/BRTI.plant);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(.12+.18*p)*(e.tfx>0?2:1);const g=glowSpr(7+Math.round(p*3),'#7cff4f'),gw=g.lw||g.width;dImg(g,rnd(x-e.face*2-gw/2),rnd(y-11-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+dS('titan',fr,x,y+1,left,wh);return true}
+case'tswell':{const p=clamp(1-e.tm/(e.tm0||BRTI.t),0,1),pu=.5+.5*Math.sin(t*(5+p*9)),R=11,N=36,st=hdOn()?1:2,cy0=y-8,hi=((NOW*8)|0)%N;
+ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.12+.2*pu*(.4+p);const g=glowSpr(6+Math.round(p*6),'#7cff4f'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(cy0-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU,on=i/N<p;ctx.fillStyle=on?(i===hi?'#ffffff':'#7cff4f'):'#24402a';ctx.fillRect(x+Math.cos(a)*R-st/2,cy0+Math.sin(a)*R*.8-st/2,st,st)}
+const S=SPR.tswell,hi2=S&&S.hiF&&hiOn(S);dS('tswell',hi2?Math.min(3,(p*4)|0):((t*3+e.id)|0)%2,x,y+1,left,wh);return true}
 case'reaver':case'ultra':{const bob=hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id)),yy=y-e.z+bob,fr=((t*(e.type==='reaver'?12:7)+e.id)|0)%4;
 dS(e.type,fr,x,yy+1,left,wh);return true}
 case'ucocoon':{const p=clamp(1-e.tm/(e.tm0||BRC.ultra.t),0,1),R=19,N=60,st=hdOn()?1.2:2,cy0=y-11,hi=((NOW*8)|0)%N;
@@ -5150,7 +5262,7 @@ const HVQ=[
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),3)]}
 const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,turret:2.6,pylon:3.5,hq:3,
-skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4};
+skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4,titan:5,tswell:2};
 const HVA={G:null,vis:null,seen:[],army:[],flock:[],drones:[],larvae:[],royals:[],up:[],pits:[],towers:[],burrows:[],sites:[],blds:[],have:{},comp:{},
 eggs:0,sup:0,cap:0,heart:null,queen:null,pool:null,home:[0,0],front:[0,1]};
 function hvCache(){if(HVA.G===G)return;HVA.G=G;HVA.seen.length=0;HVA.heart=HVA.queen=HVA.pool=null}
@@ -5171,7 +5283,7 @@ hvScout(A,Q);hvArmy(A,Q);hvQueen(A,Q);
 if(G.t-A.spT>=1.5){A.spT=G.t;hvSpace(A,Q)}
 hvReinf(A,Q);
 typeof zhHive==='function'&&zhHive(A,Q);// ZERO HOUR: the flock goes up at the mothership (07z_zero)
-hv4Turn(A,Q)}
+hv4Turn(A,Q);hv5Turn(A,Q)}
 function hvFrame(A){const F=HVA,hv=F.have;F.army.length=F.flock.length=F.drones.length=F.larvae.length=F.royals.length=F.up.length=0;
 F.pits.length=F.towers.length=F.burrows.length=F.sites.length=F.blds.length=0;for(const k in hv)hv[k]=0;let sup=0,cap=4+2*G.lv,eggs=0;F.pool=null;
 for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type,dd0=e.d;
@@ -5277,7 +5389,8 @@ if(!hv.pool&&now>Q.pool*(G.bio>300?.6:1))want.push('pool');
 let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}m=m||1;// no fungus by the heart (a meteor seed): fields far out
 const pitN=F.pits.length+(hvSiteOf('pit')?1:0),wantPit=(a/m<Q.pitAt?1:0)+(a/m<Q.pitAt*.6?1:0)+(F.drones.length>=12?1:0)+(now>900?1:0)+(Q.deny>1&&now>600?1:0);
 if(pitN<Math.min(5,wantPit))want.push('pit');
-const twW=Math.min(Q.twX,Q.tw+Math.floor(now/360)+(G.vxOn?1:0)+(thr?1:0)+(G.brHA?1:0));if((hv.tower|0)<twW&&now>150)want.push('tower');
+const twW=Math.min(Q.twX,Q.tw+Math.floor(now/360)+(G.vxOn?1:0)+(thr?1:0)+(G.brHA?1:0))+hv5TwB();// + towers the bank buys (v4.1)
+if((hv.tower|0)<twW&&now>150)want.push('tower');
 if(Q.bur&&F.pits.length&&(hv.burrow|0)<Math.min(4,1+F.pits.length))want.push('burrow');
 for(const t of want){if(ns>=(G.t>400?3:2)&&t!=='sac')break;const c=DEF[t].cost;
 if(G.bio<c+(t==='sac'||t==='pool'?0:A.res))continue;
@@ -5350,6 +5463,7 @@ if(!thr&&plan&&g>=Math.max(16,hvCapMax(Q)-(hv.drone|0)-hvFlockRes(Q)*hv4Plan(sb)
 const w={skitter:3*(1-.65*k*Math.min(1,C.as*2.5))*(1+k*C.big),spitter:lv>=2?3*(1+k*(C.mech*2+C.air*2.5)):0,brute:lv>=3?1.4*(1+k*(C.as*2+C.st*.15+C.mech))*(1-.5*k*Math.min(1,C.big*2)):0,
 borer:lv>=4?.7*(1+k*(C.wl*.12+C.st*.18)):0};
 if(!G.vxOn){w.borer*=.3;w.brute*=.8}
+if(A.v5&&A.v5.ph&&lv>=4)w.brute*=1.4;// brutes to swell into titans for the siege (v4.1)
 let best=null,bs=1e9;for(const c in w){if(!(w[c]>0))continue;const s=(hv[c]|0)/w[c];if(s<bs){bs=s;best=c}}return best}
 function hvCapMax(Q){return Math.min(120,4+2*QMAX+6*(1+Math.min(hv4SacX(Q),30)))+hv4Cap()}
 function hvFlockRes(Q){return clamp(Math.round(hvCapMax(Q)*.4),18,48)}
@@ -5358,9 +5472,10 @@ for(const e of F.larvae){if(e.dead||e.type!=='larva'||e.sp)continue;const c=hvCa
 const res=c==='drone'?A.res*.25:A.res;if(G.bio<d.cost+res)return;if(sup+d.sup>F.cap)return;if(!hvAct(A,1))return;
 if(brMorph(e,c,true)){F.have[c]=(F.have[c]|0)+1;sup+=d.sup}}
 if(!brCanUltra()&&hvAct(A,2)){const e=hvNear(F.larvae,F.home[0],F.home[1],o=>o.type==='larva'&&!o.dead);if(e)brStartUltra(e,1)}}
+const HVSC={skitter:1,reaver:1,borer:2,spitter:2};
 function hvScout(A,Q){if(!G.vxOn)return;const S=A.sc,now=G.t,F=HVA;let e=S.id?hvById(S.id):null;
-if(e&&(e.dead||e.hp<e.mhp*.45||e.type!=='skitter'&&e.type!=='reaver')){if(!e.dead){e.hvr='';hvGo(A,[e],F.home[0],F.home[1],'move')}S.id=0;e=null}
-if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>(o.type==='skitter'||o.type==='reaver')&&o.hp>o.mhp*.8);if(!e)return;
+if(e&&(e.dead||e.hp<e.mhp*.45||!HVSC[e.type])){if(!e.dead){e.hvr='';hvGo(A,[e],F.home[0],F.home[1],'move')}S.id=0;e=null}
+if(!e){if(now-S.t<Q.scout)return;e=hvNear(F.army,F.home[0],F.home[1],o=>HVSC[o.type]===1&&o.hp>o.mhp*.8)||hvNear(F.army,F.home[0],F.home[1],o=>HVSC[o.type]===2&&o.hp>o.mhp*.8);if(!e)return;
 S.id=e.id;S.t=now;S.i=0;e.hvr='s';S.wp=hvScoutRoute(A)}
 const W=S.wp||[];if(S.i>=W.length){e.hvr='';S.id=0;hvGo(A,[e],F.home[0],F.home[1],'move');return}
 const p=W[S.i];if(dd(e.x,e.y,p[0],p[1])<24*24||now-S.t>260||hv4Avoid(A,p[0],p[1]))S.i++;else if(e.ord!=='move'||dd(e.tx,e.ty,p[0],p[1])>30*30){if(hvAct(A,.5)){e.ord='move';e.tx=p[0];e.ty=p[1];e.gx=p[0];e.gy=p[1];e.tgt=null;e.ptx=NaN}}}
@@ -5384,7 +5499,7 @@ function hvTgtAlive(A,tg){if(!tg)return false;const iv=A.iv,now=G.t;switch(tg[3]
 for(const k in iv.b){const b=iv.b[k];if(b[0]==='hq'&&dd(b[1],b[2],z[0],z[1])<44*44)return false}return now-A.pT<60}
 case'b':return!!iv.b[tg[4]];case'u':{const u=iv.u[tg[4]];return!!u&&now-u[3]<45}case'p':return now-A.pT<30}return false}
 function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
-const main=[],stay=[];for(const e of F.army)if(!e.hvr){if(Q.armyF<1&&(e.id%10)>=Q.armyF*10&&!(A.thr&&A.thr.on))stay.push(e);else main.push(e)}
+const main=[],stay=[];for(const e of F.army)if(!e.hvr&&!(e.hvDg>now)&&!(e.hvF>now)){if(Q.armyF<1&&(e.id%10)>=Q.armyF*10&&!(A.thr&&A.thr.on))stay.push(e);else main.push(e)}
 const fl=F.flock,myP=hvPow(main),R=hvRally(),thr=A.thr;
 if(stay.length)hvGo(A,stay.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove');
 if(thr&&thr.on){const all=main.slice();if(thr.home)for(const e of fl)all.push(e);
@@ -5399,8 +5514,12 @@ if(lost){A.st='back';A.pCd=now+Q.pcd;hvGo(A,main,R[0],R[1],'move');return}
 if(!hvTgtAlive(A,tg)){const nt=hvPick(A,Q,myP,cen||R,160);if(nt){A.tg=tg=nt}else{A.st='back';A.pCd=now+Math.min(10,Q.pcd);hvGo(A,main,R[0],R[1],'move');return}}
 hvGo(A,main,tg[0],tg[1],'amove');return}
 if(A.st==='back'){if(!cen||dd(cen[0],cen[1],R[0],R[1])<50*50)A.st='hold';else{hvGo(A,main,R[0],R[1],'move');return}}
-if(now>=A.pCd&&G.vxOn&&main.length&&G.stats.time>=Q.first&&!hv4Hold(A,Q,myP)){const tg=hvPick(A,Q,myP,R,9999);
-if(tg){A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
+const met=hv4Met(),hold=hv4Hold(A,Q,myP),go=G.vxOn&&main.length&&(met||G.stats.time>=Q.first)&&!hold;
+if(hold&&met&&hv4S(A).mL&&G.vxOn&&main.length&&hv5Army(A,Q,main,myP,R,1))return;
+if(go&&hv5Busy(A)&&hv5Army(A,Q,main,myP,R))return;
+if(now>=A.pCd&&go){const tg=hvPick(A,Q,myP,R,9999);
+if(tg&&!hv5Owns(A,tg)){hv5Stop(A);A.st='push';A.tg=tg;A.p0=myP;A.pT=now;A.pushes++;if(Q.rf&&cmpCanCall(0))cmpCall(0);hvGo(A,main,tg[0],tg[1],'amove');return}}
+if(go&&hv5Army(A,Q,main,myP,R))return;
 hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove')}
 function hvTrade(Q){const F=HVA;return brSuperOK()&&F.sup>=F.cap-8&&F.cap>=hvCapMax(Q)-8}
 function hvPick(A,Q,myP,from,range){const tr=hvTrade(Q);if(myP<Q.minP*(tr?.5:1))return null;const T=hvTargets(A);let b=null,bs=0;
@@ -5434,7 +5553,7 @@ function hvReinf(A,Q){if(!Q.rf||!cmpCanCall(0))return;const left=cmpRfLeft(0),F=
 let fs=0;for(const e of F.flock)fs+=e.d.sup||0;for(const e of F.up)fs+=e.d.sup||0;
 const plan=brSuperOK()||brPoolAsc()||G.lv>=BRC.pool.lv-1&&G.stats.time>=Q.planT;
 if(!home&&plan&&F.sup-fs+8>hvCapMax(Q)-hvFlockRes(Q))return;
-if(left<4||home||G.pre||A.st==='push'){if(hvAct(A,1))cmpCall(0)}}
+if(left<4||home||G.pre||A.st==='push'||A.v5&&A.v5.ph==='wave'){if(hvAct(A,1))cmpCall(0)}}
 function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=0,b=0,z=0,cp=0;for(const k in iv.u)u++;for(const k in iv.b){b++;if(iv.b[k][0]==='hq')cp++}for(const k in iv.z)z++;
 return{st:A.st,tg:A.tg?A.tg[3]+A.tg[2]:'',pushes:A.pushes|0,thr:A.thr&&A.thr.on?Math.round(A.thr.p)+(A.thr.home?'H':''):'',units:u,blds:b,cps:cp,zones:z,pings:(iv.pg||[]).length,
 dT:A.dT|0,res:A.res|0,ap:Math.round((A.ap||0)*10)/10,army:F.army.length,flock:F.flock.length,up:F.up.length,pow:Math.round(hvPow(F.army))}}
@@ -5455,7 +5574,7 @@ function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[h
 if(hv4Met())hv4MetTick(A,Q,Q4,V);
 hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
 function hv4Cap(){return typeof frontCap==='function'?frontCap(0):0}
-function hv4SacX(Q){return Q.sacX+(hv4Met()?hvQ4().metSac:0)}
+function hv4SacX(Q){return Q.sacX+(hv4Met()?hvQ4().metSac:0)+hv5SacB()}
 function hv4K(t){if(!G||!G.fr||typeof FRM==='undefined')return 1;let k=FRM.k[t]||1;if(t===1&&FRM.arm[1])k*=1.15;if(t===0&&FRM.reg[0])k*=1.1;return k}
 function hv4Need(list,x,y,mode){const out=[],R=16+Math.sqrt(list.length)*7.5,R2=R*R,G2=NV&&NV.grp;
 for(const e of list){if(e.dead)continue;
@@ -5463,7 +5582,7 @@ if(e.ord===mode){const g=G2&&e.grp?G2.get(e.grp):null;if(g&&g.m===mode&&dd(g.x,g
 else if((e.ord==='idle'||e.ord==='hold')&&!e.tgt&&dd(e.x,e.y,x,y)<=R2)continue;
 out.push(e)}
 return out}
-function hv4Fight(A){return A.st==='push'||!!(A.thr&&A.thr.on&&A.thr.p>=4)}
+function hv4Fight(A){return A.st==='push'||!!(A.v5&&A.v5.ph==='wave')||!!(A.thr&&A.thr.on&&A.thr.p>=4)}
 function hv4Eggs(A,Q){const F=HVA,Q4=hvQ4(),V=hv4S(A),lar=F.larvae.length,eg=F.eggs,free=F.cap-F.sup;
 const fight=Q4.fillN>0&&hv4Fight(A)&&free<=6,want=Q.eggT+(G.lv>=4?2:0)+(G.bio>400?2:0)+(fight?Q4.fillN:0),eMax=fight?Q4.fillE:10;
 const room=fight?want:Math.max(2,Math.min(want,free)),on=!!F.queen&&lar+eg<want&&eg<eMax&&lar<room&&G.bio>=10+A.res*.35&&(free>=1||fight);
@@ -5548,6 +5667,114 @@ for(let i=0;i<n;i++){const e=L[i][1];e.ord='attack';e.tgt=o;e.otg=null;e.brk=nul
 V.jk=(V.jk|0)+1}}
 function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e of ENTS)if(!e.dead&&e.t===0){if(e.type==='blister')bl++;else if(e.type==='tower')tw[Math.max(1,e.lvl|0)-1]++}
 return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),jk:V.jk|0,auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
+const HVQ5=[
+{sg:1,minB:9,full:.65,massT:70,heal:.6,bombT:0,flank:0,dodge:0,fwd:0,fwT:0,tiN:1,tiB:300,tiK:0,twK:0,twX:0,sacK:0,sacX:0,fire:0,win:0},
+{sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:4000,twK:1200,twX:4,sacK:2000,sacX:2,fire:1.5,win:1},
+{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:100,tiK:5000,twK:1000,twX:6,sacK:2500,sacX:1,fire:1,win:1},
+{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:1,fire:.6,win:1}];
+function hvQ5(){return HVQ5[Math.min(hvD(),3)]}
+function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,oT:-99,oB:null,est:0,
+n:{mass:0,bomb:0,wave:0,heal:0,swell:0,dodge:0,fire:0,fpit:0,ftw:0,btw:0,win:0}}}
+const HV5R={turret:58,pylon:58,hq:70,citadel:96,outpost:0,watch:154};
+function hv5Base(A,Q5){const iv=A.iv,D=[];for(const k in iv.b){const b=iv.b[k];if(b[4]||!HV5R.hasOwnProperty(b[0]))continue;D.push(b)}
+let best=null,bp=0;for(const c of D){let p=0;for(const b of D)if(dd(b[1],b[2],c[1],c[2])<130*130)p+=HVPOW[b[0]]||2;if(p>bp){bp=p;best=c}}
+if(best&&bp>=Q5.minB){let x=0,y=0,w=0;for(const b of D)if(dd(b[1],b[2],best[1],best[2])<130*130){const v=HVPOW[b[0]]||2;x+=b[1]*v;y+=b[2]*v;w+=v}return{x:x/w,y:y/w,p:bp,est:0}}
+if(hv4Met()){const V=hv4S(A);if(V.mb&&!best)return{x:V.mb[0],y:V.mb[1],p:hv4Guard(A,[V.mb[0],V.mb[1]],0),est:1}}
+return null}
+function hv5Stage(A,B){const F=HVA,iv=A.iv,hx=F.home[0],hy=F.home[1];let dx=hx-B.x,dy=hy-B.y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+const D=[];for(const k in iv.b){const b=iv.b[k];const r=HV5R[b[0]];if(r)D.push([b[1],b[2],r])}
+const safe=(x,y,ww)=>{for(const d of D){if(!ww&&d[2]>120)continue;const m=(B.est?60:d[2])+26;if(dd(x,y,d[0],d[1])<m*m)return false}return true};
+const walk=(x,y)=>!inPool(x,y)&&!brRockAt(x,y)&&navReach(hx,hy,x,y,0);
+for(const ww of[1,0]){for(let s=B.est?150:60;s<=Math.min(L,340);s+=8){const x=clamp(B.x+dx*s,10,WW-10),y=clY(B.y+dy*s,10);if(safe(x,y,ww)&&walk(x,y))return[x,y,dx,dy]}}
+return[clamp(B.x+dx*Math.min(L,200),10,WW-10),clY(B.y+dy*Math.min(L,200),10),dx,dy]}
+function hv5Target(A,S){const iv=A.iv;let b=null,bs=1e18,bid=0;
+for(const k in iv.b){const r=iv.b[k];if(dd(r[1],r[2],S.bx,S.by)>170*170)continue;const t=r[0];if(t==='fence'||t==='gate')continue;
+const s=Math.sqrt(dd(r[1],r[2],S.sx,S.sy))+(t==='hq'||t==='citadel'?45:t==='outpost'?30:HV5R[t]?0:60)+(r[4]?15:0);if(s<bs){bs=s;b=r;bid=+k}}
+return b?[b[1],b[2],bid]:null}
+function hv5Owns(A,tg){const Q5=hvQ5();if(!Q5.sg||!G.vxOn)return false;const S=hv5S(A);if(G.t-S.oT>=4){S.oT=G.t;S.oB=hv5Base(A,Q5)}const B=S.oB;
+return!!B&&!B.est&&dd(tg[0],tg[1],B.x,B.y)<150*150}
+function hv5Busy(A){const S=A.v5;return!!(S&&(S.ph==='bomb'||S.ph==='wave'||S.ph==='heal'||S.ph==='mass'&&hv4Met()))}
+function hv5Stop(A){const S=hv5S(A);if(S.ph)S.ph=''}
+function hv5Go(A,S,ph){S.ph=ph;S.t0=G.t;S.fl=0;S.n[ph]=(S.n[ph]|0)+1}
+function hv5Army(A,Q,main,myP,R,hold){const Q5=hvQ5(),S=hv5S(A),now=G.t,F=HVA;if(!Q5.sg||!G.vxOn||main.length<4)return false;
+if(now-S.bT>=4||!S.ph){S.bT=now;const B=hv5Base(A,Q5);if(!B){if(S.ph)S.ph='';return false}
+S.bx=B.x;S.by=B.y;S.est=B.est;const st=hv5Stage(A,B);S.sx=st[0];S.sy=st[1];S.ux=st[2];S.uy=st[3]}
+if(!S.ph)hv5Go(A,S,'mass');
+const T=[],U=[];for(const e of main)(e.type==='titan'||e.type==='tswell'?T:U).push(e);
+const fp=S.fp?hvById(S.fp):null,hx=fp&&fp.prog>=1?fp.x:R[0],hy=fp&&fp.prog>=1?fp.y:R[1];
+let hp=0;for(const e of main)hp+=e.hp/e.mhp;hp/=main.length;
+switch(S.ph){
+case'mass':case'heal':{
+const atH=S.ph==='heal'&&!(fp&&fp.prog>=1),px=atH?hx:S.sx,py=atH?hy:S.sy;
+hvGo(A,main.filter(e=>e.type!=='tswell'&&dd(e.x,e.y,px,py)>40*40),px,py,S.ph==='heal'&&now-S.t0<20?'move':'amove');
+let near=0;for(const e of main)if(dd(e.x,e.y,px,py)<70*70)near++;
+const swell=T.some(e=>e.type==='tswell'),full=F.sup>=F.cap*Q5.full-2,win=now-S.win<40,lim=now-S.t0>(S.ph==='heal'?Q5.massT*.7:Q5.massT);
+if(hold)return true;
+const ready=(win&&myP>=Q.minP)||(!swell&&near>=main.length*.75&&(full&&hp>=Q5.heal||lim)&&myP>=Q.minP);
+if(!ready)return true;
+if(win)S.n.win++;
+if(!win&&Q5.bombT&&!S.est&&T.some(e=>e.type==='titan')){hv5Go(A,S,'bomb');return true}
+hv5Go(A,S,'wave');S.p0=myP;S.w++;S.tg=0;return true}
+case'bomb':{
+const tg=hv5Target(A,S),ti=T.filter(e=>e.type==='titan');if(!ti.length||!tg||now-S.t0>Q5.bombT){hv5Go(A,S,'wave');S.p0=myP;S.w++;S.tg=0;return true}
+hvGo(A,ti,tg[0],tg[1],'amove');
+const gx=S.sx-S.ux*14,gy=S.sy-S.uy*14;hvGo(A,U.filter(e=>dd(e.x,e.y,gx,gy)>45*45),gx,gy,'amove');
+if(myP<S.p0*.7&&S.p0){hv5Go(A,S,'wave');S.p0=myP;S.w++;S.tg=0}
+if(!S.p0)S.p0=myP;return true}
+case'wave':{
+if(myP<S.p0*Q.retK||now-S.t0>170){hv5Go(A,S,'heal');hvGo(A,main,fp&&fp.prog>=1?fp.x:R[0],fp&&fp.prog>=1?fp.y:R[1],'move');return true}
+let tg=S.tg&&A.iv.b[S.tg]?[A.iv.b[S.tg][1],A.iv.b[S.tg][2],S.tg]:null;if(!tg){tg=hv5Target(A,S);if(tg)S.tg=tg[2]}
+if(!tg){// nothing known left at the base: on to its centre, then the normal pushes take over
+if(dd(S.bx,S.by,...(hvCen(main)||[0,0]))<50*50){S.ph='';return false}tg=[S.bx,S.by,0]}
+if(T.length)hvGo(A,T.filter(e=>e.type==='titan'),tg[0],tg[1],'amove');
+if(!Q5.flank||U.length<8){hvGo(A,U,tg[0],tg[1],'amove');return true}
+const g1=[],g2=[];for(const e of U)((e.id&1)?g2:g1).push(e);
+let bx=S.sx-tg[0],by=S.sy-tg[1];const bl=Math.hypot(bx,by)||1;bx/=bl;by/=bl;const a=(S.w&1?1:-1)*.96,ca=Math.cos(a),sa=Math.sin(a);
+const fx=clamp(tg[0]+(bx*ca-by*sa)*55,8,WW-8),fy=clY(tg[1]+(bx*sa+by*ca)*55,8),c2=hvCen(g2);
+hvGo(A,g1,tg[0],tg[1],'amove');
+if(now-S.t0<14&&c2&&dd(c2[0],c2[1],fx,fy)>28*28&&!S.fl)hvGo(A,g2,fx,fy,'amove');else{S.fl=1;hvGo(A,g2,tg[0],tg[1],'amove')}
+return true}}
+return false}
+function hv5Turn(A,Q){const Q5=hvQ5(),S=hv5S(A),F=HVA,now=G.t;if(!G.vxOn)return;
+const T=A.thr;if(T&&T.on){if(T.home){S.dfP=Math.max(S.dfP,T.p);S.dfT=now}if(S.ph==='wave'||S.ph==='bomb')hv5Go(A,S,'mass')}
+else if(Q5.win&&S.dfP>=6&&now-S.dfT>3){const myP=hvPow(F.army);if(myP>=S.dfP*1.2&&myP>=Q.minP)S.win=now;S.dfP=0}
+if(Q5.dodge)hv5Dodge(A);
+hv5Fire(A,Q5,S);
+hv5Titans(A,Q,Q5,S);
+if(S.ph&&S.ph!=='wave'&&now-S.pT>=6){S.pT=now;hv5Fwd(A,Q,Q5,S)}}
+function hv5Dodge(A){const F=HVA,now=G.t;for(const s of G.dir.strikes){if(s.hv5)continue;const L=[];
+for(const e of F.army){if(e.dead||e.bur||e.type==='tswell'||e.hvDg>now)continue;const m=s.r+e.r+3;if(dd(e.x,e.y,s.x,s.y)<m*m)L.push(e)}
+if(!L.length)continue;if(!hvAct(A,1))return;s.hv5=1;hv5S(A).n.dodge++;
+for(const e of L){let dx=e.x-s.x,dy=e.y-s.y,dl=Math.hypot(dx,dy);if(dl<1){const a=e.id*2.4;dx=Math.cos(a);dy=Math.sin(a);dl=1}
+e.ord='move';e.tx=clamp(s.x+dx/dl*(s.r+e.r+12),6,WW-6);e.ty=clY(s.y+dy/dl*(s.r+e.r+12),6);e.gx=e.tx;e.gy=e.ty;e.tgt=null;e.grp=0;e.fk=0;e.ptx=NaN;e.hvDg=now+s.t+.4}}}
+function hv5Cov(A,x,y){const iv=A.iv;for(const k in iv.b){const b=iv.b[k],r=HV5R[b[0]];if(r&&r<120&&dd(x,y,b[1],b[2])<r*r)return true}return false}
+function hv5Fire(A,Q5,S){if(!Q5.fire)return;const F=HVA,now=G.t;if(now-(S.fT||0)<Q5.fire)return;S.fT=now;const sh=[];
+for(const o of ENTS){if(o.dead||o.t!==1||o.sp||o.d.bld||o.d.fly||!o.tgt)continue;const g=o.tgt;if(g.dead||g.t!==0||g.d.bld||g.sp)continue;
+const sg=(g.s.sight||40)*.9;if(dd(o.x,o.y,g.x,g.y)<sg*sg||!fogVisE(0,o))continue;if(S.ph!=='wave'&&hv5Cov(A,o.x,o.y))continue;sh.push(o)}
+let k=0;for(const o of sh){if(k>=3)break;const L=[];
+for(const e of F.army){if(e.dead||e.hvr||e.bur||e.type==='titan'||e.type==='tswell'||e.hvDg>now||e.hvF>now)continue;
+if(e.tgt&&!e.tgt.dead&&e.tgt.t===1&&!e.tgt.d.bld)continue;if(dd(e.x,e.y,o.x,o.y)>110*110)continue;L.push(e)}
+if(!L.length||!hvGo(A,L,o.x,o.y,'amove'))continue;k++;S.n.fire=(S.n.fire|0)+1;for(const e of L)e.hvF=now+6}}
+function hv5Titans(A,Q,Q5,S){if(G.lv<BRTI.lv||A.c%3)return;const F=HVA,hv=F.have;
+let want=(S.ph&&S.ph!=='wave'?Q5.tiN:0)+(Q5.tiK&&G.bio>Q5.tiK?Math.floor(G.bio/Q5.tiK):0);want=Math.min(want,BRTI.max);
+if((hv.titan|0)+(hv.tswell|0)>=want||G.bio<BRTI.cost+A.res+Q5.tiB)return;
+const px=S.ph?S.sx:F.home[0],py=S.ph?S.sy:F.home[1];let b=null,bs=1e18;
+for(const e of F.army){if(e.type!=='brute'||e.hvr||e.hp<e.mhp*.7||brCanSwell(e)||e.tgt&&!e.tgt.dead&&e.tgt.t===1)continue;
+if(hvPowSeen(e.x,e.y,70)>.5)continue;const s=dd(e.x,e.y,px,py);if(s<bs){bs=s;b=e}}
+if(b&&hvAct(A,1)&&brSwell(b,1)){S.n.swell++;hv.titan=(hv.titan|0)+1}}
+function hv5Fwd(A,Q,Q5,S){if(!Q5.fwd||S.est)return;const F=HVA;let fp=S.fp?hvById(S.fp):null;if(fp&&(fp.type!=='pit'||fp.t!==0))fp=null;
+const ax=S.sx+S.ux*14,ay=S.sy+S.uy*14;
+if(!fp){S.fp=0;for(const b of F.blds)if(b.type==='pit'&&dd(b.x,b.y,ax,ay)<45*45){fp=b;S.fp=b.id;break}}
+if(!fp){if(G.bio<DEF.pit.cost+A.res+60||G.t-S.sT<40)return;const sp=hvSpot('pit',ax,ay);if(!sp||dd(sp[0],sp[1],ax,ay)>50*50)return;
+const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;S.sT=G.t;if(brBuildAt('pit',sp[0],sp[1],dr))S.n.fpit++;return}
+if(fp.prog<1||!(fp.cr>=20))return;let n=0;for(const t of F.towers)if(dd(t.x,t.y,fp.x,fp.y)<60*60)n++;for(const s of F.sites)if(s.type==='tower'&&dd(s.x,s.y,fp.x,fp.y)<60*60)n++;
+if(n>=Q5.fwT||G.bio<DEF.tower.cost+A.res+60)return;
+const sp=hvPlace('tower',(px,py)=>Math.sqrt(dd(px,py,S.sx,S.sy))+(dd(px,py,fp.x,fp.y)>55*55?999:0));if(!sp||dd(sp[0],sp[1],fp.x,fp.y)>55*55)return;
+const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(!dr||!hvAct(A,2))return;if(brBuildAt('tower',sp[0],sp[1],dr))S.n.ftw++}
+function hv5SacB(){const Q5=hvQ5();return Q5.sacK?Math.min(Q5.sacX,Math.floor(Math.max(0,G.bio-600)/Q5.sacK)):0}
+function hv5TwB(){const Q5=hvQ5();return Q5.twK?Math.min(Q5.twX,Math.floor(Math.max(0,G.bio-600)/Q5.twK)):0}
+function hv5Intel(){const A=G.hv||{},S=A.v5||{};let ti=0,ts=0;for(const e of ENTS)if(!e.dead&&e.t===0){if(e.type==='titan')ti++;else if(e.type==='tswell')ts++}
+return{ph:S.ph||'',w:S.w|0,base:S.bx?[Math.round(S.bx),Math.round(S.by)]:null,stage:S.sx?[Math.round(S.sx),Math.round(S.sy)]:null,est:S.est|0,titan:ti,tswell:ts,n:Object.assign({},S.n||{})}}
 const FC=8,FOGLIN=20,FOGRV=2.5,FOGCR=14,FOGEXA=.56,FOGUNA=.93;
 const FOG={G:null,w:0,h:0,v:[null,null],ex:[null,null],lin:null,cr:null,cb:null,crT:-99,t:0,a:null,cv:null,cx:null,img:null,
 tmp:[],gh:new Map(),idm:new Map(),svT:0,vt:-2,hs:0};
@@ -10296,7 +10523,7 @@ const KBDEF=[
 ['v','WHILE PLACING A WALL','place',[['wrot','ROTATE WALL','KeyO','D-PAD','wrot'],['wgate','FENCE OR GATE','KeyI','D-PAD','wgate']]],
 ['b','SELECT AND VIEW','',[['queen','QUEEN','KeyQ','D-PAD','queen'],['drone','DRONES','KeyC','D-PAD','drone'],['larva','LARVAE','KeyL','D-PAD','larva'],['bug','UNDERHIVE VIEW','KeyU','LT+RB','ugview']]],
 ['b','HIVE','',[['egg','LAY EGG','KeyE','X','egg'],['autolay','AUTO-LAY','KeyI','D-PAD','autolay'],['evolve','EVOLVE','KeyV','D-PAD','evolve'],['ovg','OVERGROW','KeyO','D-PAD','tovg']]],
-['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard']]]];
+['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard'],['titan','BILE TITAN','KeyJ','D-PAD','titan']]]];
 const KBA=[],KBI={},KBKNOWN={rfcall:1};
 for(const[s,sec,c,rows]of KBDEF)for(const r of rows){const p=r[4].split(':'),o={id:r[0],nm:r[1],k:r[2],pd:r[3],s:s,sec:sec,c:c,act:p[0],arg:p.length>1?p[1]:undefined};
 if(/^pan/.test(o.id))o.pan=o.id.slice(3);if(/^s[123]$/.test(o.id))o.spd=+o.id[1];if(o.id==='zin'||o.id==='zout')o.rep=1;if(o.act)KBKNOWN[o.act]=1;KBA.push(o);KBI[o.id]=o}
@@ -10463,7 +10690,7 @@ for(const e of DRAW)drawUnder(e,cx,cy);
 if(G.tp)drawPlans(cx,cy);
 terDrawBegin(cx,cy);for(const e of DRAW){if(e.sk>=TER.vk)terDrawTo(e.sk);drawEnt(e,cx,cy,t)}terDrawTo(1e9);// rocks and trees sorted in with the units
 if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
-projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
+projDraw(cx,cy);if(typeof brBombDraw==='function')brBombDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
 hwMotes(cx,cy,dt);// drifting dust, fireflies, snow, sand, embers by planet look (01g)
 fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof ugDrawDark==='function')ugDrawDark(cx,cy);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
 for(const e of DRAW)drawBars(e,cx,cy);
@@ -10684,7 +10911,7 @@ const HELPS=[
 ['i_skull','WITH NO MOTHERSHIP LEFT THE BOARD GIVES UP AND THE BROOD WINS THE SYSTEM. YOU WIN IT WHEN YOU HOLD '+CVXWIN+' WORLDS (HALF OF A SMALLER SYSTEM) AND THE BROOD NO MORE, OR WHEN IT HOLDS NO WORLD. THE MAP SHOWS VERTX 3/'+CVXWIN+'.'],
 ['seedstone','YOU ATTACK FROM ORBIT WITH DROPSHIPS. THE BROOD ATTACKS YOUR WORLDS WITH A METEOR SHOWER: DEFEND WITH YOUR BASE AND THE MOTHERSHIP OVERHEAD.']]},
 {t:'KNOW THE BROOD',l:[['skitter','SKITTERS SWARM: FLAMERS AND ARC TROOPERS MELT THEM.'],['brute','BRUTES AND THE QUEEN ARE BIG: SNIPERS HIT THEM HARD. ROYAL BROOD GUARD THE QUEEN AND SHRUG OFF THEIR FIRST HITS.'],
-['borer','BORERS TUNNEL UNDER FENCES AND WRECK BUILDINGS.'],['reaver','AN ASCENDED HEART BREEDS SUPER BROODS THAT FLY UP TO YOUR MOTHERSHIP. BRING TROOPS THAT HIT FLYERS, AND WARHAWKS.'],
+['borer','BORERS TUNNEL UNDER FENCES AND WRECK BUILDINGS.'],['titan','BILE TITANS SHELL YOUR BASE FROM RANGE '+DEF.titan.rng+'. A GREEN RING MARKS WHERE THE BILE LANDS: MOVE. STRIKE THEM, OR SEND TROOPS: THEY ONLY SHELL BUILDINGS.'],['reaver','AN ASCENDED HEART BREEDS SUPER BROODS THAT FLY UP TO YOUR MOTHERSHIP. BRING TROOPS THAT HIT FLYERS, AND WARHAWKS.'],
 ['empress|queen8','THE EMPRESS OF THE BROOD DREADCROWN CAN TURN NEARBY TROOPS AGAINST YOU FOR 20 S: SPREAD OUT.'],['drone','THE HIVE SEES EVERYTHING ON ITS CREEP.']]}]},
 {nm:'XENOBROOD',sh:'BROOD',sub:'THE BROOD',c:'#ff8fd0',ic:'queen1',p:[
 {t:'THE HUNT',l:[['queen3','YOU ARE THE ALIEN QUEEN. IF SHE DIES, A NEW QUEEN HATCHES AT THE HIVE HEART 75 SECONDS LATER.'],
@@ -10709,6 +10936,7 @@ const HELPS=[
 ['i_crest','THE QUEEN LEVELS UP AS THE HIVE THRIVES (8 LEVELS): NEW CASTES AND POWERS.']]},
 {t:'CASTES',l:[['skitter','SKITTER: CHEAP, FAST BITER. STRONG IN SWARMS.'],['spitter','SPITTER (LV2): SPITS ACID FROM RANGE. HITS FLYERS.'],['brute','BRUTE (LV3): HUGE AND ARMORED. SMASHES WALKERS.'],
 ['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND FENCES AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],
+['titan','BILE TITAN (LV4): SELECT BRUTES, TAP TITAN (KEY $titan). '+BRTI.cost+' BIOMASS, AT MOST '+BRTI.max+'. IT ROOTS '+BRTI.t+' S TO SWELL, THEN LOBS BILE '+DEF.titan.rng+' FAR AT BUILDINGS ONLY: X'+DEF.titan.vsBld+' DAMAGE, THE SPLASH HURTS TROOPS NEAR THEM.'],
 ['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
 {t:'HIVE BUILDINGS',l:[['sac','BROOD SAC: +6 SUPPLY AND ONE MORE LARVA SLOT.'],['pit','GUT PIT: PLANT IT ANYWHERE, EVEN OFF CREEP. DRONES DROP BIOMASS HERE. GROWS NEW CREEP.'],
 ['tower','SPORE TOWER: SHOOTS SPORES AT GROUND AND AIR. VENOM STRAINS IN THE UPGRADE TREE UNLOCK TOWER II ('+BLDC.tow[2].cost+' BIOMASS) AND III ('+BLDC.tow[3].cost+', QUEEN LV4): SELECT A TOWER, TAP EVOLVE.'],
@@ -10745,7 +10973,7 @@ const HELPS=[
 {t:'KEYBOARD',l:[['','BOTH: $tpause PAUSES, $s1 $s2 $s3 SPEED, ARROWS OR $panu $panl $pand $panr PAN, $zin $zout $zreset ZOOM, RIGHT-CLICK MOVES OR ATTACKS, ESC CANCELS, $menu MENU, $army ARMY, $hold HOLD, $stop STOP, $sky SKY.'],
 ['','BUILD: $build OPENS THE BUILD MENU, THEN 1-9 PICK A BUILDING (LEFT TO RIGHT), $place PLACES IT. $bup UPGRADES THE SELECTED STRUCTURE, $sell SELLS IT (PRESS TWICE).'],
 ['marine','VERTX: $ship SHIP, $eng ENGINEERS, $cp COMMAND POST, $vclear CLEAR, $demol DEMOLISH, $vug UNDERHIVE VIEW, $strike STRIKE, $pod POD, $medevac MEDEVAC, $stim STIM, $rally RALLY, $jload LOAD AND $junload UNLOAD A JEEP. PLACING A WALL: $wrot ROTATES IT, $wgate MAKES IT A GATE.'],
-['skitter','BROOD: $egg EGG, $autolay AUTO-LAY, $larva LARVAE, $drone DRONES, $queen QUEEN, $evolve EVOLVE, $ovg OVERGROW, $scream SCREAM, $frenzy FRENZY, $dominion DOMINION, $bug UNDERHIVE VIEW, $guard ROYAL GUARD MODE.'],
+['skitter','BROOD: $egg EGG, $autolay AUTO-LAY, $larva LARVAE, $drone DRONES, $queen QUEEN, $evolve EVOLVE, $ovg OVERGROW, $scream SCREAM, $frenzy FRENZY, $dominion DOMINION, $bug UNDERHIVE VIEW, $guard ROYAL GUARD MODE, $titan BILE TITAN (SELECT BRUTES).'],
 ['@#4fe3ff','UNIVERSE MAP: ARROWS PICK A WORLD, ENTER ATTACKS OR CLAIMS, H HOLDS, C CLAIMS, U UPGRADE TREE, V VIEWS A WORLD. SETTLING: $frauto AUTO, $frok COMPLETE.'],
 ['flag','CAMPAIGN: $bup CALLS REINFORCEMENTS WHEN THEY ARE OFFERED AND NOTHING IS SELECTED. MENUS: LEFT AND RIGHT TURN PAGES, UP AND DOWN SCROLL, ESC GOES BACK.'],
 ['','OPTIONS > KEYBINDS (ALSO IN THE MENU) CHANGES ANY KEY ABOVE. THIS PAGE SHOWS YOUR KEYS.',UIC.dim]]},

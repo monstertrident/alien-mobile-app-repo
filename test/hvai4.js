@@ -3,8 +3,11 @@
 // Empress (difficulty sets how big a catch it waits for), FILL before a fight, the tier capacity bonus, meteor invasions
 // (holds at the seed, towers at once, the fungus by the seed is its near fungus), group orders that do not re-order units
 // that already have them, the campaign's brood turn (meteors from its best-tier world), and VERTX watch towers and jeeps.
+// v4.1 SIEGE: the BILE TITAN (button, key J, shelling out of reach), the siege plan (staging out of reach, titans by the
+// TITAN rules, the wave), stepping out of strike markers, charging snipers, and the bank (extra towers and sacs).
 // usage: node test/hvai4.js   (exit 1 on a failed check)
 const ROOT = require('path').resolve(__dirname, '..');
+const BRTI_COST = 150;// BRTI.cost in src/07d_brood.js
 const { chromium } = require('playwright');
 let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m + (x !== undefined ? '  ' + JSON.stringify(x) : '')); if (!c) fails++ };
 (async () => {
@@ -142,6 +145,75 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
       return { inside: inside, foc: foc, dead: j.dead ? 1 : 0, t: Math.round(t), out: M.filter(e => !e.dead && !e.hid).length + M.filter(e => e.dead).length, i: hv4Intel() } });
     ok(r.inside >= 4 && r.foc >= 3 && r.i.jk >= 1, 'JEEP: the brood at the hive focus the jeep (' + r.foc + ' at once)', r);
     ok(r.dead === 1 && r.out === 6, 'JEEP: it is shot down and its passengers are out (' + r.t + ' s)', r);
+  }
+  // ---------- 12. BILE TITAN (v4.1): the TITAN button and key J swell brutes; a titan shells a turret out of its reach ----------
+  {
+    await p.evaluate(() => XBT.start(1, 21, 0));
+    const r0 = await R(() => { G.vxHold = 1; G.lv = 4; G.bio = 2000; G.tut = -1; recalcEff(); const q = G.queen; for (let i = 0; i < 6; i++) spawn('sac', q.x - 60 + i * 14, q.y - 40).prog = 1;
+      const B = []; for (let i = 0; i < 3; i++) { const e = spawn('brute', q.x + 10 + i * 12, q.y + 30); e.ord = 'idle'; e.gx = e.x; e.gy = e.y; B.push(e) } selectOnly(B); SCR = ''; UI.banner = null; return { bio: G.bio } });
+    await p.waitForTimeout(400); r0.btn = await p.evaluate(() => XBT.btns().some(x => x.act === 'titan') ? 1 : 0);
+    await p.keyboard.press('KeyJ'); await p.waitForTimeout(150);
+    const r = await R(() => { const sw = ENTS.filter(e => !e.dead && e.type === 'tswell').length, bio = G.bio; XBT.sim(13, 1 / 30);
+      const T = ENTS.filter(e => !e.dead && e.type === 'titan'); if (!T.length) return { sw: sw, bio: bio, ti: 0 }; const t0 = T[0];
+      for (const e of T) { e.ord = 'idle'; e.gx = e.x; e.gy = e.y }
+      const tu = spawn('turret', clamp(t0.x + 84, 20, WW - 20), t0.y); tu.prog = 1; G.blkDirty = 1; fogReveal(0, tu.x, tu.y, 12, 30);
+      const h0 = tu.hp, ti0 = T.map(e => e.hp); XBT.sim(12, 1 / 30);
+      const safe = T.every((e, i) => !e.dead && e.hp >= ti0[i] - 1), lobs = G.brTiS | 0;
+      // buildings only: a marine in reach (no building near) draws no bile
+      if (!tu.dead) killE(tu); const m = spawn('marine', clamp(t0.x + 70, 20, WW - 20), t0.y); m.ord = 'hold'; m.gx = m.x; m.gy = m.y; fogReveal(0, m.x, m.y, 12, 30); XBT.sim(8, 1 / 30);
+      return { sw: sw, bio: bio, ti: T.length, hit: Math.round(h0 - (tu.dead ? 0 : tu.hp)), dead: tu.dead ? 1 : 0, safe: safe, lobs: lobs, troopLobs: (G.brTiS | 0) - lobs, i: brState().titan } });
+    ok(r0.btn === 1, 'TITAN: the button shows with brutes selected at queen lv4', r0);
+    ok(r.sw === 3 && Math.round(r0.bio - r.bio) === 3 * BRTI_COST, 'TITAN: key J swells the 3 selected brutes and takes ' + BRTI_COST + ' biomass each', r);
+    ok(r.ti === 3 && r.lobs >= 3 && (r.hit > 100 || r.dead), 'TITAN: after the swell the titans shell a turret 84 px away', r);
+    ok(r.safe, 'TITAN: the turret (reach 44) cannot answer the titans', r);
+    ok(r.troopLobs === 0, 'TITAN: it shells buildings only (no bile at a marine in reach)', r);
+  }
+  // ---------- 13. SIEGE (v4.1): a fortified base the hive has seen: staging out of reach, titans, a wave; by the rules ----------
+  {
+    await p.evaluate(() => XBT.startH(1, 23, 2)); await R(() => { G.vxd = 1; return 1 });
+    const r = await R(() => { window.__SW = []; const s0 = brSwell; brSwell = function (e, q) { const w = brCanSwell(e), b = G.bio, v = s0(e, q); __SW.push({ w: w, v: v ? 1 : 0, paid: Math.round(b - G.bio) }); return v };
+      const v0 = vxAI; vxAI = function () { };// VERTX stands still: this checks the hive's plan
+      const h = G.heart, a = Math.atan2(HVA.front[1], HVA.front[0]); let bx = 0, by = 0;
+      for (let d = 260; d > 180 && !bx; d -= 10) { const x = Math.round(h.x + Math.cos(a) * d), y = Math.round(h.y + Math.sin(a) * d); if (x > 50 && y > 50 && x < WW - 50 && y < WH - 50 && !inPool(x, y)) { bx = x; by = y } }
+      const D = []; const add = (t, x, y) => { const e = spawn(t, x, y); e.prog = 1; D.push(e); return e };
+      add('hq', bx, by); for (let k = 0; k < 8; k++) add('turret', Math.round(bx + Math.cos(k * TAU / 8) * 34), Math.round(by + Math.sin(k * TAU / 8) * 30)); add('pylon', bx - 16, by + 44); add('pylon', bx + 16, by - 44); G.blkDirty = 1; if (G.h) { vxHQ(); vxCPCache() }
+      G.lv = 5; G.bio = 3000; recalcEff(); for (let i = 0; i < 6; i++) { const e = spawn('sac', h.x - 50 + i * 14, h.y - 34); e.prog = 1 }
+      const R0 = hvRally(); for (let i = 0; i < 18; i++) { const e = spawn(i < 6 ? 'brute' : 'spitter', R0[0] + rr(-20, 20), R0[1] + rr(-20, 20)); e.gx = e.x; e.gy = e.y }
+      fogReveal(0, bx, by, 60, 3); G.stats.time = Math.max(G.stats.time, 900);
+      let st = null, cov = 99, wave = 0, swell = 0;
+      for (let i = 0; i < 30 * 240 && !G.over; i++) { update(1 / 30); const S = G.hv.v5;
+        if (S && S.ph && S.sx && !st) { st = [S.sx, S.sy]; for (const e of D) { const m = Math.sqrt(dd(S.sx, S.sy, e.x, e.y)) - (e.type === 'hq' ? 70 : 58); cov = Math.min(cov, m) } }
+        if (S && S.ph === 'wave') wave = 1; if (S) swell = S.n.swell; if (wave && swell) break }
+      vxAI = v0; brSwell = s0; return { st: st, cov: Math.round(cov), wave: wave, swell: swell, sw: __SW, i: hv5Intel(), t: Math.round(G.t) } });
+    ok(r.st && r.cov >= 20, 'SIEGE: the army masses at a staging point out of reach of every defence it saw (' + r.cov + ' px spare)', r.i);
+    ok(r.swell >= 1 && r.sw.length >= 1 && r.sw.every(x => x.w === '' && x.v === 1 && x.paid === BRTI_COST), 'SIEGE: brutes swell into titans through the TITAN rules, paid in full', r.sw.slice(0, 4));
+    ok(r.wave === 1, 'SIEGE: the wave goes in (' + r.t + ' s)', r.i);
+  }
+  // ---------- 14. a strike marker on the army: the broods in it step out; a sniper out of their sight: they charge it ----------
+  {
+    await p.evaluate(() => XBT.startH(1, 24, 2)); await R(() => { G.vxd = 1; return 1 });
+    const r = await R(() => { const v0 = vxAI; vxAI = function () { }; const R0 = hvRally(), U = [];
+      for (let i = 0; i < 8; i++) { const e = spawn('spitter', R0[0] + rr(-8, 8), R0[1] + rr(-8, 8)); e.gx = e.x; e.gy = e.y; U.push(e) }
+      for (let i = 0; i < 30; i++) update(1 / 30);
+      const c = hvCen(U); G.dir.strikes.push({ x: c[0], y: c[1], t: 2.2, r: 18, m: 1 }); let inS = 99;
+      for (let i = 0; i < 66; i++) { update(1 / 30); const s = G.dir.strikes[0]; if (s && s.t < .25) { inS = 0; for (const e of U) if (!e.dead && dd(e.x, e.y, c[0], c[1]) < (18 + e.r) * (18 + e.r)) inS++ } }
+      const dg = hv5Intel().n.dodge | 0;
+      // a sniper 66 px from a fresh brood group (their sight is 52, its reach 72): it shoots, they charge
+      const R1 = [clamp(G.heart.x + HVA.front[0] * 130, 30, WW - 100), clamp(G.heart.y + HVA.front[1] * 130, 30, WH - 30)], g = []; for (let i = 0; i < 6; i++) { const e = spawn('spitter', R1[0] + rr(-2, 2), R1[1] + rr(-2, 2)); e.gx = e.x; e.gy = e.y; g.push(e) }
+      for (let i = 0; i < 15; i++) update(1 / 30); let mx = -1e9; for (const e of g) mx = Math.max(mx, e.x);
+      const sn = spawn('sniper', clamp(mx + 66, 10, WW - 10), R1[1]); sn.ord = 'hold'; sn.gx = sn.x; sn.gy = sn.y;
+      let t = 0; for (; t < 20 && !sn.dead; t += 1 / 30) update(1 / 30);
+      vxAI = v0; return { inS: inS, dodge: dg, fire: hv5Intel().n.fire | 0, snDead: sn.dead ? 1 : 0, t: Math.round(t) } });
+    ok(r.dodge >= 1 && r.inS <= 2, 'DODGE: the broods in a visible strike marker step out before it lands (' + r.inS + ' of 8 still in)', r);
+    ok(r.fire >= 1 && r.snDead === 1, 'FIRE: broods shot from beyond their sight charge the sniper and kill it (' + r.t + ' s)', r);
+  }
+  // ---------- 15. the bank: spare biomass buys extra spore towers and brood sacs (NORMAL), none on EASY ----------
+  {
+    await p.evaluate(() => XBT.startH(1, 25, 2));
+    const r = await R(() => { const o = G.bio; G.bio = 6000; const n = { tw: hv5TwB(), sac: hv5SacB() }; G.bio = o; return n });
+    const e = await R(() => { const o = G.bio, d = G.hvd; G.bio = 6000; G.hvd = 0; const n = { tw: hv5TwB(), sac: hv5SacB() }; G.bio = o; G.hvd = d; return n });
+    ok(r.tw >= 2 && r.sac >= 2, 'BANK: 6000 banked biomass plans extra spore towers and brood sacs on NORMAL', r);
+    ok(e.tw === 0 && e.sac === 0, 'BANK: EASY lets the bank sit (a careless opponent)', e);
   }
   ok(errs.length === 0, 'no page errors', errs.slice(0, 3));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);

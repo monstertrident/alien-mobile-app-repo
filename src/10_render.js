@@ -29,7 +29,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  if(G.tp)drawPlans(cx,cy);
  terDrawBegin(cx,cy);for(const e of DRAW){if(e.sk>=TER.vk)terDrawTo(e.sk);drawEnt(e,cx,cy,t)}terDrawTo(1e9);// rocks and trees sorted in with the units
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
- projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
+ projDraw(cx,cy);if(typeof brBombDraw==='function')brBombDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
  hwMotes(cx,cy,dt);// drifting dust, fireflies, snow, sand, embers by planet look (01g)
  fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof ugDrawDark==='function')ugDrawDark(cx,cy);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
  for(const e of DRAW)drawBars(e,cx,cy);

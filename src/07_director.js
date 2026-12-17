@@ -85,7 +85,7 @@ function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return 
 // brood army make-up (fractions) for VERTX counter-picks; the scout probe refreshes G.h.intel with it
 function snapshot(){let sw=0,lg=0,rg=0,air=0,tw=0,ml=0,tot=0;
  for(const e of ENTS){if(e.dead||e.t!==0||e.sp)continue;switch(e.type){case'skitter':sw+=1;ml+=1;tot+=1;break;case'drone':sw+=.2;break;case'spitter':rg+=2;tot+=2;break;
-  case'brute':case'royal':lg+=3;ml+=3;tot+=3;break;case'borer':ml+=2;lg+=1;tot+=2;break;case'reaver':air+=2;sw+=1;tot+=2;break;case'lancer':air+=3;rg+=1;tot+=3;break;case'ultra':air+=4;lg+=6;tot+=8;break;
+  case'brute':case'royal':lg+=3;ml+=3;tot+=3;break;case'titan':case'tswell':lg+=4;rg+=2;tot+=4;break;case'borer':ml+=2;lg+=1;tot+=2;break;case'reaver':air+=2;sw+=1;tot+=2;break;case'lancer':air+=3;rg+=1;tot+=3;break;case'ultra':air+=4;lg+=6;tot+=8;break;
   case'tower':tw+=1;break;case'queen':lg+=G.lv*.1;break}}
  const T=Math.max(5,tot);return{sw:sw/T,lg:lg/T,rg:rg/T,air:air/T,ml:ml/T,tw:tw,tot:tot}}
 // orbital strikes and queued pods tick here (both modes)

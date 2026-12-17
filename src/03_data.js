@@ -13,6 +13,8 @@ const DEF={
  spitter:{t:0,nm:'SPITTER',hp:46,dmg:9,rng:40,cd:1.25,spd:24,r:3,sight:52,sup:2,cost:35,mt:7,pr:'acid',air:1,lv:2},
  brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
  borer:{t:0,nm:'BORER',hp:120,ar:1,dmg:12,rng:4,cd:1.2,spd:14,spdB:18,r:4,sight:44,sup:2,cost:60,mt:9,melee:1,lv:4,vsBld:2.5},
+ titan:{t:0,nm:'BILE TITAN',hp:440,ar:3,dmg:24,spl:14,rng:92,cd:4.5,pr:'glob',spd:11,r:6,sight:90,sup:3,cost:220,big:1,lv:4,vsBld:2.5},// a brute swollen by the TITAN order (07d_brood.js): lobs bile bombs at buildings
+ tswell:{t:0,nm:'SWELLING TITAN',hp:340,ar:2,r:5,sight:40,sup:3,noatk:1,big:1},
  royal:{t:0,nm:'ROYAL BROOD',hp:750,ar:3,dmg:22,rng:5,cd:1.3,spd:20,r:6,sight:46,sup:0,melee:1,big:1},
  empress:{t:0,nm:'BROOD EMPRESS',boss:1,hp:5400,ar:3,dmg:32,spl:14,rng:54,cd:1.15,spd:13,r:11,sight:64,pr:'acid',air:1,big:1},// Dreadcrown queen (07i_elite.js): a 'queen' entity with these stats
  reaver:{t:0,nm:'SKYREAVER',hp:95,dmg:11,rng:4,cd:.8,spd:46,r:3,sight:52,sup:2,cost:90,mt:11,melee:1,fly:1,air:1,sb:1,asc:1},
