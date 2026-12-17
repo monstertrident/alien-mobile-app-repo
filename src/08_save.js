@@ -65,7 +65,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  for(const[e,s]of made){const f=s.f||{};for(const k in f)e[k]=fromJ(f[k],idm);if(s.m)e.mhp=s.m;e.hp=Math.min(e.mhp,s.h);e.ptx=NaN;e.path=null}
  for(const k of refs)G[k]=fromJ(g[k],idm);
  for(const k of['queen','heart','hq','ms'])if(G[k]&&G[k].dead)G[k]=null;if(!Array.isArray(G.aeg))G.aeg=[];
- EID=Math.max(g.eid|0,maxId)+1;terLoad();
+ EID=Math.max(g.eid|0,maxId)+1;terLoad();typeof ugLoad==='function'&&ugLoad();
  creepMark(0,0,WW,WH);creepFlush();rebuildBlockS();
  if(g.cam){CAM.x=g.cam[0];CAM.y=g.cam[1]}clampCam();
  cmpLoadData(o.cmp===undefined?null:o.cmp);

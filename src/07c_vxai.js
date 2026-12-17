@@ -79,7 +79,7 @@ function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=d
  const d=vxaD(),Q=VXQ[Math.min(d,2)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
  const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
  if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
- vxaFrame(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
+ vxaFrame(A);typeof ugVxTurn==='function'&&ugVxTurn(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
  if(now-A.spT>=1.5){A.spT=now;vxaSpace(A)}
  vxaReinf(A)}
 // spend part of the action budget (APM); false when the commander has no hands free this turn
@@ -370,9 +370,10 @@ function vxaBuyArmy(A,res){const room=hCap()-((VXA.have.engineer|0)?0:1);// keep
 
 // ---------------- the army ----------------
 function vxaCen(l){let x=0,y=0,n=0;for(const e of l)if(!e.dead){x+=e.x;y+=e.y;n++}return n?[x/n,y/n,n]:null}
-function vxaGo(A,l,x,y,mode,force){if(!l.length)return;if(!force&&!vxaAct(A,1))return;aiMove(l,clamp(x,6,WW-6),clamp(y,6,WH-6),mode||'amove')}
+function vxaGo(A,l,x,y,mode,force){if(!l.length)return;if(!force&&!vxaAct(A,1))return;aiMove(l,clamp(x,6,WW-6),clY(y,6),mode||'amove')}
 // where to strike in a siege: an ultra cocoon by the hive, an exposed queen, the heart, a lone queen (heart dead)
 function vxaTarget(A){const iv=A.iv,now=G.t,hA=G.heart&&!G.heart.dead,qA=G.queen&&!G.queen.dead;
+ const ut=typeof ugVxTarget==='function'?ugVxTarget(A):null;if(ut)return ut;// the queen in the underhive (07k_under)
  if(iv.uc&&now-iv.uc[2]<60&&iv.h&&dd(iv.uc[0],iv.uc[1],iv.h[0],iv.h[1])<140*140)return[iv.uc[0],iv.uc[1],'uc'];
  if(qA&&iv.q&&now-iv.q[2]<3&&vxaExposed(A))return[iv.q[0],iv.q[1],'q'];
  if(hA&&iv.h)return[iv.h[0],iv.h[1],'h'];
@@ -390,7 +391,7 @@ function vxaLocal(main){const c=vxaCen(main);if(!c)return[0,0];let b=0,m=0;
 function vxaCanPush(A,myP,est){const Q=vxaQ(),iv=A.iv,now=G.t;if(now<A.pCd||(!iv.h&&!iv.hx&&!iv.q))return false;const p4=vxa4Push(A,myP,est);if(p4>=0)return p4>0;if(VXA.main.length<10)return false;
  const qWin=!(G.queen&&!G.queen.dead)&&G.qT>25&&G.heart&&!G.heart.dead&&iv.h;// the HUD shows the queen dead: the heart is open
  if(qWin&&myP>=est*.6)return true;
- const H=G.heart,hunt=G.queen&&!G.queen.dead&&(!H||H.dead||(H.rg&&H.prog<1))&&iv.q;// the heart is gone: hunt the queen before she regrows it
+ const H=G.heart,hunt=G.queen&&!G.queen.dead&&(!H||H.dead||(H.rg&&H.prog<1))&&(iv.q||(typeof ugVxKnown==='function'&&ugVxKnown(A)));// the heart is gone: hunt the queen before she regrows it
  if(hunt&&myP>=est*.5)return true;if(myP>=est*Q.pushK)return true;
  if(hPop()>=hCap()-3&&myP>=est*.95)return true;
  return!(G.heart&&!G.heart.dead)&&myP>=est*.8}
@@ -408,7 +409,7 @@ function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const
   if(st==='siege'&&G.heart&&!G.heart.dead){const f=G.heart.hp/G.heart.mhp;if(f<A.pH-.04){A.pH=f;A.pHT=now}else if(now-A.pHT>70&&myP<A.p0*.75)st='retreat'}}
  if(st!==A.st){A.st=st;A.sT=now;A.ordT=-99;if(st==='retreat')A.pCd=now+35;if(st==='siege'){A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}
  const med=VXA.med,rp=vxaRally(A);
- if(A.st==='stage'){const tg=vxaTarget(A);if(!tg){A.st='hold';A.ordT=-99}else{const d=vxaHiveDir(A,rp[0],rp[1]);A.sx=(tg[0]-d[0]*115)|0;A.sy=(tg[1]-d[1]*115)|0;
+ if(A.st==='stage'){const tg=vxaTarget(A);if(!tg){A.st='hold';A.ordT=-99}else{const d=vxaHiveDir(A,rp[0],rp[1]);A.sx=(tg[0]-d[0]*115)|0;A.sy=(tg[1]-d[1]*115)|0;if(tg[1]>UGB&&typeof ugVxStage==='function'){const sp=ugVxStage(A,d);A.sx=sp[0];A.sy=sp[1]}
   let n=0;for(const e of main)if(dd(e.x,e.y,A.sx,A.sy)<55*55)n++;if(n>=main.length*.7||now-A.sT>30){A.st='siege';A.sT=now;A.ordT=-99;A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}}
  if(A.st==='retreat'){let n=0;for(const e of main)if(dd(e.x,e.y,rp[0],rp[1])<60*60)n++;if(n>=main.length*.75||now-A.sT>25){A.st='hold';A.sT=now;A.ordT=-99}}
  const force=A.ordT<0;if(!force&&now-A.ordT<2.2)return;A.ordT=now;
@@ -425,7 +426,7 @@ function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const
   if(Q.micro){const sn=main.filter(e=>e.type==='sniper'&&(!e.tgt||e.tgt.dead||e.tgt.d.bld));const c2=vxaCen(sn);if(c2){let tw=null,ts=1e18;for(const o of VXA.seen){if(o.dead||o.type!=='tower')continue;const d2=dd(o.x,o.y,c2[0],c2[1]);if(d2<ts){ts=d2;tw=o}}if(tw&&ts<110*110)vxaAtkL(A,sn,tw)}}break}
  case'retreat':vxaGo(A,main.slice(),rp[0],rp[1],'move',1);break}
  // medics stay a little behind the troops
- if(med.length){const d=vxaHiveDir(A,mx,my),bx=clamp(mx-d[0]*14,6,WW-6),by=clamp(my-d[1]*14,6,WH-6),far=med.filter(e=>dd(e.x,e.y,bx,by)>30*30);if(far.length&&vxaAct(A,.5))aiMove(far,bx,by,A.st==='retreat'?'move':'amove')}}
+ if(med.length){const d=vxaHiveDir(A,mx,my),bx=clamp(mx-d[0]*14,6,WW-6),by=clY(my-d[1]*14,6),far=med.filter(e=>dd(e.x,e.y,bx,by)>30*30);if(far.length&&vxaAct(A,.5))aiMove(far,bx,by,A.st==='retreat'?'move':'amove')}}
 // a building target for walkers in a siege: the heart when in sight, else the nearest seen tower
 function vxaSiegeBld(A,tg){let b=null,bs=110*110;for(const o of VXA.seen){if(o.dead||!o.d.bld||(o.type!=='heart'&&o.type!=='tower'))continue;const s=dd(o.x,o.y,tg[0],tg[1])-(o.type==='heart'?2000:0);if(s<bs){bs=s;b=o}}return b}
 // attack order (same effect as cmdAttack): the units of l that can hit t
@@ -438,7 +439,7 @@ function vxaMicro(A){const Q=vxaQ(),now=G.t,main=VXA.main,hs=G.h;if(!main.length
  if(!Q.micro||!main.some(e=>e.tgt&&!e.tgt.dead&&e.hurt>0))return;
  // badly hurt troops fall back to the nearest medic while the others hold the line
  if(VXA.med.length)for(const e of main){if(A.ap<1)break;if(e.hp>e.mhp*.33||e.hurt<=0||e.type==='mech')continue;const m=vxaNear(VXA.med,e.x,e.y);if(!m)continue;
-  e.vq='w';vxaMv1(e,clamp(m.x+rr(-4,4),4,WW-4),clamp(m.y+rr(-4,4),4,WH-4));A.ap-=.4}
+  e.vq='w';vxaMv1(e,clamp(m.x+rr(-4,4),4,WW-4),clY(m.y+rr(-4,4),4));A.ap-=.4}
  // focus fire: the most valuable visible enemy that can be killed fast (deflecting royals are a waste of shots)
  if(now-A.fT>(Q.micro>=2?1.2:2.4)){A.fT=now;const c=vxaCen(main);let best=null,bs=0;
   for(const o of VXA.seen){if(o.dead||o.hid||o.untarg||o.d.bld||o.s.noatk||o.sp||dd(o.x,o.y,c[0],c[1])>85*85)continue;let v=(o.type==='queen'?3+G.lv*1.5:VXPOW[o.type]||.5)/(o.hp+15);

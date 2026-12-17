@@ -593,10 +593,8 @@ function hwShaft(lx,ly,gx,gy,a,px,py,dark){const c=hwShaftCv(),L=Math.hypot(gx-l
 // a warm-white copy of a soft shadow sprite (its alpha steps make a dithered light pool)
 const HWPT=new WeakMap();function hwPoolTint(c){let t=HWPT.get(c);if(t)return t;t=tintC(c,'#fff1cc');t.lw=c.lw;t.lh=c.lh;HWPT.set(c,t);return t}
 
-// ---- DOMINION (07i): the crimson tint over the same hi-bit frame the unit is drawn with, and a ring of embers ----
-const HWDT=new WeakMap();
-function hwDomTint(s,fr,left,x,yy,t,e){if(!(typeof hiOn==='function'&&hiOn(s)))return false;const c0=hiS(s,fr,left,false);let c=HWDT.get(c0);if(!c){c=tintC(c0,'#ff5fae');HWDT.set(c0,c)}
- const k=ZM.k,u=1/k;ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);ctx.drawImage(c,hiR(x-s.w/2),hiR(yy+1-s.h+1),s.w,s.h);ctx.globalAlpha=1;
+// ---- DOMINION (07i): embers circling the feet and a pixel crown at the screen's own resolution (the tint is 01e's) ----
+function hwDomAura(s,x,yy,t,e){if(!hwFxOn())return false;const k=ZM.k,u=1/k;
  // embers circling the feet, a small crown of three pixels above the head
  ctx.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const a=t*1.6+i/6*TAU+e.id,r=e.r+2,ex=x+Math.cos(a)*r,ey=yy+Math.sin(a)*r*.45-1,fl=.5+.5*Math.sin(t*9+i*2);
   ctx.globalAlpha=fl;ctx.fillStyle=i%2?'#ff5fae':'#ffb3dc';ctx.fillRect(Math.round(ex*k)*u,Math.round(ey*k)*u,u*2,u*2)}

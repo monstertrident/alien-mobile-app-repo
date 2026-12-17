@@ -218,7 +218,7 @@ function elDrawEnt(e,x,y,t,left,wh){elSync();elArtOK();
  if(e.type==='commander'){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=mv?((t*7+e.id*.37)|0)%2:0;
   if(e.sel||UI.info===e){ctx.globalAlpha=.35;ctx.fillStyle='#ffd25a';const n=40;for(let i=0;i<n;i++){const a=i/n*TAU+t*.4;ctx.fillRect(rnd(x+Math.cos(a)*ELC.rallyR-.5),rnd(y+Math.sin(a)*ELC.rallyR*.6-.5),1,1)}ctx.globalAlpha=1}
   ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25+.1*Math.sin(t*4);const g=glowSpr(5,'#ffd25a'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(y-5-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-  dS('commander',fr,x,y+1,left,wh);if(((t*2)|0)%2===0){ctx.fillStyle='#ffd25a';ctx.fillRect(rnd(x-.5),rnd(y-10),1,1)}return true}
+  dS('commander',typeof hvxFr==='function'?hvxFr(e,'commander',fr,t,mv):fr,x,y+1,left,wh);if(((t*2)|0)%2===0){ctx.fillStyle='#ffd25a';ctx.fillRect(rnd(x-.5),rnd(y-10),1,1)}return true}
  return false}
 function elDrawEmp(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=mv?4+((t*5+e.id)|0)%2:ELIDLE[((t*3+e.id)|0)%6],yy=y-e.z;
  ctx.globalCompositeOperation='lighter';const rdy=G.el&&G.el.dcd<=0;ctx.globalAlpha=.22+.08*Math.sin(t*2.4);let g=glowSpr(e.r+12,G.frz>0?'#ff3b4a':'#c0204a'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(yy-e.r-4-gw/2));
@@ -231,7 +231,7 @@ function elDrawEmp(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=
  ctx.globalAlpha=.5+.3*Math.sin(t*5+1);g=glowSpr(2,'#ff2a4a');gw=g.lw||g.width;dImg(g,rnd(ox+ex+.5-gw/2),rnd(oy+E[1]+.5-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  if(RUN&&Math.random()<.08)part(e.x+rr(-12,12),e.y-rr(2,10),rr(-3,3),rr(-10,-4),rr(.6,1.1),pick(ELSPK),1,1,0)}
 function elDrawCit(e,x,y,t,wh){const fy=y+Math.round(e.r*.5)+1,fr=((t*2+e.id*.3)|0)%4,s=SPR.citadel;
- dS('citadel',fr,x,fy,false,wh);
+ dS('citadel',typeof hbFr==='function'?hbFr('citadel',fr,t,e.id):fr,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,'citadel',x,fy,t);
  // tower cannons aim at their targets; the bridge lights pulse
  const g=ELC.gun,hd=hdOn();for(let k=0;k<g.n;k++){const gx=x+(k?g.dx:-g.dx),gy=y-g.h+1.5,tg=e['gt'+k];let a=k?-.25:Math.PI+.25;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y+g.h*.3,tg.x-e.x-(k?g.dx:-g.dx));
   const rec=Math.max(0,(e['gc'+k]||0)-g.cd+.25)*8;ctx.fillStyle='#1b2638';if(hd){ctx.strokeStyle='#1b2638';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(a)*(8-rec),gy+Math.sin(a)*(5.6-rec*.7));ctx.stroke();
@@ -243,9 +243,9 @@ function elDrawCit(e,x,y,t,wh){const fy=y+Math.round(e.r*.5)+1,fr=((t*2+e.id*.3)
 function elDrawDom(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=e.d.fly?((t*9+e.id)|0)%2:mv?((t*7+e.id*.37)|0)%2:0,yy=y-e.z,nm=e.type,s=SPR[nm];
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.15*Math.sin(t*6+e.id);const g=glowSpr(e.r+4,'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(yy-e.r-1-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  dS(nm,fr,x,yy+1,left,wh);if(!s)return;
- if(typeof hwDomTint==='function'&&hwDomTint(s,fr,left,x,yy,t,e))return;// over hi-bit art: a tinted copy of the same hi frame (01g)
- const hd=hdOn();let A=EL.tc.get(s);if(!A){A=[];EL.tc.set(s,A)}const ki=((fr|0)*2+(left?1:0))*2+(hd?1:0);let c=A[ki];if(!c){const n=s.f.length,f=((fr|0)%n+n)%n,src=hd?hdS(s,f,left,false):(left?s.l[f]:s.f[f]);c=tintC(src,'#ff5fae');if(hd){c.lw=s.w;c.lh=s.h}A[ki]=c}
- ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);if(hd)ctx.drawImage(c,rnd(x-s.w/2),rnd(yy+1-s.h+1),s.w,s.h);else ctx.drawImage(c,Math.round(x-s.w/2),Math.round(yy+1-s.h+1));ctx.globalAlpha=1;
+ const hd=hdOn();if(!(typeof hvxTint==='function'&&hvxTint(s,fr,x,yy+1,left,t,e))){let A=EL.tc.get(s);if(!A){A=[];EL.tc.set(s,A)}const ki=((fr|0)*2+(left?1:0))*2+(hd?1:0);let c=A[ki];if(!c){const n=s.f.length,f=((fr|0)%n+n)%n,src=hd?hdS(s,f,left,false):(left?s.l[f]:s.f[f]);c=tintC(src,'#ff5fae');if(hd){c.lw=s.w;c.lh=s.h}A[ki]=c}
+ ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);if(hd)ctx.drawImage(c,rnd(x-s.w/2),rnd(yy+1-s.h+1),s.w,s.h);else ctx.drawImage(c,Math.round(x-s.w/2),Math.round(yy+1-s.h+1));ctx.globalAlpha=1}// HI-BIT tint (01e_hi_vx.js)
+ if(typeof hwDomAura==='function'&&hwDomAura(s,x,yy,t,e))return;// hi-bit embers and crown (01g_hi_world.js)
  const sy=yy-s.h-3+(hd?Math.sin(t*4):Math.round(Math.sin(t*4))),blink=((t*4+e.id)|0)%4;ctx.fillStyle=blink?'#ff5fae':'#ffb3dc';ctx.fillRect(rnd(x-1.5),rnd(sy),1,1);ctx.fillRect(rnd(x-.5),rnd(sy-1),1,1);ctx.fillRect(rnd(x+.5),rnd(sy),1,1)}
 
 // ---------------- art: the Empress, the Command Citadel, the Commander (pixel sprites; HD comes from hdUp) ----------------
@@ -260,7 +260,8 @@ function elArt(){const A=OUT_A,Hh=OUT_H;
  elDef('citadel',Hh,[0,1,2,3].map(elCitRows));
  elDef('commander',Hh,[
   ['..ttt..','.tUyUt.','..uCC..','.XWWWss','XXWUW..','.XTT...','..t.t..'],
-  ['..ttt..','.tUyUt.','..uCC..','.XWWWss','XXWUW..','.XTT...','.t...t.']])}
+  ['..ttt..','.tUyUt.','..uCC..','.XWWWss','XXWUW..','.XTT...','.t...t.']]);
+ typeof hiVx==='function'&&hiVx()}// HI-BIT Commander (01e_hi_vx.js)
 // the Empress, facing right: a great crimson egg-sac, an armoured thorax, a raised torso with scythe arms, a membrane
 // mantle, and a tall bone-and-gold crown with a glowing jewel. fr 0-3 idle (breathing), 4-5 walking.
 function elEmpRows(fr){const w=56,h=40,P=new Painter(w,h),br=fr<4?Math.sin(fr*Math.PI/2):0,wk=fr>=4?fr-4:-1;

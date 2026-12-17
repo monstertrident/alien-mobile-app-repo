@@ -39,10 +39,10 @@ function layout(){const land=W>H*1.15;L.land=land?1:0;L.top=SAFE.t+(OPT.topPad|0
   L.mx=L.px-L.mw-4;L.my=L.hudB+3}
  else{const sb=Math.max(2,Math.round(SAFE.b*.85));L.panelH=L.infoH+L.btnH*2+5+sb;L.panelY=H-L.panelH;L.viewB=L.panelY;L.viewR=W;L.px=0;L.mx=W-L.mw-3-SAFE.r;L.my=L.hudB+3}
  const zb=Math.min(L.btnH,24);L.zb=zb;L.zx=L.mx+L.mw-zb+2;L.zy=L.my+L.mh+5;miniCv=null}
-function clampCam(){const z=ZM.z,vw=L.viewR/z,vt=L.viewT/z,vb=L.viewB/z,vh=vb-vt;
+function clampCam(){const z=ZM.z,vw=L.viewR/z,vt=L.viewT/z,vb=L.viewB/z,vh=vb-vt;if(typeof ugClampCam==='function'&&ugClampCam(vw,vt,vb,vh))return;
  if(vw>=WW+16)CAM.x=(WW-vw)/2;else CAM.x=clamp(CAM.x,-8,WW-vw+8);
  if(vh>=WH+20)CAM.y=(WH-vt-vb)/2;else CAM.y=clamp(CAM.y,-vt-6,WH-vb+6)}
-function centerOn(x,y){CAM.x=x-L.viewR/ZM.z/2;CAM.y=y-(L.viewT+L.viewB)/2/ZM.z;clampCam()}
+function centerOn(x,y){typeof ugViewFor==='function'&&ugViewFor(y);CAM.x=x-L.viewR/ZM.z/2;CAM.y=y-(L.viewT+L.viewB)/2/ZM.z;clampCam()}
 function s2wx(sx){return sx/ZM.z+CAM.x}function s2wy(sy){return sy/ZM.z+CAM.y}
 function inView(o,m){const z=ZM.z;m=m===undefined?4:m;return o.x>CAM.x-m&&o.x<CAM.x+L.viewR/z+m&&o.y>CAM.y+L.viewT/z-m&&o.y<CAM.y+L.viewB/z+m}
 // zoom: z = k/R is the zoom the player sees (1 = classic size). k rests on crisp scales (whole for pixel art);
@@ -52,7 +52,7 @@ function setZoomK(k,ax,ay){UX.za=0;UX.hold=0;uxSetK(uxCrisp(k),ax,ay);UX.live=UX
 function zoomStep(d,ax,ay){const k=Math.round(uxZoomTarget());uxZoomTo(uxCrisp(d>0?k+Math.max(1,Math.round(k*.25)):k-Math.max(1,Math.round(k*.2))),ax,ay);sfx('ui')}
 function zoomReset(){uxZoomTo(uxCrisp(Math.round(ZM.R)));sfx('ui2')}
 // ---------- selection ----------
-function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of list)if(!e.dead){e.sel=1;SEL.push(e)}UI.menu='';UI.selT=0;UI.info=null}
+function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of list)if(!e.dead){e.sel=1;SEL.push(e)}UI.menu='';UI.selT=0;UI.info=null;typeof ugSelView==='function'&&ugSelView()}
 // hold a unit (or shift-click, or LT + A on a controller) to add it to the group or take it out. Returns false when
 // nothing there can join a group, so the caller falls back to a plain tap.
 // a tip that may run long: up to 2 centered lines
@@ -78,6 +78,7 @@ function pickAt(wx,wy){let best=null,bs=1e9;const vt=fogView();for(const e of EN
  if(d>rad*rad)continue;const s=d+(e.d.bld?30:0);if(s<bs){bs=s;best=e}}return best}
 function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd(wx,wy,n.x,n.y-2);if(d<bs&&n.amt>=1){bs=d;b=n}}return b}
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
+ if(typeof ugTap==='function'&&ugTap(wx,wy))return;// DIG / EGG ROOM marking (07k_under)
  if(terTap(wx,wy))return;// aiming OVERGROW / DEMOLISH (07g_terra)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
@@ -140,7 +141,7 @@ const PT={id:null,sx:0,sy:0,x:0,y:0,t0:0,mode:'',moved:0,lx:0,ly:0,vx:0,vy:0,lt:
 function evPos(ev){const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*H/r.height]}
 function ptrCentroid(){let x=0,y=0;for(const p of PTRS.values()){x+=p.x;y+=p.y}return[x/PTRS.size,y/PTRS.size]}
 function inMini(x,y){return MODE==='game'&&!SCR&&x>=L.mx-2&&y>=L.my-2&&x<L.mx+L.mw+2&&y<L.my+L.mh+2}
-function miniJump(x,y){centerOn((x-L.mx)/L.mw*WW,(y-L.my)/L.mh*WH)}
+function miniJump(x,y){if(typeof ugMiniJump==='function'&&ugMiniJump(x,y))return;centerOn((x-L.mx)/L.mw*WW,(y-L.my)/L.mh*WH)}
 function inMenu(){return MODE!=='game'||!!SCR||!!UI.conf}
 function ptrDist(){const a=[...PTRS.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
 function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
@@ -161,13 +162,14 @@ function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set
  if(PT.mode==='skypinch'){skySetZ(SKYC.pz*ptrDist()/SKYC.pd);return}
  if(ev.pointerId!==PT.id)return;PT.x=p[0];PT.y=p[1];const dx=p[0]-PT.sx,dy=p[1]-PT.sy;if(dx*dx+dy*dy>16)PT.moved=1;
  if(PT.mode==='btn'){const P=UI.press;if(P)P.inside=p[0]>=P.x&&p[1]>=P.y&&p[0]<P.x+P.w&&p[1]<P.y+P.h;if(inMenu()&&UI.smax>0&&Math.abs(dy)>7){PT.mode='mscroll';UI.press=null}}
- else if(PT.mode==='pend'&&PT.moved)PT.mode=G&&G.pt===1&&hDragStart(PT.sx,PT.sy)?'wdrag':'pan';
+ else if(PT.mode==='pend'&&PT.moved)PT.mode=typeof ugDragStart==='function'&&ugDragStart(PT.sx,PT.sy)?'udrag':G&&G.pt===1&&hDragStart(PT.sx,PT.sy)?'wdrag':'pan';
  else if(PT.mode==='wpend'&&PT.moved)PT.mode='pan';// a drag on the world view map
  if(PT.mode==='mscroll'){UI.sy=clamp(PT.sc0-dy,0,UI.smax)}
  else if(PT.mode==='pan'){const now=performance.now(),mx=p[0]-PT.lx,my=p[1]-PT.ly,z=ZM.z;CAM.x-=mx/z;CAM.y-=my/z;clampCam();const dtm=Math.max(8,now-PT.lt);PT.vx=lerp(PT.vx,-mx/dtm*1000,.5);PT.vy=lerp(PT.vy,-my/dtm*1000,.5);PT.lt=now}
  else if(PT.mode==='mini')miniJump(p[0],p[1]);
  else if(PT.mode==='skypan')skyPan(p[0]-PT.lx,p[1]-PT.ly);
  else if(PT.mode==='wdrag')hDragMove(p[0],p[1]);
+ else if(PT.mode==='udrag')ugDragMove(p[0],p[1]);
  PT.lx=p[0];PT.ly=p[1]}
 function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointerId);auUnlock();
  if(PT.mode==='pan2'){uxPinchUp(ev.pointerId);return}
@@ -179,6 +181,7 @@ function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointe
  else if(m==='rc'){if(MODE==='game'&&!SCR)rightClick(p[0],p[1])}
  else if(m==='box')boxSelect(PT.sx,PT.sy,p[0],p[1],PT.add);
  else if(m==='wdrag')hDragEnd(p[0],p[1]);
+ else if(m==='udrag')ugDragEnd(p[0],p[1]);
  else if(m==='pan'){if(performance.now()-PT.lt<90){CAM.vx=clamp(PT.vx,-500,500);CAM.vy=clamp(PT.vy,-500,500)}}}
 function onWheel(ev){ev.preventDefault();const p=evPos(ev);
  if(MODE==='game'&&SCR==='sky'){skySetZ(skyZoom()*(ev.deltaY<0?1.1:1/1.1));return}
@@ -188,7 +191,7 @@ function onWheel(ev){ev.preventDefault();const p=evPos(ev);
  if(ev.ctrlKey){uxWheelPinch(ev.deltaY,p[0],p[1]);return}if(Math.abs(ev.deltaY)>=40&&!ev.deltaX){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=40){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return}
  CAM.x+=ev.deltaX*.5/z;CAM.y+=ev.deltaY*.5/z;clampCam()}
 function inputTick(dt){const now=performance.now();
- if(PT.mode==='pend'&&!PT.moved&&now-PT.t0>320){PT.mode='box';sfx('ui')}
+ if(PT.mode==='pend'&&!PT.moved&&now-PT.t0>320&&!(typeof ugDragOK==='function'&&ugDragOK())){PT.mode='box';sfx('ui')}
  const P=UI.press;if(P&&P.lp&&!P.long&&P.inside&&now-P.t0>480){P.long=true;doAct(P.act,P.arg,true)}
  const z=ZM.z;if(PT.mode!=='pan'&&PT.mode!=='pan2'&&(CAM.vx||CAM.vy)){CAM.x+=CAM.vx*dt/z;CAM.y+=CAM.vy*dt/z;const k=Math.pow(.02,dt);CAM.vx*=k;CAM.vy*=k;if(Math.abs(CAM.vx)<3&&Math.abs(CAM.vy)<3)CAM.vx=CAM.vy=0;clampCam()}
  if(MODE==='game'&&!SCR){const sp=180*dt/z;if(KEYS.ArrowLeft||KEYS.KeyA&&G.pt&&!KEYS.cmd)CAM.x-=sp;if(KEYS.ArrowRight)CAM.x+=sp;if(KEYS.ArrowUp||KEYS.KeyW)CAM.y-=sp;if(KEYS.ArrowDown||KEYS.KeyS)CAM.y+=sp;if(KEYS.ArrowLeft||KEYS.ArrowRight||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.KeyW||KEYS.KeyS)clampCam()}
@@ -320,7 +323,7 @@ function hudRight(y,bh){const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(
 function drawZoomBtns(){const b=L.zb,x=L.zx;let y=L.zy;const kd=Math.max(1,Math.round(ZM.R)),one=ZM.k===kd,zr=zoomRange();
  button(x,y,b,b,'+','zin',0,ZM.k>=zr[1]?1:0);y+=b+3;button(x,y,b,b,'-','zout',0,ZM.k<=zr[0]?1:0);y+=b+3;button(x,y,b,b,one?'1X':(Math.round(ZM.k/kd*10)/10)+'X','zreset',0,one?0:4);
  if(ZM.hd&&!HDT.done&&((NOW*3)|0)%2)txt('HD',x+(b>>1),y+b+3,UIC.dim,1,1)}
-function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
+function drawHUD(){if(G.mode==='human'){hHUD();typeof ugHUD==='function'&&ugHUD();return}const y=L.top,bh=L.btnH;
  hudBar();
  const x0=3+SAFE.l,ty=y+3;let x=x0;
  ctx.drawImage(SPR.i_bio.f[0],x,ty-1);x+=9;const bs=''+Math.floor(G.bio);txt(bs,x,ty,'#7cff4f');x+=tw(bs)+5;
@@ -338,10 +341,10 @@ function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
   const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;ctx.fillStyle='#2a2208';ctx.fillRect(qx+2,qy+11,48,1);ctx.fillStyle='#ffe14d';ctx.fillRect(qx+2,qy+11,Math.ceil(48*clamp(xn,0,1)),1);
   txt(G.lv<QMAX?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
   const fy=brHUD(qx,qy+16);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
- drawMinimap();drawZoomBtns()}
+ drawMinimap();drawZoomBtns();typeof ugHUD==='function'&&ugHUD()}
 function hudBar(){ctx.fillStyle='rgba(12,6,20,.9)';ctx.fillRect(0,0,W,L.hudB);ctx.fillStyle=UIC.bd;ctx.fillRect(0,L.hudB-1,W,1)}
 let miniCv=null;
-function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv||miniCv.width!==w||miniCv.height!==h){miniCv=mkCv(w,h);const m=cx2d(miniCv);m.imageSmoothingEnabled=true;m.drawImage(terrCv,0,0,WW,WH,0,0,w,h);terMini(m,w,h)}
+function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(typeof ugMiniDraw==='function'&&ugMiniDraw(x,y,w,h,M))return;if(!miniCv||miniCv.width!==w||miniCv.height!==h){miniCv=mkCv(w,h);const m=cx2d(miniCv);m.imageSmoothingEnabled=true;m.drawImage(terrCv,0,0,WW,WH,0,0,w,h);terMini(m,w,h)}
  ctx.fillStyle=UIC.sh;ctx.fillRect(x-2,y-2,w+4,h+4);ctx.globalAlpha=.85;ctx.drawImage(miniCv,x,y);ctx.drawImage(creepCv,0,0,WW,WH,x,y,w,h);ctx.globalAlpha=1;
  for(const n of G.fungus)if(n.amt>5){ctx.fillStyle='#2fa83f';ctx.fillRect(x+(n.x/M|0),y+(n.y/M|0),1,1)}
  if(G.vxOn)vxMini(x,y,M);
@@ -380,7 +383,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
- const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);
+ const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);infoTxt(info,cx,iy,ic,hr)}
