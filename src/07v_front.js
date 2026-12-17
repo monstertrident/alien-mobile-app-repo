@@ -15,12 +15,16 @@ const FRT={g:{nm:'GREEN',c:'#7cff4f',k:1,cap:0,arm:0,reg:0,spd:1},o:{nm:'ORANGE'
 const FRRATE={0:{bio:240,dna:6,xp:60},1:{cr:170}};
 // the share of a battle progress budget the planner leaves unspent (the side starts the fight with it)
 const FRRES=.1;
+// the attacker of a held world brings supplies worth this share of the holder's progress minutes (frBudget, no planner):
+// a high tier world (RED 7-10, BLACK 20-30 minutes ahead) is a fortress, and the invasion that comes for it is bigger
+const FRATK=.4;
 // meteor invasion: warning time, small meteors by source tier, units per small meteor [min,max], their mix, starting
 // biomass, the queen level it arrives with (the source world's growth), drones in the big meteor, fall times (small, big), stagger, blast radius / damage (small, big: units / buildings),
-// the distance the big meteor tries to keep from VERTX buildings, the small ones' distance from it, impact reveal (s)
+// the distance the big meteor tries to keep from VERTX buildings, the small ones' distance from it, impact reveal (s),
+// most war chest troops (frMetChest)
 const FRMET={warn:25,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
  mix:{g:['skitter','spitter','skitter'],o:['spitter','skitter','brute','spitter'],r:['brute','spitter','borer','spitter','skitter'],b:['brute','spitter','borer','brute','spitter']},
- bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3};
+ bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3,chest:60};
 // Dreadcrown rolls at battle start: commander discount, a 3rd royal (r3), a 4th (r4)
 const FRROLL={disc:.25,r3:.25,r4:.01};
 
@@ -239,6 +243,8 @@ function frontMatchInit(N){if(!N||!G)return;
   if(F.elite[0]&&G.queen&&!G.queen.dead){const r=Math.random(),n=r<FRROLL.r4?4:r<FRROLL.r3?3:0;if(n){F.roll.roy=n;frRoyals(n);F.msg.push(['t',n===4?'THE EMPRESS SENDS TWO MORE ROYAL GUARDS':'THE EMPRESS SENDS A THIRD ROYAL GUARD',UIC.mg])}}
   // 6. how the attacker arrives
   if(F.inv==='meteor')frMetInit();
+  // 7. the attacker's war chest: supplies worth FRATK of the holder's progress (credits, or brood in the meteors and DNA)
+  if(hold!==null&&F.tmin>0){const W=frBudget(1-hold,F.tmin*FRATK,0);if(hold===0)G.h.cr+=W.cr|0;else{G.bio+=frMetChest(W.bio|0);G.dna+=W.dna|0}}
  });
  if(B)frFortInit(B);
  if(F.tier)F.msg.push(['t',frTierText(F),FRT[F.tier].c]);
@@ -333,6 +339,11 @@ function frMetInit(){const F=G.fr,src=F.src||'g',big=[],pas=[];let qT='queen',nd
  pas.forEach((t,i)=>list[i%n].u.push(t));list.push({big:1,u:big,q:qT,hit:0});
  F.met={ph:'warn',t:FRMET.warn,ft:0,list:list};G.bio+=FRMET.bio[src]||150;const lv=FRMET.lv[src]||1;if(G.lv<lv)addXP(QXP[lv-1]-G.xp);
  const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ()}
+// the brood war chest rides the small meteors as troops of the source mix (VERTX buys its troops at once with credits,
+// the brood could not hatch biomass that fast under fire); at most FRMET.chest of them, the rest comes as biomass
+function frMetChest(bio){const M=G.fr.met,sm=M?M.list.filter(m=>!m.big):[];if(!sm.length)return bio;
+ const mix=FRMET.mix[G.fr.src]||FRMET.mix.g;for(let k=0;k<FRMET.chest;k++){const d=DEF[mix[k%mix.length]];if(!d||d.cost>bio)break;bio-=d.cost;sm[k%sm.length].u.push(mix[k%mix.length])}
+ return bio}
 // a landing spot: never inside a building, a rock, a pool or a fungus patch, never at the very edge. The big meteor needs room
 // for the heart and keeps (when it can) FRMET.far px away from VERTX buildings.
 function frMetSpot(big,c){let best=null,bs=-1e9;
