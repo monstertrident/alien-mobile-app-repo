@@ -9,6 +9,10 @@ const mode=process.argv[2]||'scen',seeds=(process.argv[3]||(mode==='census'?'11'
 const H=`const N=()=>Object.assign({sell:0,cpu:0,tup:0,dem:0,burn:0,blis:0,metG:0,dodge:0,punish:0,strike:0,cp4:0,guard:0,wt:0,fop:0,ferry:0},(G.vai&&G.vai.v4&&G.vai.v4.n)||{});
 const calm=()=>{for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='queen'&&e.type!=='drone')hurt(e,1e6,null,1)};
 const post=()=>{let c=VXA.front||VXA.cps[0];if(c)return c;const m=G.ms;const p=hFindSpot('hq',m.x,m.y+70);c=spawn('hq',p[0],p[1]);c.prog=1;G.blkDirty=1;XBT.sim(1);return c};
+const N5=()=>Object.assign({hunt:0,ring:0,tstrike:0,lead:0,back:0,sgw:0},(G.vai&&G.vai.v5&&G.vai.v5.n)||{});
+const calm5=()=>{for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='queen'&&e.type!=='drone'&&e.type!=='titan'&&e.type!=='tswell')hurt(e,1e6,null,1)};
+const tnear=(c,d)=>{let tu=null;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='turret'&&dd(e.x,e.y,c.x,c.y)<60*60){tu=e;break}if(!tu)return null;const a0=Math.atan2(tu.y-c.y,tu.x-c.x);
+ for(let k=0;k<12;k++){const a=a0+(k%2?1:-1)*Math.ceil(k/2)*.25,x=tu.x+Math.cos(a)*d,y=tu.y+Math.sin(a)*d;if(!blockedAt(x,y,1)&&!inPool(x,y)&&dd(x,y,c.x,c.y)>(d+20)**2*.6)return[x|0,y|0,tu]}return null};
 const ring=(c,n)=>{let k=vxaCount(c,'turret');for(let a=0;a<6.3&&k<n;a+=.35){const x=Math.round(c.x+Math.cos(a)*48),y=Math.round(c.y+Math.sin(a)*48);if(!vxPlaceWhy('turret',x,y,1)){const t=spawn('turret',x,y);t.prog=1;G.blkDirty=1;k++}}XBT.sim(1);return k};
 `;
 const SC={
@@ -62,6 +66,67 @@ const SC={
  // Dreadcrown: the citadel stands, command posts go up without clearing
  cit:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;
   for(let i=0;i<20&&!N().cp4;i++)XBT.sim(15);return{ok:N().cp4>=1?1:0,cp4:N().cp4,cp:countType('hq',1)}}`,
+ // v4.1 ZERO HOUR (07z_zero), the rules for both sides: the clock starts when both are down, a warning 5 minutes before,
+ // then the heart takes x2 (x4 after 10 more minutes), stops healing, the mothership stops repairing, the shields fail (aegis
+ // soak, queen deflect), no new heart, a dead
+ // queen stays dead, the heart and queen show through the fog (the underhive too); never in the tutorial
+ zh:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(2);const z=G.zh,r={};r.t0=z&&z.t0>=0?1:0;if(!r.t0)return{ok:0,t0:0};
+  G.stats.time=z.t0+ZH.t-ZH.warn+1;XBT.sim(.5);r.warn=z.w&&!z.on?1:0;
+  const h=G.heart;h.hp=h.mhp*.5;let h0=h.hp;hurt(h,50,null,1);const d0=h0-h.hp;
+  G.stats.time=z.t0+ZH.t+1;XBT.sim(.5);r.on=zhOn()?1:0;h0=h.hp;hurt(h,50,null,1);const d1=h0-h.hp;r.x2=d0>0&&Math.abs(d1-2*d0)<.01?1:0;
+  const q=G.queen;q.hp=q.mhp*.5;XBT.sim(.1);h0=h.hp;const q0=q.hp;XBT.sim(3);r.noheal=h.hp<=h0+.001&&q.hp<=q0+.001?1:0;
+  const m=G.ms;m.hp=m.mhp*.6;spS().hitT=G.t-20;const m0=m.hp;XBT.sim(3);r.norep=m.hp<=m0+.001?1:0;
+  const ag=G.aeg.filter(g=>g&&!g.dead&&g.sp).length,m1=m.hp;hurt(m,50,null,1);r.noShield=ag&&Math.abs(m1-m.hp-100)<.01&&!(G.queen&&G.queen.dfl>0)?1:0;
+  XBT.sim(.2);r.seen=fogVisE(1,h)&&fogVisE(1,q)?1:0;
+  const H=G.heart;G.heart=null;G.bio=1000;r.noRegrow=/ZERO HOUR/.test(brCanRegrow()||'')||ugOn()&&brCanRegrow()!==''?1:0;G.heart=H;
+  G.stats.time=z.t0+ZH.t+ZH.step*2+1;XBT.sim(.2);r.x4=zhMul()===4?1:0;
+  killE(q,null);XBT.sim(.2);r.noreb=G.qT<0&&!G.over?1:0;
+  G.zh=null;G.tut=0;XBT.sim(.5);r.tut=G.zh&&G.zh.t0<0?1:0;G.tut=-1;
+  r.ok=r.t0&&r.warn&&r.on&&r.x2&&r.noheal&&r.norep&&r.noShield&&r.seen&&r.noRegrow&&r.noreb&&r.x4&&r.tut?1:0;return r}`,
+ // ZERO HOUR, the VERTX AI: the queen in sight is the target, a smaller edge is enough to push, orbital strikes at the cores
+ zhai:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(240);const A=G.vai,h=G.heart,q=G.queen;if(!h||h.dead||!q||q.dead)return{ok:0,why:'no hive'};
+  const X=h.x+50,Y=h.y+40,still=n=>{for(let i=0;i<n;i++){q.x=X;q.y=Y;q.vx=q.vy=0;q.ord='idle';XBT.sim(.1)}};
+  G.stats.time=G.zh.t0+ZH.t+1;const p=hFindSpot('hq',G.ms.x,G.ms.y+70)||[G.ms.x,G.ms.y+70];for(let i=0;i<8;i++)spawn('marine',p[0]+i*3,p[1]);still(22);
+  const r={};const tg=vxaTarget(A);r.tq=tg&&tg[2]==='q'?1:0;A.pCd=0;r.main=VXA.main.length;
+  r.push=vxaCanPush(A,10,12)?1:0;G.zh.on=0;r.noPush=vxaCanPush(A,10,12)?0:1;G.zh.on=1;
+  r.cs0=vxaCoreStrike(A)?1:0;G.h.cr=3000;G.h.cd.strike=0;const c0=A.cs|0;for(let i=0;i<8&&(A.cs|0)===c0;i++)still(10);r.cs=(A.cs|0)-c0;
+  r.ok=r.tq&&r.push&&r.noPush&&r.cs>=1?1:0;return r}`,
+ // ZERO HOUR, the hive AI: its super broods go up at the mothership
+ zhhv:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(120);const h=G.heart,L=[];for(let i=0;i<4;i++)L.push(spawn('reaver',h.x+20+i*4,h.y+30));
+  G.stats.time=G.zh.t0+ZH.t+1;for(let i=0;i<10&&!L.some(e=>e.sp||e.asc);i++)XBT.sim(1);const up=L.filter(e=>!e.dead&&(e.sp||e.asc)).length;return{ok:up>=2?1:0,up:up}}`,
+ // v4.1 SIEGE ANSWERS (07c v5 section). HUNT: a bile titan shells a turret from out of its reach; titans cannot shoot
+ // troops, so the army (stronger than the nothing around it) goes for it and kills it within 40 s
+ ti:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);const p=tnear(c,86);if(!p)return{ok:0,why:'no spot'};G.lv=Math.max(G.lv,4);
+  const iv=G.vai.iv;iv.h=iv.hx=iv.q=null;G.h.seen=0;// no push at the hive meanwhile
+  const t=spawn('titan',p[0],p[1]);t.ord='hold';const h0=t.hp;for(let i=0;i<40&&!t.dead;i++){calm5();XBT.sim(1)}
+  return{ok:(t.dead||t.hp<h0*.5)&&N5().hunt>=1?1:0,hunt:N5().hunt,dead:t.dead?1:0,hp:Math.round(t.hp),lobs:G.brTiS|0}}`,
+ // STRIKES: no army, a titan shelling the ring, credits and the strike ready: the orbital strike goes at the titan
+ tist:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);const p=tnear(c,86);if(!p)return{ok:0,why:'no spot'};G.lv=Math.max(G.lv,4);
+  for(const e of VXA.army)hurt(e,1e6,null,1);XBT.sim(1);const t=spawn('titan',p[0],p[1]);t.ord='hold';G.h.cr=2000;G.h.cd.strike=0;let ht=0;
+  for(let i=0;i<30&&!N5().tstrike;i++){calm5();XBT.sim(1)}const sk=G.dir.strikes.find(q=>dd(q.x,q.y,t.x,t.y)<q.r*q.r);return{ok:N5().tstrike>=1&&!!sk?1:0,ts:N5().tstrike,on:sk?1:0}}`,
+ // RINGS: a bile bomb comes down on a site an engineer builds: it steps out of the ring it sees, then goes back to the job
+ ring:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;const en=VXA.eng[0];if(!en)return{ok:0,why:'no eng'};let sp=null;
+  for(let a=0;a<6.3&&!sp;a+=.4){const x=Math.round(c.x+Math.cos(a)*40),y=Math.round(c.y+Math.sin(a)*40);if(!vxPlaceWhy('turret',x,y,1))sp=[x,y]}if(!sp)return{ok:0,why:'no spot'};
+  const b=spawn('turret',sp[0],sp[1]);b.prog=.3;b.hp=b.mhp*.3;G.blkDirty=1;en.x=b.x+5;en.y=b.y+4;en.site=b;en.ord='idle';en.tgt=null;XBT.sim(.6);if(!fogSees(1,b.x,b.y))return{ok:0,why:'not in sight'};
+  (G.brBomb||(G.brBomb=[])).push({x:b.x,y:b.y,sx:b.x+80,sy:b.y-12,t:0,T:1.4,r:14,d:24,vb:2.5,sid:0});const e0=en.hp;XBT.sim(1.6);const hit=en.hp<e0;
+  for(let i=0;i<10&&en.site!==b;i++)XBT.sim(.5);return{ok:!hit&&N5().ring>=1&&en.site===b?1:0,ring:N5().ring,hit:hit?1:0,back:en.site===b?1:0}}`,
+ // SIEGE WATCH: brood massing just outside the turrets' reach, more than 95 px from the command post, is a threat
+ sgw:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);let tu=null,bd=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='turret'&&dd(e.x,e.y,c.x,c.y)<60*60){const d=dd(e.x,e.y,G.heart.x,G.heart.y);if(!tu||d<bd){tu=e;bd=d}}if(!tu)return{ok:0,why:'no turret'};
+  for(let i=0;i<14;i++)spawn('marine',c.x+(i%5)*6-12,c.y+18+(i/5|0)*6);XBT.sim(2);
+  const ux=G.heart.x-tu.x,uy=G.heart.y-tu.y,ul=Math.hypot(ux,uy),px=tu.x+ux/ul*100,py=tu.y+uy/ul*100;for(let i=0;i<6;i++)spawn('spitter',px+(i%3)*5,py+(i/3|0)*5).ord='hold';
+  spawn('raider',px-ux/ul*30,py-uy/ul*30).ord='hold';XBT.sim(3);const th=G.vai.thr,far=VXA.cpa.every(q=>dd(q.x,q.y,px,py)>100*100),b=th?vxaById(th.id):null;
+  return{ok:far&&b&&b.type!=='hq'?1:0,far:far?1:0,thr:b?b.type:'',st:G.vai.st}}`,
+ // SIEGE WATCH, a mass stronger than the army: seen (the siege point) but not charged out of the guns' reach (in full
+ // sight the whole time, and no push of its own in the way)
+ sgs:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);let tu=null,bd=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='turret'&&dd(e.x,e.y,c.x,c.y)<60*60){const d=dd(e.x,e.y,G.heart.x,G.heart.y);if(!tu||d<bd){tu=e;bd=d}}if(!tu)return{ok:0,why:'no turret'};
+  for(let i=0;i<14;i++)spawn('marine',c.x+(i%5)*6-12,c.y+18+(i/5|0)*6);XBT.sim(2);
+  const ux=G.heart.x-tu.x,uy=G.heart.y-tu.y,ul=Math.hypot(ux,uy),px=tu.x+ux/ul*100,py=tu.y+uy/ul*100,n=Math.max(12,Math.ceil((G.vai.myP||0)/1.5*1.2));for(let i=0;i<n;i++)spawn('spitter',px+(i%5)*5,py+(i/5|0)*5).ord='hold';
+  G.vai.pCd=G.t+999;fogReveal(1,px,py,70,8);XBT.sim(3);const th=G.vai.thr,m=vxa5S(G.vai).ms,b=m&&G.t-m.t<4?vxaById(m.id):null,far=VXA.cpa.every(q=>dd(q.x,q.y,px,py)>100*100);
+  return{ok:far&&b&&b.type!=='hq'&&!(th&&th.id===b.id)&&G.vai.st!=='def'?1:0,far:far?1:0,seen:b?b.type:'',n:n,myP:G.vai.myP,st:G.vai.st}}`,
+ // TOWERS: once it has seen a titan it wants one more watch tower, its clearing beside the front post toward the hive
+ wt5:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);const A=G.vai;calm5();for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))hurt(e,1e6,null,1);XBT.sim(.5);vxa5S(A).tiT=-99;const w0=vxa5WtX(A);const p=tnear(c,86);if(!p)return{ok:0,why:'no spot'};G.lv=Math.max(G.lv,4);
+  const t=spawn('titan',p[0],p[1]);t.ord='hold';for(let i=0;i<6;i++){calm5();XBT.sim(1)}const w1=vxa5WtX(A),z=vxa5TwSite(A);const d=z?Math.sqrt(dd(z[0],z[1],c.x,c.y)):0,hd=vxaHiveDir(A,c.x,c.y),fw=z?((z[0]-c.x)*hd[0]+(z[1]-c.y)*hd[1])/d:0;
+  return{ok:!w0&&w1>=1&&z&&d>=105&&fw>.3?1:0,w0:w0,w1:w1,d:Math.round(d),fw:Math.round(fw*100)/100}}`,
  // the commander is out: a bodyguard stays with it
  cmd:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;XBT.sim(60);const ct=eliteCitadel();if(ct)hurt(ct,1e6,null,1);
   XBT.sim(30);const m=eliteCommander(),g=ENTS.filter(e=>!e.dead&&e.vq==='g'&&m&&dd(e.x,e.y,m.x,m.y)<140*140).length;return{ok:N().guard>=1&&g>=1?1:0,guard:N().guard,near:g,cmd:m?Math.round(m.hp):0}}`,

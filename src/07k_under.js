@@ -163,7 +163,7 @@ function ugAnchor(){if(!(G.ugRm>0))return null;const u=G.ug;
 function ugCanRegrow(){const u=G&&G.ug,q=G.queen;if(!u||!u.on||!q)return'';const U=ugHall();
  return dd(q.x,q.y,U[0],U[1])<30*30||dd(q.x,q.y,u.sx,u.sy)<40*40?'':'THE QUEEN MUST STAND UNDER THE MOUND'}
 // the hive AI walks the queen under the mound to regrow it when no VERTX are there (ai=1)
-function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0)return false;
+function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0||typeof zhOn==='function'&&zhOn())return false;
  for(const o of HVA.seen)if(!o.dead&&o.t===1&&!o.d.fly&&dd(o.x,o.y,u.sx,u.sy)<110*110)return false;return true}
 // the hive AI (ai = its state): the queen climbs up to fight by the mound while it is under siege and she is healthy, and
 // goes back down to heal (x1.5) when hurt or when the siege is over; with the mound down she walks under it to regrow it
@@ -437,13 +437,12 @@ function ugReg(){if(UG.reg||typeof ACTS==='undefined')return;UG.reg=1;const inG=
  ACTS.ugbm=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UI.menu=UI.menu==='ugb'?'':'ugb';UI.place='';UG.m='';sfx('ui')};
  ACTS.ughiv=()=>{if(!inG())return;const d=SEL.find(e=>!e.dead&&e.type==='drone'&&e.y>UGB)||SEL.find(e=>!e.dead&&e.type==='drone');if(ugCocoon(d))toast('A DRONE SPINS A HIVELING COCOON',UIC.ac)};
  ACTS.ugjob=a=>{const j=a==='auto'?'':a;let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')};
- if(typeof BKEYS!=='undefined'){if(!BKEYS.KeyU)BKEYS.KeyU='ugview';if(!BKEYS.KeyT)BKEYS.KeyT='ugguard'}
- if(typeof HKEYS!=='undefined'&&!HKEYS.KeyI)HKEYS.KeyI='ugview';
- if(typeof HINTS!=='undefined')for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h)}
+ // keys: UNDERHIVE VIEW and ROYAL GUARD MODE are in the keybinds table (09f_keys); hint lines name the key as $id
+ if(typeof HINTS!=='undefined'){for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h);if(typeof kbHintSync==='function')kbHintSync()}}
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',
  'UNDERHIVE: DIG MODE MARKS EARTH, HIVELINGS DIG IT. DEEPER EARTH NEEDS A STRONGER QUEEN',
  'VINE BARRIERS LET THE BROOD PASS AND STOP VERTX - FLAMERS BURN THEM FAST',
- 'PRESS U (OR LT+RB) TO SWITCH BETWEEN THE SURFACE AND THE UNDERHIVE'];
+ 'PRESS $bug (OR LT+RB) TO SWITCH BETWEEN THE SURFACE AND THE UNDERHIVE'];
 function ugGuardBtn(){const g=G.ugRm>0;return['GUARD','ugguard',0,g?4:0,g?'GATE':'QUEEN',g?UIC.wa:UIC.mg]}
 function ugPanel(lists,hm,sk){if(hm||!G||G.pt||G.mode==='human')return;ugReg();const u=G.ug,on=!!(u&&u.on),r2=lists[1];
  if(UI.menu==='ugb'){lists[1]=UGCH.map(t=>{const d=DEF[t],lim=d.max&&countType(t,0)>=d.max;return[UGLBL[t],'bpick',t,lim||G.bio<d.cost?1:0,lim?'MAX':''+d.cost,G.bio>=d.cost?'#7cff4f':UIC.dn]});lists[1].push(['X','bx',0,16]);return}
@@ -706,17 +705,17 @@ function ugArt(){const A=OUT_A;
  defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugHiArt();ugReg();ugHelp()}
 // HOW TO PLAY pages and the v4.0 update log lines (added at boot, so 11_screens and 09c_ux stay untouched)
 const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, TAP UNDER (150 BIOMASS, 30 S). THE HEART BECOMES THE GREAT MOUND, THE QUEEN MOVES DOWN AND 3 HIVELINGS LATCH OFF HER.'],
-  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+RB) SWITCHES.'],
+  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY $bug, PAD LT+RB) SWITCHES.'],
   ['burrow','SMALL BROOD (DRONE, SKITTER, SPITTER, BORER) CAN USE ANY BURROW AS A TUNNEL EXIT AFTER A SHORT WAIT.'],
   ['hiveling','HIVELINGS DIG, CARRY EGGS, BUILD AND GUARD THE QUEEN. NO SUPPLY, MAX 5 (+1 PERMANENT UPGRADE, +1 QUEEN LV8). THEY NEVER LEAVE, AND BURST INTO ACID WHEN KILLED. MORE: COCOON A DRONE BELOW (HIVEL, 60).'],
   ['','DIG: TAP OR DRAG EARTH BY THE TUNNELS. DIRT LV2, CLAY LV3, STONE LV5, DEEP STONE LV7. MORE DUG, MORE COST. SPACE IS LIMITED: GROW THE MOUND (SPACE).',UIC.dim]]},
  {t:'UNDERHIVE CHAMBERS',l:[['nursery','NURSERY: +3 LARVA SLOTS. ROYAL HALL: THE QUEEN LAYS 25% FASTER BY IT, AND A NEW QUEEN HATCHES THERE. FUNGUS GARDEN: SLOW BIOMASS.'],
   ['vine','VINE BARRIER: THE BROOD WALKS THROUGH, VERTX MUST CUT IT (FLAMERS BURN IT FAST). SPORE VENT SHOOTS, ACID SUMP BURNS AND SLOWS.'],
   ['egg','EGGRM: DRAG OVER DUG SPACE. EGGS ARE CARRIED THERE IN ROWS AND HATCH 10% FASTER. IDLE BROOD HELPS CARRY.'],
-  ['mgate','THE GREAT MOUND GROWS: HP, ARMOR, SPACE AND A GATE THAT SEALS THE WAY DOWN. ROYAL GUARD (KEY T, PAD LT+LB): GUARD THE QUEEN OR HOLD THE GATE.'],
+  ['mgate','THE GREAT MOUND GROWS: HP, ARMOR, SPACE AND A GATE THAT SEALS THE WAY DOWN. ROYAL GUARD (KEY $guard, PAD LT+LB): GUARD THE QUEEN OR HOLD THE GATE.'],
   ['i_skull','VERTX MUST COME DOWN THROUGH THE MOUND TO KILL THE QUEEN, AND IT IS DARK FOR THEM. THE MOUND FEEDS THE UNDERHIVE: WHILE IT IS DOWN, VENTS AND SUMPS SLEEP AND HEALING IS NORMAL. IT REGROWS ONLY WHILE THE QUEEN STANDS UNDER IT.']]}],
  h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE HEART BECOMES A GREAT MOUND AND SHE HIDES BELOW.'],
-  ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
+  ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY $vug) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
   ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
   ['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}]};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;

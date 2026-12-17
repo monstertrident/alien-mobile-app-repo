@@ -18,7 +18,8 @@ window.__xbBridge={
 function storageLabel(){return NATIVE?'SAVES: IPHONE FILES (SCRIPTABLE)':LS_OK?'SAVES: THIS BROWSER':'SAVES: THIS SESSION ONLY - USE EXPORT'}
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:''};
+// kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
@@ -59,6 +60,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  // plain G values first (stats need lv/mut/up/h before units spawn), entity references after the entities exist
  const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
  if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
+ typeof pfLoad==='function'&&pfLoad();// the seed bloom fungus of a meteor invasion (07y_planetfall)
  recalcEff();if(Array.isArray(o.f))o.f.forEach((a,i)=>{if(G.fungus[i])G.fungus[i].amt=a});
  const idm={};let maxId=0;const made=[];
  for(const s of o.e){if(!DEF[s.k])continue;const e=spawn(s.k,s.x,s.y);e.id=s.i|0;maxId=Math.max(maxId,e.id);idm[e.id]=e;made.push([e,s])}

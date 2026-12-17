@@ -58,11 +58,18 @@ const SCREENS = [
   ['mapvertx', () => { if (MODE === 'view') wvClose(1); cmpNewGame(1, 3, 2, 0); const u = CMP.u; u.st = 'map'; u.turn = 1; u.tn = 2; u.pend = null; u.tut = 0;
     if (!cmpOwnList(u, 1).length) cmpConquer(u, cmpFree(u)[0], 1); CMP.sel = cmpOwnList(u, 0)[0]; CMP.mode = ''; cmpGo('sysmap', 1); }],
   ['tree', () => { const u = CMP.u; u.pend = { perk: 1 }; cmpGo('tree', 1); }],
+  // v4.1 screens the base build does not have (no comparison: every button inside the screen, none overlapping)
+  ['keys', () => { if (MODE === 'view') wvClose(1); MODE = 'title'; SCR = 'options'; doAct('kbopen'); KBS.tab = 0; KBS.cur = -1; UI.sy = 0; }, 'new'],
+  ['keysvx', () => { KBS.tab = 1; KBS.wait = 'ship'; }, 'new'],
+  ['keysbr', () => { KBS.wait = ''; KBS.tab = 2; kbMsg('SHIP NOW ON P. SWAPPED: ENGINEERS NOW ON T', UIC.wa); }, 'new'],
 ];
 // layouts this branch changes on purpose. On these screens the buttons may move from where the base build has them, but
 // the same buttons must be there, every one inside the screen and none on top of another.
+// add: buttons the branch adds on purpose (act:arg); the other buttons must be the same ones
 const MOVED = {
   ulog: 'the update log keeps its page buttons and GOT IT on screen (the base build drew them below the screen on short screens)',
+  options: ['v4.1: KEYBINDS and UPDATE LOG under CRT / SHAKE, now two buttons a row', ['kbopen:0', 'ulog:0']],
+  pause: ['v4.1: KEYBINDS and UPDATE LOG; the two SAVE buttons share a row so the menu still fits', ['kbopen:0', 'ulog:0']],
 };
 const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320, 2], [844, 390, 3]];
 
@@ -80,7 +87,8 @@ const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320
       // long synchronous setups (the VERTX head start) must not read as time away (that opens the pause menu)
       await p.evaluate(() => XBT.run(String(() => { bgPause = function () { }; })));
       const key = w + 'x' + h, R = out[which][key] = {};
-      for (const [name, setup] of SCREENS) {
+      for (const [name, setup, isNew] of SCREENS) {
+        if (isNew && which === 'base') continue;
         const r = await p.evaluate(([src]) => XBT.run(String(src => {
           const seed = mulberry32(4242); Math.random = seed;
           try { eval('(' + src + ')')(); } catch (e) { return { err: String(e && e.message || e) }; }
@@ -112,17 +120,28 @@ const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320
   // ---------- compare the button rectangles ----------
   for (const [w, h] of VIEWS) {
     const key = w + 'x' + h;
-    for (const [name] of SCREENS) {
+    for (const [name, , isNew] of SCREENS) {
       const A = out.base[key][name], B = out.new[key][name];
+      // a menu that scrolls in the base build (landscape OPTIONS) may reach as far down as it did there, no further
+      const bot = A && A.btns ? Math.max(B.H, ...A.btns.map(x => x[1] + x[3])) : B.H;
+      const inside = L => L.filter(x => x[2] > 0 && (x[0] < 0 || x[1] < 0 || x[0] + x[2] > B.W || x[1] + x[3] > bot)).map(x => x.join());
+      const overlap = L => { const bs = L.filter(x => x[2] > 0), ov = []; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const u = bs[i], v = bs[j]; if (u[0] < v[0] + v[2] && v[0] < u[0] + u[2] && u[1] < v[1] + v[3] && v[1] < u[1] + u[3]) ov.push(u[4] + ':' + u[5] + '/' + v[4] + ':' + v[5]); } return ov; };
+      if (isNew) {
+        if (!B || B.err) { ok(false, key + ' ' + name + ': no result'); continue; }
+        const out = inside(B.btns), ov = overlap(B.btns);
+        ok(B.btns.length > 3 && !out.length && !ov.length, key + ' ' + name + ' (new screen ' + B.scr + '): ' + B.btns.length + ' buttons inside ' + B.W + 'x' + B.H + ', none overlapping' + (out.length ? ' OUTSIDE: ' + out.join(' ; ') : '') + (ov.length ? ' OVERLAP: ' + ov.join(' ') : ''));
+        continue;
+      }
       if (!A || !B || A.err || B.err) { ok(false, key + ' ' + name + ': no result'); continue; }
       ok(A.mode === B.mode && A.scr === B.scr, key + ' ' + name + ': same screen (' + B.mode + '/' + B.scr + ')');
       const sa = A.btns.map(x => x.join()), sb = B.btns.map(x => x.join());
       const diff = []; for (let i = 0; i < Math.max(sa.length, sb.length); i++) if (sa[i] !== sb[i]) diff.push((sa[i] || '-') + ' => ' + (sb[i] || '-'));
       if (diff.length && MOVED[name]) {
-        const ids = L => L.map(x => x[4] + ':' + x[5]).join(), bs = B.btns.filter(x => x[2] > 0);
-        const out = bs.filter(x => x[0] < 0 || x[1] < 0 || x[0] + x[2] > B.W || x[1] + x[3] > B.H).map(x => x.join());
-        const ov = []; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const u = bs[i], v = bs[j]; if (u[0] < v[0] + v[2] && v[0] < u[0] + u[2] && u[1] < v[1] + v[3] && v[1] < u[1] + u[3]) ov.push(u[4] + '/' + v[4]); }
-        ok(ids(A.btns) === ids(B.btns) && !out.length && !ov.length, key + ' ' + name + ': moved on purpose (' + MOVED[name] + '): the same ' + sb.length + ' buttons, inside ' + B.W + 'x' + B.H + ', none overlapping' + (out.length ? ' OUTSIDE: ' + out.join(' ; ') : '') + (ov.length ? ' OVERLAP: ' + ov.join(' ') : ''));
+        const why = [].concat(MOVED[name])[0], add = [].concat(MOVED[name])[1] || [];
+        const ids = L => L.map(x => x[4] + ':' + x[5]).filter(i => add.indexOf(i) < 0).sort().join(), got = B.btns.map(x => x[4] + ':' + x[5]);
+        const out = inside(B.btns), ov = overlap(B.btns), miss = add.filter(i => got.indexOf(i) < 0);
+        ok(ids(A.btns) === ids(B.btns) && !miss.length && !out.length && !ov.length, key + ' ' + name + ': changed on purpose (' + why + '): the same buttons' + (add.length ? ' plus ' + add.join(' ') : '') + ', ' + sb.length + ' inside ' + B.W + 'x' + B.H + ', none overlapping' +
+          (miss.length ? ' MISSING: ' + miss.join(' ') : '') + (out.length ? ' OUTSIDE: ' + out.join(' ; ') : '') + (ov.length ? ' OVERLAP: ' + ov.join(' ') : ''));
         continue;
       }
       ok(!diff.length && sa.length > 0, key + ' ' + name + ': ' + sb.length + ' button rects unchanged' + (diff.length ? ' DIFF: ' + diff.slice(0, 4).join(' ; ') : ''));

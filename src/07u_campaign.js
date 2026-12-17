@@ -242,22 +242,64 @@ function cmpHold(u,team){let n=0;for(const p of u.planets)if(cmpSideOf(p)===team
 // ---------------- the AI side's turn ----------------
 // a world's defensive weight in minutes: progress + tier bonus + the Dreadcrown's special unit
 function cmpPow(u,i){const p=u.planets[i],t=cmpTierOf(p),s=cmpSideOf(p);return cmpTmin(p)+[0,5,10,20][CTIER[t||'g'].v]+(s>=0&&u.dc[s]===i?12:0)}
-// the AI's choice like a sensible player: {a:'attack'|'claim'|'hold', pi, src, min}. Difficulty only adds noise (aiQ).
-function cmpAIDecide(u,team){const foe=1-team,q=DIFF[u.diff].aiQ,R=Math.random,mine=cmpOwnList(u,team),theirs=cmpOwnList(u,foe),free=cmpFree(u);
- const nz=()=>1+(1-q)*R()*1.6;
- // hold: grows its own worlds without feeding the enemy; worth more with many worlds and a young Dreadcrown to protect
- const dc=u.dc[team];let best={a:'hold',s:(1.5+mine.length*.45+(dc>=0&&cmpTmin(u.planets[dc])<20?1.5:0)+(!free.length?1:0))*nz()};
- // attack: weak or valuable enemy worlds; VERTX minds its motherships, the brood launches from its strongest world
- if(theirs.length&&(team===1?u.ms>0:mine.length>0)){let src=-1;if(team===0){const sv=i=>CTIER[cmpTierOf(u.planets[i])||'g'].v*100+cmpPow(u,i);src=mine[0];for(const i of mine)if(sv(i)>sv(src))src=i}// meteors from the best tier (count, queen level, biomass)
-  const my=team===0?1+Math.min(.6,cmpPow(u,src)/80):1+Math.min(.5,cmpSpent(u,1)*.05),risk=team===1?(u.ms<=1?.45:u.ms===2?.8:1):1;
-  for(const i of theirs){const val=6+(u.dc[foe]===i?3:0)+(theirs.length===1?6:0)+(u.planets[i].cq?1:0),s=val*my*risk*16/(12+cmpPow(u,i))*nz();
-   if(s>best.s)best={a:'attack',pi:i,src:src,s:s}}}
- // claim: expand while free worlds remain (less tempting the more enemy worlds it would feed)
- if(free.length){const s=(5.5+(mine.length<theirs.length?2:0)+(mine.length<2?2:0)-Math.min(3,theirs.length*.35))*nz();if(s>best.s)best={a:'claim',pi:cmpAIClaimPick(u,free,R),min:cmpAISettle(u,team),s:s}}
+// v4.1: THE CAMPAIGN AI WEIGHS EVERY MOVE like a careful player. It estimates its chance in each attack it could make from
+// what the system map shows (the world's tier and progress minutes, a Dreadcrown, for the brood the tier of its launch
+// world) and from how the attacks of this war went so far (u.aiR, wins and tries of each attacking side: the player sees
+// the same battles), then compares the moves in one currency, worlds:
+//  - ATTACK: won, the world swings (+1 for it, -1 for the enemy, a Dreadcrown may fall), a brood win also downs a
+//    mothership; lost, VERTX loses the mothership. Weakly held worlds (a fresh claim, a green roll) are the best raids, and
+//    a world just lost is often one (a counter-attack).
+//  - CLAIM: +1 world, but every enemy world grows the settle minutes, so attacks on them get harder.
+//  - HOLD: its own worlds grow +5 min, so the enemy's attacks on them get harder (worth most for weak worlds).
+//  A move that wins the system comes first; a move that leaves the enemy a sure win next turn comes last.
+// Difficulty changes only the judgement (CAIQ): EASY misjudges a lot, fears attacks and misses threats, NORMAL misjudges a
+// little, HARD/EXTREME weigh it exactly. Returns {a:'attack'|'claim'|'hold', pi, src, min, s}.
+// CAIP: the attacker's chance by the world's power (cmpPow), drop = VERTX from orbit, met = brood meteors (+ the launch
+// world's tier). Measured in AI-vs-AI front battles (v4.0), rounded; the war record (u.aiR) corrects it as the war goes on.
+const CAIP={drop:[[0,.6],[10,.55],[25,.52],[50,.48],[90,.38]],met:[[0,.5],[10,.42],[25,.22],[50,.08],[90,.04]],src:{g:0,o:.03,r:.06,b:.1}};
+const CAIQ=[{nz:.55,fear:.7,see:.6},{nz:.22,fear:.9,see:.9},{nz:0,fear:1,see:1},{nz:0,fear:1,see:1}],CAIWIN=40,CAISTALL=1,CAIGOAL=.3,CAICLM=.6,CAIRET=.3;
+function cmpLerp(P,x){if(x<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(x<=P[i][0]){const a=P[i-1],c=P[i];return a[1]+(c[1]-a[1])*(x-a[0])/(c[0]-a[0])}return P[P.length-1][1]}
+// the best launch world of the brood: the highest tier (more meteors), then the most progress
+function cmpAISrc(u,team){if(team!==0)return-1;const mine=cmpOwnList(u,0);if(!mine.length)return-1;const sv=i=>CTIER[cmpTierOf(u.planets[i])||'g'].v*100+cmpPow(u,i);let s=mine[0];for(const i of mine)if(sv(i)>sv(s))s=i;return s}
+// team's chance to take world pi (src: the brood's launch world), with pw = the world's power (default: as it is now)
+function cmpAIOdds(u,team,pi,src,pw){if(pw===undefined)pw=cmpPow(u,pi);let p=team?cmpLerp(CAIP.drop,pw):cmpLerp(CAIP.met,pw)+(src>=0?CAIP.src[cmpTierOf(u.planets[src])||'g']:0);
+ const r=u.aiR&&u.aiR[team];if(r&&r.n)p*=clamp((r.w+1.5)/(r.e+1.5),.55,1.6);return clamp(p,.02,.92)}
+// a battle of the war is over (attacker team, world pi before it changes hands, won by the attacker?): the war record
+function cmpAIBattle(u,team,pi,win,src){const R=u.aiR||(u.aiR={0:{n:0,w:0,e:0},1:{n:0,w:0,e:0}}),r=R[team],o=r.n?(r.w+1.5)/(r.e+1.5):1,p=cmpAIOdds(u,team,pi,src===undefined?cmpAISrc(u,team):src)/clamp(o,.55,1.6);
+ r.n++;r.e=Math.round((r.e+p)*100)/100;if(win){r.w++;u.aiL={t:1-team,pi:pi,tn:u.tn|0}}}
+function cmpAIDecide(u,team){const foe=1-team,K=CAIQ[clamp(u.diff|0,0,CAIQ.length-1)],R=Math.random,mine=cmpOwnList(u,team),theirs=cmpOwnList(u,foe),free=cmpFree(u);
+ const nz=()=>1+K.nz*(R()*2-1),need=cmpVxNeed(u),nV=team?mine.length:theirs.length,nB=team?theirs.length:mine.length,ms=u.ms,src=cmpAISrc(u,team),fsrc=cmpAISrc(u,foe);
+ const vxWins=(v,b)=>b<=0||(v>=need&&v>=b),msV=m=>m<=1?CAIWIN:m===2?1.6:.8;
+ // the race: worlds VERTX still has to gain (its goal) - VERTX wants it smaller, the brood bigger (CAIGOAL per world)
+ const D=(v,b)=>Math.max(0,need-v,b-v),gD=(v,b)=>(D(nV,nB)-D(v,b))*CAIGOAL*(team?1:-1);
+ // what the holder of world i loses if it falls (in worlds: it and the enemy's gain, a Dreadcrown, a VERTX mothership)
+ const stake=i=>2+(u.dc[cmpSideOf(u.planets[i])]===i?.8:0)+(cmpSideOf(u.planets[i])===1?msV(ms):0);
+ // the enemy's chance to win the system on its next turn, after a move that leaves v VERTX worlds, b brood worlds, m
+ // motherships and f free worlds (VERTX: a claim or a won attack that reaches the goal; the brood: downing the last ship)
+ const threat=(v,b,m,f)=>{if(m<=0||vxWins(v,b))return 0;if(foe===1){if(f>0&&vxWins(v+1,b))return 1;let t=0;if(vxWins(v+1,b-1))for(const i of mine)t=Math.max(t,cmpAIOdds(u,1,i));return t}
+  if(m>1)return 0;let t=0;for(const i of mine)t=Math.max(t,cmpAIOdds(u,0,i,fsrc));return t};
+ const tW=CAIWIN*K.see;
+ // HOLD: the enemy's best chances on my worlds drop as they grow
+ let hv=.15;for(const i of mine){const pw=cmpPow(u,i);hv+=(cmpAIOdds(u,foe,i,fsrc,pw)-cmpAIOdds(u,foe,i,fsrc,pw+CHOLD))*stake(i)*.8}
+ // no free world left: holding only passes the turn, and the side that does not attack cannot win
+ if(!free.length)hv-=CAISTALL;
+ let best={a:'hold',s:(hv-tW*threat(nV,nB,ms,free.length))*nz()};
+ // ATTACK every enemy world; VERTX needs a mothership, the brood a world to launch from
+ if(theirs.length&&(team===1?ms>0:mine.length>0))for(const i of theirs){const p=cmpAIOdds(u,team,i,src);
+  let g,l,tw=0;
+  if(team===1){g=vxWins(nV+1,nB-1)?CAIWIN:stake(i)+.25+gD(nV+1,nB-1);l=ms-1<=0?CAIWIN:msV(ms)+.25;tw=threat(nV+1,nB-1,ms,free.length)*p+threat(nV,nB,ms-1,free.length)*(1-p)}
+  else{g=ms-1<=0?CAIWIN:stake(i)+.25+gD(nV-1,nB+1);l=.25;tw=threat(nV-1,nB+1,ms-1,free.length)*p+threat(nV,nB,ms,free.length)*(1-p)}
+  // a world it lost lately: retake it before the new holder digs in (a counter-attack)
+  const L=u.aiL,re=L&&L.t===team&&L.pi===i&&(u.tn|0)-L.tn<=3?CAIRET:0;
+  const s=(p*(g+re)*K.fear-(1-p)*l-tW*tw)*nz();if(s>best.s)best={a:'attack',pi:i,src:src,s:s,why:g>=CAIWIN?'IT GOES FOR THE WIN':tw<threat(nV,nB,ms,free.length)-.2?'TO STOP YOUR WIN':re?'A COUNTER-ATTACK':cmpPow(u,i)<12?'A RAID ON A WEAK WORLD':''}}
+ // CLAIM: a world now, but every enemy world grows the settle minutes (my later attacks there get harder)
+ if(free.length){const m=cmpAISettle(u,team);let fc=0;for(const i of theirs){const pw=cmpPow(u,i);fc+=(cmpAIOdds(u,team,i,src,pw)-cmpAIOdds(u,team,i,src,pw+m))*stake(i)*.5}
+  const v2=nV+(team?1:0),b2=nB+(team?0:1),win=team===1&&vxWins(v2,b2);
+  const s=((win?CAIWIN:CAICLM+gD(v2,b2))-fc-tW*threat(v2,b2,ms,free.length-1))*nz();if(s>best.s)best={a:'claim',pi:cmpAIClaimPick(u,free,R),min:m,s:s}}
  return best}
-// settle time: EASY short and careless, NORMAL roughly judged, HARD/EXTREME judged (short when the enemy holds many worlds,
-// because each of them grows as much)
-function cmpAISettle(u,team){const foeN=Math.max(1,cmpOwnList(u,1-team).length),j=clamp(Math.round(4+26/foeN),4,25);
+// settle time: EASY short and careless, NORMAL roughly judged, HARD/EXTREME judged: short when the enemy holds many worlds
+// (each of them grows as much), and short when the claimed world turns BLACK anyway (it starts with 20-30 minutes)
+function cmpAISettle(u,team){const foeN=Math.max(1,cmpOwnList(u,1-team).length),blk=cmpCount(u,team).b<cmpBlackLim(u,team),j=blk?clamp(Math.round(2+10/foeN),2,8):clamp(Math.round(4+26/foeN),4,25);
  if(u.diff===0)return clamp(Math.round(2+Math.random()*7),1,CSETMAX);if(u.diff===1)return clamp(Math.round(j*(.7+Math.random()*.5)),2,CSETMAX);return j}
 function cmpAIClaimPick(u,free,R){let b=free[0],bs=-1;for(const i of free){const s=({small:1,medium:1.4,big:1.8}[u.planets[i].size]||1)*(.6+R()*.8);if(s>bs){bs=s;b=i}}return b}
 // runs while the system map shows the AI's turn: think, show the choice, then resolve it
@@ -419,6 +461,7 @@ function cmpOnBattleEnd(won){if(!cmpActive())return;const u=CMP.u,c=G.cmp,pi=c.p
  p.base=cmpSnapBase(W);u.surv={0:cmpSurv(0),1:cmpSurv(1)};
  typeof wvIntelEnd==='function'&&wvIntelEnd(u,p);// what the player saw here, for the INTEL card (07w_view)
  const R={won:won?1:0,pnm:p.nm,pi:pi,W:W,hold:hold,chg:cmpSideOf(p)!==W?1:0,ms:0,died:died?1:0,roll:null,pk:null,dcf:0,st:'map',pt:0};
+ if(c.att===0||c.att===1)cmpAIBattle(u,c.att,pi,W===c.att,c.src?c.src.pi:-1);// the war record (before the world changes hands)
  if(msLost){u.ms=Math.max(0,u.ms-1);R.ms=1;cmpLog(u,'A VERTX MOTHERSHIP WAS DESTROYED ('+u.ms+' LEFT)')}
  if(R.chg){R.roll=cmpConquer(u,pi,W);if(wasDc){R.dcf=1;cmpDcFall(u,hold,died)}}
  else if(died&&wasDc){R.dcf=1;cmpDcFall(u,hold,true)}
@@ -550,7 +593,10 @@ function cmpDrawSys(g,o){o=o||{};const u=CMP.u,t=NOW,lb=[];
   if(!ok&&q.k>=4)txt(q.s,q.x,q.y-q.r-(q.dc?13:8),q.c,1,1,UIC.sh)}
  return ps}
 // header: system name, turn chip, the VERTX fleet, worlds per side
-function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1)/2),nm=u.sys+' SYSTEM',sc=tw(nm,2)<=(x1-x0)?2:1,y=L.top+3,me=u.side;
+function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1)/2),nm=u.sys+' SYSTEM',y=L.top+3,me=u.side,lw=tw('LOG')+10;
+ // the update log (also in OPTIONS and the pause menu): a small LOG button left of the system name, with a wider touch area
+ let sc=tw(nm,2)<=(x1-x0)-(lw+6)*2?2:1;if(sc===1&&tw(nm)>(x1-x0)-(lw+6)*2)sc=0;
+ if(sc){button(x0-4,y-4,lw+8,19,'','ulog',0,256);button(x0,y-2,lw,13,'LOG','ulog',0,4096)}else sc=1;
  txt(nm,cx,y,UIC.wa,sc,1,UIC.sh);const y2=y+(sc===2?13:8);
  txt(u.turn<0?'OPENER':'TURN '+u.tn,x0,y2+2,UIC.dim);
  const my=u.turn===me,s=u.turn<0?'FIRST BATTLE':my?'YOUR TURN':CSIDE[u.turn]+' TURN',cw=tw(s)+8,bx=Math.round(cx-cw/2),bl=((NOW*2)|0)%2;
@@ -661,7 +707,7 @@ function cmpScrMap(dt){const u=CMP.u,crown=SCR==='crown';
  const drawAI=(x,y,w,h)=>{panel(x,y,w,h,'rgba(30,8,16,.9)',UIC.dn);txt(CSIDE[ai]+' TURN',x+5,y+4,CCOL2[ai]);
   const line=!dec?'PLANNING'+'...'.slice(0,((NOW*3)|0)%4):dec.a==='attack'?'ATTACKS '+u.planets[dec.pi].nm+'!':dec.a==='claim'?'CLAIMS '+u.planets[dec.pi].nm+' ('+dec.min+' MIN)':'HOLDS: ITS WORLDS +'+CHOLD+' MIN';
   txt(line,x+5,y+14,dec&&dec.a==='attack'?(bl?UIC.dn:'#ff8f9a'):UIC.wa,1,0);
-  const sub2=!dec?'THE ENEMY PLAYS BY YOUR RULES':dec.a==='attack'?'YOU WILL DEFEND IT':dec.a==='claim'?'YOUR WORLDS WILL GROW +'+dec.min+' MIN':'';if(sub2)txt(sub2,x+5,y+23,UIC.dim);txt('TAP TO SKIP',x+w-5,y+h-9,UIC.dk,1,2)};
+  const sub2=!dec?'THE ENEMY PLAYS BY YOUR RULES':dec.a==='attack'?(dec.why||'YOU WILL DEFEND IT'):dec.a==='claim'?'YOUR WORLDS WILL GROW +'+dec.min+' MIN':'';if(sub2)txt(sub2,x+5,y+23,UIC.dim);txt('TAP TO SKIP',x+w-5,y+h-9,UIC.dk,1,2)};
  if(g.land){const x=g.rx0,w=g.rw;let y=L.top+4;if(panelI()===null)drawAI(x,y,w,62);else cmpPlanetPanel(x,y,w,62,sel,hint,hc);y+=67;const b=bH(),hw=(w-4)>>1;
   button(x,y,hw,b,'<','cmpprev',0,myT?0:1);button(x+w-hw,y,hw,b,'>','cmpnext',0,myT?0:1);y+=b+4;
   button(x,y,w,b,lab,act,0,fl,sub,subc);y+=b+4;button(x,y,w,b,hLab,hAct,0,hFl,hSub,UIC.dim);y+=b+4;
@@ -932,11 +978,12 @@ function cmpBack(){if(!CMPSCR[SCR])return false;const u=CMP.u;
  if(SCR==='carry'){cmpAct('cmpcback');return true}if(SCR==='roll'){cmpAct('cmprollok');return true}
  if(SCR==='intro'||SCR==='ulost'||SCR==='uwon'){uniSave();return false}return true}
 function cmpKey(c){if(!CMPSCR[SCR]||UI.conf)return false;const u=CMP.u;
- if(SCR==='sysmap'||SCR==='crown'){const m={ArrowLeft:'cmpprev',ArrowRight:'cmpnext',ArrowUp:'cmpprev',ArrowDown:'cmpnext',KeyH:'cmphold',KeyU:'cmpupg',KeyC:'cmpclaim'}[c];if(m){cmpAct(m);return true}
+ if(SCR==='sysmap'||SCR==='crown'){const m={ArrowLeft:'cmpprev',ArrowRight:'cmpnext',ArrowUp:'cmpprev',ArrowDown:'cmpnext',KeyA:'cmpprev',KeyD:'cmpnext',KeyW:'cmpprev',KeyS:'cmpnext',KeyH:'cmphold',KeyU:'cmpupg',KeyC:'cmpclaim'}[c];if(m){cmpAct(m);return true}
+  if(c==='KeyL'&&typeof ulOpen==='function'){ulOpen(0);return true}// the update log (the LOG button)
   if(c==='Enter'||c==='Space'){if(SCR==='crown')cmpAct('cmpcrown');else if(u.turn!==u.side&&u.turn>=0)cmpAct('cmpaiskip');else if(CMP.mode==='src')cmpAct('cmplaunch');else{const P=u.planets[CMP.sel];cmpAct(P&&cmpSideOf(P)<0?'cmpclaim':'cmpatk')}return true}
   if(c==='Escape')return cmpBack();return false}
- if(SCR==='claim'){const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:5,ArrowDown:-5,Minus:-1,Equal:1}[c];if(m){cmpAct('cmpsetd',m);return true}if(c==='Enter'||c==='Space'){cmpAct('cmpclaimok');return true}if(c==='Escape')return cmpBack();return false}
- if(SCR==='tree'||SCR==='upg'||SCR==='perk'){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[c];if(d){cmpTreeMove(d);return true}
+ if(SCR==='claim'){const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:5,ArrowDown:-5,KeyA:-1,KeyD:1,KeyW:5,KeyS:-5,Minus:-1,Equal:1}[c];if(m){cmpAct('cmpsetd',m);return true}if(c==='Enter'||c==='Space'){cmpAct('cmpclaimok');return true}if(c==='Escape')return cmpBack();return false}
+ if(SCR==='tree'||SCR==='upg'||SCR==='perk'){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}[c];if(d){cmpTreeMove(d);return true}
   if(c==='Enter'||c==='Space'){cmpAct(u.pend&&u.pend.perk?'cmptake':'cmpback');return true}if(c==='Tab'||c==='KeyE'){if(!(u.pend&&u.pend.perk)){CMP.tab=CMP.tab?0:1;sfx('ui')}return true}
   if(c==='Escape')return cmpBack();return false}
  if(c==='Escape'){if(cmpBack())return true;SCR='main';return true}

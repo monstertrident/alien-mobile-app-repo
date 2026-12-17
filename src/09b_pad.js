@@ -15,8 +15,9 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  if(game&&ry)uxZoomBy(Math.exp(-ry*Math.abs(ry)*dt*1.6));
  let dir=null;const dp=now[12]?[0,-1]:now[13]?[0,1]:now[14]?[-1,0]:now[15]?[1,0]:(!game&&(lx||ly))?(Math.abs(lx)>Math.abs(ly)?[Math.sign(lx),0]:[0,Math.sign(ly)]):null;
  if(dp){PAD.rep-=dt;if(PAD.rep<=0){dir=dp;PAD.rep=PAD.st?.13:.38;PAD.st=1}}else{PAD.rep=0;PAD.st=0}
- // the update log keeps its buttons pinned, so up / down scroll its page; the right stick scrolls any long menu
- if(dir){if(SCR==='ulog'&&!dir[0]&&UI.smax>0)UI.sy=clamp((UI.sy||0)+dir[1]*28,0,UI.smax);else padMove(dir)}
+ // the update log keeps its buttons pinned, so up / down scroll its page; the KEYBINDS list moves its own focus (09f_keys);
+ // the right stick scrolls any long menu
+ if(dir){if(SCR==='ulog'&&!dir[0]&&UI.smax>0)UI.sy=clamp((UI.sy||0)+dir[1]*28,0,UI.smax);else if(!kbPadDir(dir))padMove(dir)}
  if(!game&&ry&&UI.smax>0&&SCR!=='sky')UI.sy=clamp((UI.sy||0)+ry*Math.abs(ry)*dt*320,0,UI.smax);
  const fb=PAD.fk?padBtn(PAD.fk):null;if(PAD.fk&&!fb)PAD.fk='';
  if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();if(now[6]){PAD.ltU=1;selToggle(c[0],c[1])}else tapWorld(c[0],c[1])}else padMove([0,1])}
@@ -29,9 +30,10 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  if(hit(5)){if(now[6]&&typeof ugPad==='function'&&ugPad(5))PAD.ltU=1;else zoomStep(1)}// LT+RB: surface / underhive view
  if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]&&!now[6]&&!PAD.ltU)doAct('clear');
  if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11))doAct(G.mode==='human'?'ship':'dominion')}
+// fl 4096: a corner button the first D-pad press skips (it starts at the top), so focus lands on the screen's own actions
 function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur();
  const cx=cur?cur.x+cur.w/2:(MODE==='game'&&!SCR?c[0]:W/2),cy=cur?cur.y+cur.h/2:(MODE==='game'&&!SCR?H:-20);
- let best=null,bs=1e9;for(let i=0;i<nB;i++){const b=BTN[i];if(b.fl&256||b===cur)continue;const dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy,al=dx*d[0]+dy*d[1];if(al<=2)continue;
+ let best=null,bs=1e9;for(let i=0;i<nB;i++){const b=BTN[i];if(b.fl&256||b===cur||!cur&&b.fl&4096)continue;const dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy,al=dx*d[0]+dy*d[1];if(al<=2)continue;
   const sc=al+Math.abs(dx*d[1]-dy*d[0])*2.4;if(sc<bs){bs=sc;best=b}}
  if(best){PAD.fk=best.act+'|'+best.arg;sfx('ui');if(UI.smax>0){if(best.y<L.top+10)UI.sy=clamp(UI.sy-(L.top+10-best.y),0,UI.smax);else if(best.y+best.h>H-10)UI.sy=clamp(UI.sy+(best.y+best.h-H+10),0,UI.smax)}}}
 function drawPadFocus(){const b=PAD.fk?padBtn(PAD.fk):null;if(!b)return;uiFocus(b)}// animated corner brackets (09d_uiart.js)

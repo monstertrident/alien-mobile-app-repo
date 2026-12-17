@@ -113,8 +113,9 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await press('tdem'); await frame();
   ok((await run(() => UI.menu)) === 'tdem', 'DEMOL starts aiming');
   await p.keyboard.press('Escape'); await frame();
-  await p.keyboard.press('KeyD'); await frame();
-  ok((await run(() => UI.menu)) === 'tdem', 'key D aims DEMOLISH');
+  const dk = await run(() => KB.k.demol);// v4.1: O (D pans the camera)
+  await p.keyboard.press(dk); await frame();
+  ok((await run(() => UI.menu)) === 'tdem', 'key ' + dk + ' aims DEMOLISH');
   const cr0 = await run(() => G.h.cr);
   await tapW(vt.x, vt.y - 3); await frame();
   const vj = await run(() => ({ m: UI.menu, j: G.ter.j.map(j => [j.k, j.o, j.t]), cr: G.h.cr }));

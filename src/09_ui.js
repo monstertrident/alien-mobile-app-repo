@@ -76,6 +76,7 @@ function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(typeof ugTap==='function'&&ugTap(wx,wy))return;// DIG / EGG ROOM marking (07k_under)
  if(terTap(wx,wy))return;// aiming OVERGROW / DEMOLISH (07g_terra)
+ if(typeof pfTap==='function'&&pfTap(wx,wy))return;// aiming the meteors from orbit (07y_planetfall)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
@@ -143,7 +144,7 @@ function inMini(x,y){return MODE==='game'&&!SCR&&x>=L.mx-2&&y>=L.my-2&&x<L.mx+L.
 function miniJump(x,y){if(typeof ugMiniJump==='function'&&ugMiniJump(x,y))return;centerOn((x-L.mx)/L.mw*WW,(y-L.my)/L.mh*WH)}
 function inMenu(){return MODE!=='game'||!!SCR||!!UI.conf}
 function ptrDist(){const a=[...PTRS.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
-function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
+function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});if(ev.pointerType==='touch')KBS.kb=0;
  if(MODE==='view'&&typeof wvDown==='function'&&wvDown(ev,p))return;// the world view (07w_view)
  if(PTRS.size===2&&MODE==='game'&&!SCR&&(PT.mode==='pend'||PT.mode==='pan'||PT.mode==='box')){PT.mode='pan2';uxPinchStart();return}
  if(PTRS.size===2&&MODE==='game'&&SCR==='sky'&&PT.mode==='skypan'){PT.mode='skypinch';SKYC.pd=Math.max(8,ptrDist());SKYC.pz=skyZoom();return}
@@ -193,26 +194,36 @@ function inputTick(dt){const now=performance.now();
  if(PT.mode==='pend'&&!PT.moved&&now-PT.t0>320&&!(typeof ugDragOK==='function'&&ugDragOK())){PT.mode='box';sfx('ui')}
  const P=UI.press;if(P&&P.lp&&!P.long&&P.inside&&now-P.t0>480){P.long=true;doAct(P.act,P.arg,true)}
  const z=ZM.z;if(PT.mode!=='pan'&&PT.mode!=='pan2'&&(CAM.vx||CAM.vy)){CAM.x+=CAM.vx*dt/z;CAM.y+=CAM.vy*dt/z;const k=Math.pow(.02,dt);CAM.vx*=k;CAM.vy*=k;if(Math.abs(CAM.vx)<3&&Math.abs(CAM.vy)<3)CAM.vx=CAM.vy=0;clampCam()}
- if(MODE==='game'&&!SCR){const sp=180*dt/z;if(KEYS.ArrowLeft||KEYS.KeyA&&G.pt&&!KEYS.cmd)CAM.x-=sp;if(KEYS.ArrowRight)CAM.x+=sp;if(KEYS.ArrowUp||KEYS.KeyW)CAM.y-=sp;if(KEYS.ArrowDown||KEYS.KeyS)CAM.y+=sp;if(KEYS.ArrowLeft||KEYS.ArrowRight||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.KeyW||KEYS.KeyS)clampCam()}
+ // the arrows and the pan keys (W A S D unless rebound, 09f_keys) pan the battle camera (both sides, the underhive too) and the SKY view
+ if(MODE==='game'&&(!SCR||SCR==='sky')){const v=kbPanVec();if(v[0]||v[1]){if(SCR==='sky')skyPan(-v[0]*160*dt,-v[1]*160*dt);else{const sp=180*dt/z;CAM.x+=v[0]*sp;CAM.y+=v[1]*sp;clampCam()}}}
  padTick(dt);uxTick(dt)}
 const KEYS={};
-// brood keyboard map (key code -> action[:arg]); feature modules may add keys
-const BKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyQ:'queen',KeyF:'frenzy',KeyE:'egg',KeyR:'scream',KeyB:'build',KeyV:'evolve',KeyL:'larva',KeyD:'drone',KeyZ:'army',KeyH:'hold',KeyX:'stop',KeyA:'autolay'};
-function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS[c]=0;return}KEYS[c]=1;auUnlock();
+// battle keys live in 09f_keys (KBDEF, rebindable in OPTIONS > KEYBINDS). BKEYS (brood) and HKEYS (VERTX, 07b) stay as
+// legacy maps (key code -> action[:arg]): a key a module adds there still works when it is free and its action has no binding
+const BKEYS={};
+const KBMETA={MetaLeft:1,MetaRight:1,OSLeft:1,OSRight:1};
+function onKey(ev){if(DLG.open)return;const c=ev.code;
+ if(ev.type==='keyup'){KEYS[c]=0;delete KBS.claim[c];if(KBMETA[c])kbClearKeys();return}
+ // CMD / CTRL shortcuts belong to the browser and the system (and macOS sends no keyup for keys let go while CMD is held)
+ if(ev.metaKey||ev.ctrlKey)return;
+ KEYS[c]=1;KBS.kb=1;auUnlock();
+ // a question (YES / NO): ENTER says yes, ESC no; other keys wait
+ if(UI.conf){if(c==='Enter'||c==='NumpadEnter'){doAct('cyes');ev.preventDefault()}else if(c==='Escape'){doAct('cno');ev.preventDefault()}return}
+ if(SCR==='keys'&&kbKey(ev))return;
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
  if(SCR==='help'&&helpKey(c)){ev.preventDefault();return}
- if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}
- if(MODE==='game'&&SCR==='sky'){if(c==='Equal'||c==='NumpadAdd'){doAct('skyz',1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){doAct('skyz',-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){skySetZ(1);return}}// K toggles the SKY view (07s_space)
+ // the SKY view (07s_space): the sky key goes back, the zoom keys zoom it, the pan keys pan it (inputTick)
+ if(MODE==='game'&&SCR==='sky'){if(c===KB.k.sky){doAct('skyback');ev.preventDefault();return}const zk=kbZoomKey(c);
+  if(zk){ev.preventDefault();if(zk==='zreset')skySetZ(1);else doAct('skyz',zk==='zin'?1:-1);return}if(kbPanKey(c)){ev.preventDefault();return}}
  if((MODE==='view'||MODE==='title')&&typeof wvKey==='function'&&wvKey(c)){ev.preventDefault();return}// the world view and intel (07w_view)
  if(MODE==='title'&&cmpKey(c)){ev.preventDefault();return}
- if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
-  if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
+ if(MODE==='game'&&!SCR){
   if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}
-  if(c==='Enter'&&UI.place){doAct('bok');return}
   // in the build menu 1-9 pick the building on that button, left to right (not the game speed)
   if(UI.menu==='build'&&!UI.place&&/^(Digit|Numpad)[1-9]$/.test(c)){ev.preventDefault();const l=[];for(let i=0;i<nB;i++){const b=BTN[i];if(b.act==='bpick'&&!(b.fl&256))l.push(b)}
    const b=l[+c.slice(-1)-1];if(b)doAct(b.act,b.arg);return}
-  const a=map[c];if(!a)return;ev.preventDefault();if(a[0]==='s'&&a.length===2){G.spd=+a[1];return}const p=a.split(':');doAct(p[0],p[1])}
+  const o=kbFind(c);if(o){ev.preventDefault();if(!ev.repeat||o.rep)kbRun(o,c);return}
+  const a=(G.pt?HKEYS:BKEYS)[c];if(!a||KBKNOWN[a.split(':')[0]]||kbUsed(c,kbSide()))return;ev.preventDefault();if(ev.repeat)return;KBS.last=c;KBS.claim[c]=1;const p=a.split(':');doAct(p[0],p[1])}
  else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}}}
 // ---------- tutorial ----------
 // Two opt-in guides (NEW GAME > TUTORIAL ON, the first battle of a universe): TUT for the brood, VTUT for VERTX, picked by
@@ -309,8 +320,9 @@ function tutPad(){if(!UI.pad)return;if(TUTH.n!==NOW||TUTH.g!==G)tutHLC();let k='
   if(fb.y<top)UI.sy=clamp((UI.sy||0)-(top-fb.y),0,UI.smax);else if(fb.y+fb.h>H-SAFE.b-6)UI.sy=clamp((UI.sy||0)+(fb.y+fb.h-H+SAFE.b+6),0,UI.smax)}}
 // the guide box: a panel with GUIDE n/m, SKIP (GOT IT on the last step) and the text; taps on it do not reach the map
 function tutBox(x,y,w,s,top){const L0=tutList(),lines=wrap(tutText(s),w-12),hb=L.btnH-2,h=lines.length*7+hb+9;if(!top)y-=h;
- button(x,y,w,h,'','none',0,256);panel(x,y,w,h,'#140a1f',G.pt?UIC.cy:UIC.ac2);txt('GUIDE '+(G.tut+1)+'/'+L0.length,x+6,y+3+((hb-5)>>1),G.pt?UIC.cy:UIC.ac);
- const bw=48;button(x+w-bw-3,y+3,bw,hb,s.ok?'GOT IT':'SKIP',s.ok?'tutok':'tutskip',0,s.ok?32:0);
+ button(x,y,w,h,'','none',0,256);panel(x,y,w,h,'#140a1f',G.pt?UIC.cy:UIC.ac2);const gt='GUIDE '+(G.tut+1)+'/'+L0.length;txt(gt,x+6,y+3+((hb-5)>>1),G.pt?UIC.cy:UIC.ac);
+ const bw=48,kk=kbTutKey(),ks=kk?'KEY '+kk:'';if(ks&&x+tw(gt)+12+tw(ks)<x+w-bw-8)txt(ks,x+tw(gt)+12,y+3+((hb-5)>>1),UIC.wa);// the keyboard key of the button it points at (09f_keys)
+ button(x+w-bw-3,y+3,bw,hb,s.ok?'GOT IT':'SKIP',s.ok?'tutok':'tutskip',0,s.ok?32:0);
  for(let i=0;i<lines.length;i++)txt(lines[i],x+6,y+hb+7+i*7,UIC.tx);return h}
 // (a menu over the battle resets the controller focus key, so the guide focuses its button again when it closes)
 function drawTutorial(){if(!G||G.tut<0||G.pre)return;if(SCR){if(SCR!=='ship')TUTH.pk='';return}tutTick();const s=tutCur();if(!s)return;const lx=L.land?SAFE.l:0;
@@ -383,7 +395,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(UI.info&&!UI.info.dead&&UI.infoT>0){const e=UI.info;hr=e.mhp>0?e.hp/e.mhp:-1;info=brSelInfo(e)||nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp)+' HP'+(e.d.fly?' - FLYING':'')+(e.shield?' - SHIELDED':'');ic=e.t===0&&!hm?UIC.tx:'#ff8f9a'}
  else if(G.tp){info='TACTICAL PAUSE - ORDERS RUN WHEN YOU RESUME';ic=UIC.cy}
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
- else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
+ else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];if(info.indexOf('$')>=0){kbHintSync();info=HS[UI.hintI%HS.length]}hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;

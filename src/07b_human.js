@@ -65,11 +65,12 @@ const HARM={wpn:{nm:'RIFLING',ds:'+15% DAMAGE',cost:[60,120,200]},arm:{nm:'PLATI
 const HORB={strike:{nm:'ORBITAL STRIKE',cost:80,cd:35,ds:'BLASTS A CIRCLE FROM ORBIT'},pod:{nm:'TURRET POD',cost:70,cd:30,ds:'DROPS A READY TURRET OFF CREEP'},medevac:{nm:'MEDEVAC',cost:60,cd:55,ds:'HEALS EVERY TROOP 60%'}};
 const HBOUNTY={drone:5,skitter:4,spitter:6,brute:14,borer:8,royal:60,reaver:10,lancer:16,ultra:200,ucocoon:60,larva:1,egg:1,cocoon:3,queen:150,heart:0,sac:30,pit:30,tower:35,pool:50,burrow:25};
 const ROMAN=['0','I','II','III','IV','V'];
-const HKEYS={Space:'tpause',KeyP:'tpause',KeyM:'menu',Digit1:'s1',Digit2:'s2',Digit3:'s3',KeyZ:'army',KeyE:'hsel:eng',KeyQ:'hq',KeyT:'ship',KeyB:'build',KeyH:'hold',KeyX:'stop',KeyF:'stim',KeyR:'horb:strike',KeyC:'horb:pod',KeyV:'horb:medevac',KeyG:'rally',KeyU:'vclear',KeyO:'wrot'};
+// VERTX keys: in the keybinds table (09f_keys); HKEYS is the legacy map a module may still add a free key to (see onKey)
+const HKEYS={};
 const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','SEND A RAIDER TO SCOUT: WHAT IT SEES STAYS LIT FOR 20 SECONDS.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','ROOTMAT EATS METAL: CLEAR GROUND FIRST.','SELECT TROOPS, TAP CLEAR, HOLD THE ZONE.','COMMAND POSTS NEED CLEARED GROUND.',
  'BUILD TURRETS AND FENCES NEAR A CP.','GATES LET TROOPS THROUGH, NOT THE BROOD.','DRAG FROM THE FENCE CURSOR TO LAY A LINE.','TROOPS NEAR A CP GET THE FIELD LINK BOOST.',
  'ARC TROOPERS CHAIN LIGHTNING THROUGH SWARMS.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','SEVERAL DROPSHIPS CAN FLY AT ONCE.','CPS EARN CREDITS. BOARD FUNDING RUNS OUT.',
- 'A DEAD QUEEN IS REBORN IN 75 SECONDS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
+ 'A DEAD QUEEN IS REBORN IN 75 SECONDS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','$tpause PAUSES THE BATTLE SO YOU CAN PLAN.'];
 // clearing zones / command posts / walls
 const VXZR=40,VXZCREEP=30,VXZT=25,VXZMAX=3,VXZIDLE=240,VXCPR=80,VXCPHEART=200,VXWMAX=16,VXARCR=18;
 const VXNEEDCP={turret:1,outpost:1,pylon:1,fence:1,gate:1};
@@ -518,7 +519,7 @@ function scrShip(){dimBg(.95,'#03040c');const hs=G.h,tab=UI.shipTab||'drop',land
 // hold a troop button on the SHIP screen: a card with what it does, its numbers, BUY and CLOSE (tap outside closes too)
 function hTroopCard(){const u=UI.hInfoU;if(!u||!DEF[u]||(UI.shipTab||'drop')!=='drop')return;const d=DEF[u],hs=G.h,r=HROLE[u]||['',''],lock=hs.tech<HUTECH[u];
  button(0,0,W,H,'','hinfo','',256);dimBg(.55);
- const w=Math.min(W-SAFE.l-SAFE.r-16,230),x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),dl=wrap(r[1],w-12),st=[['HEALTH',''+d.hp]];
+ const w=Math.min(W-SAFE.l-SAFE.r-16,230),x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),dl=wrap(kbFmt(r[1]),w-12),st=[['HEALTH',''+d.hp]];
  if(d.heal)st.push(['HEALS',d.heal+' EVERY '+d.cd+'S']);else if(d.dmg)st.push(['DAMAGE',d.dmg+' EVERY '+d.cd+'S'+(d.chain?' - CHAINS':d.spl?' - SPLASH':d.flame?' - BURNS':'')]);
  if(d.rng)st.push(['RANGE',''+d.rng]);st.push(['SPEED',''+d.spd]);if(d.ar)st.push(['ARMOR',''+d.ar]);
  const tags=[d.cap&&d.noatk?'NO GUN':d.air||d.fly?'HITS FLYERS':'GROUND ONLY',d.fly?'FLIES':'',d.vsBig?'BONUS VS BIG':'',d.cap?'CARRIES '+d.cap:'',HLOAD[u]?HLOAD[u]+' SEATS':'1 SEAT'].filter(Boolean).join(' - ');

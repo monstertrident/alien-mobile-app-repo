@@ -81,6 +81,7 @@ function brEff(k,e){if(!G)return;const u=G.brUp||BRUP0;
 // brUpdate(dt): every battle tick. Auto-lay, early hatching, ascension and regrow timers, royal slots.
 function brUpdate(dt){if(!BRREG)brReg();
  if(G.brAuto&&!brCanLay()&&!brAutoWait())layEgg();
+ if(G.brBomb)brBombTick(dt);
  BRA+=dt;BRT-=dt;if(BRT>0)return;BRT=.2;const el=BRA;BRA=0;
  BRLAB.length=0;let ri=0,nw=0;
  for(const e of ENTS){if(e.dead||e.t!==0||e.sp)continue;
@@ -89,6 +90,8 @@ function brUpdate(dt){if(!BRREG)brReg();
   case'royal':if(e.dfl===undefined)e.dfl=BRC.rdfl;e.ri=ri++;break;
   case'queen':if(e.dfl===undefined)e.dfl=BRC.qdfl;break;
   case'ucocoon':BRLAB.push(e);break;
+  case'tswell':case'titan':if(!e.vxs&&fogVisE(1,e)){e.vxs=1;if(G.pt===1&&!(G.brTiW>G.t)){G.brTiW=G.t+25;ping(e.x,e.y);
+   warnP(e.type==='tswell'?'INTEL: A BRUTE IS SWELLING INTO A BILE TITAN - STRIKE IT NOW':'INTEL: BILE TITAN SPOTTED - IT SHELLS BUILDINGS FROM AFAR',UIC.wa)}}break;
   case'pool':case'heart':
    if(e.bAscT>0){e.bAscT-=el;if(Math.random()<.7)part(e.x+rr(-e.r,e.r),e.y-rr(0,e.r*1.5),rr(-6,6),-22,.7,pick(['#ffe14d','#ff5fae','#d4ff9a']),1,1,0);if(e.bAscT<=0)brAscDone(e)}
    if(e.rg){if(e.prog<1){const r=el/BRC.regrow.t;e.prog=Math.min(1,e.prog+r);e.hp=Math.min(e.mhp,e.hp+e.mhp*.9*r)}if(e.prog>=1)brHeartDone(e)}
@@ -173,7 +176,7 @@ function brGuards(t){BRG.length=0;const R=20;
  return BRG.length}
 
 // ===================== per-unit behaviour (updEnt calls BRU[type] for team 0; true = handled, skip the default) =====================
-const BRU={larva:brFlee,drone:brFlee,royal:brRoyal,borer:brBorer,lancer:brLancer,reaver:brReaver,ucocoon:brUCocoon};
+const BRU={larva:brFlee,drone:brFlee,royal:brRoyal,borer:brBorer,lancer:brLancer,reaver:brReaver,ucocoon:brUCocoon,titan:(e,dt)=>brTitan(e,dt),tswell:(e,dt)=>brTSwell(e,dt)};
 // ---- FLEE: larvae and drones run from VERTX they can see (or that shot them), preferring creep ----
 function brThreats(e){BRTH.length=0;const R=e.s.sight||30,h=GHEAD[1],m=Math.max(R,62)+12,
  x0=clamp(((e.x-m)/GC)|0,0,GCW-1),x1=clamp(((e.x+m)/GC)|0,0,GCW-1),y0=clamp(((e.y-m)/GC)|0,0,GCH-1),y1=clamp(((e.y+m)/GC)|0,0,GCH-1);
@@ -300,6 +303,76 @@ function brLancer(e,dt){const s=e.s;e.scan=9;
 function brLanceFire(e,t){const dmg=e.s.dmg*dmgMul(e,t),x0=e.x+e.face*9,y0=e.y-e.z-4,x1=t.x,y1=t.y-2-t.z;
  hurt(t,dmg,e,1);fxBeam(x0,y0,x1,y1,'#ff5fae',.35);fxBeam(x0,y0+1,x1,y1+1,'#ffffff',.22);fxBeam(x0,y0-1,x1,y1-1,'#a46ad6',.3);
  fxRing(x1,y1,1,9,.3,'#ff5fae');for(let i=0;i<8;i++)part(x1,y1,rr(-35,35),rr(-35,15),rr(.2,.45),pick(['#ff5fae','#ffffff','#a46ad6']),1,1,0);sfx('rail',e.x,e.y);shake(1)}
+// ---- BILE TITAN (v4.1): a brute swells into a siege beast. Select brutes, TITAN (key J): 150 biomass, queen lv4, no more
+// supply than the brute, at most 6 titans; 12 s rooted while it swells (VERTX that sees it gets an intel note). It sees 90 px.
+// A titan plants for 1 s, then lobs a bile bomb up to 92 px
+// at a building (never at troops: they are hurt only by the splash): 1.5 s in flight while a green ring marks where it
+// lands, 14 px splash, x2.5 against structures, ground only, and only at what the brood can see. Answers: leave the ring,
+// orbital strikes on the planted beast, any troops that walk up to it (snipers, gunships), watch towers (they outrange it). Player and hive AI use the same calls:
+// brCanSwell / brSwell. Bombs live in G.brBomb (saved): {x,y,sx,sy,t,T,r,d,vb,sid}.
+const BRTI={cost:150,lv:4,t:12,plant:1,fly:1.5,fx:.4,rv:5,max:6};
+const BRDUM={d:{},s:{}};
+// what a titan is worth to the other side's bounty and threat tables (07b / 07c load first; their own entries win)
+if(typeof HBOUNTY!=='undefined'){if(HBOUNTY.titan===undefined)HBOUNTY.titan=22;if(HBOUNTY.tswell===undefined)HBOUNTY.tswell=18}
+if(typeof VXPOW!=='undefined'){if(VXPOW.titan===undefined)VXPOW.titan=6;if(VXPOW.tswell===undefined)VXPOW.tswell=3}
+const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+BRTI.max+'. THE BRUTE ROOTS FOR '+BRTI.t+' S, THEN SHELLS BUILDINGS FROM RANGE '+DEF.titan.rng+'.';
+function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
+function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
+ if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
+function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
+ G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
+ G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
+function brTSwell(e,dt){e.tm-=dt;e.vx*=.6;e.vy*=.6;
+ if(RUN&&Math.random()<.25)part(e.x+rr(-4,4),e.y-8-rr(0,6),rr(-6,6),rr(-14,-4),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f','#ff5fae']),1,1,0);
+ if(e.tm<=0)brTitanHatch(e);return true}
+function brTitanHatch(e){const f=e.hp/e.mhp,ws=e.sel;setType(e,'titan');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=0;e.tpl=0;e.cd=.5;e.ttg=null;
+ if(e.ord==='idle'||!e.ord){e.gx=e.x;e.gy=e.y}fxHatch(e.x,e.y);fxAcidSplash(e.x,e.y,8);sfx('hatch',e.x,e.y);G.sup=supUsed();if(!G.pt&&!G.bot)toast('A BILE TITAN HAS SWOLLEN',UIC.ac)}
+// can the titan lob at o now: a building (not a wall: those only when ordered or in the way) in reach and in the brood's sight.
+// A titan shells buildings only; troops are hurt only by the splash around them.
+function brTitanCan(e,o){if(!o.d.bld||!canHit(e,o)||o.z>3||o.d.wall||o.d.ovl)return false;const d2=dd(e.x,e.y,o.x,o.y),R=e.s.rng+e.r+o.r;
+ if(d2>R*R)return false;return fogVisE(0,o)}
+// the best target in reach: guns first (turrets, pylons, command posts, watch towers), then the rest
+function brTitanPick(e){const h=GHEAD[1],R=e.s.rng+e.r,m=R+24,x0=clamp(((e.x-m)/GC)|0,0,GCW-1),x1=clamp(((e.x+m)/GC)|0,0,GCW-1),y0=clamp(((e.y-m)/GC)|0,0,GCH-1),y1=clamp(((e.y+m)/GC)|0,0,GCH-1);let b=null,bs=1e9;
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(!brTitanCan(e,o))continue;
+  let sc=Math.sqrt(dd(e.x,e.y,o.x,o.y));if(o.s.dmg||o.type==='watch')sc-=300;if(o===e.ttg)sc-=40;if(sc<bs){bs=sc;b=o}}}
+ return b}
+function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
+ const wall=e.eng&&e.tgt===e.eng;e.otg=null;
+ if(e.ord==='move'&&!wall){e.tpl=0;e.ttg=e.tgt=null;return false}
+ let t=null,fo=false;
+ if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(o.d.bld&&canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
+ if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+Math.random()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
+ if(!t){e.tpl=0;return false}
+ const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r;
+ if(!fo&&e.ord==='idle'&&dd(e.x,e.y,e.gx,e.gy)>90*90){e.ttg=null;e.ord='move';e.tx=e.gx;e.ty=e.gy;e.ptx=NaN;e.tpl=0;return false}
+ if(dist<=reach&&fogVisE(0,t)){stopMove(e);e.face=t.x<e.x?-1:1;e.tpl=(e.tpl||0)+dt;
+  if(e.tpl>=BRTI.plant&&e.cd<=0){brLob(e,t);e.cd=s.cd*(G.frz>0?.7:1)}return true}
+ e.tpl=0;if(e.ord==='hold'){stopMove(e);e.ttg=null;return true}
+ if(fo){goTo(e,t.x,t.y,dt,1);return true}
+ e.ttg=null;return false}
+function brLob(e,t){const s=e.s,lx=t.x+rr(-1.5,1.5),ly=t.y+rr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
+ B.push({x:lx,y:ly,sx:e.x+e.face*3,sy:e.y-12,t:0,T:BRTI.fly*(.75+.25*Math.min(1,d/s.rng)),r:s.spl||14,d:s.dmg*dmgMul(e,BRDUM),vb:s.vsBld||1,sid:e.id});
+ e.tfx=BRTI.fx;e.rvT=Math.max(e.rvT||0,G.t+BRTI.rv);G.brTiS=(G.brTiS|0)+1;
+ for(let i=0;i<7;i++)part(e.x+e.face*2+rr(-2,2),e.y-12,e.face*rr(4,16)+rr(-6,6),rr(-30,-10),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f']),Math.random()<.4?2:1,0,60);
+ sfx('acid',e.x,e.y);sfx('shell',e.x,e.y)}
+function brBombTick(dt){const B=G.brBomb;if(!B||!B.length)return;
+ for(let i=B.length-1;i>=0;i--){const b=B[i];b.t+=dt;if(b.t<b.T){if(RUN&&Math.random()<.6){const p=brBombPos(b);part(p[0],p[1],rr(-5,5),rr(-5,5),rr(.25,.45),pick(['#7cff4f','#2fa83f','#d4ff9a']),1,1,20)}continue}
+  B.splice(i,1);brBombHit(b)}}
+// where a bomb is now: a high arc from the titan's back to the ring
+function brBombPos(b){const p=Math.min(1,b.t/b.T),d=Math.sqrt(dd(b.sx,b.sy,b.x,b.y)),H=22+d*.3;return[b.sx+(b.x-b.sx)*p,b.sy+(b.y-b.sy)*p-H*4*p*(1-p),p]}
+function brBombHit(b){const src=byId(b.sid),h=GHEAD[1],r=b.r,x=b.x,y=b.y,und=y>UGB;
+ const x0=clamp(((x-r-14)/GC)|0,0,GCW-1),x1=clamp(((x+r+14)/GC)|0,0,GCW-1),y0=clamp(((y-r-14)/GC)|0,0,GCH-1),y1=clamp(((y+r+14)/GC)|0,0,GCH-1);let n=0;
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||o.hid||o.untarg||o.z>3||o.sp||(o.y>UGB)!==und)continue;
+  const lim=r+o.r,d2=dd(x,y,o.x,o.y);if(d2>lim*lim)continue;hurt(o,b.d*(1-.5*Math.sqrt(d2)/lim)*(o.d.bld?b.vb:1),src&&src.type==='titan'?src:null);n++}}
+ G.brTiH=(G.brTiH|0)+n;fogReveal(0,x,y,20,1.5);
+ fxAcidSplash(x,y,r);fxRing(x,y,2,r+5,.45,'#7cff4f');fxRing(x,y,1,r*.6,.3,'#d4ff9a');decal(x,y+1,1,true);shake(1.2);sfx('splat',x,y)}
+// the rings where bombs will land and the globs in the air (world layer, from 10_render.js; the fog is drawn over it)
+function brBombDraw(cx,cy){const B=G.brBomb;if(!B||!B.length)return;const bl=((NOW*8)|0)%2;
+ for(const b of B){const x=b.x-cx,y=b.y-cy,p=Math.min(1,b.t/b.T);ctx.fillStyle=bl?'#7cff4f':'#ffe14d';circDraw(x,y,b.r,.6);circDraw(x,y,Math.max(1,b.r*(1-p)),.6);
+  ctx.globalAlpha=.2+.25*p;ctx.fillStyle='#2fa83f';ctx.fillRect((x-1)|0,(y-1)|0,3,2);ctx.globalAlpha=1}
+ ctx.globalCompositeOperation='lighter';for(const b of B){const q=brBombPos(b),x=q[0]-cx,y=q[1]-cy,g=glowSpr(5,'#7cff4f'),gw=g.lw||g.width;ctx.globalAlpha=.7;dImg(g,rnd(x-gw/2),rnd(y-gw/2))}
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ for(const b of B){const q=brBombPos(b),x=q[0]-cx,y=q[1]-cy;ctx.fillStyle='#1d5c2c';ctx.fillRect(rnd(x-1.5),rnd(y-1.5),3,3);ctx.fillStyle='#7cff4f';ctx.fillRect(rnd(x-1),rnd(y-1.5),2,2);ctx.fillStyle='#f4ffe0';ctx.fillRect(rnd(x-1),rnd(y-1.5),1,1)}}
 // ---- ULTRA COCOON: 240 s, then the ultra brood ----
 function brUCocoon(e,dt){e.tm-=dt;if(e.tm<=0)brUltraHatch(e);return true}
 function brUltraHatch(e){setType(e,'ultra');e.into='';e.ord='idle';e.gx=e.x;e.gy=e.y;e.tgt=null;G.stats.hatched++;addXP(25);
@@ -350,6 +423,7 @@ function brSpaceN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.sp)n++;re
 // ===================== heart regrow =====================
 function brCanRegrow(){const q=G.queen,h=G.heart;if(h&&!h.dead)return h.rg?'A NEW HEART IS GROWING':'THE HEART STILL BEATS';if(!q||q.dead||q.sp)return'NO QUEEN';
  if(typeof ugCanRegrow==='function'){const w=ugCanRegrow();if(w)return w}
+ if(typeof zhOn==='function'&&zhOn())return'ZERO HOUR: NO NEW HEART';// no rebirth in ZERO HOUR (07z_zero)
  if(G.bio<BRC.regrow.bio)return'NEED 250 BIOMASS';return''}
 function brHeartOK(x,y){const r=DEF.heart.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4||inPool(x,y))return false;
  for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+r+2)*(k.r+r+2))return false;for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
@@ -369,12 +443,13 @@ function brBuyUp(k,quiet){const w=brCanBuyUp(k);if(w){if(!quiet){toast(w,UIC.wa)
  G.dna-=u.cost[l];U[k]++;recalcEff();applyHp();for(const e of ENTS)if(!e.dead&&e.type===u.ln)fxMorph(e.x,e.y);sfx('evolve');toast(u.nm+' '+['I','II','III'][l]+' GROWN',UIC.ac);addXP(6);return true}
 
 // ===================== summary for AIs and tests =====================
-function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,egg:0,inSpace:0,burrowed:0,fleeing:0,charging:0},h=G.heart,p=brPool();let rd=0;
+function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,egg:0,inSpace:0,burrowed:0,fleeing:0,charging:0,titan:0,tswell:0},h=G.heart,p=brPool();let rd=0;
  for(const e of ENTS){if(e.dead||e.t!==0)continue;if(c[e.type]!==undefined)c[e.type]++;if(e.sp)c.inSpace++;if(e.bur)c.burrowed++;if(e.fle)c.fleeing++;if(e.lnc>0)c.charging++;if(e.type==='royal')rd+=e.dfl|0}
  const u=ENTS.find(e=>!e.dead&&e.type==='ucocoon');
  return{eggs:c.egg,eggMax:brEggMax(),auto:G.brAuto|0,autoMode:BRAUTO[G.brAuto|0],overload:brOverload(),larvae:c.larva,larvaMax:brLarvaMax(),eggWait:brCounts().wt,royals:c.royal,royalDfl:rd,queenDfl:G.queen&&!G.queen.dead?G.queen.dfl|0:0,
   poolAsc:p?(p.bAsc?1:p.bAscT>0?.5:0):0,heartAsc:G.brHA?1:h&&h.bAscT>0?.5:0,superOK:brSuperOK()?1:0,reaver:c.reaver,lancer:c.lancer,ultra:c.ultra,ucocoon:c.ucocoon,ultraT:u?Math.round(u.tm):0,
-  inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU())}}
+  inSpace:c.inSpace,burrowed:c.burrowed,fleeing:c.fleeing,charging:c.charging,regrow:brHeartRegrowing()?1:0,up:Object.assign({},brU()),
+  titan:c.titan,tswell:c.tswell,swells:G.brTiN|0,bombs:G.brBomb?G.brBomb.length:0,lobs:G.brTiS|0,bombHits:G.brTiH|0}}
 
 // ===================== UI: actions, command panel, HUD, info =====================
 // ACTS entries are added on first use (ACTS is declared in 09_ui.js, which loads after this file; key A is in BKEYS)
@@ -393,6 +468,9 @@ function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
   if(lng){if(arg==='ultra'||!brSuperOK()){toast(arg==='ultra'?'THE ULTRA BROOD CANNOT AUTO-MORPH':'ASCEND THE HIVE HEART FIRST',UIC.wa);sfx('err');return}
    G.autoM=G.autoM===arg?'':arg;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+d.nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui');return}
   const lv=SEL.find(e=>!e.dead&&e.type==='larva')||ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE LEFT',UIC.wa);sfx('err');return}brMorph(lv,arg,false)};
+ ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
+  if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
+  if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}};
  ACTS.evtab=a=>{UI.evoTab=a|0;UI.evo=null;sfx('ui')};
  ACTS.evsel=a=>{const s=''+a;if(s.slice(0,2)!=='b:')return false;UI.evo={k:'b',id:s.slice(2)};sfx('ui')};
  ACTS.evbuy=()=>{const E=UI.evo;if(!E||E.k!=='b')return false;brEvoBuy(E.id)}}
@@ -427,12 +505,15 @@ function brPanelExtra(lists,sk){brReg();const r2=lists[1],r1=lists[0];
  if(sk==='larva'){lists[1]=brMorphRow();return}
  const ins=(at,b)=>{if(b&&r2.length<7)r2.splice(at,0,b)},ci=()=>{const i=r2.findIndex(b=>b&&b[1]==='clear');return i<0?r2.length:i};
  if(sk==='army'){const sp=SEL.filter(e=>!e.dead&&e.t===0&&!e.sp&&e.d.asc);if(sp.length){const w=brCanAscend();ins(ci(),['ASCND','brasc',0,w?1:0,w?'NO SHIP':sp.length+' UP',w?UIC.dim:UIC.cy])}
-  const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);return}
+  const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);ins(ci(),brTitanBtn());return}
  const ei=r2.findIndex(b=>b&&b[1]==='egg');if(ei>=0)ins(ei+1,brAutoBtn());
  if(sk==='drone')return;
  const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
  if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
  else{const up=brSpaceN();if(up){const bi=r2.findIndex(b=>b&&b[1]==='build');ins(bi<0?r2.length:bi,['RETRN','brret',0,0,up+' DOWN',UIC.cy])}}}
+// TITAN: shown while brutes are selected (dim below queen lv4, short of biomass, or 6 titans live); hold it for the numbers
+function brTitanBtn(){let n=0;for(const e of SEL)if(!e.dead&&e.t===0&&e.type==='brute'&&!e.sp)n++;if(!n)return null;const lk=G.lv<BRTI.lv,mx=brTitanN()>=BRTI.max,ok=!lk&&!mx&&G.bio>=BRTI.cost;
+ return['TITAN','titan',0,(ok?0:1)|8,lk?'LV'+BRTI.lv:mx?'MAX':''+BRTI.cost,lk?UIC.wa:ok?'#7cff4f':UIC.dn]}
 // the info line for a group of larvae: how many, and how much supply is free to morph them ('' = the default summary)
 function brSelSum(n){for(const e of SEL)if(!e.dead&&e.type!=='larva')return'';const c=brCounts();return'LARVA X'+n+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
 // one line describing a brood unit for the panel info line ('' = use the default text)
@@ -444,6 +525,9 @@ function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+M
  case'egg':return e.wt?'EGG: READY - WAITS FOR A FREE LARVA SLOT':'';
  case'borer':return e.bur?nameOf(e)+hp+' - BURROWED':'';
  case'lancer':return e.lnc>0?'VOID LANCER'+hp+' - CHARGING':'';
+ case'tswell':return'SWELLING INTO A BILE TITAN'+hp+' - '+Math.ceil(e.tm)+' S';
+ case'titan':return'BILE TITAN'+hp+(e.tpl>0?e.cd>0&&e.tpl>=BRTI.plant?' - RELOADING':' - PLANTED':' - RANGE '+e.s.rng);
+ case'brute':return G.lv>=BRTI.lv&&SEL.length===1?nameOf(e)+hp+' - TITAN: '+BRTI.cost+' BIO':'';
  case'larva':{if(e.fle)return nameOf(e)+hp+' - FLEEING';const c=brCounts();return'LARVA'+hp+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
  case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
  case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
@@ -472,6 +556,13 @@ function brDrawEnt(e,x,y,t,left,wh){
   const tx=x+e.face*9,ty=yy-4;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.55*p;const g=glowSpr(5+Math.round(p*7),'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(tx-gw/2),rnd(ty-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   dS('lancer_charge',fr,x,yy+1,left,wh);const o=p<.35?1:p<.75?2:3,fl=((t*12)|0)%2;ctx.fillStyle=fl?'#ffffff':'#ffb3dc';ctx.fillRect(rnd(tx-o/2),rnd(ty-o/2),o,o);
   if(p>.75&&fl){ctx.fillStyle='#ff5fae';ctx.fillRect(rnd(tx-o/2-1),rnd(ty),o+2,1);ctx.fillRect(rnd(tx),rnd(ty-o/2-1),1,o+2)}return true}
+ case'titan':{const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,S=SPR.titan,hi=S&&S.hiF&&hiOn(S),fr=hi?(mv?HBWK[((t*9+e.id*.74)|0)&3]:e.tfx>0?7:e.tpl>0?6:((t*2.2+e.id*.61)|0)&1?5:4):mv?((t*6+e.id*.37)|0)%2:0;
+  if(e.tpl>0&&!mv){const p=Math.min(1,e.tpl/BRTI.plant);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(.12+.18*p)*(e.tfx>0?2:1);const g=glowSpr(7+Math.round(p*3),'#7cff4f'),gw=g.lw||g.width;dImg(g,rnd(x-e.face*2-gw/2),rnd(y-11-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  dS('titan',fr,x,y+1,left,wh);return true}
+ case'tswell':{const p=clamp(1-e.tm/(e.tm0||BRTI.t),0,1),pu=.5+.5*Math.sin(t*(5+p*9)),R=11,N=36,st=hdOn()?1:2,cy0=y-8,hi=((NOW*8)|0)%N;
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.12+.2*pu*(.4+p);const g=glowSpr(6+Math.round(p*6),'#7cff4f'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(cy0-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU,on=i/N<p;ctx.fillStyle=on?(i===hi?'#ffffff':'#7cff4f'):'#24402a';ctx.fillRect(x+Math.cos(a)*R-st/2,cy0+Math.sin(a)*R*.8-st/2,st,st)}
+  const S=SPR.tswell,hi2=S&&S.hiF&&hiOn(S);dS('tswell',hi2?Math.min(3,(p*4)|0):((t*3+e.id)|0)%2,x,y+1,left,wh);return true}
  case'reaver':case'ultra':{const bob=hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id)),yy=y-e.z+bob,fr=((t*(e.type==='reaver'?12:7)+e.id)|0)%4;
   dS(e.type,fr,x,yy+1,left,wh);return true}
  case'ucocoon':{const p=clamp(1-e.tm/(e.tm0||BRC.ultra.t),0,1),R=19,N=60,st=hdOn()?1.2:2,cy0=y-11,hi=((NOW*8)|0)%N;

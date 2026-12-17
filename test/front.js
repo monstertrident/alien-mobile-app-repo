@@ -143,8 +143,9 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
   // ---------- METEOR INVASION ----------
   {
     const m = await p.evaluate(() => { XBT.startH(1, 64, 0, { front: { hold: 1, tier: 'g', tmin: 0, src: 'o' } }); return XBT.run(`()=>{
-      frontAutoBuild(1,6,0);const o={brood:ENTS.filter(e=>e.t===0&&!e.dead).length,met:G.fr.met.ph,n:G.fr.met.list.length,plan:G.fr.met.list.filter(x=>!x.big).reduce((a,x)=>a+x.u.length,0),vxOn:G.vxOn,ms:!!G.ms,hx0:MAP.hx};
-      for(let i=0;i<30*24;i++)update(1/30);o.over=G.over;o.ph1=G.fr.met.ph;
+      frontAutoBuild(1,6,0);G.hvd=0;// an EASY hive aims only its seed (PLANETFALL): the war meteors land by it, as before
+      const o={brood:ENTS.filter(e=>e.t===0&&!e.dead).length,met:G.fr.met.ph,n:G.fr.met.list.length,plan:G.fr.met.list.filter(x=>!x.big).reduce((a,x)=>a+x.u.length,0),vxOn:G.vxOn,ms:!!G.ms,hx0:MAP.hx};
+      for(let i=0;i<30*29;i++)update(1/30);o.over=G.over;o.ph1=G.fr.met.ph;
       for(let i=0;i<30*2;i++)update(1/30);o.ph2=G.fr.met.ph;const big=G.fr.met.list.find(x=>x.big);o.aim=big&&big.x>0;
       // a marine and a turret right under the big meteor
       const mar=spawn('marine',big.x+12,big.y),tu=spawn('turret',big.x+30,big.y);o.tuh=tu.hp;
@@ -155,7 +156,7 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
       o.queen=!!G.queen&&!G.queen.dead;o.royal=countType('royal',0);o.dr=countType('drone',0);o.units=ENTS.filter(e=>!e.dead&&e.t===0&&!e.d.bld&&!['queen','royal','drone'].includes(e.type)).length;
       o.craters=G.fr.cr.length;o.mapH=MAP.hx===o.hx;o.lv=G.lv;for(let i=0;i<60;i++)update(1/30);o.cr1=h?h.cr:-1;return o}`) });
     ok(m.brood === 0 && m.met === 'warn' && m.n === 4 && m.vxOn === 1 && m.ms, 'meteors: the brood waits in 3+1 meteors, VERTX and its fleet hold the world', m);
-    ok(m.over === 0 && m.ph1 === 'warn' && m.ph2 === 'fall' && m.aim, 'meteors: ~25 s warning, no defeat while in transit, then the fall', m);
+    ok(m.over === 0 && m.ph1 === 'warn' && m.ph2 === 'fall' && m.aim, 'meteors: ~30 s warning, no defeat while in transit, then the fall', m);
     ok(m.inside === 0 && m.edge, 'meteors: never inside buildings or at the edge', m);
     ok(m.ph3 === 'done' && m.heart && m.hx === m.bx && m.queen && m.royal === 2 && m.dr === 3 && m.plan >= 9 && m.plan <= 12 && m.units >= m.plan - 4 && m.units <= m.plan, 'meteors: the big one seeds heart, queen, royals, drones; small ones carry 3-4 units each (a few may fall to the defence)', m);
     ok(m.marDead && m.tuh2 < m.tuh, 'meteors: the big blast hits VERTX units and buildings', m);

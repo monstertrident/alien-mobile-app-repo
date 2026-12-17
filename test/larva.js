@@ -117,9 +117,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   await tap('autolay', undefined, 700);
   ok(await R(() => G.brAuto) === 0 && /OFF > AUTO > FILL/.test(await R(() => UI.lt.s)), 'a long press shows the help line and keeps the mode');
 
-  // ---------- 5. key A cycles the same way ----------
-  const seq = []; for (let i = 0; i < 3; i++) { await p.keyboard.press('KeyA'); await p.waitForTimeout(60); seq.push(await R(() => G.brAuto)) }
-  ok(seq.join('') === '120', 'key A: OFF -> AUTO -> FILL -> OFF (' + seq.join(' ') + ')');
+  // ---------- 5. the AUTO-LAY key (v4.1: I; A pans the camera) cycles the same way ----------
+  const ak = await R(() => KB.k.autolay), seq = []; for (let i = 0; i < 3; i++) { await p.keyboard.press(ak); await p.waitForTimeout(60); seq.push(await R(() => G.brAuto)) }
+  ok(seq.join('') === '120', 'key ' + ak + ': OFF -> AUTO -> FILL -> OFF (' + seq.join(' ') + ')');
 
   // ---------- 6. controller: D-pad focus onto the AUTO button, then A ----------
   await R(() => { window.__padOn = true; PAD.fk = ''; PAD.b = [] }); await p.waitForTimeout(80);
