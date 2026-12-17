@@ -91,7 +91,7 @@ function noiseAt(x,y){x=clamp(x,0,WW-1.001);y=clamp(y,0,WH-1.001);const ix=x|0,i
 function hdJob(){if(HDT.done)return;const q=HDT.q,w=WW*q,h=WH*q;
  if(!HDT.cv||HDT.seed!==MAP.seed||!HDT.img){HDT.cv=mkCv(w,h);HDT.img=cx2d(HDT.cv).createImageData(w,h);HDT.row=0;HDT.seed=MAP.seed}
  const D=HDT.img.data,t0=performance.now();
- while(HDT.row<h&&performance.now()-t0<7){const r0=HDT.row,r1=Math.min(h,r0+8*q);hwGround(hwRB(D.subarray(r0*w*4,r1*w*4),w,r1-r0,0,r0,q));HDT.row=r1}
+ while(HDT.row<h&&performance.now()-t0<5){const r0=HDT.row,r1=Math.min(h,r0+8*q);hwGround(hwRB(D.subarray(r0*w*4,r1*w*4),w,r1-r0,0,r0,q));HDT.row=r1}
  if(HDT.row>=h){const x=cx2d(HDT.cv);x.putImageData(HDT.img,0,0);HDT.img=null;HDT.done=1;hdCreepAll()}}
 function hdCreepAll(){const q=HDC.q;if(!HDC.cv){HDC.cv=mkCv(WW*q,WH*q);HDC.x=cx2d(HDC.cv)}HDC.done=1;HDC.dirty=null;hwCreepMark(0,0,WW,WH)}
 function hdCreepMark(x0,y0,x1,y1){hwCreepMark(x0,y0,x1,y1)}

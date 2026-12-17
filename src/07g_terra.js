@@ -226,9 +226,13 @@ function tpTree(S,o,L,R,sc){const r=o.r*(sc||1),k=L.tree;
   bl.sort((a,b)=>a[1]-b[1]);for(const b of bl)tBlob(S,b[0],b[1],b[2],b[2]*.85,lf,{sd:o.v+((b[0]*7)|0),lit:-.05,lf:.95});
   for(let i=0;i<3;i++)tDot(S,(R()-.5)*r*1.6,-r*(1.4+R()*.8),terRGB(R()<.5?'#4fe3ff':'#ff8fd0'),S.q>1?.8:1)}
  else if(k==='pine'){const tr=tRamp(['#141820','#262c38','#3a4252']),ice=tRamp(['#1a3a54','#2a5a7a','#4a86a8','#86c0dc','#d8f4ff']),snow=terRGB('#ffffff');
-  tSeg(S,0,r*.35,0,-r*.5,r*.42,r*.3,tr,o.v);
+  tSeg(S,0,r*.35,0,-r*.5,r*.42,r*.3,tr,o.v);const hq=S.q>1;
   for(let t=0;t<3;t++){const by=-r*.2-t*r*.78,hw=r*(1.25-t*.3),ty=by-r*1.15;
-   tTri(S,-hw,by,hw,by,0,ty,ice,(wx,wy,px,py)=>(wx<0?.45:-.4)+(wy-ty)/(by-ty)*-.25+(hsh(px*5,py)-.5)*.25);
+   // hi: the tier above casts a dithered shadow band onto the tier below, then needle striations and drooping branch tips
+   if(hq&&t)tEach(S,-hw,by-.1,hw,by+1.2,(px,py,wx,wy)=>{if(S.m[py*S.w+px]!==1||Math.abs(wx)>hw*.95-(wy-by)*.7)return;tSet(S,px,py,ice[HWB[(py&3)*4+(px&3)]>(wy-by)/1.2?0:1])});
+   tTri(S,-hw,by,hw,by,0,ty,ice,(wx,wy,px,py)=>(wx<0?.45:-.4)+(wy-ty)/(by-ty)*-.25+(hsh(px*5,py)-.5)*.25+(hq&&((wy-ty)*.85+Math.abs(wx)*.55)%1<.26?-.32:0));
+   if(hq){const nT=Math.max(3,Math.round(hw*1.5)),d=hw/nT*.95;for(let i=0;i<nT;i++){const x=-hw+(i+.5)*2*hw/nT;
+    tTri(S,x-d,by-.25,x+d,by-.25,x+(x<0?-.3:.3),by+.5+((i*7+o.v)%3)*.18,ice,(wx)=>wx<0?.15:-.6)}}
    tSeg(S,-hw*.9,by-.3,-.2,ty+.5,.55,.3,[snow],0)}}
  else if(k==='cactus'){const gr=tRamp(['#1a2410','#2c3c18','#425a22','#5e7c30','#86a44a']),sp=terRGB('#e8deb0');
   tSeg(S,0,r*.35,0,-r*2,r*.82,r*.72,gr,o.v);const sd=o.v%2?1:-1;
@@ -274,7 +278,7 @@ function tpRubble(S,o,L,R){const r=o.r,q=S.q,sc=terRGB('#08040a');
  tOutline(S,terRGB('#060308'))}
 // HIVE BLISTER: the obstacle's own shape covered in hive membrane (creep colours by brightness, veins, glowing pores),
 // sitting in a puddle of creep
-function tMound(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
+function tMound(S,o,R){if(S.q>1&&typeof HW!=='undefined'&&HW.CP){tMoundHi(S,o,R);return}const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
  for(let j=0;j<w*h;j++)if(M[j]===1){const l=D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15;if(l<lo)lo=l;if(l>hi)hi=l}const span=Math.max(1,hi-lo),q=S.q;
  for(let py=0;py<h;py++)for(let px=0;px<w;px++){const j=py*w+px;if(!M[j])continue;if(M[j]===2){tSet(S,px,py,[22,4,26],2);continue}
   const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,g=clamp(.95-(py+.5)/h*.8-(wx/(o.r*1.4))*.18,0,1),l=(D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15-lo)/span*.55+g*.45;let k=clamp(Math.floor(l*5.6),0,5);
@@ -284,6 +288,25 @@ function tMound(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
   tBlob(S,wx,wy,pr+.4,pr+.3,[CRC[1],CRC[1]],{nz:0});tBlob(S,wx,wy,pr,pr*.85,[CRC[5],CRC[6],terRGB('#ffd0ec')],{nz:0});break}}
  const r=o.r;tEach(S,-r*1.3,-r*.2,r*1.3,r*.75,(px,py,wx,wy)=>{const j=py*w+px;if(M[j])return;const nx=wx/(r*1.25),ny=(wy-r*.28)/(r*.42),d=nx*nx+ny*ny+(hsh(wx*1.5|0,wy*1.5|0)-.5)*.35;if(d>1)return;
   tSet(S,px,py,CRC[d>.8?2:hsh(px,py*3)>.8?3:1],3)})}
+// HIVE BLISTER at q > 1: the membrane in the 12-tone creep ramp (01g), a soft dome light over the obstacle's own shading,
+// embossed veins (bright core, shadowed side), glossy pores, wet highlights, a pooled skirt with a raised lip
+function tMoundHi(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m,q=S.q,CP=HW.CB||(HW.CB=hwRamp(CRC,12,.4,.14)),r=o.r;let lo=1e9,hi=-1e9;const c12=(k)=>{k=clamp(k|0,0,11)*3;return[CP[k],CP[k+1],CP[k+2]]};
+ for(let j=0;j<w*h;j++)if(M[j]===1){const l=D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15;if(l<lo)lo=l;if(l>hi)hi=l}const span=Math.max(1,hi-lo);
+ const L=new Float32Array(w*h);for(let j=0;j<w*h;j++)if(M[j]===1)L[j]=(D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15-lo)/span;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){const j=py*w+px;if(!M[j])continue;if(M[j]===2){tSet(S,px,py,[22,4,26],2);continue}
+  // smooth the source light over a small cross so facets and speckles do not show through the skin
+  let sl=L[j],n=1;for(const d of[-1,1,-w,w,-2,2,-2*w,2*w]){const jj=j+d;if(jj>=0&&jj<w*h&&M[jj]===1){sl+=L[jj];n++}}sl/=n;
+  const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,g=clamp(1.05-(py+.5)/h*1.1-(wx/(r*1.4))*.25,0,1),l=sl*.25+g*.75,dth=HWB[(py&3)*4+(px&3)]-.5;
+  let k=1.2+l*10+dth*.55;const vs=o.v*17,vv=hwVN(wx*.42,wy*.55,vs)+hwVN(wx*.95,wy*1.15,vs+5)*.5-.75,v=Math.abs(vv);
+  if(v<.035)k=Math.max(k+3,9);else if(v<.075)k=vv>0?k+1.2:k-2.2;
+  if(l>.72&&hsh(px*7+o.v,py*3)>.93)k=11;tSet(S,px,py,c12(k))}
+ // pores: a dark hole, a lit lower rim, a glint
+ for(let i=0;i<3+((r/2.5)|0);i++){for(let t=0;t<24;t++){const px=(R()*w)|0,py=(R()*h)|0;if(M[py*w+px]!==1)continue;const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,pr=.45+R()*.55;
+  tEach(S,wx-pr-.5,wy-pr-.5,wx+pr+.5,wy+pr+.5,(xx,yy,ax,ay)=>{if(M[yy*w+xx]!==1)return;const dx=(ax-wx)/pr,dy=(ay-wy)/(pr*.8),d=dx*dx+dy*dy;if(d>1.5)return;
+   tSet(S,xx,yy,d<.55?c12(0):d<1?(dy>0?c12(9):c12(1)):c12(dy<0?2:7))});const gx=Math.floor((wx-S.x0-pr*.3)*q),gy=Math.floor((wy-S.y0+pr*.2)*q);if(gx>=0&&gy>=0&&gx<w&&gy<h&&M[gy*w+gx]===1)tSet(S,gx,gy,[255,208,236]);break}}
+ // the skirt of membrane pooled around the base: a lit lip, a groove inside it, wet glints
+ tEach(S,-r*1.3,-r*.2,r*1.3,r*.75,(px,py,wx,wy)=>{const j=py*w+px;if(M[j])return;const nx=wx/(r*1.25),ny=(wy-r*.28)/(r*.42),d=nx*nx+ny*ny+(hsh(wx*1.5|0,wy*1.5|0)-.5)*.3;if(d>1)return;
+  const lip=d>.8,up=ny<0;tSet(S,px,py,lip?c12(up?9:5):d>.62?c12(2):c12(4+(hsh(px,py*3)>.85?3:0)+(HWB[(py&3)*4+(px&3)]>.5?1:0)),3)})}
 // cached sprite of obstacle o in state st ('n' standing, 'm' hive blister, 'r' rubble, 's0'-'s2' sapling) at detail q
 const TSPS=[.32,.55,.8];
 function terSpr(o,st,q){const key=o.i+st+q;let c=TER.spr.get(key);if(c)return c;

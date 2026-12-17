@@ -406,14 +406,14 @@ function hwAmbient(cx,cy,dt){const hd=ZM.hd,ps=hd?.6:1,on=hwOn()&&ctx===wctx,u=1
    else{const k=(tt-.82)/.18;ctx.globalAlpha=(1-k)*.8;ctx.fillStyle='#d4ff9a';for(let i=0;i<6;i++){const a=i/6*TAU,rr2=r+k*1.4;ctx.fillRect(Math.round((bx+Math.cos(a)*rr2)*ZM.k)*u,Math.round((by+Math.sin(a)*rr2*.6)*ZM.k)*u,u,u)}}}}
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
 // a one-canvas-pixel ring of radius r (world units) at x,y
-function hwRingPx(x,y,r,u,sq){const k=ZM.k,n=Math.max(6,Math.round(r*k*4)),s=sq||.8;for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect(Math.round((x+Math.cos(a)*r)*k)*u,Math.round((y+Math.sin(a)*r*s)*k)*u,u,u)}}
+function hwRingPx(x,y,r,u,sq){const k=ZM.k,n=Math.max(6,Math.round(r*k*2.6)),s=sq||.8;for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect(Math.round((x+Math.cos(a)*r)*k)*u,Math.round((y+Math.sin(a)*r*s)*k)*u,u,u)}}
 
 // ---- drifting motes over the world (after the units): dust, fireflies, snow, sand, embers, spray by planet look ----
 const HWMO={rock:{n:18,c:['#b89ad8','#7a5a9a'],vx:[2,5],vy:[-2,2],a:.35,k:0},jungle:{n:16,c:['#d4ff6a','#9cff6a'],vx:[-3,3],vy:[-3,2],a:.8,k:1},
  ice:{n:34,c:['#ffffff','#c8e4f8'],vx:[6,12],vy:[10,18],a:.7,k:2},desert:{n:22,c:['#e0b888','#a07850'],vx:[22,40],vy:[-2,3],a:.45,k:3},
  ash:{n:24,c:['#ff8a2a','#ffc23d','#8a7a78'],vx:[-3,4],vy:[-14,-5],a:.85,k:4},ocean:{n:16,c:['#a8e0f0','#e0fbff'],vx:[-2,3],vy:[-6,-2],a:.5,k:5}};
 function hwMotes(cx,cy,dt){if(!hwOn()||ctx!==wctx)return;const lk=(MAP&&MAP.look)||'rock',S=HWMO[lk]||HWMO.rock,M=HWA.m,u=1/ZM.k,w=VX1-VX0,h=VY1-VY0;
- if(HWA.lk!==lk){HWA.lk=lk;M.length=0}const n=Math.round(S.n*Math.min(2,w*h/(140*300)));
+ if(HWA.lk!==lk){HWA.lk=lk;M.length=0}const n=Math.round(S.n*Math.min(1.3,w*h/(140*300)));
  while(M.length<n)M.push({x:cx+VX0+Math.random()*w,y:cy+VY0+Math.random()*h,vx:rr(S.vx[0],S.vx[1]),vy:rr(S.vy[0],S.vy[1]),t:Math.random()*4,l:rr(3,7),c:S.c[(Math.random()*S.c.length)|0],s:Math.random()<.25?2:1});
  ctx.globalCompositeOperation=S.k===4||S.k===1?'lighter':'source-over';
  for(const m of M){m.t+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(S.k===2||S.k===5)m.x+=Math.sin(m.t*1.7+m.l)*dt*4;
@@ -509,9 +509,11 @@ function hwFxDraw(cx,cy){const k=ZM.k,u=1/k,sn=v=>Math.round(v*k)/k;
 function hwProjDraw(cx,cy,i,x,y){const k=ZM.k,u=1/k,sn=v=>Math.round(v*k)/k,K=QK[i];let dx=QX[i]-QOX[i],dy=QY[i]-QOY[i],L=Math.hypot(dx,dy);
  if(L<.01){dx=QTX[i]-QSX[i];dy=QTY[i]-QSY[i];L=Math.hypot(dx,dy)||1}const ux=dx/L,uy=dy/L,px=sn(x),py=sn(y),q=hiQ();
  // a line of canvas pixels back along the flight: n pixels from the head, colour by position
- const trail=(len,cols,w)=>{const n=Math.max(2,Math.round(len*k));for(let j=n-1;j>=0;j--){const t=j/n;ctx.fillStyle=cols[Math.min(cols.length-1,Math.floor(t*cols.length))];ctx.globalAlpha=1-t*.75;ctx.fillRect(sn(x-ux*j*u),sn(y-uy*j*u),u*w,u*w)}ctx.globalAlpha=1};
+ // a trail back along the flight in len world px, one span-line per colour band (tail first, fading)
+ const trail=(len,cols,w)=>{const n=cols.length;for(let j=n-1;j>=0;j--){const a=len*(j+1)/n,b=len*j/n;ctx.fillStyle=cols[j];ctx.globalAlpha=1-j/n*.7;hwSpan(x-ux*a,y-uy*a,x-ux*b,y-uy*b,w)}ctx.globalAlpha=1};
  switch(K){
- case 5:ctx.globalCompositeOperation='lighter';trail(4.5,['#fffbe0','#ffe14d','#ffc23d','#ff7a1a'],1);ctx.fillStyle='#ffffff';ctx.fillRect(px,py,u*2,u);ctx.globalCompositeOperation='source-over';break;
+ case 5:ctx.globalCompositeOperation='lighter';ctx.fillStyle='#ff7a1a';ctx.globalAlpha=.55;hwSpan(x-ux*4.5,y-uy*4.5,x-ux*2,y-uy*2,1);ctx.fillStyle='#ffe14d';ctx.globalAlpha=1;hwSpan(x-ux*2,y-uy*2,x,y,1);
+  ctx.fillStyle='#ffffff';ctx.fillRect(px,py,u*2,u);ctx.globalCompositeOperation='source-over';break;
  case 2:trail(3.2,['#ffb3dc','#a46ad6','#6a3a96','#3a1a5a'],1.4);ctx.fillStyle='#ffffff';ctx.fillRect(px,py,u,u);break;
  case 1:case 4:{const R=K===4?1.6:1.05,sp=hwBlobSpr(R,K===4?['#0b3a14','#1f5e2e','#7cff4f','#d4ff9a']:['#0e4418','#2fa83f','#7cff4f','#e0ffc0'],q),wob=K===4?1+Math.sin(NOW*18+i)*.12:1;
   for(let j=1;j<=3;j++){ctx.globalAlpha=.7-j*.18;ctx.fillStyle=j===1?'#7cff4f':'#2fa83f';ctx.fillRect(sn(x-ux*(j*1.3+R)),sn(y-uy*(j*1.3+R)+(j&1)*.3),u*(4-j)*.7+u,u*(4-j)*.7+u)}ctx.globalAlpha=1;
@@ -527,8 +529,8 @@ function hwPartsDraw(cx,cy,add){const k=ZM.k,u=1/k,vt=fogView();
  for(let i=0;i<NP;i++){if(PL[i]<=0||(PTY[i]===1)!==add)continue;const x=PX[i]-cx,y=PY[i]-cy;if(x<VX0-4||y<VY0-4||x>VX1+4||y>VY1+4)continue;if(vt>=0&&!fogSees(vt,PX[i],PY[i]))continue;
   const lf=PL[i]/PML[i],big=PSZ[i]>1&&lf>.3,n=Math.max(1,Math.round((big?.9:.55)*k*.6)),s=n*u,sx=Math.round(x*k)*u,sy=Math.round(y*k)*u;ctx.fillStyle=PC[i];
   // glowing: a core with short soft arms (a twinkle), a white heart while young
-  if(add){const a=Math.min(1,lf*1.6);ctx.globalAlpha=a;ctx.fillRect(sx,sy,s,s);if(big){const L=Math.max(1,n>>1)*u;ctx.globalAlpha=a*.45;ctx.fillRect(sx-L,sy+u*(n>>1),s+L*2,u);ctx.fillRect(sx+u*(n>>1),sy-L,u,s+L*2);
-   if(lf>.6){ctx.fillStyle='#ffffff';ctx.globalAlpha=a*.8;ctx.fillRect(sx+u*(n>>1),sy+u*(n>>1),u,u)}}}
+  if(add){const a=Math.min(1,lf*1.6);ctx.globalAlpha=a;ctx.fillRect(sx,sy,s,s);if(big&&lf>.5){const L=Math.max(1,n>>1)*u;ctx.globalAlpha=a*.45;ctx.fillRect(sx-L,sy+u*(n>>1),s+L*2,u);ctx.fillRect(sx+u*(n>>1),sy-L,u,s+L*2);
+   if(lf>.75){ctx.fillStyle='#ffffff';ctx.globalAlpha=a*.8;ctx.fillRect(sx+u*(n>>1),sy+u*(n>>1),u,u)}}}
   else{ctx.fillRect(sx,sy,s,s);if(PGR[i]>0&&n>1){ctx.globalAlpha=.7;ctx.fillStyle='#ffffff';ctx.fillRect(sx,sy,u,u);ctx.globalAlpha=1}}}
  if(add)ctx.globalAlpha=1}
 
@@ -604,3 +606,11 @@ function hwDomTint(s,fr,left,x,yy,t,e){if(!(typeof hiOn==='function'&&hiOn(s)))r
 // a filled disc of radius r world pixels at the current hi scale, rim dithered (the seedstone's heat trail, 01b)
 function hwDiscSpr(r,col){const q=hiQ(),rq=Math.max(.5,Math.round(r*2)/2);return hwFsGet('dk'+rq+col+'_'+q,rq*2+1,rq*2+1,q,(D,W,H)=>{const C=hex2rgb(col),cx=W/2,cy=H/2,R=rq*q;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x+.5-cx,y+.5-cy)/R;if(d>1)continue;if(d>.86&&HWB[(y&3)*4+(x&3)]>(1-d)*7)continue;hwPut(D,W,y*W+x,C)}})}
+
+// a line in canvas pixels drawn as runs (one rect per row of a shallow line, per column of a steep one): crisp and cheap;
+// w = thickness in canvas pixels
+function hwSpan(x0,y0,x1,y1,w){const k=ZM.k,u=1/k;let ax=Math.round(x0*k),ay=Math.round(y0*k),bx=Math.round(x1*k),by=Math.round(y1*k);const dx=bx-ax,dy=by-ay,t=Math.max(1,Math.round(w||1))*u;
+ if(Math.abs(dx)>=Math.abs(dy)){if(dx<0){let tx=ax;ax=bx;bx=tx;tx=ay;ay=by;by=tx}const n=Math.abs(by-ay)+1,sy=by>=ay?1:-1;let xs=ax;
+  for(let i=0;i<n;i++){const xe=i===n-1?bx+1:Math.round(ax+(bx-ax+1)*(i+1)/n);ctx.fillRect(xs*u,(ay+i*sy)*u,Math.max(1,xe-xs)*u,t);xs=xe}}
+ else{if(dy<0){let tx=ax;ax=bx;bx=tx;tx=ay;ay=by;by=tx}const n=Math.abs(bx-ax)+1,sx=bx>=ax?1:-1;let ys=ay;
+  for(let i=0;i<n;i++){const ye=i===n-1?by+1:Math.round(ay+(by-ay+1)*(i+1)/n);ctx.fillRect((ax+i*sx)*u,ys*u,t,Math.max(1,ye-ys)*u);ys=ye}}}
