@@ -143,7 +143,7 @@ function hurtAlert(t){if(G.pt){hHurt(t);return}
  else if(t.d.bld&&G.bAlertT<=0){toast('THE HIVE IS UNDER ATTACK',UIC.wa);ping(t.x,t.y);G.bAlertT=16}}
 function blast(x,y,r,dmg,team,src,hitAir){const h=GHEAD[1-team];
  const x0=clamp(((x-r-8)/GC)|0,0,GCW-1),x1=clamp(((x+r+8)/GC)|0,0,GCW-1),y0=clamp(((y-r-8)/GC)|0,0,GCH-1),y1=clamp(((y+r+8)/GC)|0,0,GCH-1);
- for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||o.hid||o.untarg)continue;if(o.z>3&&!hitAir)continue;
+ for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];if(o.dead||o.hid||o.untarg||(o.y>UGB)!==(y>UGB))continue;if(o.z>3&&!hitAir)continue;
   const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d>lim*lim)continue;const f=1-.5*Math.sqrt(d)/lim;hurt(o,dmg*f,src)}}}
 // Deaths work the same whoever plays which side: the brood harvests DNA/XP from dead VERTX units and
 // VERTX earns bounties for dead brood. Only notifications depend on which side the player controls.
@@ -298,7 +298,7 @@ function updMedic(e,dt){let t=e.tgt;
 
 // ---------- commands ----------
 // brood army units (not workers, larvae, eggs, cocoons, the queen, space-layer units or units the player cannot command such as royals)
-function isBrood(e){return e.t===0&&!e.d.bld&&!e.dead&&!e.sp&&e.type!=='drone'&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='queen'&&brCommandable(e)}
+function isBrood(e){return e.t===0&&!e.d.bld&&!e.dead&&!e.sp&&e.type!=='drone'&&e.type!=='hiveling'&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='queen'&&brCommandable(e)}
 // can the player give this unit orders? (brood: brCommandable; VERTX: always)
 function canCmd(e){return e.t===0?brCommandable(e):true}
 // AI helper: send a group to x,y in formation (skips units already headed there). Same slots as the player's orders.
@@ -339,7 +339,7 @@ function layEgg(){const q=G.queen;if(!q||q.dead)return;
  const n=G.lv>=4?2:1;let laid=0;
  for(let i=0;i<n;i++){if(G.bio<10){if(!laid){toast('NEED 10 BIOMASS',UIC.wa);sfx('err')}break}
   if(countType('egg',0)>=brEggMax()){if(!laid){toast('TOO MANY EGGS - LET THEM HATCH',UIC.wa);sfx('err')}break}
-  G.bio-=10;const ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clY(q.y+rr(-2,4)+i*3,6);const egg=spawn('egg',ex,ey);egg.tm=brHatchTime(egg);egg.gx=ex;egg.gy=ey;laid++;
+  G.bio-=10;let ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clY(q.y+rr(-2,4)+i*3,6);if(ey>UGB&&typeof ugDugAt==='function'&&!ugDugAt(ex,ey)){ex=q.x+rr(-2,2);ey=q.y+2}const egg=spawn('egg',ex,ey);egg.tm=brHatchTime(egg);egg.gx=ex;egg.gy=ey;laid++;
   for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
  if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
 function scream(){const q=G.queen;if(!q||q.dead)return;if(G.scrCd>0){sfx('err');return}
