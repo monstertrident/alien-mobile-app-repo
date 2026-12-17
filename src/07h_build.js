@@ -188,7 +188,7 @@ function bldDrawTop(cx,cy){const vt=fogView(),hd=hdOn(),u=hd?clamp(1.6/ZM.z,.45,
 
 // ---------------- drawing upgraded structures ----------------
 // CP MK II (drawHQ hook): the bigger post, a glow on the antenna and a slow radar glint on the dish
-function bldDrawCP(e,x,y,t,wh){const fr=((t*2+e.id)|0)%2;dS('hq2',fr,x,y,false,wh);
+function bldDrawCP(e,x,y,t,wh){const fr=((t*2+e.id)|0)%2;dS('hq2',typeof hbFr==='function'?hbFr('hq2',fr,t,e.id):fr,x,y,false,wh);
  ctx.globalCompositeOperation='lighter';const g=glowSpr(3,fr?'#ff3b4a':'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;ctx.globalAlpha=.45;dImg(g,rnd(x+11-gw/2),rnd(y-23-gh/2));
  const k=(t*.7+e.id*.3)%1;if(k<.25){ctx.globalAlpha=.6*Math.sin(k/.25*Math.PI);const g2=glowSpr(4,'#c9f8ff'),w2=g2.lw||g2.width,h2=g2.lh||g2.height;dImg(g2,rnd(x-9-w2/2),rnd(y-18-h2/2))}
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
