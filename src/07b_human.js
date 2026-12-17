@@ -423,13 +423,13 @@ function hqRows(fr){const P=new Painter(22,18);
  P.ell(7,3,2.6,1.1,['t','T','u','W'],0);P.line(7,4,7,4,'t');P.px(7,2,fr?'C':'k');
  P.px(12,1,'C');P.px(13,1,'C');P.px(12,2,'k');P.px(13,2,'c');P.line(11,1,11,4,'u');
  return P.rows()}
-function drawHQ(e,x,y,t,wh){if((e.lvl|0)>=2&&typeof bldDrawCP==='function'){bldDrawCP(e,x,y,t,wh);return}dS('hq',((t*2+e.id)|0)%2,x,y,false,wh);
+function drawHQ(e,x,y,t,wh){if((e.lvl|0)>=2&&typeof bldDrawCP==='function'){bldDrawCP(e,x,y,t,wh);return}dS('hq',typeof hbFr==='function'?hbFr('hq',((t*2+e.id)|0)%2,t,e.id):((t*2+e.id)|0)%2,x,y,false,wh);
  if(((t*2)|0)%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;const g=glowSpr(3,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x+4-gw/2),rnd(y-18-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 // fences and gates (world draw; x,y = the cell centre in view coordinates)
 function vxWallSpr(e){const v=e.wo===1;return e.d.gate?(v?(e.gop?'gate_ov':'gate_cv'):(e.gop?'gate_o':'gate_c')):(v?'fence_v':'fence_h')}
 function vxDrawWall(e,x,y,t,wh){const nm=vxWallSpr(e),s=SPR[nm];if(!s)return;const fy=y+Math.ceil(s.h/2)-1;
- if(e.prog<1){ctx.globalAlpha=.3+.5*e.prog;dS(nm,0,x,fy,false,wh);ctx.globalAlpha=1;if(((t*5+e.id)|0)%3===0){ctx.fillStyle='#4fe3ff';ctx.fillRect(rnd(x+rr(-3,3)),rnd(y+rr(-3,2)),1,1)}return}
- dS(nm,0,x,fy,false,wh)}
+ if(e.prog<1){if(typeof hbSite==='function'&&hbSite(e,nm,x,fy,t,wh))return;ctx.globalAlpha=.3+.5*e.prog;dS(nm,0,x,fy,false,wh);ctx.globalAlpha=1;if(((t*5+e.id)|0)%3===0){ctx.fillStyle='#4fe3ff';ctx.fillRect(rnd(x+rr(-3,3)),rnd(y+rr(-3,2)),1,1)}return}
+ dS(nm,0,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,nm,x,fy,t)}
 
 // ---------- world overlays: zones, command post radius, previews, lightning ----------
 let vxScorch=null;

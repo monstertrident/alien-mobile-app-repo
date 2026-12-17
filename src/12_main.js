@@ -145,6 +145,7 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
 function boot(){loadOpts();buildSprites();artBuild();typeof ugArt==='function'&&ugArt();sprFallback();
  typeof hiBrood==='function'&&hiBrood();
  typeof hiVx==='function'&&hiVx();// HI-BIT VERTX art (01e_hi_vx.js)
+ typeof hiBld==='function'&&hiBld();
  buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
