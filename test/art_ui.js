@@ -59,6 +59,11 @@ const SCREENS = [
     if (!cmpOwnList(u, 1).length) cmpConquer(u, cmpFree(u)[0], 1); CMP.sel = cmpOwnList(u, 0)[0]; CMP.mode = ''; cmpGo('sysmap', 1); }],
   ['tree', () => { const u = CMP.u; u.pend = { perk: 1 }; cmpGo('tree', 1); }],
 ];
+// layouts this branch changes on purpose. On these screens the buttons may move from where the base build has them, but
+// the same buttons must be there, every one inside the screen and none on top of another.
+const MOVED = {
+  ulog: 'the update log keeps its page buttons and GOT IT on screen (the base build drew them below the screen on short screens)',
+};
 const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320, 2], [844, 390, 3]];
 
 (async () => {
@@ -80,7 +85,7 @@ const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320
           const seed = mulberry32(4242); Math.random = seed;
           try { eval('(' + src + ')')(); } catch (e) { return { err: String(e && e.message || e) }; }
           NOW = 77.7; lastTs = 0; tick(0);
-          return { btns: XBT.btns().map(b => [b.x, b.y, b.w, b.h, b.act, String(b.arg)]), mode: MODE, scr: SCR, err: errMsg };
+          return { btns: XBT.btns().map(b => [b.x, b.y, b.w, b.h, b.act, String(b.arg)]), mode: MODE, scr: SCR, err: errMsg, W, H };
         }), [src]), [String(setup)]);
         R[name] = r;
         if (r.err) ok(false, which + ' ' + key + ' ' + name + ': ' + r.err);
@@ -113,6 +118,13 @@ const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320
       ok(A.mode === B.mode && A.scr === B.scr, key + ' ' + name + ': same screen (' + B.mode + '/' + B.scr + ')');
       const sa = A.btns.map(x => x.join()), sb = B.btns.map(x => x.join());
       const diff = []; for (let i = 0; i < Math.max(sa.length, sb.length); i++) if (sa[i] !== sb[i]) diff.push((sa[i] || '-') + ' => ' + (sb[i] || '-'));
+      if (diff.length && MOVED[name]) {
+        const ids = L => L.map(x => x[4] + ':' + x[5]).join(), bs = B.btns.filter(x => x[2] > 0);
+        const out = bs.filter(x => x[0] < 0 || x[1] < 0 || x[0] + x[2] > B.W || x[1] + x[3] > B.H).map(x => x.join());
+        const ov = []; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const u = bs[i], v = bs[j]; if (u[0] < v[0] + v[2] && v[0] < u[0] + u[2] && u[1] < v[1] + v[3] && v[1] < u[1] + u[3]) ov.push(u[4] + '/' + v[4]); }
+        ok(ids(A.btns) === ids(B.btns) && !out.length && !ov.length, key + ' ' + name + ': moved on purpose (' + MOVED[name] + '): the same ' + sb.length + ' buttons, inside ' + B.W + 'x' + B.H + ', none overlapping' + (out.length ? ' OUTSIDE: ' + out.join(' ; ') : '') + (ov.length ? ' OVERLAP: ' + ov.join(' ') : ''));
+        continue;
+      }
       ok(!diff.length && sa.length > 0, key + ' ' + name + ': ' + sb.length + ' button rects unchanged' + (diff.length ? ' DIFF: ' + diff.slice(0, 4).join(' ; ') : ''));
     }
     const pa = out.base[key]._perf, pb = out.new[key]._perf;

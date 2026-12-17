@@ -207,7 +207,7 @@ function elReg(){if(EL.reg||typeof ACTS==='undefined')return;EL.reg=1;
  ACTS.dominion=()=>{if(!G||MODE!=='game'||G.pt||!G.el||!eliteEmpress())return false;const w=eliteDominionWhy();if(w){toast(w,UIC.wa);sfx('err');return}eliteDominion()};
  if(typeof BKEYS!=='undefined'&&!BKEYS.KeyG)BKEYS.KeyG='dominion'}
 function elPanel(lists,hm){if(hm||!G.el||!EL.emp)return;elReg();const r2=lists[1];if(UI.place||UI.rally||UI.menu||!r2||r2.length>=7)return;const sk=selKind();if(sk==='larva'||sk==='drone'||sk==='bld')return;
- const cd=G.el.dcd,T=cd>0?null:eliteDominionTargets(),b=['DOMIN','dominion',0,cd>0?1:T.n?4:0,cd>0?Math.ceil(cd)+'S':T.n?T.n+' IN RANGE':'READY',cd>0?UIC.dim:T.n?'#ff5fae':UIC.mg,cd/ELC.domCd];
+ const cd=G.el.dcd,T=cd>0?null:eliteDominionTargets(),b=['DOMIN','dominion',0,cd>0?1:T.n?4:0,cd>0?Math.ceil(cd)+'S':T.n?T.n+' NEAR':'READY',cd>0?UIC.dim:T.n?'#ff5fae':UIC.mg,cd/ELC.domCd];
  let i=r2.findIndex(x=>x&&x[1]==='scream');i=i<0?r2.length:i+1;r2.splice(i,0,b)}
 
 // ---------------- drawing (10_render.js drawEnt calls this for entities with e.elD) ----------------

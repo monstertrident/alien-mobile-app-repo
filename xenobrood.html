@@ -2242,6 +2242,7 @@ function hwDrawGround(cx,cy){const k=ZM.k,on=hwOn();
 if(on&&!HDT.done&&!(G&&G.bot))hdJob();
 const th=on&&HDT.done;ctx.imageSmoothingEnabled=th?k%HDT.q!==0:false;
 const tq=th?hwTileQ():0;
+if(tq!==HW.tq&&!uxZooming()){HW.tq=tq;for(const[k,t]of HW.tl)if(t.q!==tq){HW.tl.delete(k);if(t.cv){HW.tb-=t.cv.width*t.cv.height*4;t.cv.width=t.cv.height=1}}}
 if(tq)hwDrawTiles(cx,cy,tq,0);else blitWorld(th?HDT.cv:terrCv,cx,cy,th?HDT.q:1);
 const ch=th&&HDC.done;if(ch&&HW.cd.length)hwCreepStep(uxZooming()?1.5:3.5,cx,cy);
 ctx.imageSmoothingEnabled=ch?k%HDC.q!==0:false;
@@ -2994,7 +2995,7 @@ let k;if(best<1.2)k=4;else if(best<2.4)k=3;else{const vein=Math.abs(((n*9)%1)-.5
 const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
 creepX.putImageData(img,x0,y0)}
 const HDT={q:3,cv:null,done:0,row:0,img:null,seed:-1},HDC={q:3,cv:null,x:null,done:0,dirty:null};
-function hdReset(){HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null;HW.cd.length=0;hwTileClear()}
+function hdReset(){HDT.q=HDC.q=OPT.hq===0?2:3;HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null;HW.cd.length=0;hwTileClear()}
 function noiseAt(x,y){x=clamp(x,0,WW-1.001);y=clamp(y,0,WH-1.001);const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,i=iy*WW+ix,i2=Math.min(ix+1,WW-1)-ix;
 const a=NOISE[i],b=NOISE[i+i2],c=iy<WH-1?NOISE[i+WW]:a,d=iy<WH-1?NOISE[i+WW+i2]:b;return lerp(lerp(a,b,fx),lerp(c,d,fx),fy)}
 function hdJob(){if(HDT.done)return;const q=HDT.q,w=WW*q,h=WH*q;
@@ -6224,9 +6225,9 @@ function bldPadSell(){if(!bldSelList().length)return false;doAct('bsell','pad');
 let BLDREG=0;
 function bldReg(){if(BLDREG||typeof ACTS==='undefined')return;BLDREG=1;const inG=()=>G&&MODE==='game';
 ACTS.bsell=(arg,lng)=>{if(!inG())return false;bldSellAct(arg,lng)};
-ACTS.bup=()=>{if(!inG())return false;bldUpAct()};
+ACTS.bup=()=>{if(!inG())return false;if(G.cmp&&!bldSelList().some(bldUpShown)){doAct('rfcall');return}bldUpAct()};
 ACTS.bfix=()=>{if(!inG()||!G.pt)return false;bldFixAct()};
-for(const M of[HKEYS,BKEYS]){M.Delete='bsell:key';M.Backspace='bsell:key';if(!M.KeyY)M.KeyY='bup'}}
+for(const M of[HKEYS,BKEYS]){M.Delete='bsell:key';M.Backspace='bsell:key';if(!M.KeyY||M.KeyY==='rfcall')M.KeyY='bup'}}
 const ELC={
 citR:64,            // cleared ground burned around the citadel (Empress creep)
 citHeart:240,       // the default citadel spot keeps this far from the hive heart
@@ -6372,7 +6373,7 @@ function elReg(){if(EL.reg||typeof ACTS==='undefined')return;EL.reg=1;
 ACTS.dominion=()=>{if(!G||MODE!=='game'||G.pt||!G.el||!eliteEmpress())return false;const w=eliteDominionWhy();if(w){toast(w,UIC.wa);sfx('err');return}eliteDominion()};
 if(typeof BKEYS!=='undefined'&&!BKEYS.KeyG)BKEYS.KeyG='dominion'}
 function elPanel(lists,hm){if(hm||!G.el||!EL.emp)return;elReg();const r2=lists[1];if(UI.place||UI.rally||UI.menu||!r2||r2.length>=7)return;const sk=selKind();if(sk==='larva'||sk==='drone'||sk==='bld')return;
-const cd=G.el.dcd,T=cd>0?null:eliteDominionTargets(),b=['DOMIN','dominion',0,cd>0?1:T.n?4:0,cd>0?Math.ceil(cd)+'S':T.n?T.n+' IN RANGE':'READY',cd>0?UIC.dim:T.n?'#ff5fae':UIC.mg,cd/ELC.domCd];
+const cd=G.el.dcd,T=cd>0?null:eliteDominionTargets(),b=['DOMIN','dominion',0,cd>0?1:T.n?4:0,cd>0?Math.ceil(cd)+'S':T.n?T.n+' NEAR':'READY',cd>0?UIC.dim:T.n?'#ff5fae':UIC.mg,cd/ELC.domCd];
 let i=r2.findIndex(x=>x&&x[1]==='scream');i=i<0?r2.length:i+1;r2.splice(i,0,b)}
 function elDrawEnt(e,x,y,t,left,wh){elSync();elArtOK();
 if(e.dom>0){elDrawDom(e,x,y,t,left,wh);return true}
@@ -6610,10 +6611,10 @@ function watchReg(){if(WU.reg||typeof ACTS==='undefined')return;WU.reg=1;if(type
 ACTS.jload=()=>{if(!inG())return false;jeepLoadAct()};
 ACTS.junload=()=>{if(!inG())return false;jeepUnloadAct()};
 ACTS.wup=()=>{if(!inG())return false;watchUpAct()};
-ACTS.wgate=()=>{if(!inG()||(UI.place!=='fence'&&UI.place!=='gate'))return false;const to=UI.place==='gate'?'fence':'gate';
+ACTS.wgate=()=>{if(!inG())return false;if(UI.place!=='fence'&&UI.place!=='gate')return ACTS.ugview?ACTS.ugview():false;const to=UI.place==='gate'?'fence':'gate';
 if(G.h.cr<HBLD[to].cost){toast('NEED '+HBLD[to].cost+' CREDITS',UIC.wa);sfx('err');return}UI.place=to;UI.wb=null;hPlaceCheck();sfx('ui')};
 const b0=ACTS.bup;ACTS.bup=(a,l,t)=>{if(inG()&&watchUpSel())return watchUpAct();return b0?b0(a,l,t):false};
-HINTS.push('A WATCH TOWER BEAM SPOTS YOUR BROOD FOR 3 S: KILL THE TOWER.','BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER AFTER 75 S.')}
+HINTS.push('A WATCH TOWER BEAM SPOTS YOUR BROOD FOR '+WTC.tw.spot+' S: KILL THE TOWER.','BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER AFTER '+WTC.bl.wither+' S.')}
 function watchUpSel(){const S=SEL.filter(e=>!e.dead&&e.t===1&&(e.type==='watch'||e.type==='jeep'));return S.length===1&&SEL.length===1?S[0]:null}
 function watchUpAct(){const e=watchUpSel();if(!e){toast('SELECT ONE WATCH TOWER OR JEEP TO UPGRADE',UIC.wa);sfx('err');return}
 if(e.type==='watch'){const w=watchUpWhy(e);if(w){toast(w,UIC.wa);sfx('err');return}watchUp(e);toast('REFITTING TO WATCH TOWER MK II - '+WTC.tw2.t+'S',UIC.cy);return}
@@ -7329,12 +7330,11 @@ const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, T
 h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE HEART BECOMES A GREAT MOUND AND SHE HIDES BELOW.'],
 ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
 ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
-['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}],
-log:['THE UNDERHIVE: HIVELINGS DIG A NEST UNDER THE HEART. VERTX FIGHT BY FLASHLIGHT']};
+['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}]};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;
 if(typeof HELPS!=='undefined'){const add=(nm,pg,after)=>{const S=HELPS.find(o=>o.nm===nm);if(!S||S.p.some(p=>p.t===pg[0].t&&p.l===pg[0].l))return;let i=S.p.findIndex(p=>p.t===after);i=i<0?S.p.length:i+1;S.p.splice(i,0,...pg)};
 add('XENOBROOD',UGHELP.b,'ASCENSION');add('VERTX',UGHELP.h,'')}
-if(typeof UL_LOG!=='undefined'){const e=UL_LOG.find(o=>o.v==='4.0');if(e)for(const l of UGHELP.log)if(e.l.indexOf(l)<0)e.l.push(l)}}
+}
 function ugMoundRows(fr,asc){const P=new Painter(34,30);
 P.ell(17,24.5,16.4,5.6,['v','V','z','Z'],.6,5);
 P.ell(17,16,12.8,12,['n','e','V','z'],.55,11);
@@ -9314,7 +9314,8 @@ const ax=s2wx(Math.min(x0,x1)),bx=s2wx(Math.max(x0,x1)),ay=s2wy(Math.min(y0,y1))
 for(const e of ENTS)if(!e.dead&&!e.hid&&!e.sp&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&canCmd(e)&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
 const arm=all.filter(e=>isArmy(e)||e.type==='queen');let l=arm.length?arm:all;if(add){const n0=SEL.length;l=SEL.filter(e=>!e.dead&&!e.d.bld).concat(l.filter(e=>!e.sel));selectOnly(l);if(SEL.length>n0){sfx('sel');toast('ADDED '+(SEL.length-n0)+' - '+SEL.length+' SELECTED',UIC.ac)}return}
 selectOnly(l);if(SEL.length){sfx('sel');toast(SEL.length+' SELECTED',UIC.ac)}}
-function doAct(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.lastAct=a;UI.lastActT=NOW;
+function doAct(a,arg,lng){const t0=performance.now();try{doAct1(a,arg,lng)}finally{if(performance.now()-t0>250)UI.busy=performance.now()}}
+function doAct1(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.lastAct=a;UI.lastActT=NOW;
 if(a!=='rally'&&a!=='bok'&&a!=='bx'&&MODE==='game')UI.rally=0;
 if(ACTS[a]&&ACTS[a](arg,lng,tap2)!==false)return;
 if(G&&G.pt&&MODE==='game'&&hAct(a,arg,lng,tap2))return;
@@ -9420,6 +9421,8 @@ if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
 if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
 if(c==='Escape'){if(UI.place||UI.menu||UI.rally||UI.strike){doAct('bx');return}if(SEL.length){doAct('clear');return}doAct('menu');return}
 if(c==='Enter'&&UI.place){doAct('bok');return}
+if(UI.menu==='build'&&!UI.place&&/^(Digit|Numpad)[1-9]$/.test(c)){ev.preventDefault();const l=[];for(let i=0;i<nB;i++){const b=BTN[i];if(b.act==='bpick'&&!(b.fl&256))l.push(b)}
+const b=l[+c.slice(-1)-1];if(b)doAct(b.act,b.arg);return}
 const a=map[c];if(!a)return;ev.preventDefault();if(a[0]==='s'&&a.length===2){G.spd=+a[1];return}const p=a.split(':');doAct(p[0],p[1])}
 else if(c==='Escape'||c==='Space'||c==='Enter'){if(MODE==='game'&&SCR){doAct(SCR==='pause'?'resume':'back');ev.preventDefault()}}}
 const TUT=[
@@ -9522,12 +9525,12 @@ const rx=hudRight(y,bh);
 if(!G.vxOn){const ws='VERTX IN '+fmtT(Math.max(0,G.vxT)),warn=G.vxT<=60&&!G.vxHold;txt(ws,x0,ty+8,warn?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.wa)}
 else{const cs2=fmtT(G.stats.time);txt(cs2,x0,ty+8,UIC.dim);const mx=x0+tw(cs2)+5,sx=spSkyBtn(rx,y,bh);spHudBar(mx,ty+8,Math.min(56,sx-mx-4))}
 const q=G.queen;
-if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa);brHUD(qx,qy+16)}
+if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa);UI.hudTx=brHUD(qx,qy+16)}
 else{const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);uiIcon('i_crest',qx+2,qy+1);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
 const hp=q.hp/q.mhp;uiBar(qx+2,qy+8,48,2,Math.ceil(48*hp)/48,hp>.5?'#ff5fae':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#2a0a1a',6);
 const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;uiBar(qx+2,qy+11,48,1,Math.ceil(48*clamp(xn,0,1))/48,'#ffe14d','#2a2208',0);
 txt(G.lv<QMAX?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
-const fy=brHUD(qx,qy+16);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
+const fy=brHUD(qx,qy+16);UI.hudTx=fy+(G.frz>0?7:0);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
 drawMinimap();drawZoomBtns();typeof ugHUD==='function'&&ugHUD()}
 function hudBar(){uiHudBar()}
 let miniCv=null;
@@ -9579,7 +9582,10 @@ r1.forEach((t,i)=>slot(i,t));r2.forEach((t,i)=>slot(s2+i,t));return}
 const y=L.panelY,bh=L.btnH;
 uiBotPanel(y);
 infoTxt(info,W>>1,y+3,ic,hr);
-const r1y=y+L.infoH,r2y=r1y+bh+3,pad=3+SAFE.l,row=(list,ry)=>{const n=list.length;if(!n)return;const g=n===2?4:2,bw=Math.floor((W-pad*2-SAFE.r-g*(n-1))/n);list.forEach((t,i)=>{if(t)button(pad+i*(bw+g),ry,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])})};
+const r1y=y+L.infoH,r2y=r1y+bh+3,pad=3+SAFE.l,row=(list,ry)=>{const n=list.length;if(!n)return;const g=n===2?4:2,av=W-pad*2-SAFE.r-g*(n-1),bw=Math.floor(av/n);
+const nd=list.map(t=>t?Math.max(tw(''+(t[0]||'')),t[4]?tw(''+t[4]):0):0);let ws=null;
+if(nd.some(v=>v+4>bw))for(const[m,f]of[[6,23],[4,23],[6,20],[4,20]]){const q=nd.map(v=>Math.max(v+m,Math.min(f,bw))),s=q.reduce((a,b)=>a+b,0);if(s<=av){const ex=(av-s)/n;let a=0;ws=q.map(v=>{const x0=Math.round(a);a+=v+ex;return Math.round(a)-x0});break}}
+let x=pad;list.forEach((t,i)=>{const w=ws?ws[i]:bw;if(t)button(x,ry,w,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6]);x+=w+g})};
 row(lists[0],r1y);row(lists[1],r2y)}
 function aPanelLists(){const nl=countType('larva',0),r1=[['ARMY','army',0,0],['DRONE','drone',0,0],['QUEEN','queen',0,0],['LARVA','larva',0,nl?0:1,nl?'X'+nl:'',UIC.mg],['RALLY','rally',0,UI.rally||G.rally?4:0]];
 let r2;const sk=selKind();
@@ -9594,7 +9600,7 @@ else{const fl=G.lv<3,hasPool=liveBlds('pool').length>0;r2=[eggT(),screamT(),['FR
 return[r1,r2]}
 function eggT(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',UIC.dn];const can=G.bio>=10&&G.sup<supCap()&&G.layCd<=0;return['EGG','egg',0,can?0:1,G.sup>=supCap()?'FULL':'10',G.sup>=supCap()?UIC.dn:G.bio>=10?'#7cff4f':UIC.dn,G.layCd>0?G.layCd/1.5:0]}
 function screamT(){return['SCREAM','scream',0,G.scrCd>0?1:0,G.scrCd>0?Math.ceil(G.scrCd)+'S':'READY',G.scrCd>0?UIC.dim:UIC.mg,G.scrCd/30]}
-function drawToasts(dt){let y=L.hudB+20;const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
+function drawToasts(dt){let y=Math.max(L.hudB+20,G&&!G.pt?(UI.hudTx|0)+3:0);const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
 for(let i=Math.max(0,UI.toasts.length-3);i<UI.toasts.length;i++){const t=UI.toasts[i],lines=wrap(t.s,Math.min(VW-70,240));ctx.globalAlpha=Math.min(1,t.t*2);
 let mw=0;for(const l of lines)mw=Math.max(mw,tw(l)+8);uiPill(cx-(mw>>1),y-2,mw,lines.length*9,t.c);
 for(const l of lines){txt(l,cx,y,t.c,1,1);y+=9}ctx.globalAlpha=1;y+=1}
@@ -9614,7 +9620,8 @@ if(game&&(lx||ly)){PAD.fk='';const sp=240*dt/ZM.z;CAM.x+=lx*Math.abs(lx)*sp;CAM.
 if(game&&ry)uxZoomBy(Math.exp(-ry*Math.abs(ry)*dt*1.6));
 let dir=null;const dp=now[12]?[0,-1]:now[13]?[0,1]:now[14]?[-1,0]:now[15]?[1,0]:(!game&&(lx||ly))?(Math.abs(lx)>Math.abs(ly)?[Math.sign(lx),0]:[0,Math.sign(ly)]):null;
 if(dp){PAD.rep-=dt;if(PAD.rep<=0){dir=dp;PAD.rep=PAD.st?.13:.38;PAD.st=1}}else{PAD.rep=0;PAD.st=0}
-if(dir)padMove(dir);
+if(dir){if(SCR==='ulog'&&!dir[0]&&UI.smax>0)UI.sy=clamp((UI.sy||0)+dir[1]*28,0,UI.smax);else padMove(dir)}
+if(!game&&ry&&UI.smax>0&&SCR!=='sky')UI.sy=clamp((UI.sy||0)+ry*Math.abs(ry)*dt*320,0,UI.smax);
 const fb=PAD.fk?padBtn(PAD.fk):null;if(PAD.fk&&!fb)PAD.fk='';
 if(hit(0)){if(fb)doAct(fb.act,fb.arg,false);else if(game){const c=padCur();if(now[6]){PAD.ltU=1;selToggle(c[0],c[1])}else tapWorld(c[0],c[1])}else padMove([0,1])}
 if(hit(1)){if(UI.conf)doAct('cno');else if(game){if(PAD.fk)PAD.fk='';else if(UI.place||UI.menu||UI.rally||UI.strike)doAct('bx');else if(SEL.length)doAct('clear')}
@@ -9635,23 +9642,40 @@ function drawPadFocus(){const b=PAD.fk?padBtn(PAD.fk):null;if(!b)return;uiFocus(
 function drawPadCursor(){const c=padCur(),x=c[0]|0,y=c[1]|0;ctx.fillStyle=UIC.sh;ctx.fillRect(x-6,y-1,13,3);ctx.fillRect(x-1,y-6,3,13);ctx.fillStyle=PAD.fk?UIC.dim:'#fff1cc';ctx.fillRect(x-5,y,4,1);ctx.fillRect(x+2,y,4,1);ctx.fillRect(x,y-5,1,4);ctx.fillRect(x,y+2,1,4)}
 const UL_VERSION='4.0';
 const UL_LOG=[
-{v:'4.0',t:'THE DOMINION UPDATE',c:'#b46cff',l:[
-'A TURN-BASED WAR FOR THE SYSTEM: ON YOUR TURN ATTACK, CLAIM OR HOLD',
+{v:'4.0',t:'THE DOMINION UPDATE',p:'THE WAR',c:'#b46cff',l:[
+'HUMAN OR MONSTER? PLAY THE VERTX TROOPS OR THE ALIEN BROOD',
+'A TURN-BASED WAR FOR THE SYSTEM: ON YOUR TURN ATTACK, CLAIM, HOLD OR FORTIFY',
+'VERTX BRING A FLEET OF 3 MOTHERSHIPS. THE BROOD STARTS WITH 3 WORLDS AND INVADES BY METEOR',
+'CLAIM FREE WORLDS WITH A SETTLE TIME, FORTIFY YOUR WORLDS BEFORE THE ENEMY LANDS',
 'WORLD TIERS: GREEN, ORANGE, RED AND BLACK WORLDS GIVE THEIR OWNER A HEAD START AND BONUSES',
 'THE DREADCROWN: YOUR FIRST BLACK WORLD BECOMES YOUR HOME',
 'VERTX: THE COMMANDER AND HIS HUGE COMMAND CITADEL',
 'BROOD: THE EMPRESS AND DOMINION, A WAVE THAT TURNS VERTX TROOPS ON THEIR FRIENDS',
-'CLAIM FREE WORLDS WITH A SETTLE TIME, FORTIFY YOUR WORLDS BEFORE THE ENEMY LANDS',
-'VERTX BRING A FLEET OF 3 MOTHERSHIPS. THE BROOD STARTS WITH 3 WORLDS AND INVADES BY METEOR',
-'AN UPGRADE TREE FOR EACH SIDE. VIEW YOUR WORLDS FROM THE UNIVERSE MAP',
+'AN UPGRADE TREE FOR EACH SIDE. ITS PERMANENT UPGRADES UNLOCK TURRET MK II AND III AND SPORE TOWER II AND III',
+'VIEW YOUR WORLDS FROM THE UNIVERSE MAP, WITH INTEL ON ENEMY WORLDS',
+'A SMARTER ENEMY ON BOTH SIDES: IT PLAYS BY YOUR RULES AND USES EVERY NEW FEATURE. EASY IS LAZIER, HARD IS SHARP BUT BEATABLE']},
+{v:'4.0',t:'THE DOMINION UPDATE',p:'IN BATTLE',c:'#b46cff',l:[
+'THE UNDERHIVE: A QUEEN OF LEVEL 2 TURNS THE HEART INTO A GREAT MOUND AND HIDES IN A NEST BELOW',
+'HIVELINGS DIG THE NEST AND CARRY EGGS TO THE EGG ROOM. THE BROOD HEALS 1.5X FASTER UNDERGROUND',
+'ROYAL GUARD HAS 2 MODES: GUARD THE QUEEN OR HOLD THE GATE. VERTX GO DOWN AND FIGHT BY FLASHLIGHT',
 'SELL YOUR STRUCTURES FOR A PART OF THEIR COST',
 'VERTX: A WIDER BUILD RING, COMMAND POST MK II, TURRET MK II AND III. SPORE TOWERS EVOLVE TOO',
-'VERTX DEMOLISH ROCKS AND TREES, DRONES OVERGROW THEM INTO HIVE BLISTERS FULL OF SKITTERS. TREES AND BIOMASS REGROW',
-'LARVAE TAKE NO SUPPLY BUT HAVE THEIR OWN CAP. AUTO-LAY HAS 3 MODES',
-'SMARTER PATHFINDING FOR BOTH SIDES',
 'VERTX: WATCH TOWERS WITH A SEARCHLIGHT, A 6-SEAT JEEP, FORWARD OUTPOSTS',
-'BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER. A GLOSSARY IN HOW TO PLAY',
-'A GUIDED TUTORIAL FOR VERTX, AND HOW TO PLAY SPLIT BY SIDE']},
+'VERTX DEMOLISH ROCKS AND TREES, DRONES OVERGROW THEM INTO HIVE BLISTERS FULL OF SKITTERS. TREES AND BIOMASS REGROW',
+'BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER',
+'LARVAE TAKE NO SUPPLY BUT HAVE THEIR OWN CAP. AUTO-LAY HAS 3 MODES: OFF, AUTO AND FILL',
+'SMARTER PATHFINDING FOR BOTH SIDES: WALLS GET BREACHED, BIG UNITS KEEP TO WIDE GAPS',
+'A KEY AND A CONTROLLER BUTTON FOR EVERY NEW ACTION, LISTED IN HOW TO PLAY']},
+{v:'4.0',t:'THE DOMINION UPDATE',p:'LOOK AND FEEL',c:'#b46cff',l:[
+'HI-BIT ART: EVERY UNIT, STRUCTURE, THE GROUND AND THE EFFECTS ARE PAINTED AT YOUR SCREEN RESOLUTION',
+'A NEW LOOK FOR THE BROOD: LONG CRESTED SKULLS, HUGE ROYAL HEADS AND NO CROWNS',
+'THE EMPRESS NOW SHINES BRIGHT RED OVER DARK PURPLE',
+'A NEW PAINTED TITLE SCREEN AND A NEW APP ICON: THE CRESTED EMPRESS HEAD',
+'A NEW BEVELED INTERFACE WITH RANK AND CREST ICONS',
+'NEW MUSIC: AN EERIE UNDERHIVE TRACK AND THE DREAD BATTLE THEME',
+'A GUIDED TUTORIAL FOR VERTX. HOW TO PLAY IS SPLIT BY SIDE AND HAS A GLOSSARY',
+'THIS LOG HAS PAGES AND SCROLLS WITH TOUCH, MOUSE WHEEL, ARROW KEYS AND THE D-PAD',
+'LIGHTER ON PHONES: MENUS FREE THE BATTLE ART AND BATTERY MODE NEEDS LESS MEMORY']},
 {v:'3.0',t:'THE UNIVERSE UPDATE',c:'#4fe3ff',l:[
 'NO MORE WAVES: THE ENEMY PLAYS LIKE A REAL OPPONENT',
 'FOG OF WAR: SCOUT TO SEE. RAIDERS LEAVE SIGHT BEHIND, THE CREEP IS THE HIVE EYES',
@@ -9684,29 +9708,40 @@ const UL_LOG=[
 const UL={pg:0,auto:0,open:0,back:'',chk:0};
 function ulOpen(auto){if(SCR!=='ulog'){UL.back=SCR;UL.pg=0}UL.auto=auto?1:0;UL.open=1;SCR='ulog';if(!auto)sfx('ui')}
 function ulClose(){SCR=UL.back&&UL.back!=='ulog'?UL.back:(MODE==='title'?'main':'');sfx('ui2')}
-function ulAct(a,arg){if(a==='ulog')ulOpen(0);else if(a==='ulpg'){UL.pg=clamp(UL.pg+(arg|0),0,UL_LOG.length-1);sfx('ui')}else if(a==='ulclose')ulClose()}
+function ulAct(a,arg){if(a==='ulog')ulOpen(0);else if(a==='ulpg'){const p=clamp(UL.pg+(arg|0),0,UL_LOG.length-1);if(p!==UL.pg){UL.pg=p;UI.sy=0}sfx('ui')}else if(a==='ulclose')ulClose()}
 function ulKey(c){if(c==='Escape'||c==='Enter'||c==='Space'||c==='Backspace'){ulClose();return true}
 if(c==='ArrowLeft'||c==='ArrowRight'){ulAct('ulpg',c==='ArrowLeft'?-1:1);return true}
-if(c==='ArrowUp'||c==='ArrowDown'){UI.sy=clamp((UI.sy||0)+(c==='ArrowUp'?-24:24),0,UI.smax||0);return true}return false}
+const st={ArrowUp:-24,ArrowDown:24,PageUp:-96,PageDown:96,Home:-1e4,End:1e4}[c];
+if(st){UI.sy=clamp((UI.sy||0)+st,0,UI.smax||0);return true}return false}
 function ulTick(){if(!UL.chk&&MODE==='title'&&SCR==='main'){UL.chk=1;if(OPT.seenV!==UL_VERSION)ulOpen(1)}
 if(UL.open&&SCR!=='ulog'){UL.open=0;if(OPT.seenV!==UL_VERSION){OPT.seenV=UL_VERSION;saveOpts()}}}
 function ulTitleBtn(yEnd){const bw=tw('UPDATE LOG')+14,bh=L.btnH,fy=H-SAFE.b-(L.btnH>24?20:16);let x=(W-bw)>>1,y=fy-bh-6;
 if(L.land||y<yEnd+6){x=W-SAFE.r-bw-6;y=H-SAFE.b-bh-6}button(x,y,bw,bh,'UPDATE LOG','ulog',0,0)}
 function ulDraw(){if(MODE!=='title')dimBg(.9);const n=UL_LOG.length,e=UL_LOG[UL.pg]||UL_LOG[0],w=Math.max(120,Math.min(W-12-SAFE.l-SAFE.r,L.land?300:200)),
-x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),cx=x+(w>>1),col=e.c||UIC.ac,lw=w-20,rows=[],lh=l=>{let h=5;for(const s of l)h+=wrap(s,lw).length*7+3;return h};
-for(const s of e.l)rows.push(wrap(s,lw));const bh=lh(e.l);let bm=0;for(const o of UL_LOG)bm=Math.max(bm,lh(o.l));
-const tsc=tw(e.t,2)<=w-4?2:1,ch=9+14+tsc*5+5+bm+14,top=L.top+8,fy=H-SAFE.b-bH()-10,lg=MODE==='title'&&logoCv&&fy-top-ch>logoCv.height+40?logoCv.height+12:0;
-let y=top+Math.max(0,(fy-top-ch-lg)>>1);if(lg)y+=drawLogo(y)+12;
-txt(UL.pg===0?'WHAT IS NEW':'UPDATE LOG',cx,y,UL.pg===0?UIC.mg:UIC.dim,1,1,UIC.sh);y+=9;
-txt('V'+e.v,cx,y,col,2,1,UIC.sh);y+=14;txt(e.t,cx,y,UIC.wa,tsc,1,UIC.sh);y+=tsc*5+5;
-panel(x,y,w,bh,'#140a1f',UIC.bd);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,w-2,1);let by=y+5;
-for(const ls of rows){uiBullet(x+6,by+1,col);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
-y+=bh+6;
-if(n>1)uiDots(cx-((n*6-2)>>1),y,n,UL.pg,col);y+=8;
-y=Math.max(y,H-SAFE.b-bH()-10);const pw=Math.min(44,(w>>2)),mw=w-pw*2-8,nw=UL.pg>0,ol=UL.pg<n-1;
-button(x,y,pw,bH(),'<','ulpg',-1,nw?0:1,nw?'V'+UL_LOG[UL.pg-1].v:'',UIC.dim);
-button(x+pw+4,y,mw,bH(),UL.auto?'GOT IT':'CLOSE','ulclose',0,32);
-button(x+w-pw,y,pw,bH(),'>','ulpg',1,ol?0:1,ol?'V'+UL_LOG[UL.pg+1].v:'',UIC.dim)}
+x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),cx=x+(w>>1),col=e.c||UIC.ac,lw=w-20,lh=l=>{let h=5;for(const s of l)h+=wrap(s,lw).length*7+3;return h},
+parts=UL_LOG.filter(o=>o.v===e.v),pn=parts.length,pi=parts.indexOf(e),now=e.v===UL_VERSION,so=-BOY;// so: the scroll offset (pinned things add it)
+let bm=0;for(const o of UL_LOG)bm=Math.max(bm,lh(o.l));
+const short=H<300,tsc=!short&&tw(e.t,2)<=w-4?2:1,pl=pn>1?'PART '+(pi+1)+' OF '+pn+': '+e.p:'',
+hh=short?17:9+14+tsc*5+5+(pl?9:0),hm=short?17:38+(UL_LOG.some(o=>o.p)?9:0),fy=H-SAFE.b-bH()-10,pt=fy-11,top=L.top+(short?4:8),
+ph=Math.max(lh(e.l),Math.min(bm,pt-4-top-hm)),ch=hm+ph,
+lg=MODE==='title'&&logoCv&&pt-4-top-ch>logoCv.height+40?logoCv.height+12:0;
+let y=top+Math.max(0,(pt-4-top-ch-lg)>>1);if(lg)y+=drawLogo(y)+12;
+const hd=now?'WHAT IS NEW':'UPDATE LOG',hc=now?UIC.mg:UIC.dim;
+if(short){txt(hd+' - V'+e.v,cx,y,hc,1,1,UIC.sh);y+=9;let t=e.t+(e.p?': '+e.p:'');if(tw(t)>w)t=e.p||e.t;txt(t,cx,y,UIC.wa,1,1,UIC.sh);y+=8}
+else{txt(hd,cx,y,hc,1,1,UIC.sh);y+=9;txt('V'+e.v,cx,y,col,2,1,UIC.sh);y+=14;txt(e.t,cx,y,UIC.wa,tsc,1,UIC.sh);y+=tsc*5+5;
+if(pl){txt(tw(pl)<=w?pl:e.p,cx,y,col,1,1,UIC.sh);y+=9}}
+ctx.save();ctx.beginPath();ctx.rect(0,-1e4,W,pt-4+so+1e4);ctx.clip();
+panel(x,y,w,ph,'#140a1f',UIC.bd);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,w-2,1);let by=y+5;
+for(const s of e.l){const ls=wrap(s,lw);uiBullet(x+6,by+1,col);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
+ctx.restore();
+UI.mY=Math.max(UI.mY,y+ph+(H-SAFE.b-pt)-1);
+const mt=UI.mTrack;UI.mTrack=0;const P=v=>v+so;
+if(UI.smax>0&&(UI.sy||0)<UI.smax-2){ctx.fillStyle=col;ctx.fillRect(x,P(pt-3),w,1);const ax=x+w-7,ay=P(pt-1)+(((NOW*2)|0)%2);ctx.fillStyle=UIC.wa;for(let i=0;i<3;i++)ctx.fillRect(ax-2+i,ay+i,5-i*2,1)}
+if(n>1)uiDots(cx-((n*6-2)>>1),P(pt),n,UL.pg,col);
+const pw=Math.min(44,(w>>2)),mw=w-pw*2-8,nw=UL.pg>0,ol=UL.pg<n-1,sl=o=>o.v===e.v&&o.p?'PART '+(parts.indexOf(o)+1):'V'+o.v;
+button(x,P(fy),pw,bH(),'<','ulpg',-1,nw?0:1,nw?sl(UL_LOG[UL.pg-1]):'',UIC.dim);
+button(x+pw+4,P(fy),mw,bH(),UL.auto?'GOT IT':'CLOSE','ulclose',0,32);
+button(x+w-pw,P(fy),pw,bH(),'>','ulpg',1,ol?0:1,ol?sl(UL_LOG[UL.pg+1]):'',UIC.dim);UI.mTrack=mt}
 const UX={za:0,zt:0,zd:.18,k0:3,k1:3,ax:0,ay:0,live:0,pin:0,pa:null,pb:null,pd0:1,pk0:3,pwx:0,pwy:0,pcx:0,pcy:0,
 hold:0,hax:0,hay:0,fcv:null,fcx:null,ft:0,fd:.24,mk:-1,pn:-99,pk:1,ptx:0,pty:0,pcx2:0,pcy2:0,sk:1,stx:0,sty:0,scx:0,scy:0,warm:0};
 function uxVC(){return[L.viewR/2,(L.viewT+L.viewB)/2]}
@@ -10287,7 +10322,7 @@ function menuScroll(fn,dt){const key=MODE+'|'+SCR;if(UI.sk!==key){UI.sk=key;UI.s
 const sy=Math.round(UI.sy||0);UI.mTrack=1;UI.mY=0;BOY=-sy;ctx.save();ctx.translate(0,-sy);try{fn(dt)}finally{ctx.restore();BOY=0;UI.mTrack=0}
 UI.smax=Math.max(0,UI.mY+6+SAFE.b-H);if(UI.sy>UI.smax)UI.sy=UI.smax;
 if(UI.smax>0){const th=Math.max(12,H*H/(H+UI.smax)),ty=(UI.sy/UI.smax)*(H-th);ctx.fillStyle='rgba(122,74,176,.8)';ctx.fillRect(W-3-SAFE.r,ty,2,th);
-if(UI.sy<UI.smax-2&&((NOW*2)|0)%2){const x=W-12-SAFE.r,y=H-SAFE.b-8;ctx.fillStyle=UIC.wa;for(let i=0;i<4;i++)ctx.fillRect(x-3+i,y+i,7-i*2,1)}}}
+if(UI.sy<UI.smax-2&&SCR!=='ulog'&&((NOW*2)|0)%2){const x=W-12-SAFE.r,y=H-SAFE.b-8;ctx.fillStyle=UIC.wa;for(let i=0;i<4;i++)ctx.fillRect(x-3+i,y+i,7-i*2,1)}}}
 function mbtn(y,label,act,arg,fl,sub,subc){button(mX(),y,mW(),bH(),label,act,arg,fl,sub,subc);return y+bH()+5}
 function hTitle(s,y,col){const sc=tw(s,2)<=W-8?2:1;txt(s,W>>1,y,col||UIC.ac,sc,1,UIC.sh);return y+(sc===2?14:8)}
 function fmtAgo(ms){const s=Math.max(0,(Date.now()-ms)/1000);return s<60?'JUST NOW':s<3600?Math.floor(s/60)+'M AGO':s<86400?Math.floor(s/3600)+'H AGO':Math.floor(s/86400)+'D AGO'}
@@ -10360,7 +10395,7 @@ const HELPS=[
 {t:'THE SHIP',l:[['dropship','TAP SHIP (KEY T). DROP TAB: BUY TROOPS INTO THE MANIFEST (6 SEATS), THEN LAUNCH. HOLD A TROOP TO READ WHAT IT DOES.'],
 ['flag','LAUNCH LANDS AT YOUR RALLY POINT, ELSE A COMMAND POST, ELSE THE LANDING ZONE. PICK SPOT: TAP THE MAP, THEN LAND. NEVER CLOSER THAN '+VXDROPR+' TO THE HIVE HEART.'],
 ['dropship','UP TO 3 DROPSHIPS FLY AT ONCE. THEY ARE EXPOSED WHILE THEY UNLOAD.'],
-['','CREDITS: 0.8 PER SECOND FROM THE SHIP, +1.4 PER COMMAND POST, +1 PER OUTPOST. BOARD FUNDING ADDS 2 MORE FOR THE FIRST 5 MINUTES. KILLS PAY BOUNTIES.'],
+['','CREDITS: 0.8 PER SECOND FROM THE SHIP, +0.3 PER SHIP LEVEL ABOVE I, +1.4 PER COMMAND POST, +1 PER OUTPOST. BOARD FUNDING ADDS 2 MORE FOR THE FIRST 5 MINUTES. KILLS PAY BOUNTIES.'],
 ['','ARMORY: RIFLING, PLATING AND NANOMEDS FOR EVERY TROOP. TECH: SHIP LEVELS I TO V UNLOCK TROOPS, BUILDINGS AND A BIGGER TROOP LIMIT.']]},
 {t:'TROOPS',l:['marine','raider','medic','engineer'].map(u=>[u,DEF[u].nm+' ('+HCOST[u]+'): '+HROLE[u][1]])},
 {t:'SPECIALISTS',l:['flamer','arc','sniper'].map(u=>[u,DEF[u].nm+' (TECH II, '+HCOST[u]+'): '+HROLE[u][1]]).concat([['','HOLD ANY TROOP ON THE SHIP SCREEN TO SEE ITS NUMBERS.',UIC.dim]])},
@@ -10375,7 +10410,7 @@ const HELPS=[
 ['turret','TURRET MK II (80 CR) AND MK III (140 CR, SHIP LEVEL III): UNLOCK THEM WITH TURRET SCHEMATICS IN THE UPGRADE TREE, THEN SELECT A TURRET AND TAP UPGRD. IT KEEPS SHOOTING WHILE IT REFITS.'],
 ['outpost','SELL: SELECT ONE OF YOUR BUILDINGS, TAP SELL, THEN SURE? (OR HOLD SELL, OR PRESS DELETE TWICE). YOU GET 50% OF ITS COST BACK, LESS IF IT IS DAMAGED. AN UNFINISHED SITE RETURNS 75% OF WHAT WAS PAID. NOT WHILE IT IS UNDER FIRE.'],
 ['','THE LONG-RANGE COMMS UPGRADE MAKES EVERY COMMAND POST RING 10% WIDER PER LEVEL.',UIC.dim]]},
-{t:'DEMOLISH',l:[['engineer','ROCKS AND TREES BLOCK THE WAY. SELECT ENGINEERS, TAP DEMOLISH, (KEY D), THEN TAP A ROCK, A TREE OR A HIVE BLISTER. THEY PLANT CHARGES, STEP CLEAR AND BLOW IT UP. STAND CLEAR OF THE BLAST.'],
+{t:'DEMOLISH',l:[['engineer','ROCKS AND TREES BLOCK THE WAY. SELECT ENGINEERS, TAP DEMOLISH (KEY D), THEN TAP A ROCK, A TREE OR A HIVE BLISTER. THEY PLANT CHARGES, STEP CLEAR AND BLOW IT UP. STAND CLEAR OF THE BLAST.'],
 ['','IT COSTS 20 TO 50 CREDITS BY SIZE. DEMOLISH CAN ALSO BURN A BROOD FUNGUS NODE (30): IT STAYS SCORCHED FOR A WHILE.'],
 ['','HIVE BLISTERS ARE ROCKS AND TREES THE BROOD OVERGREW. THE BROOD WALKS OVER THEM, YOU DO NOT. SHOOT OR DEMOLISH THEM, BUT SKITTERS WAIT INSIDE AND BURST OUT. THEY WITHER AFTER '+WTC.bl.wither+' S.'],
 ['','ROCKS NEVER COME BACK. TREES AND PLANTS REGROW AFTER A WHILE WHEN NO VERTX UNIT OR BUILDING IS NEAR, FASTER ON THE CREEP.']]},
@@ -10408,7 +10443,7 @@ const HELPS=[
 {t:'FIRST STEPS',l:[['egg','1. LAY EGGS (EGG) AND MORPH THE LARVAE INTO DRONES. MORE DRONES, MORE BIOMASS.'],['sac','2. SELECT A DRONE, TAP BUILD: A BROOD SAC FOR SUPPLY, A GENE POOL TO EVOLVE.'],
 ['skitter','3. MORPH SKITTERS AND SPITTERS BEFORE VERTX ARRIVES.'],['spitter','4. HIT THEIR CLEARING ZONES AND YOUNG COMMAND POSTS. DNA AND QUEEN LEVELS FOLLOW.'],
 ['reaver','5. ASCEND THE HEART AND SEND SUPER BROODS UP TO THE MOTHERSHIP.'],['','THE GUIDE (NEW GAME > TUTORIAL ON) WALKS YOU THROUGH YOUR FIRST BATTLE.',UIC.dim]]},
-{t:'EGGS AND LARVAE',l:[['egg','EGGS COST 10 BIOMASS AND NO SUPPLY. EGG X/Y ON TOP: 10 EGGS, +2 PER QUEEN LEVEL ABOVE 1. INVADERS NEAR AN EGG MAKE IT HATCH EARLY AND WEAK.'],
+{t:'EGGS AND LARVAE',l:[['egg','EGGS COST 10 BIOMASS AND NO SUPPLY. EGG X/Y ON TOP: 10 EGGS, +2 PER QUEEN LEVEL ABOVE 1, +4 PER BIGGER CLUTCH UPGRADE. INVADERS NEAR AN EGG MAKE IT HATCH EARLY AND WEAK.'],
 ['larva','LARVAE TAKE NO SUPPLY, BUT YOU MAY HOLD ONLY SO MANY: LARVA X/Y IS 10, +1 PER BROOD SAC (+2 PER BROOD NURSERY UPGRADE). A READY EGG WAITS FOR A FREE LARVA SLOT.'],
 ['skitter','SELECT LARVAE AND PICK A CASTE. MORPHING FREES THE LARVA SLOT AND TAKES SUPPLY: DRONE 1, SKITTER 1, SPITTER 2 AND SO ON. NO SUPPLY, NO MORPH.'],
 ['i_sup','SUPPLY X/Y LIMITS YOUR BROOD. BROOD SACS AND QUEEN LEVELS RAISE IT.']]},
@@ -10455,14 +10490,18 @@ const HELPS=[
 {t:'SELECTING GROUPS',l:[['skitter','TAP A UNIT: SELECT ONLY IT.'],['skitter','DOUBLE-TAP A UNIT: EVERY UNIT OF ITS KIND ON SCREEN. ARMY: ALL YOUR FIGHTERS.'],
 ['','HOLD, THEN DRAG: SELECT EVERYTHING IN THE BOX.'],['spitter','HOLD A UNIT FOR A MOMENT, THEN LET GO: IT JOINS THE GROUP. HOLD A UNIT IN THE GROUP TO TAKE IT OUT.'],
 ['','A GROUP SHOWS EACH KIND AND ONE BAR FOR THE WHOLE GROUP. X OR CLEAR DROPS THE GROUP.'],['','KEYS: SHIFT+CLICK ADDS OR REMOVES ONE, SHIFT+DRAG ADDS A BOX. CONTROLLER: HOLD LT, PRESS A.']]},
-{t:'KEYBOARD',l:[['','BOTH: SPACE PAUSE, 1 2 3 SPEED, ARROWS PAN, + - 0 ZOOM, RIGHT-CLICK MOVE OR ATTACK, ESC CANCEL, M MENU, Z ARMY, H HOLD, X STOP, DELETE SELL (PRESS TWICE).'],
-['marine','VERTX: T SHIP, E ENGINEERS, Q COMMAND POST, B BUILD, U CLEAR, O ROTATE A WALL, I GATE, R STRIKE, C POD, V MEDEVAC, F STIM, G RALLY, L LOAD AND J UNLOAD A JEEP.'],
-['skitter','BROOD: E EGG, A AUTO-LAY, L LARVAE, D DRONES, Q QUEEN, B BUILD, V EVOLVE, R SCREAM, F FRENZY, G DOMINION, K SKY.'],
-['flag','CAMPAIGN: Y CALLS REINFORCEMENTS WHEN THEY ARE OFFERED. IN HOW TO PLAY, LEFT AND RIGHT TURN THE PAGES.']]},
-{t:'CONTROLLER',l:[['','LEFT STICK PANS. RIGHT STICK OR LB / RB ZOOMS. L3 RESETS THE ZOOM.'],
-['','A ACTS AT THE CROSSHAIR: SELECT, MOVE, ATTACK. RT MOVES OR ATTACKS THERE. B CANCELS OR GOES BACK.'],
-['','THE D-PAD MOVES A FOCUS RING OVER ANY BUTTON AND A PRESSES IT. MENUS WORK THE SAME WAY.'],
-['','Y ARMY. X EGG (BROOD) OR ENGINEERS (VERTX). R3 SHIP (VERTX). HOLD LT AND PRESS A: ADD OR REMOVE ONE UNIT. START PAUSES TIME, SELECT OPENS THE MENU. LT + X TWICE SELLS A SELECTED STRUCTURE. LT + Y LOADS OR UNLOADS A JEEP.']]},
+{t:'KEYBOARD',l:[['','BOTH: SPACE OR P PAUSE, 1 2 3 SPEED, ARROWS PAN, + - 0 ZOOM, RIGHT-CLICK MOVE OR ATTACK, ESC CANCEL, M MENU, Z ARMY, H HOLD, X STOP, K SKY.'],
+['','BUILD: B OPENS THE BUILD MENU, THEN 1-9 PICK A BUILDING (LEFT TO RIGHT), ENTER PLACES IT. Y UPGRADES THE SELECTED STRUCTURE, DELETE SELLS IT (PRESS TWICE).'],
+['marine','VERTX: T SHIP, E ENGINEERS, Q COMMAND POST, U CLEAR, D DEMOLISH, O ROTATE A WALL, I GATE (OR THE UNDERHIVE VIEW), R STRIKE, C POD, V MEDEVAC, F STIM, G RALLY, L LOAD AND J UNLOAD A JEEP.'],
+['skitter','BROOD: E EGG, A AUTO-LAY, L LARVAE, D DRONES, Q QUEEN, V EVOLVE, O OVERGROW, R SCREAM, F FRENZY, G DOMINION, U UNDERHIVE VIEW, T ROYAL GUARD MODE.'],
+['@#4fe3ff','UNIVERSE MAP: ARROWS PICK A WORLD, ENTER ATTACKS OR CLAIMS, H HOLDS, C CLAIMS, U UPGRADE TREE, V VIEWS A WORLD. SETTLING: N AUTO, ENTER COMPLETE.'],
+['flag','CAMPAIGN: Y CALLS REINFORCEMENTS WHEN THEY ARE OFFERED AND NOTHING IS SELECTED. MENUS: LEFT AND RIGHT TURN PAGES, UP AND DOWN SCROLL, ESC GOES BACK.']]},
+{t:'CONTROLLER',l:[['','LEFT STICK PANS. RIGHT STICK OR LB / RB ZOOMS, L3 RESETS THE ZOOM. IN A LONG MENU THE RIGHT STICK SCROLLS.'],
+['','A ACTS AT THE CROSSHAIR: SELECT, MOVE, ATTACK. RT MOVES OR ATTACKS THERE. B CANCELS OR GOES BACK. START PAUSES TIME, SELECT OPENS THE MENU.'],
+['','THE D-PAD MOVES A FOCUS RING OVER ANY BUTTON AND A PRESSES IT: BUILD, UPGRADE, OVERGROW, DEMOLISH, AUTO-LAY, THE UPGRADE TREE AND EVERY OTHER BUTTON. MENUS AND THE UNIVERSE MAP WORK THE SAME WAY.'],
+['marine','Y ARMY. X ENGINEERS (VERTX) OR EGG (BROOD). R3 SHIP (VERTX) OR DOMINION (BROOD). HOLD LT AND PRESS A: ADD OR REMOVE ONE UNIT.'],
+['','HOLD LT AND PRESS: X TWICE TO SELL A SELECTED STRUCTURE, Y TO LOAD OR UNLOAD A JEEP, RB FOR THE UNDERHIVE VIEW, LB FOR THE ROYAL GUARD MODE (BROOD).'],
+['@#4fe3ff','UNIVERSE MAP: X VIEWS THE PICKED WORLD.']]},
 {t:'FOG OF WAR',l:[['raider','YOU ONLY SEE WHAT YOUR UNITS AND BUILDINGS SEE. BLACK: NEVER SEEN. DIM: SEEN BEFORE, NOT NOW.'],['raider','RAIDERS ARE SCOUTS: GROUND A RAIDER SAW STAYS IN SIGHT FOR '+FOGLIN+' SECONDS AFTER IT LEAVES.'],
 ['drone','THE HIVE SEES ALL OVER ITS CREEP AND A LITTLE PAST IT. SPREAD THE CREEP TO SEE FARTHER.'],['turret','EVERYTHING YOU BUILD SEES AROUND IT. ENEMY BUILDINGS STAY ON YOUR MAP AS LAST SEEN.'],
 ['sniper','AN ENEMY THAT SHOOTS YOU SHOWS FOR A MOMENT. THE ENEMY PLAYS WITH THE SAME FOG.']]},
@@ -10667,7 +10706,7 @@ case'exp':openExport(arg,arg==='xbA'?'AUTOSAVE':'SLOT '+arg.slice(2));break;
 case'del':confirmBox('DELETE '+(arg==='xbA'?'AUTOSAVE':'SLOT '+arg.slice(2))+'?',metaStr(slotMeta(arg))+'. THIS CANNOT BE UNDONE. EXPORT A CODE FIRST IF UNSURE.',()=>{sSet(arg,null);toast('DELETED',UIC.wa);sfx('ui2')},'DELETE',true);break;
 case'import':openImport();break;
 case'resume':SCR='';sfx('ui');break;
-case'back':if(SCR==='help'&&UI.helpS>=0){UI.helpT=UI.helpS;UI.helpS=-1;UI.sy=0}else if(MODE==='title'){if(!cmpBack())SCR='main'}else if(SCR==='evolve'){SCR=UI.evoBack||'';UI.evoBack=''}else if(SCR==='options'){SCR=UI.optBack||'pause'}else if(SCR==='help'){SCR=UI.helpBack||'pause'}else if(SCR==='saveas')SCR='pause';else SCR='';sfx('ui2');break;
+case'back':if(SCR==='ulog'){ulClose();break}if(SCR==='help'&&UI.helpS>=0){UI.helpT=UI.helpS;UI.helpS=-1;UI.sy=0}else if(MODE==='title'){if(!cmpBack())SCR='main'}else if(SCR==='evolve'){SCR=UI.evoBack||'';UI.evoBack=''}else if(SCR==='options'){SCR=UI.optBack||'pause'}else if(SCR==='help'){SCR=UI.helpBack||'pause'}else if(SCR==='saveas')SCR='pause';else SCR='';sfx('ui2');break;
 case'save':if(saveTo(SLOTK[G.slot])&&saveTo('xbA')){UI.saveFlash=2;toast('SAVED TO SLOT '+G.slot,UIC.ac);sfx('save')}break;
 case'saveas':SCR='saveas';sfx('ui');break;
 case'saveto':{const n=arg,m=slotMeta(SLOTK[n]),go=()=>{G.slot=n;if(saveTo(SLOTK[n])){saveTo('xbA');toast('SAVED TO SLOT '+n+' - AUTOSAVES NOW GO HERE',UIC.ac);sfx('save');SCR='pause';UI.saveFlash=2}};
@@ -10775,11 +10814,11 @@ let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frame
 function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(ts)}
 function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}
 function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
-if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
+if(dt>1.2&&!(performance.now()-(UI.busy||-9e9)<1500))bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
 const t0=performance.now();
 try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}
 if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}
-if(performance.now()-t0>600)lastTs=0;
+if(performance.now()-t0>600){lastTs=0;UI.busy=performance.now()}
 if(wctx)hiIdle();
 if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
@@ -10788,13 +10827,15 @@ tmode=1;lastTs=0;cancelAnimationFrame(rafId);tLoop();
 requestAnimationFrame(()=>{if(!tmode)return;tmode=0;lastTs=0;rafId=requestAnimationFrame(frame)})}
 window.__xbKick=function(){try{watchdog(true)}catch(e){}
 return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
+function memTitle(){if(memTitle.ok)return;memTitle.ok=1;hdReset();HDC.x=null;HW.cbuf=null;HW.cimg=null;if(typeof TER!=='undefined'){TER.spr.clear();TER.sb=0}
+const kq=Math.max(3,Math.ceil((ZM.R||3)-1e-3));for(const k in SPR){const h=SPR[k].hq;if(h)for(const q in h)if(+q>kq)delete h[q]}if(hiIdle.q>kq)hiIdle.q=hiQ()}
 function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(MODE==='load')return'hcalm';if(G.ms&&!G.ms.dead&&G.ms.hurt>0)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
 function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
-if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
+if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}memTitle();if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
 else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
-else{UI.wclr=0;
+else{UI.wclr=0;memTitle.ok=0;
 if(MODE==='view'&&typeof wvFrame==='function')wvFrame(dt);// the world view: a frozen copy of a world, alive on screen (07w_view)
-if(MODE==='game'){if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
+if(MODE==='game'){if(titleBg)titleBg=null;if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
 if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
 if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
 renderWorld(dt);

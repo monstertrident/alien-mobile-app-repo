@@ -210,8 +210,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   r = await run((J, cr) => { const j = byId(J), paid = cr - G.h.cr, x0 = j.x; cmdMove(j.x + 60, j.y, 'move'); G.tp = 0; XBT.sim(16); return { paid, lv: j.wlv, mhp: j.mhp, still: Math.abs(j.x - x0) < 2 || j.jbu > 0, nm: j.d.nm } }, J, crJ);
   ok(r.paid === 110 && r.lv === 2 && r.mhp === 264 && r.nm === 'JEEP MK II', 'JEEP MK II: 110 CR, 15 s, +20% health: ' + JSON.stringify(r));
   r = await run((J) => {
-    const j = byId(J), L = []; for (let i = 0; i < 4; i++) { const k = spawn('skitter', j.x + 40 + i * 4, j.y + 30 + (i % 2) * 5); k.ord = 'hold'; L.push(k) } j.ord = 'idle'; selectOnly([j]); cmdMove(j.x - 200, j.y, 'move');
-    let x0 = j.x; XBT.sim(3); const dmg = L.reduce((a, k) => a + (k.dead ? k.mhp : k.mhp - k.hp), 0); return { dmg: Math.round(dmg), moved: Math.round(x0 - j.x), kill: L.filter(k => k.dead).length }
+    // seeded; the jeep drives toward the map middle (open ground) past a line of skitters 25 px off its road, so they stay
+    // in turret range while it moves
+    Math.random = mulberry32(4711); G.tp = 1; const j = byId(J), d = j.x < WW / 2 ? 1 : -1, L = [];
+    for (let i = 0; i < 4; i++) { const k = spawn('skitter', j.x + d * (35 + i * 35), j.y + 25); k.ord = 'hold'; k.vxHold = 1; L.push(k) } j.ord = 'idle'; selectOnly([j]); cmdMove(j.x + d * 200, j.y, 'move');
+    let x0 = j.x; XBT.sim(3); const dmg = L.reduce((a, k) => a + (k.dead ? k.mhp : k.mhp - k.hp), 0); return { dmg: Math.round(dmg), moved: Math.round((j.x - x0) * d), kill: L.filter(k => k.dead).length }
   }, J);
   ok(r.dmg > 30 && r.moved > 60, 'the robot turret fires while the jeep drives: ' + JSON.stringify(r));
 
@@ -238,7 +241,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   r = await run((B) => {
     const j = spawn('jeep', B.zb.x, B.zb.y + 20), P = []; for (const u of ['marine', 'medic', 'engineer']) { const e = spawn(u, j.x, j.y); jeepBoard(e, j); P.push(e) }
     const m = spawn('marine', j.x + (j.x < WW / 2 ? 130 : -130), j.y); jeepLoad(j, [m]); const t = spawn('watch', B.zb.x, B.zb.y - 10); t.prog = 1; hBuildDone(t); watchUp(t); XBT.sim(1);
-    const k = spawn('skitter', j.x + 100, j.y + 100); watchFreeSkitter(k); k.ord = 'hold'; XBT.sim(.1);
+    // the free skitter stands far from every VERTX unit (the MK II tower's snipers would shoot one close by before the save)
+    let kp = null, kd = -1; for (let i = 0; i < 120; i++) { const x = 30 + (i * 131) % (WW - 60), y = 30 + (i * 71) % (WH - 60); if (blockedAt(x, y, 1)) continue; let m = 1e9; for (const e of ENTS) if (!e.dead && e.t === 1) m = Math.min(m, dd(x, y, e.x, e.y)); if (m > kd) { kd = m; kp = [x, y] } }
+    const k = spawn('skitter', kp[0], kp[1]); watchFreeSkitter(k); k.ord = 'hold'; XBT.sim(.1);
     const st = { pas: jeepPass(j).map(e => e.id).sort(), brd: m.jb === j, wbu: Math.round(t.wbu), wth: Math.round(k.wth), j: j.id, m: m.id, t: t.id, k: k.id };
     XBT.save('xbw'); XBT.load('xbw'); MODE = 'game'; SCR = ''; const j2 = byId(st.j), m2 = byId(st.m), t2 = byId(st.t), k2 = byId(st.k);
     const after = { pas: jeepPass(j2).map(e => e.id).sort(), hid: jeepPass(j2).every(e => e.hid && e.hidT > 1e8), brd: m2.jb === j2, wbu: Math.round(t2.wbu), wth: Math.round(k2.wth), free: k2.free };
@@ -255,7 +260,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
     B = await base();
     const inside = async (acts, lab) => { const v = await p.evaluate(() => XBT.view()); const bs = (await p.evaluate(() => XBT.btns())).filter(x => !(x.fl & 256) && acts.includes(x.act));
       const out = bs.filter(x => x.x < 0 || x.y < 0 || x.x + x.w > v.W || x.y + x.h > v.H); ok(bs.length >= acts.length - 1 && !out.length, lab + ' ' + n + ': ' + bs.length + ' buttons inside ' + v.W + 'x' + v.H); return bs };
-    const labelsFit = () => run(() => { const bad = []; for (let i = 0; i < nB; i++) { const b2 = BTN[i]; if (b2.fl & 256) continue } return bad });
+    // the words on every button drawn this frame fit inside it (the label and the sub-label, as drawn by button())
+    await run(() => { if (window._qaLB) return; window._qaLB = {}; const ob = button; button = function (x, y, w, h, label, act, arg, fl, sub) { const r = ob.apply(this, arguments); _qaLB[act + ':' + arg] = [label || '', sub || '']; return r; }; });
+    const labelsFit = () => run(() => { const bad = []; for (let i = 0; i < nB; i++) { const b2 = BTN[i]; if (b2.fl & 256) continue; const q = _qaLB[b2.act + ':' + b2.arg]; if (!q) continue;
+      const lw = Math.max(tw('' + q[0]), q[1] ? tw('' + q[1]) : 0); if (lw > b2.w - 2) bad.push(b2.act + ':' + b2.arg + ' ' + q[0] + ' ' + lw + '>' + b2.w); } return bad });
     await run((B) => { const j = spawn('jeep', B.zb.x, B.zb.y + 20); for (const u of ['marine', 'medic', 'sniper', 'engineer']) jeepBoard(spawn(u, j.x, j.y), j); const m = spawn('marine', j.x - 14, j.y); XBT.sim(.1); selectOnly([j, m]); centerOn(j.x, j.y); UI.selT = 0; UI.banner = null; UI.toasts.length = 0 }, B);
     await live(); await p.waitForTimeout(150); await shot('watch_jeep_' + n);
     await inside(['jload', 'junload', 'stop', 'hold', 'retreat', 'clear'], 'jeep panel');
@@ -266,7 +274,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
     await live(); await p.waitForTimeout(150); await shot('watch_buildmenu_' + n);
     const bm = await inside(['bpick', 'bx'], 'build menu');
     r = await run(() => { const L2 = []; for (let i = 0; i < nB; i++) { const b2 = BTN[i]; if (b2.act === 'bpick' || b2.act === 'bx') L2.push(b2.w) } return Math.min(...L2) });
-    ok(bm.length === 7 && r >= 23, 'build menu ' + n + ': 7 buttons, labels fit (narrowest ' + r + ' px)');
+    const lf = await labelsFit();
+    ok(bm.length === 7 && r >= 23 && !lf.length, 'build menu ' + n + ': 7 buttons, labels fit (narrowest ' + r + ' px' + (lf.length ? ', too narrow: ' + lf.join(', ') : '') + ')');
     await run(() => { doAct('bpick', 'fence') }); await live(); await p.waitForTimeout(120);
     await inside(['bok', 'wrot', 'wgate', 'bx'], 'wall cursor');
     await p.keyboard.press('KeyI'); await p.waitForTimeout(60); r = await run(() => UI.place); ok(r === 'gate', 'key I switches the wall cursor to a gate: ' + r);

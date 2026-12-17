@@ -1,26 +1,44 @@
 // ===================== UX: UPDATE LOG + SMOOTH ZOOM =====================
 // ---------- update log ----------
-// Newest first. Pixel-font text only: UPPERCASE A-Z 0-9 and . , : ! ? - + / % ( ) " < > = # * _ [ ] ^ { } | ~ ;
-// (no apostrophes). The panel wraps long lines and scrolls, so lines can be edited freely.
+// Newest first. Pixel-font text only: UPPERCASE A-Z 0-9 and . , : ! ? - + / % ( ) " < > = # * _ [ ] ^ { } | ~
+// (no apostrophes, no ampersand, no semicolon). Long lines wrap and the panel scrolls, so lines can be edited freely.
+// A big update is split into parts (same v, part name p): one page each, so no page is a wall of text on a phone.
 const UL_VERSION='4.0';
 const UL_LOG=[
- {v:'4.0',t:'THE DOMINION UPDATE',c:'#b46cff',l:[
-  'A TURN-BASED WAR FOR THE SYSTEM: ON YOUR TURN ATTACK, CLAIM OR HOLD',
+ {v:'4.0',t:'THE DOMINION UPDATE',p:'THE WAR',c:'#b46cff',l:[
+  'HUMAN OR MONSTER? PLAY THE VERTX TROOPS OR THE ALIEN BROOD',
+  'A TURN-BASED WAR FOR THE SYSTEM: ON YOUR TURN ATTACK, CLAIM, HOLD OR FORTIFY',
+  'VERTX BRING A FLEET OF 3 MOTHERSHIPS. THE BROOD STARTS WITH 3 WORLDS AND INVADES BY METEOR',
+  'CLAIM FREE WORLDS WITH A SETTLE TIME, FORTIFY YOUR WORLDS BEFORE THE ENEMY LANDS',
   'WORLD TIERS: GREEN, ORANGE, RED AND BLACK WORLDS GIVE THEIR OWNER A HEAD START AND BONUSES',
   'THE DREADCROWN: YOUR FIRST BLACK WORLD BECOMES YOUR HOME',
   'VERTX: THE COMMANDER AND HIS HUGE COMMAND CITADEL',
   'BROOD: THE EMPRESS AND DOMINION, A WAVE THAT TURNS VERTX TROOPS ON THEIR FRIENDS',
-  'CLAIM FREE WORLDS WITH A SETTLE TIME, FORTIFY YOUR WORLDS BEFORE THE ENEMY LANDS',
-  'VERTX BRING A FLEET OF 3 MOTHERSHIPS. THE BROOD STARTS WITH 3 WORLDS AND INVADES BY METEOR',
-  'AN UPGRADE TREE FOR EACH SIDE. VIEW YOUR WORLDS FROM THE UNIVERSE MAP',
+  'AN UPGRADE TREE FOR EACH SIDE. ITS PERMANENT UPGRADES UNLOCK TURRET MK II AND III AND SPORE TOWER II AND III',
+  'VIEW YOUR WORLDS FROM THE UNIVERSE MAP, WITH INTEL ON ENEMY WORLDS',
+  'A SMARTER ENEMY ON BOTH SIDES: IT PLAYS BY YOUR RULES AND USES EVERY NEW FEATURE. EASY IS LAZIER, HARD IS SHARP BUT BEATABLE']},
+ {v:'4.0',t:'THE DOMINION UPDATE',p:'IN BATTLE',c:'#b46cff',l:[
+  'THE UNDERHIVE: A QUEEN OF LEVEL 2 TURNS THE HEART INTO A GREAT MOUND AND HIDES IN A NEST BELOW',
+  'HIVELINGS DIG THE NEST AND CARRY EGGS TO THE EGG ROOM. THE BROOD HEALS 1.5X FASTER UNDERGROUND',
+  'ROYAL GUARD HAS 2 MODES: GUARD THE QUEEN OR HOLD THE GATE. VERTX GO DOWN AND FIGHT BY FLASHLIGHT',
   'SELL YOUR STRUCTURES FOR A PART OF THEIR COST',
   'VERTX: A WIDER BUILD RING, COMMAND POST MK II, TURRET MK II AND III. SPORE TOWERS EVOLVE TOO',
-  'VERTX DEMOLISH ROCKS AND TREES, DRONES OVERGROW THEM INTO HIVE BLISTERS FULL OF SKITTERS. TREES AND BIOMASS REGROW',
-  'LARVAE TAKE NO SUPPLY BUT HAVE THEIR OWN CAP. AUTO-LAY HAS 3 MODES',
-  'SMARTER PATHFINDING FOR BOTH SIDES',
   'VERTX: WATCH TOWERS WITH A SEARCHLIGHT, A 6-SEAT JEEP, FORWARD OUTPOSTS',
-  'BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER. A GLOSSARY IN HOW TO PLAY',
-  'A GUIDED TUTORIAL FOR VERTX, AND HOW TO PLAY SPLIT BY SIDE']},
+  'VERTX DEMOLISH ROCKS AND TREES, DRONES OVERGROW THEM INTO HIVE BLISTERS FULL OF SKITTERS. TREES AND BIOMASS REGROW',
+  'BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER',
+  'LARVAE TAKE NO SUPPLY BUT HAVE THEIR OWN CAP. AUTO-LAY HAS 3 MODES: OFF, AUTO AND FILL',
+  'SMARTER PATHFINDING FOR BOTH SIDES: WALLS GET BREACHED, BIG UNITS KEEP TO WIDE GAPS',
+  'A KEY AND A CONTROLLER BUTTON FOR EVERY NEW ACTION, LISTED IN HOW TO PLAY']},
+ {v:'4.0',t:'THE DOMINION UPDATE',p:'LOOK AND FEEL',c:'#b46cff',l:[
+  'HI-BIT ART: EVERY UNIT, STRUCTURE, THE GROUND AND THE EFFECTS ARE PAINTED AT YOUR SCREEN RESOLUTION',
+  'A NEW LOOK FOR THE BROOD: LONG CRESTED SKULLS, HUGE ROYAL HEADS AND NO CROWNS',
+  'THE EMPRESS NOW SHINES BRIGHT RED OVER DARK PURPLE',
+  'A NEW PAINTED TITLE SCREEN AND A NEW APP ICON: THE CRESTED EMPRESS HEAD',
+  'A NEW BEVELED INTERFACE WITH RANK AND CREST ICONS',
+  'NEW MUSIC: AN EERIE UNDERHIVE TRACK AND THE DREAD BATTLE THEME',
+  'A GUIDED TUTORIAL FOR VERTX. HOW TO PLAY IS SPLIT BY SIDE AND HAS A GLOSSARY',
+  'THIS LOG HAS PAGES AND SCROLLS WITH TOUCH, MOUSE WHEEL, ARROW KEYS AND THE D-PAD',
+  'LIGHTER ON PHONES: MENUS FREE THE BATTLE ART AND BATTERY MODE NEEDS LESS MEMORY']},
  {v:'3.0',t:'THE UNIVERSE UPDATE',c:'#4fe3ff',l:[
   'NO MORE WAVES: THE ENEMY PLAYS LIKE A REAL OPPONENT',
   'FOG OF WAR: SCOUT TO SEE. RAIDERS LEAVE SIGHT BEHIND, THE CREEP IS THE HIVE EYES',
@@ -55,32 +73,50 @@ const UL={pg:0,auto:0,open:0,back:'',chk:0};
 // open the update log (title screen or any in-game menu); closing it marks the current version as seen
 function ulOpen(auto){if(SCR!=='ulog'){UL.back=SCR;UL.pg=0}UL.auto=auto?1:0;UL.open=1;SCR='ulog';if(!auto)sfx('ui')}
 function ulClose(){SCR=UL.back&&UL.back!=='ulog'?UL.back:(MODE==='title'?'main':'');sfx('ui2')}
-function ulAct(a,arg){if(a==='ulog')ulOpen(0);else if(a==='ulpg'){UL.pg=clamp(UL.pg+(arg|0),0,UL_LOG.length-1);sfx('ui')}else if(a==='ulclose')ulClose()}
+function ulAct(a,arg){if(a==='ulog')ulOpen(0);else if(a==='ulpg'){const p=clamp(UL.pg+(arg|0),0,UL_LOG.length-1);if(p!==UL.pg){UL.pg=p;UI.sy=0}sfx('ui')}else if(a==='ulclose')ulClose()}
+// keys: Escape / Enter / Space / Backspace close, left / right page, up / down / page up / page down scroll
 function ulKey(c){if(c==='Escape'||c==='Enter'||c==='Space'||c==='Backspace'){ulClose();return true}
  if(c==='ArrowLeft'||c==='ArrowRight'){ulAct('ulpg',c==='ArrowLeft'?-1:1);return true}
- if(c==='ArrowUp'||c==='ArrowDown'){UI.sy=clamp((UI.sy||0)+(c==='ArrowUp'?-24:24),0,UI.smax||0);return true}return false}
+ const st={ArrowUp:-24,ArrowDown:24,PageUp:-96,PageDown:96,Home:-1e4,End:1e4}[c];
+ if(st){UI.sy=clamp((UI.sy||0)+st,0,UI.smax||0);return true}return false}
 function ulTick(){if(!UL.chk&&MODE==='title'&&SCR==='main'){UL.chk=1;if(OPT.seenV!==UL_VERSION)ulOpen(1)}
  if(UL.open&&SCR!=='ulog'){UL.open=0;if(OPT.seenV!==UL_VERSION){OPT.seenV=UL_VERSION;saveOpts()}}}
 // small button on the title screen; yEnd = bottom of the title menu
 function ulTitleBtn(yEnd){const bw=tw('UPDATE LOG')+14,bh=L.btnH,fy=H-SAFE.b-(L.btnH>24?20:16);let x=(W-bw)>>1,y=fy-bh-6;
  if(L.land||y<yEnd+6){x=W-SAFE.r-bw-6;y=H-SAFE.b-bh-6}button(x,y,bw,bh,'UPDATE LOG','ulog',0,0)}
+// One page: header (version, title, part), the lines in a panel, then the page dots and the < CLOSE > row pinned to the
+// bottom of the screen. A page taller than the screen scrolls under the pinned row (menuScroll: touch drag, wheel, keys,
+// D-pad / right stick), so CLOSE and the arrows are always in reach. Short landscape screens get a 2-line header.
 function ulDraw(){if(MODE!=='title')dimBg(.9);const n=UL_LOG.length,e=UL_LOG[UL.pg]||UL_LOG[0],w=Math.max(120,Math.min(W-12-SAFE.l-SAFE.r,L.land?300:200)),
- x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),cx=x+(w>>1),col=e.c||UIC.ac,lw=w-20,rows=[],lh=l=>{let h=5;for(const s of l)h+=wrap(s,lw).length*7+3;return h};
- for(const s of e.l)rows.push(wrap(s,lw));const bh=lh(e.l);let bm=0;for(const o of UL_LOG)bm=Math.max(bm,lh(o.l));
- // centre the stack (logo when there is room, header, longest list, page dots) above the button row; same spot on every page
- const tsc=tw(e.t,2)<=w-4?2:1,ch=9+14+tsc*5+5+bm+14,top=L.top+8,fy=H-SAFE.b-bH()-10,lg=MODE==='title'&&logoCv&&fy-top-ch>logoCv.height+40?logoCv.height+12:0;
- let y=top+Math.max(0,(fy-top-ch-lg)>>1);if(lg)y+=drawLogo(y)+12;
- txt(UL.pg===0?'WHAT IS NEW':'UPDATE LOG',cx,y,UL.pg===0?UIC.mg:UIC.dim,1,1,UIC.sh);y+=9;
- txt('V'+e.v,cx,y,col,2,1,UIC.sh);y+=14;txt(e.t,cx,y,UIC.wa,tsc,1,UIC.sh);y+=tsc*5+5;
- panel(x,y,w,bh,'#140a1f',UIC.bd);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,w-2,1);let by=y+5;
- for(const ls of rows){uiBullet(x+6,by+1,col);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
- y+=bh+6;
- // page dots
- if(n>1)uiDots(cx-((n*6-2)>>1),y,n,UL.pg,col);y+=8;
- y=Math.max(y,H-SAFE.b-bH()-10);const pw=Math.min(44,(w>>2)),mw=w-pw*2-8,nw=UL.pg>0,ol=UL.pg<n-1;
- button(x,y,pw,bH(),'<','ulpg',-1,nw?0:1,nw?'V'+UL_LOG[UL.pg-1].v:'',UIC.dim);
- button(x+pw+4,y,mw,bH(),UL.auto?'GOT IT':'CLOSE','ulclose',0,32);
- button(x+w-pw,y,pw,bH(),'>','ulpg',1,ol?0:1,ol?'V'+UL_LOG[UL.pg+1].v:'',UIC.dim)}
+ x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),cx=x+(w>>1),col=e.c||UIC.ac,lw=w-20,lh=l=>{let h=5;for(const s of l)h+=wrap(s,lw).length*7+3;return h},
+ parts=UL_LOG.filter(o=>o.v===e.v),pn=parts.length,pi=parts.indexOf(e),now=e.v===UL_VERSION,so=-BOY;// so: the scroll offset (pinned things add it)
+ let bm=0;for(const o of UL_LOG)bm=Math.max(bm,lh(o.l));
+ const short=H<300,tsc=!short&&tw(e.t,2)<=w-4?2:1,pl=pn>1?'PART '+(pi+1)+' OF '+pn+': '+e.p:'',
+  hh=short?17:9+14+tsc*5+5+(pl?9:0),hm=short?17:38+(UL_LOG.some(o=>o.p)?9:0),fy=H-SAFE.b-bH()-10,pt=fy-11,top=L.top+(short?4:8),
+  // panel: as tall as the tallest page when that fits, never shorter than this one; placed (and the logo shown or not)
+  // by the tallest header (hm), so nothing jumps between pages
+  ph=Math.max(lh(e.l),Math.min(bm,pt-4-top-hm)),ch=hm+ph,
+  lg=MODE==='title'&&logoCv&&pt-4-top-ch>logoCv.height+40?logoCv.height+12:0;
+ let y=top+Math.max(0,(pt-4-top-ch-lg)>>1);if(lg)y+=drawLogo(y)+12;
+ const hd=now?'WHAT IS NEW':'UPDATE LOG',hc=now?UIC.mg:UIC.dim;
+ if(short){txt(hd+' - V'+e.v,cx,y,hc,1,1,UIC.sh);y+=9;let t=e.t+(e.p?': '+e.p:'');if(tw(t)>w)t=e.p||e.t;txt(t,cx,y,UIC.wa,1,1,UIC.sh);y+=8}
+ else{txt(hd,cx,y,hc,1,1,UIC.sh);y+=9;txt('V'+e.v,cx,y,col,2,1,UIC.sh);y+=14;txt(e.t,cx,y,UIC.wa,tsc,1,UIC.sh);y+=tsc*5+5;
+  if(pl){txt(tw(pl)<=w?pl:e.p,cx,y,col,1,1,UIC.sh);y+=9}}
+ // the panel is cut off above the pinned row (it scrolls under it)
+ ctx.save();ctx.beginPath();ctx.rect(0,-1e4,W,pt-4+so+1e4);ctx.clip();
+ panel(x,y,w,ph,'#140a1f',UIC.bd);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,w-2,1);let by=y+5;
+ for(const s of e.l){const ls=wrap(s,lw);uiBullet(x+6,by+1,col);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
+ ctx.restore();
+ // scroll range: the panel bottom must clear the pinned row
+ UI.mY=Math.max(UI.mY,y+ph+(H-SAFE.b-pt)-1);
+ // the pinned row, drawn at screen position (y + so); a line and a blinking arrow while there is more page below
+ const mt=UI.mTrack;UI.mTrack=0;const P=v=>v+so;
+ if(UI.smax>0&&(UI.sy||0)<UI.smax-2){ctx.fillStyle=col;ctx.fillRect(x,P(pt-3),w,1);const ax=x+w-7,ay=P(pt-1)+(((NOW*2)|0)%2);ctx.fillStyle=UIC.wa;for(let i=0;i<3;i++)ctx.fillRect(ax-2+i,ay+i,5-i*2,1)}
+ if(n>1)uiDots(cx-((n*6-2)>>1),P(pt),n,UL.pg,col);
+ const pw=Math.min(44,(w>>2)),mw=w-pw*2-8,nw=UL.pg>0,ol=UL.pg<n-1,sl=o=>o.v===e.v&&o.p?'PART '+(parts.indexOf(o)+1):'V'+o.v;
+ button(x,P(fy),pw,bH(),'<','ulpg',-1,nw?0:1,nw?sl(UL_LOG[UL.pg-1]):'',UIC.dim);
+ button(x+pw+4,P(fy),mw,bH(),UL.auto?'GOT IT':'CLOSE','ulclose',0,32);
+ button(x+w-pw,P(fy),pw,bH(),'>','ulpg',1,ol?0:1,ol?sl(UL_LOG[UL.pg+1]):'',UIC.dim);UI.mTrack=mt}
 
 // ---------- smooth zoom ----------
 // ZM.k (world-canvas pixels per world pixel) follows the fingers continuously while pinching and eases during

@@ -67,6 +67,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   // the slot bytes, and counters on every save path (a write would show here)
   const bytes = () => R(() => [sGet('xb1'), sGet('xb2'), sGet('xb3'), sGet('xbA')].map(s => s || '').join('\n#\n'));
   // what a visit built: buildings where they stand, units by type (units mill, so not their positions)
+  // a point on the heart that pickAt gives to the heart: inside its pick circle, clear of every other pick circle
+  const spotDef = () => R(() => { window.heartSpot = () => { const h = G.heart, cx = h.x, cy = h.y - h.r * .6 - h.z, rr = h.r + 3; let best = [cx, cy], bv = -1e9;
+    for (const f of [0, .3, .55, .8]) for (let a = 0; a < (f ? 16 : 1); a++) { const x = cx + Math.cos(a * TAU / 16) * rr * f, y = cy + Math.sin(a * TAU / 16) * rr * f; let m = 1e9;
+      for (const e of ENTS) { if (e === h || e.dead || e.hid || e.gone || e.sp) continue; const ey = e.y - (e.d.bld ? e.r * .6 : e.r) - e.z, er = e.d.bld ? e.r + 3 : Math.max(8, e.r + 5); m = Math.min(m, Math.hypot(x - e.x, y - ey) - er); }
+      if (m >= 6) return [x, y]; if (m > bv) { bv = m; best = [x, y]; } }
+    return best; }; });
   const sigDef = () => R(() => { window.wvSig = () => ENTS.filter(e => !e.dead && e.d.bld).map(e => e.type + Math.round(e.x) + ',' + Math.round(e.y)).join() + '|' + ENTS.filter(e => !e.dead && !e.d.bld).map(e => e.type).sort().join(); });
   const spy = () => R(() => { if (window._spy) return; window._spy = { w: [], as: 0, cp: 0, us: 0 }; const S = window._spy;
     const o1 = sSet; sSet = function (k) { S.w.push(k); return o1.apply(this, arguments); };
@@ -100,7 +106,7 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   const ej = await R(() => { const u = CMP.u, j = cmpFree(u)[0], q = u.planets[j]; q.owner = 'vertx'; q.cq = 1; q.tier = 'o'; q.tm = 3; q.gm = 4;
     q.base = { s: 1, b: [['pylon', 100, 100]], u: { walker: 9 }, x: null }; u.planets[cmpOwnList(u, 0)[1]].gm = 12; uniSave(); return j; });
   await tapWorld(0);
-  await spy(); await sigDef(); const B0 = await bytes(), U0 = await uniState(); await spyClr();
+  await spy(); await sigDef(); await spotDef(); const B0 = await bytes(), U0 = await uniState(); await spyClr();
   // ----- the VIEW button on your world -----
   let vb = await btn('wvview'); ok(vb && !(vb.fl & 1), 'your world: the main button is VIEW');
   await p.screenshot({ path: SHOT + 'wview_map_p.png' });
@@ -142,11 +148,18 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   await p.keyboard.down('ArrowRight'); await wait(350); await p.keyboard.up('ArrowRight'); await p.keyboard.down('KeyS'); await wait(350); await p.keyboard.up('KeyS');
   cam1 = await R(() => [CAM.x, CAM.y]); ok(cam1[0] > cam0[0] + 5 && cam1[1] > cam0[1] + 5, 'arrow keys and WASD pan');
   // ----- tap to inspect -----
+  // the world is alive: drones mill over the heart, and a tap picks a unit before a building. Tap a spot on the heart
+  // that no unit's pick circle covers (pickAt's own circles, a few pixels to spare); once more if one walked onto it.
   await R(() => { const h = G.heart; centerOn(h.x, h.y); zoomReset(); }); await wait(300);
-  let hs = await R(() => { const h = G.heart; return XBT.world(h.x, h.y - h.r * .6); });
-  await p.touchscreen.tap(hs[0], hs[1]); await wait(200);
-  r = await R(() => ({ sel: WV.sel && WV.sel.type, info: UI.info === WV.sel, d: WV.sel ? wvDesc(WV.sel.type) : '' }));
-  ok(r.sel === 'heart' && r.info && /HIVE HEART/.test(r.d), 'tap the heart: its card (' + r.d.slice(0, 40) + '...)');
+  let tries = 0;
+  for (; tries < 2; tries++) {
+    const hs = await R(() => { const s = heartSpot(); return XBT.world(s[0], s[1]); });
+    await p.touchscreen.tap(hs[0], hs[1]); await wait(200);
+    r = await R(() => ({ sel: WV.sel && WV.sel.type, info: UI.info === WV.sel, d: WV.sel ? wvDesc(WV.sel.type) : '' }));
+    if (r.sel === 'heart') break;
+    await R(() => { WV.sel = null; UI.info = null; });
+  }
+  ok(r.sel === 'heart' && r.info && /HIVE HEART/.test(r.d), 'tap the heart: its card (' + r.d.slice(0, 40) + '...)' + (tries ? ' (a drone walked onto the first spot)' : ''));
   ok(!!(await btn('wvx')), 'the card has a close button');
   await p.screenshot({ path: SHOT + 'wview_inspect_p.png' });
   r = await R(() => { const t = {}; for (const e of ENTS) if (!e.dead && !t[e.type]) t[e.type] = wvDesc(e.type) ? 1 : 0; return t; });
@@ -179,8 +192,12 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
   await wait(100); await press(2); ok((await mode()) === 'view', 'controller X on your world opens the view');
   cam0 = await R(() => [CAM.x, CAM.y, ZM.k]); await R(() => { _gp.axes[0] = 1; _gp.axes[3] = -1; }); await wait(350); await R(() => { _gp.axes[0] = 0; _gp.axes[3] = 0; }); await wait(400);
   cam1 = await R(() => [CAM.x, CAM.y, ZM.k]); ok(cam1[0] > cam0[0] + 5 && cam1[2] > cam0[2], 'left stick pans, right stick zooms');
-  await R(() => { const h = G.heart; centerOn(h.x, h.y - h.r * .6); }); await wait(100); await press(0);
-  ok((await R(() => WV.sel && WV.sel.type)) === 'heart', 'A inspects what is under the cross');
+  let asel = null;
+  for (let k = 0; k < 2 && asel !== 'heart'; k++) {
+    await R(() => { WV.sel = null; UI.info = null; const s = heartSpot(); centerOn(s[0], s[1]); }); await wait(100); await press(0);
+    asel = await R(() => WV.sel && WV.sel.type);
+  }
+  ok(asel === 'heart', 'A inspects what is under the cross');
   await press(2); ok((await R(() => WV.tab)) === 1 && !(await R(() => WV.sel)), 'X steps to the next tab');
   await p.screenshot({ path: SHOT + 'wview_pad_p.png' });
   await press(1); ok((await scr()) === 'sysmap' && (await mode()) === 'title', 'B goes back');

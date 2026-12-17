@@ -111,13 +111,13 @@ let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frame
 function frame(ts){if(tmode)return;rafId=requestAnimationFrame(frame);runFrame(ts)}
 function tLoop(){if(!tmode)return;runFrame(performance.now());setTimeout(tLoop,16)}
 function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/1000:0;lastTs=ts;
- if(dt>1.2)bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
+ if(dt>1.2&&!(performance.now()-(UI.busy||-9e9)<1500))bgPause();dt=Math.min(Math.max(dt,0),.1);NOW+=dt;
  const t0=performance.now();
  try{tick(dt)}catch(err){if(errN++<3)console.error(err);errMsg=String(err&&err.message||err).toUpperCase().slice(0,120)}
  if(errMsg){ctx.fillStyle='#300';ctx.fillRect(0,H-30,W,30);wrap('ERROR: '+errMsg,W-6).slice(0,3).forEach((l,i)=>txt(l,3,H-27+i*7,'#ffb0b0'))}
  // a long frame of our own work (a match starting with its head-start sim, a big load) is not the app sleeping: the next
  // frame must not read it as time away and open the pause menu
- if(performance.now()-t0>600)lastTs=0;
+ if(performance.now()-t0>600){lastTs=0;UI.busy=performance.now()}
  if(wctx)hiIdle();
  if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
@@ -127,13 +127,19 @@ function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&docume
 // Called by the Scriptable launcher once the game is on screen. Returns a short status line for its log.
 window.__xbKick=function(){try{watchdog(true)}catch(e){}
  return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
+// Memory on phones: the title and the universe map draw no battle, so once there they let go of the last battle's HD
+// ground and creep (2 canvases and a buffer, about 50 MB at 390x844; the next battle builds its own), its rock and tree
+// sprites (made per map) and the hi-bit unit art of zoomed-in scales (repainted if a zoom comes back; the default scales
+// stay). A running battle lets go of the title backdrop (rebuilt in a moment on the way back).
+function memTitle(){if(memTitle.ok)return;memTitle.ok=1;hdReset();HDC.x=null;HW.cbuf=null;HW.cimg=null;if(typeof TER!=='undefined'){TER.spr.clear();TER.sb=0}
+ const kq=Math.max(3,Math.ceil((ZM.R||3)-1e-3));for(const k in SPR){const h=SPR[k].hq;if(h)for(const q in h)if(+q>kq)delete h[q]}if(hiIdle.q>kq)hiIdle.q=hiQ()}
 function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(MODE==='load')return'hcalm';if(G.ms&&!G.ms.dead&&G.ms.hurt>0)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
 function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
- if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
+ if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}memTitle();if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
- else{UI.wclr=0;
+ else{UI.wclr=0;memTitle.ok=0;
   if(MODE==='view'&&typeof wvFrame==='function')wvFrame(dt);// the world view: a frozen copy of a world, alive on screen (07w_view)
-  if(MODE==='game'){if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
+  if(MODE==='game'){if(titleBg)titleBg=null;if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
    if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);

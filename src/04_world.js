@@ -86,11 +86,12 @@ function creepFlush(){if(!CD.on)return;CD.on=false;if(HDC.done)hwCreepMark(CD.x0
   let k;if(best<1.2)k=4;else if(best<2.4)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=vein<.05?4:(n+hsh(px,py)*.25>.62?2:1);if(hsh(py,px)>.996)k=6;else if(vein<.02)k=5}
   const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
  creepX.putImageData(img,x0,y0)}
-// ---- HD terrain + creep (q = 3 canvas pixels per world pixel: the hi-bit world at the default zoom, 01g_hi_world.js) ----
+// ---- HD terrain + creep (q = 3 canvas pixels per world pixel: the hi-bit world at the default zoom, 01g_hi_world.js;
+// SCREEN QUALITY: BATTERY draws the world at 2 canvas pixels per world pixel, so there q = 2: as sharp, half the memory) ----
 // The HD ground is painted in bands across frames (or at once as a game starts: uxHdWarm); the HD creep follows creep
 // changes a slice per frame (hwCreepStep), the view first.
 const HDT={q:3,cv:null,done:0,row:0,img:null,seed:-1},HDC={q:3,cv:null,x:null,done:0,dirty:null};
-function hdReset(){HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null;HW.cd.length=0;hwTileClear()}
+function hdReset(){HDT.q=HDC.q=OPT.hq===0?2:3;HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null;HW.cd.length=0;hwTileClear()}
 function noiseAt(x,y){x=clamp(x,0,WW-1.001);y=clamp(y,0,WH-1.001);const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,i=iy*WW+ix,i2=Math.min(ix+1,WW-1)-ix;
  const a=NOISE[i],b=NOISE[i+i2],c=iy<WH-1?NOISE[i+WW]:a,d=iy<WH-1?NOISE[i+WW+i2]:b;return lerp(lerp(a,b,fx),lerp(c,d,fx),fy)}
 function hdJob(){if(HDT.done)return;const q=HDT.q,w=WW*q,h=WH*q;

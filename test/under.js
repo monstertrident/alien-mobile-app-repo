@@ -315,10 +315,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   r = await R(() => { const U = ugHall(); ugHivSpawn(U[0], U[1] + 6, 4); const v = ugPlace('vine', ...ugSpot('vine', U[0] + 20, U[1] + 40)); v.prog = 1; completeBld(v); ugSetRoom(G.ug.c0 - 2, G.ug.r0 + 4, G.ug.c0 - 1, G.ug.r0 + 5, 1);
     for (let k = 0; k < 3; k++) { const m = spawn('marine', U[0] + k * 4, U[1] + 4); navOrder([m], G.queen.x, G.queen.y, 'amove', 1) } ugMark((G.ug.r0 + 1) * UG.cw + G.ug.c0 + 4, 1); G.ugRm = 1; return { dg: G.ug.dg, nd: UG.nd } });
   await sim(1);
-  const pre = await R(() => ({ dg: G.ug.dg, nd: UG.nd, hiv: ENTS.filter(e => !e.dead && e.type === 'hiveling').length, mar: ENTS.filter(e => !e.dead && e.type === 'marine' && e.y > UGB).length, er: JSON.stringify(G.ug.er), mk: Object.keys(G.ug.mk).length, rm: G.ugRm, vine: countType('vine', 0) }));
-  await p.evaluate(() => XBT.save('xbu')); await p.evaluate(() => XBT.start(1, 5, 0)); await p.evaluate(() => XBT.load('xbu'));
-  const post = await R(() => ({ dg: G.ug.dg, nd: UG.nd, hiv: ENTS.filter(e => !e.dead && e.type === 'hiveling').length, mar: ENTS.filter(e => !e.dead && e.type === 'marine' && e.y > UGB).length, er: JSON.stringify(G.ug.er), mk: Object.keys(G.ug.mk).length, rm: G.ugRm, vine: countType('vine', 0),
-    nav: !navBlocked(ugHall()[0], ugHall()[1] + 4, 0) && navBlocked(ugHall()[0], UGY + UGH - 8, 0) }));
+  // the raid is live and the page keeps playing frames between two evaluates (a hiveling or a marine can die in one):
+  // read the state and save in one step, and load and read in one step
+  await R(() => { window._qaSnap = () => ({ dg: G.ug.dg, nd: UG.nd, hiv: ENTS.filter(e => !e.dead && e.type === 'hiveling').length, mar: ENTS.filter(e => !e.dead && e.type === 'marine' && e.y > UGB).length, er: JSON.stringify(G.ug.er), mk: Object.keys(G.ug.mk).length, rm: G.ugRm, vine: countType('vine', 0) }); });
+  const pre = await R(() => { const s = _qaSnap(); XBT.save('xbu'); return s; }); await p.evaluate(() => XBT.start(1, 5, 0));
+  const post = await R(() => { XBT.load('xbu'); const s = _qaSnap(); s.nav = !navBlocked(ugHall()[0], ugHall()[1] + 4, 0) && navBlocked(ugHall()[0], UGY + UGH - 8, 0); return s; });
   ok(pre.dg === post.dg && pre.nd === post.nd && post.nav, 'the dug layout and the path grid come back after a load (' + post.nd + ' cells)');
   ok(pre.hiv === post.hiv && pre.mar === post.mar && pre.er === post.er && pre.mk === post.mk && pre.rm === post.rm && pre.vine === post.vine, 'hivelings, VERTX below, the egg room, dig marks, the guard mode and the vine all load (' + JSON.stringify(Object.assign({}, pre, { dg: 0 })) + ' / ' + JSON.stringify(Object.assign({}, post, { dg: 0 })) + ')');
   await sim(4); ok(!errs.length, 'the raid plays on after the load');

@@ -201,10 +201,11 @@ function watchReg(){if(WU.reg||typeof ACTS==='undefined')return;WU.reg=1;if(type
  ACTS.jload=()=>{if(!inG())return false;jeepLoadAct()};
  ACTS.junload=()=>{if(!inG())return false;jeepUnloadAct()};
  ACTS.wup=()=>{if(!inG())return false;watchUpAct()};
- ACTS.wgate=()=>{if(!inG()||(UI.place!=='fence'&&UI.place!=='gate'))return false;const to=UI.place==='gate'?'fence':'gate';
+ // key I: GATE while a wall is being placed, else the underhive view (07k_under), which shares the key
+ ACTS.wgate=()=>{if(!inG())return false;if(UI.place!=='fence'&&UI.place!=='gate')return ACTS.ugview?ACTS.ugview():false;const to=UI.place==='gate'?'fence':'gate';
   if(G.h.cr<HBLD[to].cost){toast('NEED '+HBLD[to].cost+' CREDITS',UIC.wa);sfx('err');return}UI.place=to;UI.wb=null;hPlaceCheck();sfx('ui')};
  const b0=ACTS.bup;ACTS.bup=(a,l,t)=>{if(inG()&&watchUpSel())return watchUpAct();return b0?b0(a,l,t):false};
- HINTS.push('A WATCH TOWER BEAM SPOTS YOUR BROOD FOR 3 S: KILL THE TOWER.','BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER AFTER 75 S.')}
+ HINTS.push('A WATCH TOWER BEAM SPOTS YOUR BROOD FOR '+WTC.tw.spot+' S: KILL THE TOWER.','BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER AFTER '+WTC.bl.wither+' S.')}
 function watchUpSel(){const S=SEL.filter(e=>!e.dead&&e.t===1&&(e.type==='watch'||e.type==='jeep'));return S.length===1&&SEL.length===1?S[0]:null}
 function watchUpAct(){const e=watchUpSel();if(!e){toast('SELECT ONE WATCH TOWER OR JEEP TO UPGRADE',UIC.wa);sfx('err');return}
  if(e.type==='watch'){const w=watchUpWhy(e);if(w){toast(w,UIC.wa);sfx('err');return}watchUp(e);toast('REFITTING TO WATCH TOWER MK II - '+WTC.tw2.t+'S',UIC.cy);return}

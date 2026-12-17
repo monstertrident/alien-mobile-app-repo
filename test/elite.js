@@ -89,8 +89,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(r.n === r.nt && r.t0 && r.cd, 'save/load keeps the turned troops (' + r.n + ') and the cooldown');
 
   // ---------------- the Empress dies ----------------
-  r = await R(() => { killE(G.queen, null); XBT.sim(.2); const s = eliteState(); return { dead: s[0].dead, alive: eliteAlive(0), far: CREEP[(WH - 6) * WW + 6], over: G.over, why: eliteDominionWhy() } });
-  ok(r.dead === 1 && !r.alive && r.far === 0 && !r.over, 'the Empress dies: eliteState dead, her creep withers, queen rules (the heart still stands) ' + JSON.stringify(r));
+  // the creep recedes at the next creep pass (every 0.2 s of game time, whatever its phase): step until then, 1.5 s at most
+  r = await R(() => { killE(G.queen, null); let t = 0; while (t < 1.5 && CREEP[(WH - 6) * WW + 6] !== 0) { XBT.sim(.05); t += .05 } const s = eliteState();
+    return { dead: s[0].dead, alive: eliteAlive(0), far: CREEP[(WH - 6) * WW + 6], t: +t.toFixed(2), over: G.over, why: eliteDominionWhy() } });
+  ok(r.dead === 1 && !r.alive && r.far === 0 && r.t <= .5 && !r.over, 'the Empress dies: eliteState dead, her creep withers at once, queen rules (the heart still stands) ' + JSON.stringify(r));
   r = await R(() => { XBT.sim(80); const q = G.queen; return { q: !!(q && !q.dead), emp: q ? q.emp | 0 : -1, dead: eliteState()[0].dead } });
   ok(r.q && r.emp === 0 && r.dead === 1, 'a queen reborn after her is a normal queen');
 
@@ -178,9 +180,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // ---------------- AI vs AI on Dreadcrown worlds ----------------
   const res = [];
   for (const s of seeds) for (const [em, ci, label] of [[1, 0, 'EMPRESS'], [0, 1, 'CITADEL'], [1, 1, 'BOTH']]) {
-    await R((s, em, ci) => { elTestStart({ side: 1, bot: 2, seed: s, diff: 1, size: 'medium', emp: em, cit: ci }) }, [s, em, ci]);
+    // seeded, and held in tactical pause between the steps (the page loop would otherwise play on in real time while the
+    // test waits): every run plays the same match
+    await R((s, em, ci) => { Math.random = mulberry32(s * 977 + em * 13 + ci); elTestStart({ side: 1, bot: 2, seed: s, diff: 1, size: 'medium', emp: em, cit: ci }); G.tp = 1 }, [s, em, ci]);
     let st; for (let i = 0; i < mins * 2; i++) {
-      st = await R(() => { XBT.sim(30, 1 / 30); const e = eliteState(); return { over: G.over, won: G.won, t: Math.round(G.stats.time), e0: e[0], e1: e[1], dn: e.dom, wc: e.wc, ms: !!(G.ms && !G.ms.dead), heart: !!(G.heart && !G.heart.dead) } });
+      st = await R(() => { G.tp = 1; XBT.sim(30, 1 / 30); G.tp = 1; const e = eliteState(); return { over: G.over, won: G.won, t: Math.round(G.stats.time), e0: e[0], e1: e[1], dn: e.dom, wc: e.wc, ms: !!(G.ms && !G.ms.dead), heart: !!(G.heart && !G.heart.dead) } });
       if (st.over || errs.length) break
     }
     const who = st.over ? (st.won ? 'VERTX' : 'BROOD') : 'RUNNING', line = `${label} seed ${s}: ${who} at ${Math.floor(st.t / 60)}:${String(st.t % 60).padStart(2, '0')} DOMINION troops ${st.dn} empress ${st.e0.on ? (st.e0.dead ? 'DEAD' : 'ALIVE ' + st.e0.hp) : '-'} citadel ${st.e1.on ? (st.e1.cit ? 'STANDS ' + st.e1.hp : st.e1.cmd ? 'FELL, COMMANDER OUT' : st.e1.dead ? 'COMMANDER DEAD' : '?') : '-'}`;

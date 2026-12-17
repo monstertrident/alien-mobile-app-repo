@@ -718,12 +718,11 @@ const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, T
  h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE HEART BECOMES A GREAT MOUND AND SHE HIDES BELOW.'],
   ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
   ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
-  ['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}],
- log:['THE UNDERHIVE: HIVELINGS DIG A NEST UNDER THE HEART. VERTX FIGHT BY FLASHLIGHT']};
+  ['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}]};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;
  if(typeof HELPS!=='undefined'){const add=(nm,pg,after)=>{const S=HELPS.find(o=>o.nm===nm);if(!S||S.p.some(p=>p.t===pg[0].t&&p.l===pg[0].l))return;let i=S.p.findIndex(p=>p.t===after);i=i<0?S.p.length:i+1;S.p.splice(i,0,...pg)};
   add('XENOBROOD',UGHELP.b,'ASCENSION');add('VERTX',UGHELP.h,'')}
- if(typeof UL_LOG!=='undefined'){const e=UL_LOG.find(o=>o.v==='4.0');if(e)for(const l of UGHELP.log)if(e.l.indexOf(l)<0)e.l.push(l)}}
+}
 // the great mound: a tall dome of hive matter over the heart, bone ribs, glowing veins and the dark mouth of the shaft
 function ugMoundRows(fr,asc){const P=new Painter(34,30);
  P.ell(17,24.5,16.4,5.6,['v','V','z','Z'],.6,5);
