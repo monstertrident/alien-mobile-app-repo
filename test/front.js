@@ -140,7 +140,7 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
   // ---------- METEOR INVASION ----------
   {
     const m = await p.evaluate(() => { XBT.startH(1, 64, 0, { front: { hold: 1, tier: 'g', tmin: 0, src: 'o' } }); return XBT.run(`()=>{
-      frontAutoBuild(1,6,0);const o={brood:ENTS.filter(e=>e.t===0&&!e.dead).length,met:G.fr.met.ph,n:G.fr.met.list.length,vxOn:G.vxOn,ms:!!G.ms,hx0:MAP.hx};
+      frontAutoBuild(1,6,0);const o={brood:ENTS.filter(e=>e.t===0&&!e.dead).length,met:G.fr.met.ph,n:G.fr.met.list.length,plan:G.fr.met.list.filter(x=>!x.big).reduce((a,x)=>a+x.u.length,0),vxOn:G.vxOn,ms:!!G.ms,hx0:MAP.hx};
       for(let i=0;i<30*24;i++)update(1/30);o.over=G.over;o.ph1=G.fr.met.ph;
       for(let i=0;i<30*2;i++)update(1/30);o.ph2=G.fr.met.ph;const big=G.fr.met.list.find(x=>x.big);o.aim=big&&big.x>0;
       // a marine and a turret right under the big meteor
@@ -154,23 +154,25 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
     ok(m.brood === 0 && m.met === 'warn' && m.n === 4 && m.vxOn === 1 && m.ms, 'meteors: the brood waits in 3+1 meteors, VERTX and its fleet hold the world', m);
     ok(m.over === 0 && m.ph1 === 'warn' && m.ph2 === 'fall' && m.aim, 'meteors: ~25 s warning, no defeat while in transit, then the fall', m);
     ok(m.inside === 0 && m.edge, 'meteors: never inside buildings or at the edge', m);
-    ok(m.ph3 === 'done' && m.heart && m.hx === m.bx && m.queen && m.royal === 2 && m.dr === 3 && m.units >= 9 && m.units <= 12, 'meteors: the big one seeds heart, queen, royals, drones; small ones carry 3-4 units each', m);
+    ok(m.ph3 === 'done' && m.heart && m.hx === m.bx && m.queen && m.royal === 2 && m.dr === 3 && m.plan >= 9 && m.plan <= 12 && m.units >= m.plan - 4 && m.units <= m.plan, 'meteors: the big one seeds heart, queen, royals, drones; small ones carry 3-4 units each (a few may fall to the defence)', m);
     ok(m.marDead && m.tuh2 < m.tuh, 'meteors: the big blast hits VERTX units and buildings', m);
     ok(m.cr0 >= 0 && m.cr0 < 48 && m.cr1 > m.cr0, 'meteors: the heart roots (creep grows from nothing)', m);
     ok(m.craters === 4 && m.mapH && m.lv === 3, 'meteors: craters, hive spot moved, queen at the source world level', m);
+    // a lost mothership still ends the battle while the brood is in its meteors; the O-187 lore brief stays off
+    const k = await p.evaluate(() => { XBT.startH(1, 66, 0, { front: { hold: 1, tier: 'g', tmin: 0, src: 'g' } }); return XBT.run(`()=>{
+      const o={brief:G.h.brief,held:frontHold()};update(1/30);o.over0=G.over;G.msDead=1;update(1/30);o.over=G.over;o.won=G.won;o.pt=G.pt;return o}`) });
+    ok(k.brief === 4 && k.held && k.over0 === 0 && k.over === 1 && k.won === (k.pt === 0 ? 1 : 0), 'meteors: no lore brief; a lost mothership ends it even in transit', k);
   }
 
   // ---------- Dreadcrown and rolls ----------
   {
-    const d = await p.evaluate(() => { window.__es = []; window.eliteSetup = (t) => window.__es.push(t); return XBT.run(`()=>{const rnd=Math.random;Math.random=()=>0.005;
+    const d = await p.evaluate(() => XBT.run(`()=>{const rnd=Math.random;Math.random=()=>0.005;
       try{XBT.start(1,65,0,{front:{hold:0,tier:'b',tmin:0,home:1,elite:{0:true,1:true}}})}finally{Math.random=rnd}
-      return {roll:G.fr.roll,royal:countType('royal',0),home:G.fr.home}}`) });
-    const es = await p.evaluate(() => window.__es.slice());
+      return {roll:G.fr.roll,royal:countType('royal',0),home:G.fr.home,el:typeof eliteSetup==='function'?(G.el?{s0:G.el.s0|0,s1:G.el.s1|0}:{}):null}}`));
     ok(d.roll.disc === 1 && d.roll.roy === 4 && d.royal === 4, 'rolls: commander discount and a 4th royal on a 1% roll', d);
-    ok(es.length === 1 && es[0] === 0, 'Dreadcrown: eliteSetup(holder) called on the home world', es);
+    ok(d.home === 1 && d.el && d.el.s0 >= 1 && !d.el.s1, 'Dreadcrown: eliteSetup(holder) runs on the home world (the Empress side only)', d);
     const d2 = await p.evaluate(() => XBT.run(`()=>{const rnd=Math.random;Math.random=()=>0.9;try{XBT.start(1,66,0,{front:{hold:0,tier:'g',tmin:0,elite:{0:true,1:true}}})}finally{Math.random=rnd}return {roll:G.fr.roll,royal:countType('royal',0)}}`));
     ok(d2.roll.disc === 0 && d2.roll.roy === 0 && d2.royal === 2, 'rolls: no bonus on a miss', d2);
-    await p.evaluate(() => { delete window.eliteSetup });
     const r = await R("()=>{XBT.startH(1,67,0,{front:{hold:1,tier:'r',tmin:0,inv:'drop'}});G.msDead=1;return frontResult()}");
     ok(r.msLost === true && r.tier === 'r' && r.hold === 1, 'result: mothership lost is reported', r);
   }
@@ -182,6 +184,42 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
       const a={met:G.fr.met.ph,hx:MAP.hx,arm:m.arm,id:m.id,mar:EFF.marine.hp};const str=serialize();deserialize(str);const m2=ENTS.find(e=>e.id===a.id);
       return {a:a,b:{met:G.fr.met.ph,hx:MAP.hx,arm:m2?m2.arm:-1,mar:EFF.marine.hp,cap:hCap()}}}`) });
     ok(s.a.met === s.b.met && s.a.hx === s.b.hx && s.a.arm === s.b.arm && near(s.b.mar, s.a.mar) && s.b.cap === 70, 'save/load: tier, armor, meteors and the hive spot survive', s);
+  }
+
+  // ---------- saved bases keep their levels; the planner only adds the minutes the base does not hold yet ----------
+  {
+    // brood: a player holder fortifies 8 minutes (SKIP: the planner), the world is saved, then fought again at 10 minutes
+    const b1 = await p.evaluate(() => { XBT.start(1, 81, 0, { front: { hold: 0, tier: 'r', tmin: 8 } }); return XBT.run(`()=>{
+      frontFortDone(1);const s=cmpSnapBase(0);let army=0;for(const k in s.u)if(k!=='drone')army+=s.u[k];return {s:s,army:army}}`) });
+    const b2 = await p.evaluate(s => { XBT.start(1, 81, 0, {}); return XBT.run(`(s)=>{const N={hold:0,tier:'r',tmin:10,base:s};
+      const lv0=G.lv;frontPreBase(N);cmpRestore(0,s);frontMatchInit(N);const F=G.fr;let army=0;for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&!['queen','royal','drone','larva','egg'].includes(e.type))army++;
+      const o={lv0:lv0,lv:G.lv,up:Object.assign({},G.up),mut:Object.assign({},G.mut),pm:F.pm,ph:F.ph,bud:F.st&&F.st.bud,want:frBudget(0,2,0),army:army,cap:supCap(),sup:supUsed()};
+      const N2={hold:0,tier:'r',tmin:8,base:s};XBT.start(1,81,0,{});frontPreBase(N2);cmpRestore(0,s);frontMatchInit(N2);o.ph2=G.fr.ph;o.lv2=G.lv;return o}`, [s]) }, b1.s);
+    const x = b1.s.x || {};
+    ok(x.pm === 8 && x.lv >= 3 && x.up && x.xp > 0, 'saved base: the snapshot holds its levels and the 8 built minutes', x);
+    ok(b2.lv0 === 1 && b2.lv >= x.lv && JSON.stringify(b2.up) === JSON.stringify(x.up) && JSON.stringify(b2.mut) === JSON.stringify(x.mut), 'saved base (brood): queen level, upgrades and mutations come back', { b2, x });
+    ok(b2.pm === 8 && b2.ph === 'fort' && b2.bud && b2.bud.bio === b2.want.bio, 'saved base (brood): only the 2 new minutes are left to spend', b2);
+    ok(b2.army >= b1.army - 1 && b2.sup <= b2.cap, 'saved base (brood): the army comes back within the supply cap', { a1: b1.army, b2 });
+    ok(b2.ph2 === '' && b2.lv2 === x.lv, 'saved base (brood): nothing new to add when the world did not grow', b2);
+    // VERTX: an AI holder is planned at 14 minutes, saved, then fought again at 14 minutes (no growth: nothing is bought twice)
+    const v1 = await p.evaluate(() => { XBT.start(1, 83, 0, { front: { hold: 1, tier: 'r', tmin: 14, inv: 'drop' } }); return XBT.run(`()=>{
+      const s=cmpSnapBase(1);let n=0;for(const k in s.u)n+=s.u[k];return {s:s,n:n,pop:hPop(),cap:hCap()}}`) });
+    const v2 = await p.evaluate(s => { XBT.start(1, 83, 0, {}); return XBT.run(`(s)=>{const N={hold:1,tier:'r',tmin:14,base:s,inv:'drop'};
+      const cnt=()=>{let n=0,b=0;for(const e of ENTS)if(!e.dead&&e.t===1&&!e.sp){if(e.d.bld)b++;else n++}return[n,b]};
+      const t0=G.h.tech;frontPreBase(N);cmpRestore(1,s);const c0=cnt();frontMatchInit(N);const c1=cnt();
+      const o={t0:t0,tech:G.h.tech,arm:Object.assign({},G.h.arm),pm:G.fr.pm,n0:c0[0],b0:c0[1],n:c1[0],bl:c1[1]};
+      // the tier room is open while the base comes back: 40 marines at ship level 1 (20 room) on a RED world (+25)
+      XBT.start(1,83,0,{});const N3={hold:1,tier:'r',tmin:0,inv:'drop',base:{s:1,b:[],u:{marine:40},x:{pm:0,tech:1,arm:{}}}};
+      frontPreBase(N3);cmpRestore(1,N3.base);frontMatchInit(N3);o.mar=countType('marine',1);o.cap3=hCap();return o}`, [s]) }, v1.s);
+    const vx = v1.s.x || {};
+    ok(vx.pm === 14 && vx.tech >= 2 && vx.arm, 'saved base (VERTX): the snapshot holds ship level, armory and the built minutes', vx);
+    ok(v2.t0 === 1 && v2.tech === vx.tech && JSON.stringify(v2.arm) === JSON.stringify(vx.arm), 'saved base (VERTX): ship level and armory come back', { v2, vx });
+    ok(v2.pm === 14 && v1.n >= 10 && v2.n0 >= v1.n - 1 && v2.n === v2.n0 && v2.bl === v2.b0, 'saved base (VERTX): the troops come back, nothing is bought twice', { v1n: v1.n, v2 });
+    ok(v2.mar === 40 && v2.cap3 === 45, 'saved base: the tier capacity is open while the base comes back', v2);
+    // old saves: a base without levels still loads and the planner spends the full progress
+    const o1 = await p.evaluate(s => { XBT.start(1, 83, 0, {}); return XBT.run(`(s)=>{const b={s:1,b:s.b,u:s.u};const N={hold:1,tier:'r',tmin:14,base:b,inv:'drop'};
+      frontPreBase(N);cmpRestore(1,b);const cr=G.h.cr;frontMatchInit(N);return {pm:G.fr.pm,spent:cr+frBudget(1,14,0).cr-G.h.cr}}`, [s]) }, v1.s);
+    ok(o1.pm === 0 && o1.spent > 1000, 'saved base without levels (old save): the full progress is planned', o1);
   }
 
   // ---------- screenshots: meteors, armor bars, settle (portrait and landscape) ----------

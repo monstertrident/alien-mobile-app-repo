@@ -73,7 +73,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
- if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);typeof ugUpdate==='function'&&ugUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);matchCheck()}
+ if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);typeof ugUpdate==='function'&&ugUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);typeof wvSeeTick==='function'&&wvSeeTick(dt);matchCheck()}
  AU.battle=G.t-G.fightT<8?1:0;
  terUpdate(dt);// fungus regrowth, overgrow/demolish jobs, tree regrowth (07g_terra)
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
@@ -116,6 +116,7 @@ function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/10
  // a long frame of our own work (a match starting with its head-start sim, a big load) is not the app sleeping: the next
  // frame must not read it as time away and open the pause menu
  if(performance.now()-t0>600)lastTs=0;
+ if(wctx)hiIdle();
  if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
 function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
@@ -129,6 +130,7 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;
+  if(MODE==='view'&&typeof wvFrame==='function')wvFrame(dt);// the world view: a frozen copy of a world, alive on screen (07w_view)
   if(MODE==='game'){if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
    if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}

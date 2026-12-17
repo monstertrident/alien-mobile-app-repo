@@ -1,0 +1,85 @@
+// VERTX AI: the v4 features (07c_vxai.js, v4 section). usage: node test/vxai4.js [scen|census|all] [seeds] [vxd] [bd] [minutes]
+//  scen   (default): set-up situations, each must make the AI use one v4 feature by the player's rules. PASS/FAIL per check.
+//  census: whole matches, the VERTX AI (G.vxd=vxd) against the hive AI (difficulty bd); how often each feature was used.
+//  all: both. ONLY=sell,cpu (environment) runs some of the set-up checks. seeds = comma list (default 12,13; census 11).
+//  The AI and the matches are not seeded, so census numbers vary run to run.
+const ROOT=require('path').resolve(__dirname,'..');const {chromium}=require('playwright');
+const mode=process.argv[2]||'scen',seeds=(process.argv[3]||(mode==='census'?'11':'12,13')).split(',').map(Number),vxd=+(process.argv[4]||1),bd=+(process.argv[5]||1),mins=+(process.argv[6]||30);
+// shared page helpers (prepended to every scenario)
+const H=`const N=()=>Object.assign({sell:0,cpu:0,tup:0,dem:0,burn:0,blis:0,metG:0,dodge:0,punish:0,strike:0,cp4:0,guard:0,wt:0,fop:0,ferry:0},(G.vai&&G.vai.v4&&G.vai.v4.n)||{});
+const calm=()=>{for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='queen'&&e.type!=='drone')hurt(e,1e6,null,1)};
+const post=()=>{let c=VXA.front||VXA.cps[0];if(c)return c;const m=G.ms;const p=hFindSpot('hq',m.x,m.y+70);c=spawn('hq',p[0],p[1]);c.prog=1;G.blkDirty=1;XBT.sim(1);return c};
+const ring=(c,n)=>{let k=vxaCount(c,'turret');for(let a=0;a<6.3&&k<n;a+=.35){const x=Math.round(c.x+Math.cos(a)*48),y=Math.round(c.y+Math.sin(a)*48);if(!vxPlaceWhy('turret',x,y,1)){const t=spawn('turret',x,y);t.prog=1;G.blkDirty=1;k++}}XBT.sim(1);return k};
+`;
+const SC={
+ // a turret cut off from every command post, an empty purse and a broken army: sold for credits
+ sell:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();let p=null;
+  for(let a=0;a<6.3&&!p;a+=.3){const x=Math.round(c.x+Math.cos(a)*170),y=Math.round(c.y+Math.sin(a)*170);if(!vxPlaceWhy('turret',x,y,1)&&vxaNear(VXA.cpa,x,y)&&dd(x,y,c.x,c.y)>(vxCPR(c)+20)**2)p=[x,y]}
+  if(!p)return{ok:0,why:'no spot'};const t=spawn('turret',p[0],p[1]);t.prog=1;G.blkDirty=1;const ux=c.x-p[0],uy=c.y-p[1],ul=Math.hypot(ux,uy)||1;for(let i=0;i<5;i++)spawn('brute',p[0]-ux/ul*85+i*3,p[1]-uy/ul*85+i*3);
+  const eye=spawn('marine',p[0]-ux/ul*45,p[1]-uy/ul*45);G.h.cr=0;XBT.sim(4);return{ok:N().sell>=1&&(t.dead||t.sold)?1:0,sell:N().sell,cr:N().sellCr}}`,
+ // a front post with a full turret ring at ship level IV and money: CP MK II
+ cpu:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);G.h.tech=Math.max(G.h.tech,4);G.vai.t0-=700;G.h.cr=3000;
+  XBT.sim(20);const up=VXA.cps.some(q=>(q.lvl|0)>=2||q.bu);return{ok:N().cpu>=1&&up?1:0,cpu:N().cpu}}`,
+ // the turret perk from the campaign and a full ring: TURRET MK II
+ tup:`(s)=>{XBT.startH(1,s,2,{perks:{1:{turret:2}}});G.vxd=1;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,4);G.h.tech=Math.max(G.h.tech,3);G.h.cr=3000;
+  XBT.sim(25);const up=ENTS.some(e=>!e.dead&&e.type==='turret'&&e.t===1&&((e.lvl|0)>=2||e.bu));return{ok:N().tup>=1&&up?1:0,tup:N().tup}}`,
+ // a post that found no room for a building, a rock inside its ring: demolished
+ dem:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(200);calm();let best=null;
+  for(const r of MAP.rocks){if(r.ovg||r.off||!terCanDemolish(1,r))continue;for(let a=0;a<6.3;a+=.5){const x=Math.round(r.x+Math.cos(a)*(r.r+30)),y=Math.round(r.y+Math.sin(a)*(r.r+30));
+   if(!vxPlaceWhy('hq',x,y,1)&&dd(x,y,G.ms.x,G.ms.y)<260*260){best=[r,x,y];break}}if(best)break}
+  if(!best)return{ok:0,why:'no rock'};const c=spawn('hq',best[1],best[2]);c.prog=1;G.blkDirty=1;XBT.sim(1);G.h.cr=2000;const A=G.vai;
+  for(let i=0;i<20&&!N().dem;i++){A.ns[c.id+'turret']=G.t;XBT.sim(1)}const j=terJobs(1).length;return{ok:N().dem>=1?1:0,dem:N().dem,jobs:j}}`,
+ // a fungus node next to a gut pit the AI has seen, close to its post: burnt
+ burn:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();let n=null,bs=1e18;
+  for(const q of G.fungus){if(q.amt<75||!fogEx(1,q.x,q.y))continue;const d=dd(q.x,q.y,c.x,c.y);if(d>50*50&&d<270*270&&d<bs){bs=d;n=q}}if(!n)return{ok:0,why:'no node'};
+  const pit=spawn('pit',n.x+18,n.y);pit.prog=1;G.blkDirty=1;const A=G.vai;A.iv.b[pit.id]=['pit',pit.x,pit.y,G.t];G.h.cr=2000;
+  for(let i=0;i<30&&!N().burn;i++)XBT.sim(1);return{ok:N().burn>=1?1:0,burn:N().burn,d:Math.round(Math.sqrt(bs))}}`,
+ // a hive blister next to the post: the army shoots it before the skitters inside come out on their own
+ blis:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(300);calm();const c=post();let o=null,bs=1e18;
+  for(const r of MAP.rocks){if(r.ovg||r.off)continue;const d=dd(r.x,r.y,c.x,c.y);if(d>40*40&&d<(vxCPR(c)+30)**2&&d<bs){bs=d;o=r}}if(!o)return{ok:0,why:'no rock'};
+  terMakeBlister(o,null);XBT.sim(40);const b=ENTS.find(e=>!e.dead&&e.type==='blister'&&e.toi===o.i);return{ok:!b?1:0,blis:N().blis,left:b?Math.round(b.hp):0}}`,
+ // a meteor invasion against a VERTX-held world: gather while the meteors are inbound, punish the landing
+ met:`(s)=>{XBT.startH(2,s,2,{front:{hold:1,tier:'r',tmin:12,inv:'meteor',stier:'o'}});G.vxd=2;
+  for(let i=0;i<50;i++){XBT.sim(5);if(G.over)break;const n=N();if(n.metG&&(n.punish||n.strike)&&G.fr.met&&G.fr.met.ph==='done')break}
+  const n=N();return{ok:n.metG>=1&&(n.punish+n.strike)>=1?1:0,metG:n.metG,dodge:n.dodge,strike:n.strike,punish:n.punish}}`,
+ // ship level IV, two posts, money: a zone is cleared for a WATCH TOWER and the tower goes up in it
+ wt:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();if(VXA.cpa.length<2){let p=null;for(let a=0;a<6.3&&!p;a+=.4){const x=Math.round(c.x+Math.cos(a)*150),y=Math.round(c.y+Math.sin(a)*150);if(!vxPlaceWhy('hq',x,y,1))p=[x,y]}
+  if(!p)return{ok:0,why:'no spot'};const c2=spawn('hq',p[0],p[1]);c2.prog=1;G.blkDirty=1}G.h.tech=Math.max(G.h.tech,4);
+  for(const e of[G.heart,G.queen])if(e&&!e.dead){e.mhp=e.hp=1e6}// the match must not end before the check
+  for(let i=0;i<24&&!N().wt&&!G.over;i++){G.h.cr=Math.max(G.h.cr,700);XBT.sim(10)}if(G.over&&!N().wt)return{ok:0,why:'match over'};return{ok:N().wt>=1&&countType('watch',1)>=1?1:0,wt:N().wt,zones:G.h.zones.length}}`,
+ // the FORWARD OUTPOSTS perk: an outpost on cleared ground away from the posts (here the zone cleared for a watch tower)
+ fop:`(s)=>{XBT.startH(1,s,2,{perks:{1:{fwdop:1}}});G.vxd=1;XBT.sim(250);calm();const c=post();if(VXA.cpa.length<2){let p=null;for(let a=0;a<6.3&&!p;a+=.4){const x=Math.round(c.x+Math.cos(a)*150),y=Math.round(c.y+Math.sin(a)*150);if(!vxPlaceWhy('hq',x,y,1))p=[x,y]}
+  if(!p)return{ok:0,why:'no spot'};const c2=spawn('hq',p[0],p[1]);c2.prog=1;G.blkDirty=1}G.h.tech=Math.max(G.h.tech,4);for(const e of[G.heart,G.queen])if(e&&!e.dead){e.mhp=e.hp=1e6}
+  for(let i=0;i<30&&!N().fop&&!G.over;i++){G.h.cr=Math.max(G.h.cr,700);XBT.sim(10)}const far=ENTS.filter(e=>!e.dead&&e.t===1&&e.type==='outpost'&&!vxInCPRange(e.x,e.y)).length;
+  return{ok:N().fop>=1&&far>=1?1:0,fop:N().fop,far:far}}`,
+ // a jeep by the post, engineers on their way to a far site: the jeep carries them
+ jeep:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();const E=VXA.eng.slice(0,2);if(!E.length)return{ok:0,why:'no engineer'};
+  let p=null;for(let a=0;a<6.3&&!p;a+=.3){const x=Math.round(E[0].x+Math.cos(a)*260),y=Math.round(E[0].y+Math.sin(a)*260);if(!vxPlaceWhy('turret',x,y,1)&&x>20&&y>20&&x<WW-20&&y<WH-20)p=[x,y]}if(!p)return{ok:0,why:'no spot'};
+  const b=spawn('turret',p[0],p[1]);b.prog=.02;b.hp=Math.max(1,b.mhp*.02);G.blkDirty=1;const j=spawn('jeep',E[0].x+10,E[0].y+8);for(const e of E){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}
+  let mx=0;for(let i=0;i<50;i++){calm();XBT.sim(1);mx=Math.max(mx,jeepPass(j).length);if(N().ferry)break}
+  return{ok:mx>=1&&N().ferry>=1?1:0,ferry:N().ferry,aboard:mx,d:Math.round(Math.sqrt(dd(j.x,j.y,b.x,b.y)))}}`,
+ // Dreadcrown: the citadel stands, command posts go up without clearing
+ cit:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;
+  for(let i=0;i<20&&!N().cp4;i++)XBT.sim(15);return{ok:N().cp4>=1?1:0,cp4:N().cp4,cp:countType('hq',1)}}`,
+ // the commander is out: a bodyguard stays with it
+ cmd:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;XBT.sim(60);const ct=eliteCitadel();if(ct)hurt(ct,1e6,null,1);
+  XBT.sim(30);const m=eliteCommander(),g=ENTS.filter(e=>!e.dead&&e.vq==='g'&&m&&dd(e.x,e.y,m.x,m.y)<140*140).length;return{ok:N().guard>=1&&g>=1?1:0,guard:N().guard,near:g,cmd:m?Math.round(m.hp):0}}`,
+};
+const CENSUS=`(s,vxd,bd,mins)=>{XBT.startH(bd,s,2);G.vxd=vxd;for(let i=0;i<mins*2;i++){XBT.sim(30);if(G.over)break}
+ return{r:G.over?(G.won?'V':'B'):'-',cl:Math.round(G.t-HEADSTART),T:G.h.tech,n:G.vai.v4?G.vai.v4.n:{}}}`;
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];
+ p.on('pageerror',e=>errs.push('pageerror: '+e.message+' '+(e.stack||'').split('\n').slice(0,4).join(' | ')));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ await p.goto('file://'+ROOT+'/xenobrood.html');await p.waitForTimeout(300);let fail=0;
+ if(mode==='scen'||mode==='all'){
+  const only=(process.env.ONLY||'').split(',').filter(Boolean);
+  for(const k in SC){if(only.length&&only.indexOf(k)<0)continue;let pass=0;const info=[];
+   let n=0;for(const s of seeds){const r=await p.evaluate(([src,s])=>XBT.run(src,[s]),['(s)=>{'+H+'return ('+SC[k]+')(s)}',s]);info.push(JSON.stringify(r));if(r&&r.why)continue;n++;if(r&&r.ok)pass++}
+   // a feature passes when the AI used it in most of the set-up games (the AI is not seeded); a map without the set-up is skipped
+   const ok=n>0&&pass*2>=n;if(!ok)fail++;console.log((ok?'PASS ':'FAIL ')+k.padEnd(5)+' '+pass+'/'+n+'  '+info.join(' '))}}
+ if(mode==='census'||mode==='all'){const tot={},res={V:0,B:0,'-':0};
+  for(const s of seeds){const r=await p.evaluate(([src,a])=>XBT.run(src,a),[CENSUS,[s,vxd,bd,mins]]);res[r.r]++;for(const k in r.n)tot[k]=(tot[k]||0)+r.n[k];
+   console.log('game seed '+s+' '+r.r+' clock '+r.cl+' T'+r.T+' '+JSON.stringify(r.n))}
+  const g=seeds.length;console.log(`CENSUS vxd${vxd} bd${bd} ${g} games: VERTX ${res.V} BROOD ${res.B} open ${res['-']}`);
+  console.log('per game: '+Object.keys(tot).map(k=>k+' '+(tot[k]/g).toFixed(2)).join(', '))}
+ if(errs.length){fail++;console.log('errors:\n'+errs.slice(0,5).join('\n'))}
+ console.log(fail?'VXAI4 FAIL '+fail:'VXAI4 OK');await b.close();process.exit(fail?1:0)})();

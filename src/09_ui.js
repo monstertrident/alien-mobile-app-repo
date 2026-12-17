@@ -65,7 +65,7 @@ function selToggle(sx,sy){const e=selCand(sx,sy);if(!e)return false;UI.info=null
 function selHp(){let h=0,m=0;for(const e of SEL)if(!e.dead&&e.mhp>0){h+=Math.max(0,e.hp);m+=e.mhp}return m?h/m:-1}
 // the player's army: VERTX fighters on the planet, or commandable brood fighters (isBrood)
 function isArmy(e){if(G.pt)return vxIsArmy(e);return isBrood(e)}
-function vxIsArmy(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.sp&&e.type!=='commander'&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
+function vxIsArmy(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.sp&&!e.hid&&e.type!=='commander'&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
 function selArmy(){const a=ENTS.filter(isArmy);if(!a.length){toast('NO ARMY YET - MORPH LARVAE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
 function selDrones(){const a=ENTS.filter(e=>!e.dead&&e.type==='drone');if(!a.length){toast('NO DRONES',UIC.wa);return}selectOnly(a);sfx('sel')}
 function selLarva(){const a=ENTS.filter(e=>!e.dead&&e.type==='larva');if(!a.length){toast('NO LARVAE - TAP EGG TO LAY ONE',UIC.wa);sfx('err');return}selectOnly(a);sfx('sel')}
@@ -84,7 +84,7 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
  const e=pickAt(wx,wy),hasDr=SEL.some(s=>!s.dead&&s.type===(G.pt?'engineer':'drone')),hasArm=SEL.some(s=>!s.dead&&(isArmy(s)||s.type==='queen'));
- if(e){if(e.t===G.pt){
+ if(e){if(e.t===G.pt){if(typeof watchTapOwn==='function'&&watchTapOwn(e))return;
    if(e.type==='dropship'||!canCmd(e)){UI.info=e;UI.infoT=30;sfx('ui');return}
    if(e.d.bld&&hasDr&&(e.prog<1||(G.pt&&e.hp<e.mhp*.97))){cmdHelpBuild(e);return}
    const now=NOW;if(UI.lastTapE&&UI.lastTapE.type===e.type&&now-UI.lastTapT<.4&&!e.d.bld&&e.type!=='queen'){
@@ -95,7 +95,7 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  const n=G.pt?null:pickNode(wx,wy);if(n&&hasDr){cmdGather(n);return}
  if(SEL.some(s=>!s.dead&&!s.d.bld)){cmdMove(wx,wy,'amove');if(hasArm)G.tutMoved=1;return}
  if(SEL.length){selectOnly([]);sfx('ui2')}}
-function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;const arm=SEL.some(s=>!s.dead&&isArmy(s));if(e&&e.t!==G.pt&&cmdAttack(e)){if(arm)G.tutMoved=1;return}const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length){cmdMove(wx,wy,'amove');if(arm)G.tutMoved=1}}
+function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;if(e&&e.t===G.pt&&typeof watchTapOwn==='function'&&watchTapOwn(e))return;const arm=SEL.some(s=>!s.dead&&isArmy(s));if(e&&e.t!==G.pt&&cmdAttack(e)){if(arm)G.tutMoved=1;return}const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length){cmdMove(wx,wy,'amove');if(arm)G.tutMoved=1}}
 function boxSelect(x0,y0,x1,y1,add){if(Math.abs(x1-x0)<4&&Math.abs(y1-y0)<4){if(!selToggle(x0,y0))tapWorld(x1,y1);return}
  const ax=s2wx(Math.min(x0,x1)),bx=s2wx(Math.max(x0,x1)),ay=s2wy(Math.min(y0,y1)),by=s2wy(Math.max(y0,y1)),all=[];
  for(const e of ENTS)if(!e.dead&&!e.hid&&!e.sp&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&canCmd(e)&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
@@ -145,6 +145,7 @@ function miniJump(x,y){if(typeof ugMiniJump==='function'&&ugMiniJump(x,y))return
 function inMenu(){return MODE!=='game'||!!SCR||!!UI.conf}
 function ptrDist(){const a=[...PTRS.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
 function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
+ if(MODE==='view'&&typeof wvDown==='function'&&wvDown(ev,p))return;// the world view (07w_view)
  if(PTRS.size===2&&MODE==='game'&&!SCR&&(PT.mode==='pend'||PT.mode==='pan'||PT.mode==='box')){PT.mode='pan2';uxPinchStart();return}
  if(PTRS.size===2&&MODE==='game'&&SCR==='sky'&&PT.mode==='skypan'){PT.mode='skypinch';SKYC.pd=Math.max(8,ptrDist());SKYC.pz=skyZoom();return}
  if(PTRS.size>1)return;
@@ -162,6 +163,7 @@ function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set
  if(ev.pointerId!==PT.id)return;PT.x=p[0];PT.y=p[1];const dx=p[0]-PT.sx,dy=p[1]-PT.sy;if(dx*dx+dy*dy>16)PT.moved=1;
  if(PT.mode==='btn'){const P=UI.press;if(P)P.inside=p[0]>=P.x&&p[1]>=P.y&&p[0]<P.x+P.w&&p[1]<P.y+P.h;if(inMenu()&&UI.smax>0&&Math.abs(dy)>7){PT.mode='mscroll';UI.press=null}}
  else if(PT.mode==='pend'&&PT.moved)PT.mode=typeof ugDragStart==='function'&&ugDragStart(PT.sx,PT.sy)?'udrag':G&&G.pt===1&&hDragStart(PT.sx,PT.sy)?'wdrag':'pan';
+ else if(PT.mode==='wpend'&&PT.moved)PT.mode='pan';// a drag on the world view map
  if(PT.mode==='mscroll'){UI.sy=clamp(PT.sc0-dy,0,UI.smax)}
  else if(PT.mode==='pan'){const now=performance.now(),mx=p[0]-PT.lx,my=p[1]-PT.ly,z=ZM.z;CAM.x-=mx/z;CAM.y-=my/z;clampCam();const dtm=Math.max(8,now-PT.lt);PT.vx=lerp(PT.vx,-mx/dtm*1000,.5);PT.vy=lerp(PT.vy,-my/dtm*1000,.5);PT.lt=now}
  else if(PT.mode==='mini')miniJump(p[0],p[1]);
@@ -175,6 +177,7 @@ function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointe
  if(ev.pointerId!==PT.id)return;const p=evPos(ev),m=PT.mode;PT.mode='';PT.id=null;if(cancel){UI.press=null;return}
  if(m==='btn'){const P=UI.press;UI.press=null;if(P&&P.inside&&!P.long)doAct(P.act,P.arg,false)}
  else if(m==='pend'){if(MODE==='game'&&!SCR)tapWorld(p[0],p[1])}
+ else if(m==='wpend'){if(typeof wvTap==='function')wvTap(p[0],p[1])}
  else if(m==='rc'){if(MODE==='game'&&!SCR)rightClick(p[0],p[1])}
  else if(m==='box')boxSelect(PT.sx,PT.sy,p[0],p[1],PT.add);
  else if(m==='wdrag')hDragEnd(p[0],p[1]);
@@ -182,6 +185,7 @@ function onUp(ev,cancel){if(!PTRS.has(ev.pointerId))return;PTRS.delete(ev.pointe
  else if(m==='pan'){if(performance.now()-PT.lt<90){CAM.vx=clamp(PT.vx,-500,500);CAM.vy=clamp(PT.vy,-500,500)}}}
 function onWheel(ev){ev.preventDefault();const p=evPos(ev);
  if(MODE==='game'&&SCR==='sky'){skySetZ(skyZoom()*(ev.deltaY<0?1.1:1/1.1));return}
+ if(MODE==='view'&&typeof wvWheel==='function'&&wvWheel(ev,p))return;
  if(inMenu()){if(UI.smax>0)UI.sy=clamp((UI.sy||0)+ev.deltaY*.4,0,UI.smax);return}
  if(MODE!=='game'||!G)return;const z=ZM.z;
  if(ev.ctrlKey){uxWheelPinch(ev.deltaY,p[0],p[1]);return}if(Math.abs(ev.deltaY)>=40&&!ev.deltaX){UI.wAcc=(UI.wAcc||0)+ev.deltaY;if(Math.abs(UI.wAcc)>=40){zoomStep(UI.wAcc<0?1:-1,p[0],p[1]);UI.wAcc=0}return}
@@ -200,6 +204,7 @@ function onKey(ev){if(DLG.open)return;const c=ev.code;if(ev.type==='keyup'){KEYS
  if(SCR==='help'&&helpKey(c)){ev.preventDefault();return}
  if(c==='KeyK'&&MODE==='game'&&SCR==='sky'){doAct('skyback');ev.preventDefault();return}
  if(MODE==='game'&&SCR==='sky'){if(c==='Equal'||c==='NumpadAdd'){doAct('skyz',1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){doAct('skyz',-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){skySetZ(1);return}}// K toggles the SKY view (07s_space)
+ if((MODE==='view'||MODE==='title')&&typeof wvKey==='function'&&wvKey(c)){ev.preventDefault();return}// the world view and intel (07w_view)
  if(MODE==='title'&&cmpKey(c)){ev.preventDefault();return}
  if(MODE==='game'&&!SCR){const map=G.pt?HKEYS:BKEYS;
   if(c==='Equal'||c==='NumpadAdd'){zoomStep(1);ev.preventDefault();return}if(c==='Minus'||c==='NumpadSubtract'){zoomStep(-1);ev.preventDefault();return}if(c==='Digit0'||c==='Numpad0'){zoomReset();return}
@@ -353,7 +358,7 @@ function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(typeof 
  const z=ZM.z,rx=Math.round(CAM.x/M),ry=Math.round((CAM.y+L.viewT/z)/M),rw=Math.round(L.viewR/z/M),rh=Math.round((L.viewB-L.viewT)/z/M);
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();rectO(x+rx,y+ry,Math.max(2,rw),Math.max(2,rh),'rgba(255,255,255,.7)');ctx.restore();rectO(x-1,y-1,w+2,h+2,UIC.bd2)}
 function selSummary(){if(UI.selT>0)return UI.selStr;UI.selT=.4;const c={};let n=0;for(const e of SEL)if(!e.dead){const k=nameOf(e);c[k]=(c[k]||0)+1;n++}
- if(n===1){const e=SEL.find(o=>!o.dead);let s=nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);const bi=brSelInfo(e);if(bi)return UI.selStr=bi;
+ if(n===1){const e=SEL.find(o=>!o.dead);let s=nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);const bi=brSelInfo(e)||(typeof watchSelInfo==='function'&&watchSelInfo(e));if(bi)return UI.selStr=bi;
   if(e.type==='cocoon')s='COCOON: '+DEF[e.into].nm+' IN '+Math.ceil(e.tm)+'S';else if(e.type==='egg')s='EGG: HATCHES IN '+Math.ceil(e.tm)+'S';
   else if(e.d.bld&&e.prog<1)s=e.d.nm+' BUILDING '+Math.floor(e.prog*100)+'%';else if(e.type==='drone')s+=e.st==='build'?' - BUILDING':e.carry?' - CARRYING':e.st==='gather'?' - GATHERING':' - IDLE';
   else if(e.type==='queen')s+=' - XP '+Math.floor(G.xp);return UI.selStr=s}
@@ -378,7 +383,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
- const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
+ const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);infoTxt(info,cx,iy,ic,hr)}

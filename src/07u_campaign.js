@@ -76,13 +76,15 @@ const CTREE={0:[
  {k:'bays',t:2,nm:'DROP BAYS',ds:'+1 DROPSHIP IN THE AIR AT ONCE',mx:2,ai:2,sp:'dropship'},
  {k:'survey',t:2,nm:'SURVEY CORPS',ds:'+20% SETTLE RESOURCES',mx:2,ai:2,sp:'engineer'},
  {k:'turret',t:2,a:1,nm:'TURRET SCHEMATICS II',ds:'UNLOCKS TURRET MK III IN BATTLE',mx:1,ai:2,sp:'turret'},
+ {k:'fwdop',t:2,nm:'FORWARD OUTPOSTS',ds:'OUTPOSTS GO UP ON ANY CLEARED GROUND',mx:1,ai:1,sp:'outpost'},
  {k:'fleet',t:3,nm:'RESERVE FLEET',ds:'+1 MOTHERSHIP FOR THE WAR',mx:1,ai:4,sp:'#fleet'},
  {k:'blacks',t:3,nm:'BLACK SITES',ds:'+1 BLACK WORLD LIMIT',mx:2,ai:2,sp:'#black'},
- {k:'succ',t:3,nm:'SUCCESSION',ds:'IF THE COMMANDER DIES, CROWN ANOTHER BLACK WORLD',mx:1,ai:2,sp:'#skull'}]};
+ {k:'succ',t:3,nm:'SUCCESSION',ds:'IF THE COMMANDER DIES, CROWN ANOTHER BLACK WORLD',mx:1,ai:2,sp:'#skull'},
+ {k:'watch',t:3,nm:'WATCH NETWORK',ds:'+1 WATCH TOWER MK II IN BATTLE',mx:1,ai:1,sp:'watch'}]};
 const CMP_NP=[[5,12],[8,20],[12,30],[12,30]],CMP_LK=['rock','ice','jungle','desert','ash','ocean'];
 const CMP_PR={small:4,medium:5,big:7};
 // rough fighting value of a unit (AI carry choice)
-const CMP_VAL={drone:.5,skitter:1,spitter:2,brute:4,borer:3,reaver:3,lancer:4,larva:.3,marine:1,raider:1,medic:1.5,engineer:.8,flamer:2,sniper:2,arc:2,mech:6,gunship:5};
+const CMP_VAL={drone:.5,skitter:1,spitter:2,brute:4,borer:3,reaver:3,lancer:4,larva:.3,marine:1,raider:1,medic:1.5,engineer:.8,flamer:2,sniper:2,arc:2,mech:6,gunship:5,jeep:1.5};
 // never stored in a planet base or carried to another world (they come with every battle, or are one-offs)
 const CMP_NOBASE={larva:1,queen:1,royal:1,egg:1,cocoon:1,ucocoon:1,ultra:1,dropship:1,probe:1,mother:1,aegis:1,warhawk:1,hiveling:1,empress:2,commander:2,citadel:2};
 // AI turn pacing (s): thinking, then showing its choice on the map
@@ -223,7 +225,7 @@ function cmpEliteDied(team){const c=G&&G.cmp;if(c&&c.died&&c.died[team])return t
 // a settle map (the AI, or no front module) the settle minutes become the world's progress instead. Every world of the
 // other side grows by the same minutes. The turn passes.
 function cmpClaimResolve(u,pi,team,min,snap){const p=u.planets[pi];min=clamp(min|0,1,CSETMAX);const r=cmpConquer(u,pi,team);
- if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{})}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
+ if(snap&&Array.isArray(snap.b)){p.base={s:team,b:snap.b.slice(0,80),u:Object.assign({},snap.u||{}),x:snap.x||null}}else{p.base=null;p.gm=Math.round(min*(1+.2*(u.perks[team].survey|0)))}
  let n=0;for(const q of u.planets)if(cmpSideOf(q)===1-team){q.gm=(q.gm|0)+min;n++}
  u.stats.claims=(u.stats.claims|0)+1;cmpLog(u,CSIDE[team]+' CLAIMED '+p.nm+' ('+min+' MIN), '+CTIER[r.tier].nm+(n?'. '+n+' '+CSIDE[1-team]+' WORLDS +'+min+' MIN':''));
  u.turn=1-team;u.tn++;cmpPend(u).roll=Object.assign({short:team!==u.side?1:0,claim:1,gm:min,n:n},r);return r}
@@ -295,7 +297,7 @@ function cmpMatchInit(o){const N=CMP.next;G.cmp=null;G.rf=null;G.rfq=[];G.rfh=[]
  const front=typeof frontMatchInit==='function';
  if(N.mode!=='settle'){G.rf={0:{t:rr(150,300),on:0,w:0,n:0,hold:0},1:{t:rr(150,300),on:0,w:0,n:0,hold:0}};
   // the holder's base: what it left here (the front module adds the progress of its tier and growth on top)
-  if(N.base)cmpRestore(N.hold,N.base);
+  if(N.base){typeof frontPreBase==='function'&&frontPreBase(N);cmpRestore(N.hold,N.base)}
   // fallback until the front module exists: the v3 rules from a growth level (head start, a grown base, starting extras)
   if(!front){G.vxT=Math.max(120,HEADSTART+60*(G.perks[0].shards|0)+(N.hold===0?60:-60)*N.hg);if(!N.base)cmpGrowBase(N.hold,N.hg);
    const arr=[];if(N.hold===0){G.bio+=30*N.hg;G.h.cr+=80*N.ag;for(let i=0;i<N.ag;i++)arr.push('marine')}else{G.h.cr+=60*N.hg;G.bio+=40*N.ag;cmpSpawnNear(0,Array(N.ag).fill('skitter'))}
@@ -348,7 +350,7 @@ function cmpGrowBase(team,g){g=clamp(g|0,0,5);if(!g)return;const U={};
 function cmpSnapBase(team){const b=[],u={};for(const e of ENTS){if(e.dead||e.gone||e.t!==team||e.sp||e.elite||e.d.boss||CMP_NOBASE[e.type]===2)continue;
   if(e.d.bld){if(e.type!=='heart'&&e.prog>=1&&b.length<80&&!e.d.ug&&e.type!=='mgate')b.push([e.type,Math.round(e.x),Math.round(e.y)]);continue}
   if(CMP_NOBASE[e.type])continue;u[e.type]=(u[e.type]|0)+1}
- const o={s:team,b:b,u:u};if(team===0&&typeof ugSnap==='function'){const s=ugSnap();if(s)o.ug=s}return o}
+ const o={s:team,b:b,u:u,x:typeof frontBaseX==='function'?frontBaseX(team):null};if(team===0&&typeof ugSnap==='function'){const s=ugSnap();if(s)o.ug=s}return o}
 function cmpSurv(team){const r=[];for(const e of ENTS)if(!e.dead&&!e.gone&&e.t===team&&!e.sp&&!e.d.bld&&!CMP_NOBASE[e.type]&&e.type!=='larva'&&r.length<200)r.push(e.type);return r}
 function cmpAutoCarry(list){return list.slice().sort((a,b)=>(CMP_VAL[b]||1)-(CMP_VAL[a]||1)).slice(0,6)}
 
@@ -408,6 +410,7 @@ function cmpOnBattleEnd(won){if(!cmpActive())return;const u=CMP.u,c=G.cmp,pi=c.p
  const me=u.side,W=won?me:1-me,hold=c.hold,by=c.by!=null?c.by:(c.kind==='attack'?me:1-me);
  const msLost=!!(G.msDead||(G.ms&&G.ms.dead)||c.msLost),died=!!c.home&&cmpEliteDied(hold),wasDc=u.dc[hold]===pi;
  p.base=cmpSnapBase(W);u.surv={0:cmpSurv(0),1:cmpSurv(1)};
+ typeof wvIntelEnd==='function'&&wvIntelEnd(u,p);// what the player saw here, for the INTEL card (07w_view)
  const R={won:won?1:0,pnm:p.nm,pi:pi,W:W,hold:hold,chg:cmpSideOf(p)!==W?1:0,ms:0,died:died?1:0,roll:null,pk:null,dcf:0,st:'map',pt:0};
  if(msLost){u.ms=Math.max(0,u.ms-1);R.ms=1;cmpLog(u,'A VERTX MOTHERSHIP WAS DESTROYED ('+u.ms+' LEFT)')}
  if(R.chg){R.roll=cmpConquer(u,pi,W);if(wasDc){R.dcf=1;cmpDcFall(u,hold,died)}}
@@ -554,7 +557,7 @@ function cmpBaseTxt(u,p){const b=p.base,s=cmpSideOf(p);if(s<0)return'NOBODY HOLD
 function cmpPlanetPanel(x,y,w,h,i,hint,hc){const u=CMP.u,p=u.planets[i],sd=cmpSideOf(p),me=u.side,dc=sd>=0&&u.dc[sd]===i,t=cmpTierOf(p),ot=cmpOwnTxt(u,p);
  panel(x,y,w,h,dc?'rgba(34,8,58,.92)':'rgba(16,8,28,.88)',dc?CDC:sd>=0?(sd===me?CCOL[sd]:UIC.bd2):UIC.bd);
  let nx=x+5;if(dc){cmpSkull(x+4,y+3,CDC2,1);nx+=10;txt('DREADCROWN',nx,y+4,CDC2);nx+=tw('DREADCROWN')+4;txt(p.nm,nx,y+4,UIC.dim);nx+=tw(p.nm)+4}else{txt(p.nm,nx,y+4,sd>=0?CCOL2[sd]:UIC.tx);nx+=tw(p.nm)+4}
- const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);
+ const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(typeof wvPanel==='function'&&wvPanel(x,y,w,h,i)){}else if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);// the INTEL tag (07w_view)
  txt(ot[0],x+5,y+13,ot[1]);if(sd>=0)cmpChip(x+w-4,y+11,(sd===me?'LEVEL ':'THREAT ')+CTIER[t].nm,t,2);
  let ly=y+22;if(sd>=0){const m=cmpTmin(p),s='PROGRESS '+m+' MIN',d=p.tm||p.gm?' ('+CTIER[t].nm+' '+(p.tm|0)+' + GROWN '+(p.gm|0)+')':'';txt(tw(s+d)<=w-10?s+d:s,x+5,ly,m?UIC.wa:UIC.dim)}
  else txt('FREE WORLD: CLAIM IT TO SETTLE',x+5,ly,UIC.dim);ly+=8;
@@ -643,6 +646,7 @@ function cmpScrMap(dt){const u=CMP.u,crown=SCR==='crown';
  else if(u.turn<0){lab='FIRST BATTLE';sub='O-187 DECIDES WHO MOVES';fl=1}
  else if(sd===ai){act='cmpatk';lab='ATTACK';sub=me?'FROM ORBIT':'BY METEORS';fl=32;subc='#ffd0a0'}
  else if(sd<0){act='cmpclaim';lab='CLAIM';sub='SETTLE '+P.nm;fl=32;subc='#d4ff9a'}
+ else if(typeof wvOpen==='function'){act='wvview';lab='VIEW';sub='BASE, ARMY AND THREATS';fl=0;subc=CCOL2[me]}// the world view (07w_view)
  else{lab='YOUR WORLD';sub='PICK ANOTHER WORLD'}
  const hAct=!myT?'cmpaiskip':src?'cmpcancel':crown?'cmpnop':'cmphold',hLab=!myT?'SKIP':src?'CANCEL':'HOLD',hFl=!myT?0:src?16:crown||u.turn<0?1:0,hSub=!myT?'':src?'':'+'+CHOLD+' MIN ALL';
  const panelI=()=>{if(!myT)return null;return sel};

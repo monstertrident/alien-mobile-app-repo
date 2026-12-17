@@ -14,7 +14,7 @@
 // sends a unit whose target is on the other layer to ugCross. Hivelings never leave the underhive.
 // VERTX see only what their lights reach (flashlight cones, a little light around each unit; flamers and arcs light more);
 // the brood sees everything below. One 4 px light grid, recomputed 5 times a second, answers the fog and the darkness.
-// The view (surface / underhive) is where the camera is: VIEW button, U (brood) / I (VERTX), controller LT+Y.
+// The view (surface / underhive) is where the camera is: VIEW button, U (brood) / I (VERTX), controller LT+RB.
 // Royal guard: GUARD QUEEN / GUARD GATE (button, T, LT+LB); G.ugRm. Saves: everything lives in G.ug (plain data).
 // Win: VERTX need the mound AND the queen below dead (12_main matchCheck); a fallen mound regrows only while the queen stands
 // under it (ugCanRegrow, checked by brCanRegrow for the player and the hive AI alike).
@@ -398,7 +398,7 @@ function ugDragCell(i){const D=UG.drag;if(i<0||!D)return;if(D.un){if(G.ug.mk[i])
 function ugDragMove(sx,sy){const D=UG.drag;if(!D)return;const wx=s2wx(sx),wy=s2wy(sy);
  if(D.m==='dig'){const n=Math.ceil(Math.hypot(wx-D.x1,wy-D.y1)/4);for(let k=1;k<=n;k++)ugDragCell(ugCI(D.x1+(wx-D.x1)*k/n,D.y1+(wy-D.y1)*k/n))}D.x1=wx;D.y1=wy}
 function ugDragEnd(sx,sy){const D=UG.drag;UG.drag=null;if(!D)return;if(D.m==='egg'){const a=ugCI(D.x,D.y),b=ugCI(s2wx(sx),s2wy(sy));if(a>=0&&b>=0)ugSetRoom(a%UG.cw,(a/UG.cw)|0,b%UG.cw,(b/UG.cw)|0)}}
-function ugPad(b){if(!G||!ugOn())return false;if(b===3){ugToggleView();return true}if(b===4&&!G.pt){ugSetGuard(G.ugRm>0?0:1);return true}return false}
+function ugPad(b){if(!G||!ugOn())return false;if(b===5){ugToggleView();return true}if(b===4&&!G.pt){ugSetGuard(G.ugRm>0?0:1);return true}return false}
 function ugMiniJump(x,y){if(!ugIsView()||!ugOn())return false;const M=L.ms,bh=UGH/M,by=L.my+(L.mh-bh)/2;centerOn((x-L.mx)/L.mw*WW,UGY+clamp((y-by)/bh,0,1)*UGH);return true}
 function ugHUD(){const u=G.ug;if(!u||!u.on||G.pre)return;ugReg();const vx=G.pt===1;if(vx&&!u.vk)return;
  const b=L.zb,w=b*2+3,x=L.zx+b-w,y=L.zy+(b+3)*3+(ZM.hd&&!HDT.done?8:0),v=ugIsView(),bl=((NOW*3)|0)%2;
@@ -442,7 +442,7 @@ function ugReg(){if(UG.reg||typeof ACTS==='undefined')return;UG.reg=1;const inG=
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',
  'UNDERHIVE: DIG MODE MARKS EARTH, HIVELINGS DIG IT. DEEPER EARTH NEEDS A STRONGER QUEEN',
  'VINE BARRIERS LET THE BROOD PASS AND STOP VERTX - FLAMERS BURN THEM FAST',
- 'PRESS U (OR LT+Y) TO SWITCH BETWEEN THE SURFACE AND THE UNDERHIVE'];
+ 'PRESS U (OR LT+RB) TO SWITCH BETWEEN THE SURFACE AND THE UNDERHIVE'];
 function ugGuardBtn(){const g=G.ugRm>0;return['GUARD','ugguard',0,g?4:0,g?'GATE':'QUEEN',g?UIC.wa:UIC.mg]}
 function ugPanel(lists,hm,sk){if(hm||!G||G.pt||G.mode==='human')return;ugReg();const u=G.ug,on=!!(u&&u.on),r2=lists[1];
  if(UI.menu==='ugb'){lists[1]=UGCH.map(t=>{const d=DEF[t],lim=d.max&&countType(t,0)>=d.max;return[UGLBL[t],'bpick',t,lim||G.bio<d.cost?1:0,lim?'MAX':''+d.cost,G.bio>=d.cost?'#7cff4f':UIC.dn]});lists[1].push(['X','bx',0,16]);return}
@@ -688,7 +688,7 @@ function ugArt(){const A=OUT_A;
  defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugReg();ugHelp()}
 // HOW TO PLAY pages and the v4.0 update log lines (added at boot, so 11_screens and 09c_ux stay untouched)
 const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, TAP UNDER (150 BIOMASS, 30 S). THE HEART BECOMES THE GREAT MOUND, THE QUEEN MOVES DOWN AND 3 HIVELINGS LATCH OFF HER.'],
-  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+Y) SWITCHES.'],
+  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+RB) SWITCHES.'],
   ['burrow','SMALL BROOD (DRONE, SKITTER, SPITTER, BORER) CAN USE ANY BURROW AS A TUNNEL EXIT AFTER A SHORT WAIT.'],
   ['hiveling','HIVELINGS DIG, CARRY EGGS, BUILD AND GUARD THE QUEEN. NO SUPPLY, MAX 5 (+1 PERMANENT UPGRADE, +1 QUEEN LV8). THEY NEVER LEAVE, AND BURST INTO ACID WHEN KILLED. MORE: COCOON A DRONE BELOW (HIVEL, 60).'],
   ['','DIG: TAP OR DRAG EARTH BY THE TUNNELS. DIRT LV2, CLAY LV3, STONE LV5, DEEP STONE LV7. MORE DUG, MORE COST. SPACE IS LIMITED: GROW THE MOUND (SPACE).',UIC.dim]]},

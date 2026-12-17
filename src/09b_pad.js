@@ -10,6 +10,7 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  const now=[];for(let i=0;i<17;i++)now[i]=!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5));const prev=PAD.b,hit=i=>now[i]&&!prev[i];PAD.b=now;
  const ax=gp.axes||[],dz=v=>Math.abs(v)<.2?0:v,lx=dz(ax[0]||0),ly=dz(ax[1]||0),ry=dz(ax[3]||0);
  const game=MODE==='game'&&!SCR&&!UI.conf;
+ if(typeof wvPad==='function'&&wvPad(dt,now,prev,lx,ly,ry))return;// the world view (07w_view)
  if(game&&(lx||ly)){PAD.fk='';const sp=240*dt/ZM.z;CAM.x+=lx*Math.abs(lx)*sp;CAM.y+=ly*Math.abs(ly)*sp;clampCam()}
  if(game&&ry)uxZoomBy(Math.exp(-ry*Math.abs(ry)*dt*1.6));
  let dir=null;const dp=now[12]?[0,-1]:now[13]?[0,1]:now[14]?[-1,0]:now[15]?[1,0]:(!game&&(lx||ly))?(Math.abs(lx)>Math.abs(ly)?[Math.sign(lx),0]:[0,Math.sign(ly)]):null;
@@ -21,10 +22,9 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
   else if(MODE==='game'&&SCR)doAct(SCR==='pause'?'resume':'back');else if(MODE==='title'&&SCR!=='main')doAct('back')}
  if(MODE==='game'&&SCR==='sky'){if(ry)skySetZ(skyZoom()*Math.exp(-ry*Math.abs(ry)*dt*1.6));if(hit(4))doAct('skyz',-1);if(hit(5))doAct('skyz',1)}
  if(!game)return;
- if(hit(2)){if(now[6]&&typeof bldPadSell==='function'&&bldPadSell())PAD.ltU=1;else doAct(G.mode==='human'?'hsel':'egg')}
- if(hit(3)){if(now[6]&&typeof ugPad==='function'&&ugPad(3))PAD.ltU=1;else doAct('army')}// LT+Y: surface / underhive view (07k_under)
- if(hit(4)){if(now[6]&&typeof ugPad==='function'&&ugPad(4))PAD.ltU=1;else zoomStep(-1)}// LT+LB: royal guard mode
- if(hit(5))zoomStep(1);
+ if(hit(2)){if(now[6]&&typeof bldPadSell==='function'&&bldPadSell())PAD.ltU=1;else doAct(G.mode==='human'?'hsel':'egg')}if(hit(3)){if(now[6]&&typeof watchPadY==='function'&&watchPadY())PAD.ltU=1;else doAct('army')}
+ if(hit(4)){if(now[6]&&typeof ugPad==='function'&&ugPad(4))PAD.ltU=1;else zoomStep(-1)}// LT+LB: royal guard mode (07k_under)
+ if(hit(5)){if(now[6]&&typeof ugPad==='function'&&ugPad(5))PAD.ltU=1;else zoomStep(1)}// LT+RB: surface / underhive view
  if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]&&!now[6]&&!PAD.ltU)doAct('clear');
  if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11))doAct(G.mode==='human'?'ship':'dominion')}
 function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur();
