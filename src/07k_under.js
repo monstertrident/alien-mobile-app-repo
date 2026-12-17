@@ -685,7 +685,7 @@ function ugArt(){const A=OUT_A;
  defS('hiveling',A,[ugHivRows(0),ugHivRows(1)]);
  defS('nursery',A,[ugNurseryRows(0),ugNurseryRows(1)]);defS('rhall',A,[ugHallRows(0),ugHallRows(1)]);defS('garden',A,[ugGardenRows(0),ugGardenRows(1)]);
  defS('svent',A,[ugVentRows(0),ugVentRows(1)]);defS('vine',A,[ugVineRows(0),ugVineRows(1)]);defS('sump',A,[ugSumpRows(0),ugSumpRows(1)]);
- defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugReg();ugHelp()}
+ defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugHiArt();ugReg();ugHelp()}
 // HOW TO PLAY pages and the v4.0 update log lines (added at boot, so 11_screens and 09c_ux stay untouched)
 const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, TAP UNDER (150 BIOMASS, 30 S). THE HEART BECOMES THE GREAT MOUND, THE QUEEN MOVES DOWN AND 3 HIVELINGS LATCH OFF HER.'],
   ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+RB) SWITCHES.'],
@@ -740,6 +740,103 @@ function ugGateRows(st){const P=new Painter(13,9);P.ell(6.5,5.5,6.2,3.4,['v','V'
  if(st===2){P.ell(6.5,5.5,3.6,2,['K','K','o','o'],0);P.px(3,4,'B');P.px(10,4,'B');return P.rows()}
  for(let k=0;k<6;k++){const a=k/6*TAU+(st?.15:0);P.line(6.5+Math.cos(a)*5.2,5.5+Math.sin(a)*2.8,6.5+Math.cos(a)*.8,5.5+Math.sin(a)*.5,k%2?'B':'b')}
  P.px(6,5,'o');P.px(7,5,'o');P.px(2,3,st?'h':'M');P.px(11,3,st?'M':'h');return P.rows()}
+// ---------------- HI-BIT art (01c_hi): the underhive sprites painted at the screen's own resolution ----------------
+// Light from the upper left, hue-shifted ramps (hpRamp), ordered dither between tones, emissive acid and veins, a dark
+// outline only against the background. W = world-unit helpers (sprite rows sit 1 px in from the outline border).
+function ugHN(x,y,s){let h=(x*374761393+y*668265263+(s|0)*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function ugHL(nx,ny){const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));return clamp(.18-.42*nx-.48*ny+.55*nz,0,1)}
+function ugHR(R,l,x,y){const f=clamp(l||0,0,1)*(R.length-1),i=Math.floor(f);return R[Math.min(R.length-1,i+(hpDith(x,y)<f-i?1:0))]}
+function ugHW(P){const u=P.q,o=1;return{u:u,
+ ell:(cx,cy,rx,ry,c,a)=>P.ell((cx+o)*u,(cy+o)*u,Math.max(.7,rx*u),Math.max(.7,ry*u),c,a),
+ blob:(cx,cy,rx,ry,R,tex,sd)=>P.ell((cx+o)*u,(cy+o)*u,rx*u,ry*u,(x,y,nx,ny)=>{let l=ugHL(nx,ny);if(tex)l+=(ugHN(x/Math.max(1,u*.6)|0,y/Math.max(1,u*.6)|0,sd)-.5)*tex;return ugHR(R,l,x,y)}),
+ ln:(x0,y0,x1,y1,w,c)=>{const r=w*u/2;if(r<.9||typeof c!=='function'&&r<1.2){P.line((x0+o)*u,(y0+o)*u,(x1+o)*u,(y1+o)*u,typeof c==='function'?c(0,0,0,0):c);if(r<.9)return}
+  const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)*u/Math.max(1,r*.7)));for(let i=0;i<=n;i++){const t=i/n;P.ell((x0+(x1-x0)*t+o)*u,(y0+(y1-y0)*t+o)*u,r,r,c)}},
+ px:(x,y,c,a)=>P.px((x+o)*u,(y+o)*u,c,a),
+ glow:(x,y,r,c,a)=>P.glow((x+o)*u,(y+o)*u,r*u,c,a)}}
+const ugHB=(R,b)=>(x,y,nx,ny)=>ugHR(R,b-.45*nx-.35*ny,x,y);
+// the great mound: a dome of chitin plates and flesh on spreading roots, bone ribs, pulsing veins, the glowing crown eye
+// and the dark mouth of the shaft (asc: the golden spikes of an ascended heart)
+function ugHiMound(P,fr,asc){const W=ugHW(P),u=P.q,pf=[0,1,2,1][fr&3],Rs=hpRamp('#561a57',6),Rb=hpRamp('#5a2a6a',7),Rt=hpRamp('#8a2c7e',7),Rn=hpRamp('#d8c9a0',6);
+ W.blob(17,24.6,16.4,5.4,Rs,.35,1);
+ for(let i=0;i<9;i++){const a=Math.PI*(.04+i*.115);W.ln(17+Math.cos(a)*9,24+Math.sin(a)*2.4,17+Math.cos(a)*15.6,25.4+Math.sin(a)*4.4,.9,ugHB(Rs,.55))}
+ P.ell(18*u,17*u,12.8*u,12*u,(x,y,nx,ny)=>{const X=x/u,Y=y/u,row=Math.floor((Y-4)/2.6),off=row&1?1.6:0,col=Math.floor((X+off)/3.2),ex=((X+off)/3.2)%1,ey=((Y-4)/2.6)%1;
+  let l=ugHL(nx,ny)*.82+(ugHN(col,row,7)-.5)*.2;if(ey<.17||ex<.1)l-=.24;else if(ey<.32)l+=.08;return ugHR(Rb,l,x,y)});
+ P.ell(18*u,14*u,9.5*u,9*u,(x,y,nx,ny)=>ugHR(Rt,ugHL(nx,ny)*.85+(ugHN(x/Math.max(1,u*.6)|0,y/Math.max(1,u*.6)|0,3)-.5)*.22,x,y));
+ const vc=pf===2?'#ffb3dc':'#ff5fae';for(let i=0;i<5;i++){let x=17+(i-2)*3.3,y=23;for(let k=0;k<5;k++){const x2=x+(ugHN(i,k,11)-.5)*2.6,y2=y-2.3;W.ln(x,y,x2,y2,.4,vc);x=x2;y=y2}W.glow(x,y,1.2,'#ff5fae',.25+pf*.1)}
+ for(const k of[-11,-7,7,11]){const x0=17+k,x1=17+k*.8,y1=9+Math.abs(k)*.3,mx=(x0+x1)/2+k*.12,my=(24+y1)/2;W.ln(x0,24,mx,my,1.4,ugHB(Rn,.45));W.ln(mx,my,x1,y1,1.1,ugHB(Rn,.55));W.ell(x1,y1-.2,.9,.9,ugHB(Rn,.75));W.px(x1-.3,y1-.6,'#ffffff')}
+ const r=3.2+pf*.5,Rc=hpRamp(asc?'#ffe14d':'#ff5fae',6);W.glow(17,11,r+3.5,asc?'#ffe14d':'#ff5fae',.5);
+ W.ell(17,11,r,r*.9,(x,y,nx,ny)=>ugHR(Rc,.3+.45*ugHL(nx,ny)+(1-Math.hypot(nx,ny))*.35,x,y));W.ell(16.1,10.1,.55,.45,'#ffffff');
+ W.ell(17,24.2,4.7,2.9,ugHB(Rn,.3));W.ell(17,24.5,3.7,2.1,(x,y,nx,ny)=>Math.hypot(nx,ny)>.78?'#12061a':hpMix('#000000','#2a1140',Math.max(0,ny)*.7));W.glow(17,25,2.4,'#7cff4f',.22);
+ for(let i=0;i<8;i++){const x=3+i*4,y=25+(i%2);W.ell(x,y,.65,.5,i%2?'#7cff4f':'#a8408f');W.px(x-.3,y-.3,i%2?'#d4ff9a':'#ffb3dc');if(i%2)W.glow(x,y,1.3,'#7cff4f',.25)}
+ if(asc)for(const c of[[-5,4],[-2,1],[2,1],[5,4],[0,0]]){W.ln(17+c[0]*.6,6,17+c[0],c[1]+.6,1,ugHB(Rn,.6));W.glow(17+c[0],c[1]+.6,1.7,'#d4ff9a',fr&1?.8:.5);W.px(17+c[0],c[1]+.3,fr&1?'#d4ff9a':'#7cff4f')}
+ P.outline()}
+// a hiveling: a small worker (abdomen with a glowing acid sac, thorax, head with mandibles), legs that scuttle
+function ugHiHiv(P,fr){const W=ugHW(P),Rm=hpRamp('#b8337f',6);
+ for(let i=0;i<3;i++){const bx=2.4+i*.9,ph=(i+fr)&1;W.ln(bx,2.4,bx-.6+ph*.9,3.9,.3,'#3a0d3c');W.ln(bx,2.4,bx+.3-ph*.6,3.7,.3,'#6b1f5e')}
+ W.blob(1.7,2.1,1.6,1.25,Rm,.15,2);W.ell(1.5,2,.7,.55,(x,y,nx,ny)=>ugHR(hpRamp('#7cff4f',5),.4+.5*ugHL(nx,ny),x,y));W.glow(1.5,2,1.3,'#7cff4f',fr?.45:.3);
+ W.blob(3.3,1.9,.85,.75,Rm,0,3);W.blob(4.5,1.6,.95,.85,Rm,0,4);
+ W.ln(5.1,2.1,5.9,2.6,.3,'#ffb3dc');W.ln(4.7,.9,5.6,.1,.3,'#6b1f5e');W.px(4.8,1.3,'#d4ff9a');W.px(4.6,1.1,'#ffffff');
+ P.outline()}
+// nursery: three membrane pods on a flesh bed, a curled larva glowing in each
+function ugHiNursery(P,fr){const W=ugHW(P),Rp=hpRamp('#b8337f',7),Rg=hpRamp('#7cff4f',5);
+ W.blob(8.5,9.2,8,3.5,hpRamp('#561a57',6),.35,5);W.ln(5,9.6,8.5,7.2,.35,'#ff5fae');W.ln(11.5,9.6,8.5,7.2,.35,'#ff5fae');
+ [[5,7,3.6],[11.5,7,3.4],[8.5,4.5,3.4]].forEach((s,k)=>{const r=s[2],ph=(k+fr)&1;
+  W.blob(s[0],s[1],r,r*.86,Rp,.12,9+k);W.ell(s[0]+.2,s[1]+.3,r*.55,r*.42,(x,y,nx,ny)=>ugHR(Rg,.3+.5*ugHL(nx,ny),x,y),ph?.7:.55);
+  W.ln(s[0]+.6,s[1]+.1,s[0]-.1,s[1]+.6,.35,'#1f5e2e');W.glow(s[0]+.2,s[1]+.3,r*.9,'#7cff4f',ph?.35:.22);
+  W.ln(s[0]-r*.6,s[1]-r*.25,s[0]-r*.2,s[1]-r*.68,.5,'#ffe6f4');W.px(s[0]-r*.55,s[1]-r*.55,'#ffffff')});
+ P.outline()}
+// royal hall: a flesh dais under arching bone ribs, the glowing royal egg on it
+function ugHiHall(P,fr){const W=ugHW(P),Rn=hpRamp('#d8c9a0',6);
+ W.blob(11.5,12.6,11,4.1,hpRamp('#561a57',6),.35,21);
+ for(const k of[-8,-4,0,4,8]){const x0=11.5+k,x1=11.5+k*1.15,y1=4+Math.abs(k)*.35,mx=(x0+x1)/2+k*.06;W.ln(x0,11,mx,7.5,1.15,ugHB(Rn,.45));W.ln(mx,7.5,x1,y1,.9,ugHB(Rn,.55));W.ell(x1,y1-.5,.75,.75,k===0?'#ffe14d':ugHB(Rn,.75));W.px(x1-.3,y1-.9,'#ffffff')}
+ W.blob(11.5,10.8,8,3.8,hpRamp('#9a2a72',7),.18,22);for(let i=0;i<4;i++)W.ln(5+i*4,12.4,6+i*4,10.6,.35,'#6b1f5e');
+ W.glow(11.5,9.3,4.6,'#ffe14d',fr?.45:.32);W.blob(11.5,9.4,3,2.1,hpRamp('#ffb3dc',6),0,23);W.ell(11.5,9.7,1.6,.95,'#ffe14d',.6);W.px(10.4,8.5,'#ffffff');
+ W.px(11,1,fr?'#ffe14d':'#ffc23d');W.glow(11,1.2,1.3,'#ffe14d',.4);for(let i=0;i<5;i++)W.ell(3+i*4,14+(i%2),.55,.4,'#a8408f');
+ P.outline()}
+// fungus garden: glowing caps on pale stems in dark loam, spores drifting up
+function ugHiGarden(P,fr){const W=ugHW(P),Rc=hpRamp('#2fa83f',7),Rs=hpRamp('#d8c9a0',5);
+ W.blob(7.5,8.1,7,2.7,hpRamp('#463452',6),.45,31);
+ [[3,6,2.2],[7.5,4.5,2.8],[12,6,2.1],[5.5,8,1.6],[10,8.2,1.5]].forEach((s,k)=>{const x=s[0],y=s[1],r=s[2];
+  W.ln(x,y+.4,x+(k&1?.3:-.2),y+2.6,Math.max(.6,r*.42),ugHB(Rs,.55));
+  W.ell(x,y,r,r*.68,(X,Y,nx,ny)=>ny>.55?ugHR(Rc,.12,X,Y):ugHR(Rc,ugHL(nx,ny*1.3),X,Y));
+  for(let j=0;j<3;j++){const a=ugHN(k,j,5)*TAU;W.px(x+Math.cos(a)*r*.5,y-r*.2+Math.sin(a)*r*.22,'#d4ff9a')}
+  W.glow(x,y,r*1.4,'#7cff4f',(k+fr)&1?.28:.16)});
+ for(let j=0;j<4;j++)W.px(2+j*3.5,1.2+((j+fr)%3),j&1?'#d4ff9a':'#7cff4f');
+ P.outline()}
+// spore vent: a ribbed chimney with a glowing acid throat, puffing
+function ugHiVent(P,fr){const W=ugHW(P);
+ W.blob(5,10.6,4.6,2.1,hpRamp('#561a57',7),.35,41);W.blob(5,7,3.4,4.6,hpRamp('#7a2a72',7),.25,42);
+ for(let k=0;k<3;k++){const y=5+k*2;W.ln(2.1,y,7.9,y+.4,.35,'#3a0d3c');W.ln(2.3,y-.45,4.2,y-.3,.3,'#a8408f')}
+ W.ell(5,3.2,2.4,1.4,'#12061a');W.ell(5,3.3,1.7,.9,(x,y,nx,ny)=>ugHR(hpRamp('#7cff4f',5),.3+.6*(1-Math.hypot(nx,ny)),x,y));W.glow(5,3,3.2,'#7cff4f',fr?.6:.4);
+ if(fr){W.ell(5,1.2,1.2,.8,'#d4ff9a',.55);W.px(4,.3,'#d4ff9a')}else W.ell(5.4,1.6,.8,.6,'#7cff4f',.45);
+ W.px(2,6,'#d8c9a0');W.px(8,6,'#d8c9a0');
+ P.outline()}
+// vine barrier: a tangle of thick vines with red thorns and acid buds
+function ugHiVine(P,fr){const W=ugHW(P),Rg=hpRamp('#2fa83f',7),Rd=hpRamp('#1f5e2e',6);
+ W.blob(8,11.6,7.5,2.3,hpRamp('#463452',6),.4,51);
+ for(let k=0;k<5;k++){const x0=1+k*3.5,s=k&1?1:-1,x1=x0+s*3,y1=2+(k%3),mx=(x0+x1)/2+s*.8,my=(12+y1)/2;W.ln(x0,12,mx,my,1.2,ugHB(Rd,.5));W.ln(mx,my,x1,y1,.9,ugHB(Rg,.5))}
+ W.ln(1,6,15,8,.9,ugHB(Rg,.5));W.ln(1,9,15,5,.9,ugHB(Rd,.6));
+ for(const t of[[3,5],[7,4],[11,6],[13,9],[5,9],[9,8],[2,7.5],[14,6.5]]){W.ln(t[0],t[1],t[0]+.6,t[1]-.9,.4,'#a33a10');W.px(t[0]+.6,t[1]-.9,'#ff7a1a')}
+ for(const b of[[6,3],[12,4],[4,7]]){W.ell(b[0],b[1],.7,.6,(x,y,nx,ny)=>ugHR(hpRamp('#7cff4f',5),.4+.5*ugHL(nx,ny),x,y));W.glow(b[0],b[1],1.6,'#7cff4f',fr?.45:.3)}
+ P.outline()}
+// acid sump: a rim of hive matter round a pool of rippling acid, bubbles rising
+function ugHiSump(P,fr){const W=ugHW(P),u=P.q,Ra=hpRamp('#7cff4f',7);
+ W.blob(5.5,4,5.2,2.8,hpRamp('#463452',6),.4,61);
+ W.ell(5.5,4.1,4.1,1.95,(x,y,nx,ny)=>ugHR(Ra,.35-.35*ny+Math.sin(x/u*2.2+fr*2.4+y/u*1.3)*.12,x,y));W.glow(5.5,4,4.5,'#7cff4f',.35);
+ for(const b of fr?[[3.8,3.6],[7,4.4]]:[[4.6,4.4],[6.6,3.5]]){W.ell(b[0],b[1],.55,.45,'#d4ff9a');W.px(b[0]-.2,b[1]-.25,'#ffffff')}
+ W.ln(2.2,3.3,4.5,2.4,.3,'#d4ff9a');
+ P.outline()}
+// mound gate: a bone iris in a ring of hive matter (st 0/1 closed, turning; 2 open)
+function ugHiGate(P,st){const W=ugHW(P),Rn=hpRamp('#d8c9a0',6);
+ W.blob(6.5,5.5,6.2,3.4,hpRamp('#561a57',6),.35,71);
+ if(st===2){W.ell(6.5,5.5,3.8,2.1,'#12061a');W.ell(6.5,5.8,3.2,1.6,(x,y,nx,ny)=>hpMix('#000000','#2a1140',Math.max(0,-ny)*.5));W.glow(6.5,6,2.4,'#ff5fae',.15);W.px(3,4,'#d8c9a0');W.px(10,4,'#d8c9a0');P.outline();return}
+ for(let k=0;k<6;k++){const a=k/6*TAU+(st?.15:0);W.ln(6.5+Math.cos(a)*5.1,5.5+Math.sin(a)*2.75,6.5+Math.cos(a+.5)*.6,5.5+Math.sin(a+.5)*.35,1.1,ugHB(Rn,k&1?.65:.45))}
+ W.ell(6.5,5.5,.8,.5,'#12061a');W.glow(6.5,5.5,1.2,'#ff5fae',st?.4:.25);W.px(2,3,st?'#ffb3dc':'#b8337f');W.px(11,3,st?'#b8337f':'#ffb3dc');
+ P.outline()}
+function ugHiArt(){if(typeof defHi!=='function')return;
+ defHi('gmound',(P,fr)=>ugHiMound(P,fr,0),4);defHi('gmound_asc',(P,fr)=>ugHiMound(P,fr,1),4);defHi('hiveling',ugHiHiv,2);
+ defHi('nursery',ugHiNursery,2);defHi('rhall',ugHiHall,2);defHi('garden',ugHiGarden,2);defHi('svent',ugHiVent,2);defHi('vine',ugHiVine,2);defHi('sump',ugHiSump,2);
+ defHi('mgate',(P,fr)=>ugHiGate(P,fr&1),2);defHi('mgate_o',P=>ugHiGate(P,2),1)}
 // BRU hooks: hivelings, and egg carrying for the other brood that may help
 BRU.hiveling=ugHiv;
 for(const k in UGCARRY){const f=BRU[k];BRU[k]=function(e,dt){if(e.ec&&ugCarry(e,dt))return true;return f?f(e,dt):false}}
