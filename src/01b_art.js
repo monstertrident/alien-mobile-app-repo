@@ -285,16 +285,16 @@ function artPrj(r){let p=ART_PRJ[r];if(p)return p;const S=r*2+4,o=2,ix=[],u=[],t
   let L=nx*lx+ny*ly+nz*lz;if(nz<.35&&L>.15)L+=.25;l.push(L+ART_BAYER[(y&3)*4+(x&3)]*.16)}
  return ART_PRJ[r]={S:S,ix:Int32Array.from(ix),u:Float32Array.from(u),ty:Int16Array.from(ty),l:Float32Array.from(l),rim:rim}}
 const ART_PLC=new Map(),ART_PLB={t:0,ms:0};
-function artDrawPlanet(c,x,y,r,look,seed,owner,t){r=Math.max(3,Math.round(r));look=ART_ATM[look]?look:'rock';owner=owner||'none';seed=seed|0;t=t||0;
+function artDrawPlanet(c,x,y,r,look,seed,owner,t,q){r=Math.max(3,Math.round(r));q=q||(c===ctx&&c!==wctx?UIQ:1);const r0=r;r*=q;// q: fine pixels per pixel of clook=ART_ATM[look]?look:'rock';owner=owner||'none';seed=seed|0;t=t||0;
  const key=look+'|'+seed+'|'+r+'|'+owner;let P=ART_PLC.get(key);
  if(!P){const now=performance.now();if(now-ART_PLB.t>25){ART_PLB.t=now;ART_PLB.ms=0}
   // spread texture generation over frames: past the budget, draw a plain disc this frame
-  if(ART_PLB.ms>10){const d=artDisc(r,ART_RAMP[look==='ocean'?'sea':look][3]);c.drawImage(d,Math.round(x-r),Math.round(y-r));return}
+  if(ART_PLB.ms>10){const d=artDisc(r0,ART_RAMP[look==='ocean'?'sea':look][3]);c.drawImage(d,Math.round(x-r0),Math.round(y-r0));return}
   if(ART_PLC.size>160)ART_PLC.delete(ART_PLC.keys().next().value);const pr=artPrj(r),cv=mkCv(pr.S,pr.S),cx=cv.getContext('2d');
   P={tex:artPlTex(look,seed,r,owner),pr:pr,cv:cv,cx:cx,img:cx.createImageData(pr.S,pr.S),rot:-1,crot:-1,look:look,owner:owner};ART_PLC.set(key,P);ART_PLB.ms+=performance.now()-now}
  const T=P.tex,tw=T.tw,rot=Math.floor(t*tw/120+seed*3.7)%tw,crot=Math.floor(t*tw/75+seed*1.3)%tw;
  if(rot!==P.rot||crot!==P.crot){P.rot=rot;P.crot=crot;artPlRender(P,rot,crot);P.cx.putImageData(P.img,0,0)}
- const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(P.cv,Math.round(x-r-2),Math.round(y-r-2));c.imageSmoothingEnabled=sm}
+ const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;if(q>1)c.drawImage(P.cv,Math.round(x*q-r-2)/q,Math.round(y*q-r-2)/q,P.pr.S/q,P.pr.S/q);else c.drawImage(P.cv,Math.round(x-r-2),Math.round(y-r-2));c.imageSmoothingEnabled=sm}
 function artPlRender(P,rot,crot){const T=P.tex,pr=P.pr,D=P.img.data,tw=T.tw,n=pr.ix.length,RR=ART_RRGB,CR=RR[T.iC],own=ART_OWN[P.owner],
  vein1=hex2rgb('#7cff4f'),vein0=hex2rgb('#2fa83f'),city=[hex2rgb('#4fe3ff'),hex2rgb('#c9f8ff'),hex2rgb('#1a6f8a'),hex2rgb('#4fe3ff')];
  for(let i=0;i<n;i++){const L=pr.l[i],ty=pr.ty[i],uu=pr.u[i]*tw,tx=(((Math.floor(uu+rot))%tw)+tw)%tw,j=ty*tw+tx,
@@ -313,12 +313,17 @@ function artPlRender(P,rot,crot){const T=P.tex,pr=P.pr,D=P.img.data,tw=T.tw,n=pr
 // ===================== SPACE BACKDROP =====================
 // artSpaceBg(c,x,y,w,h,t): parallax starfield + distant nebula; layers are cached per size and scroll slowly left.
 const ART_SBG={};
-function artMkSpace(w,h){const R=mulberry32(w*31+h*17),q=w*h>40000?2:1,nw=Math.ceil(w/q),nh=Math.ceil(h/q),nb=mkCv(nw,nh),nx=nb.getContext('2d'),img=nx.createImageData(nw,nh),D=img.data;
+function artMkSpace(w,h){const R=mulberry32(w*31+h*17),q=w*h>40000?2:1,nw=Math.ceil(w/q),nh=Math.ceil(h/q);
  const P1=['#04020a','#0a0414','#120720','#1c0b2e','#28103c','#36164a','#4a1f5c'].map(hex2rgb),P2=['#04020a','#040a12','#06121c','#081a28','#0c2434','#103042','#164058'].map(hex2rgb);
  const fx=Math.max(3,Math.round(w/60));
+ // the noise runs on a coarse grid; the nebula is interpolated and dithered per pixel, so it shows no blocks
+ const QV=new Float32Array(nw*nh),MV=new Float32Array(nw*nh);
  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const u=x/nw,v=y/nw*2,d=artFbm(17,u,v+.1,4,fx),m=artFbm(29,u,v+.3,3,Math.max(2,fx>>1)),dk=artFbm(41,u,v,3,fx*2),kn=artFbm(53,u,v,2,fx*3);
-  let q=Math.max(0,(d-.4)*2.5);q=q*q;if(dk>.6)q*=.45;if(kn>.64&&q>.2)q+=.25;const lv=clamp(Math.floor(q*6+ART_BAYER[(y&3)*4+(x&3)]+.5),0,6),c=(m>.55?P2:P1)[lv],o=(y*nw+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
- nx.putImageData(img,0,0);const neb=mkCv(w,h),n2=cx2d(neb);n2.drawImage(nb,0,0,nw*q,nh*q);
+  let q=Math.max(0,(d-.4)*2.5);q=q*q;if(dk>.6)q*=.45;if(kn>.64&&q>.2)q+=.25;QV[y*nw+x]=q;MV[y*nw+x]=m}
+ const neb=mkCv(w,h),n2=cx2d(neb),im2=n2.createImageData(w,h),D2=im2.data;
+ for(let y=0;y<h;y++){const fy=Math.min(nh-1.001,y/q),y0=Math.floor(fy),ty=fy-y0,y1=Math.min(nh-1,y0+1);for(let x=0;x<w;x++){const fx2=Math.min(nw-1.001,x/q),x0=Math.floor(fx2),tx=fx2-x0,x1=Math.min(nw-1,x0+1);
+  const bl=A=>(A[y0*nw+x0]*(1-tx)+A[y0*nw+x1]*tx)*(1-ty)+(A[y1*nw+x0]*(1-tx)+A[y1*nw+x1]*tx)*ty,lv=clamp(Math.floor(bl(QV)*6+ART_BAYER[(y&3)*4+(x&3)]+.5),0,6),c=(bl(MV)>.55?P2:P1)[lv],o=(y*w+x)*4;D2[o]=c[0];D2[o+1]=c[1];D2[o+2]=c[2];D2[o+3]=255}}
+ n2.putImageData(im2,0,0);
  const lay=[[w*h/55,['#232a48','#2c3456','#3a2c56'],0],[w*h/260,['#6a7598','#8f9ab8','#b07aa0','#7a9ab8'],0],[w*h/1400,['#f2f8ff','#c9f8ff','#ffe1f0'],1]].map(L=>{const cv=mkCv(w,h),x=cv.getContext('2d');
   for(let i=0;i<L[0];i++){const sx=Math.floor(R()*w),sy=Math.floor(R()*h);x.fillStyle=L[1][Math.floor(R()*L[1].length)];x.fillRect(sx,sy,1,1);
    if(L[2]&&R()<.35){x.globalAlpha=.45;x.fillRect(sx-1,sy,1,1);x.fillRect(sx+1,sy,1,1);x.fillRect(sx,sy-1,1,1);x.fillRect(sx,sy+1,1,1);x.globalAlpha=1}}return cv});

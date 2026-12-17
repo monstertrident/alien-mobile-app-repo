@@ -112,7 +112,8 @@ function buildLogo(s){const str='XENOBROOD',w=(str.length*4-1)*s,h=5*s+4*s,P=new
   for(let yy=0;yy<s;yy++)for(let xx=0;xx<s;xx++){let ch=r===0?(yy===0?'A':'a'):r===4?(yy>=s-1?'g':'G'):'a';if(xx===0&&r>0&&r<4)ch='A';if(r===3&&yy===s-1)ch='G';P.px(ox+xx,oy+yy,ch)}
   if(!(nb&(4>>k))&&R()<.4){const len=1+Math.floor(R()*s*2.2),dx=ox+1+Math.floor(R()*Math.max(1,s-2));for(let d=0;d<len;d++)P.px(dx,oy+s+d,d<len-1?'G':'a');if(R()<.5)P.px(dx,oy+s+len+1,'a')}}}}
  return rowsToCanvas(P.rows(),'#0b0410')}
-function buildTitleBg(){titleBg=mkCv(W,H);const x=cx2d(titleBg),R=mulberry32(99),hz=Math.round(H*.7);
+function buildTitleBg(){if(UIQ>1){titleBg=uiTitleBg(W,H,UIQ);titleBg.k=W+'x'+H+'@'+UIQ;logoCv=buildLogo(clamp(Math.floor((W-14)/35),2,6));logoSh=tintC(logoCv,'#6b1f5e');return}
+ titleBg=mkCv(W,H);titleBg.k=W+'x'+H+'@1';const x=cx2d(titleBg),R=mulberry32(99),hz=Math.round(H*.7);
  const sky=['#07030b','#0b0412','#10061a','#170822','#200b2c','#2b0f36','#3a1442'];
  for(let y=0;y<hz;y++){const f=y/hz*(sky.length-1),i=Math.floor(f),fr=f-i;for(let i2=0;i2<W;i2++){const c=(fr>((i2+y)%2?.6:.3)&&i<sky.length-1)?sky[i+1]:sky[i];x.fillStyle=c;x.fillRect(i2,y,1,1)}}
  for(let i=0;i<W*H/90;i++){const sy=R()*hz*.9;x.fillStyle=R()<.15?'#c9f8ff':R()<.3?'#ffb3dc':'#8f7aae';x.globalAlpha=.4+R()*.6;x.fillRect((R()*W)|0,sy|0,1,1)}x.globalAlpha=1;
@@ -126,8 +127,8 @@ function buildTitleBg(){titleBg=mkCv(W,H);const x=cx2d(titleBg),R=mulberry32(99)
  for(let y=hz;y<H;y++)for(let i=0;i<W;i++){const n=hsh(i,y);x.fillStyle=n>.97?'#7a2a72':n>.8?'#3a0d3c':y-hz<3?'#561a57':'#2a0a2e';x.fillRect(i,y,1,1)}
  for(let k=0;k<14;k++){const ex=R()*W,ey=hz+4+R()*(H-hz-10);x.fillStyle='#d8c9a0';x.fillRect(ex|0,ey|0,2,3);x.fillStyle='#7cff4f';x.fillRect((ex|0),(ey|0)+1,1,1)}
  logoCv=buildLogo(clamp(Math.floor((W-14)/35),2,6));logoSh=tintC(logoCv,'#6b1f5e')}
-function drawTitleBg(dt){if(!titleBg||titleBg.width!==W||titleBg.height!==H)buildTitleBg();ctx.drawImage(titleBg,0,0);
+function drawTitleBg(dt){if(!titleBg||titleBg.k!==W+'x'+H+'@'+UIQ)buildTitleBg();ctx.drawImage(titleBg,0,0,W,H);if(UIQ>1)uiTitleFx();
  ctx.globalCompositeOperation='lighter';for(const s of TSP){s.y-=s.v*dt;s.p+=dt;if(s.y<0){s.y=H;s.x=Math.random()*W}ctx.globalAlpha=.4+.3*Math.sin(s.p*2);ctx.fillStyle=s.v>7?'#7cff4f':'#ff5fae';ctx.fillRect((s.x+Math.sin(s.p)*3)%W|0,s.y|0,1,1)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  TSHIP.t-=dt;if(TSHIP.t<0){TSHIP.x+=dt*45;TSHIP.y+=dt*9;dS('dropship',0,TSHIP.x,TSHIP.y,false);part(TSHIP.x-11,TSHIP.y-5,-20,0,.3,'#ffc23d',1,1,0);if(TSHIP.x>W+30){TSHIP.x=-30;TSHIP.y=H*.25+Math.random()*H*.2;TSHIP.t=6+Math.random()*6}}
  partsUpd(dt);ctx.globalCompositeOperation='lighter';partsDraw(0,0,true);ctx.globalCompositeOperation='source-over'}
-function drawLogo(y){const lx=(W-logoCv.width)>>1;const bob=Math.round(Math.sin(NOW*1.5));ctx.drawImage(logoSh,lx+2,y+2+bob);ctx.drawImage(logoCv,lx,y+bob);return logoCv.height}
+function drawLogo(y){const lx=(W-logoCv.width)>>1;if(uiDrawLogo(lx,y,(logoCv.width-2)/35))return logoCv.height;const bob=Math.round(Math.sin(NOW*1.5));ctx.drawImage(logoSh,lx+2,y+2+bob);ctx.drawImage(logoCv,lx,y+bob);return logoCv.height}

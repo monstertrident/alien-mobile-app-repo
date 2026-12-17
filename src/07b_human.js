@@ -372,7 +372,7 @@ function hHUD(){const hs=G.h,y=L.top,bh=L.btnH;hudBar();const x0=3+SAFE.l,ty=y+3
  // status strip: mothership | hive heart | queen
  const m=G.ms,h=G.heart,q=G.queen,qy=L.hudB+3,qx=3+SAFE.l,hw=34,pw=hw*3+14;panel(qx,qy,pw,14,'rgba(6,12,22,.85)',UIC.bd);
  const cell=(cx,lb,col,f,hit,alt)=>{txt(lb,cx,qy+2,col);if(f===null){txt(alt,cx,qy+8,UIC.ac);return}txt(Math.ceil(f*100)+'',cx+hw,qy+2,UIC.dim,1,2);
-  ctx.fillStyle='#10131f';ctx.fillRect(cx,qy+9,hw,3);ctx.fillStyle=hit?'#fff':f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(cx,qy+9,Math.ceil(hw*f),3)};
+  uiBar(cx,qy+9,hw,3,f,hit?'#fff':f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#10131f',7)};
  let cx=qx+2;cell(cx,'MS','#4fe3ff',m&&!m.dead?m.hp/m.mhp:null,m&&m.fl>0,'-');
  cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'HIVE','#ff8fd0',h&&!h.dead?h.hp/h.mhp:null,h&&h.fl>0,'ASH');
  cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'QUEEN','#ffe14d',q&&!q.dead?q.hp/q.mhp:null,q&&q.fl>0,G.qT>0?'IN '+Math.ceil(G.qT)+'S':'DEAD');

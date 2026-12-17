@@ -2,7 +2,7 @@
 function mW(){return Math.min(W-14-SAFE.l-SAFE.r,170)}
 function mX(){return((W-mW())>>1)+((SAFE.l-SAFE.r)>>1)}
 function bH(){return L.btnH+4}
-function dimBg(a,c){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=c||'#07030b';ctx.globalAlpha=a;ctx.fillRect(0,0,W,H);ctx.restore()}
+function dimBg(a,c){ctx.save();uiBase();ctx.fillStyle=c||'#07030b';ctx.globalAlpha=a;ctx.fillRect(0,0,W,H);ctx.restore()}
 // menus taller than the screen (landscape) scroll: drag, mouse wheel or D-pad
 function menuScroll(fn,dt){const key=MODE+'|'+SCR;if(UI.sk!==key){UI.sk=key;UI.sy=0;UI.smax=0}
  const sy=Math.round(UI.sy||0);UI.mTrack=1;UI.mY=0;BOY=-sy;ctx.save();ctx.translate(0,-sy);try{fn(dt)}finally{ctx.restore();BOY=0;UI.mTrack=0}
@@ -65,7 +65,7 @@ function scrLoad(){let y=L.top+10;y=hTitle('LOAD GAME',y);const x=mX(),w=mW(),sw
  y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
 function volRow(y,lb,k){const x=mX(),w=mW(),b=bH(),v=auLv(k),bx=x+b+4,bw=w-b*2-8,seg=Math.floor((bw-12)/10);
  button(x,y,b,b,'-','vol',k+':-1',v<=0?1:0);button(x+w-b,y,b,b,'+','vol',k+':1',v>=10?1:0);panel(bx,y,bw,b,'#140a1f',UIC.bd);
- txt(lb+': '+(v?v+'/10':'OFF'),bx+(bw>>1),y+4,v?UIC.tx:UIC.dim,1,1);for(let i=0;i<10;i++){ctx.fillStyle=i<v?(k==='mus'?'#ff5fae':'#7cff4f'):'#2a1a3a';ctx.fillRect(bx+6+i*seg,y+b-8,Math.max(1,seg-1),3)}return y+b+5}
+ txt(lb+': '+(v?v+'/10':'OFF'),bx+(bw>>1),y+4,v?UIC.tx:UIC.dim,1,1);for(let i=0;i<10;i++)uiBar(bx+6+i*seg,y+b-8,Math.max(1,seg-1),3,i<v?1:0,k==='mus'?'#ff5fae':'#7cff4f','#2a1a3a',0);return y+b+5}
 function scrOptions(){if(MODE!=='title')dimBg(.88);let y=L.top+10;y=hTitle('OPTIONS',y);const on=v=>v?'ON':'OFF';
  y=volRow(y,'MUSIC','mus');y=volRow(y,'SOUND FX','sfx');
  y=mbtn(y,'HD ART WHEN ZOOMED: '+on(OPT.hd),'opt','hd',OPT.hd?4:0,'SMOOTH HIGH-DETAIL SPRITES AND GROUND',UIC.dim);y=mbtn(y,'SCREEN QUALITY: '+(OPT.hq?'HIGH':'BATTERY'),'opt','hq',OPT.hq?4:0,OPT.hq?'SHARPEST PICTURE':'FEWER PIXELS, LESS BATTERY',UIC.dim);
@@ -125,7 +125,7 @@ const HELPS=[
    ['','THE MOTHERSHIP REPAIRS ITSELF, UP TO 25% OF ITS HEALTH PER BATTLE. STIM (TECH III, KEY F): SELECTED INFANTRY FIGHT HARDER FOR 7 S.']]},
   {t:'COMMANDER + CITADEL',l:[['citadel|hq','ON THE VERTX DREADCROWN, YOUR HOME WORLD, STANDS THE COMMAND CITADEL: HUGE, VERY TOUGH, WITH ITS OWN GUNS. WHILE IT STANDS YOU MAY BUILD ANYWHERE ON THAT WORLD.'],
    ['commander|marine','WHEN THE CITADEL FALLS THE COMMANDER WALKS OUT: A SMALL OFFICER WITH A PISTOL. TROOPS NEAR HIM GET +20% DAMAGE (RALLY). IF HE DIES THE BATTLE IS LOST, AND THE DREADCROWN WITH IT.'],
-   ['i_crown','WHILE THE COMMANDER LIVES, A BATTLE HAS A 25% CHANCE OF A COMMANDER DISCOUNT: EVERY VERTX BUILDING 40% CHEAPER THERE.']]},
+   ['i_rank','WHILE THE COMMANDER LIVES, A BATTLE HAS A 25% CHANCE OF A COMMANDER DISCOUNT: EVERY VERTX BUILDING 40% CHEAPER THERE.']]},
   {t:'MOTHERSHIPS',l:[['dropship','YOUR FLEET HAS 3 MOTHERSHIPS (RESERVE FLEET IN THE UPGRADE TREE ADDS ONE). YOU LOSE ONE EACH TIME YOUR MOTHERSHIP IS DESTROYED IN A BATTLE, ATTACKING OR DEFENDING.'],
    ['i_skull','WITH NO MOTHERSHIP LEFT THE BOARD GIVES UP AND THE BROOD WINS THE SYSTEM. YOU WIN IT WHEN THE BROOD HOLDS NO WORLD.'],
    ['seedstone','YOU ATTACK FROM ORBIT WITH DROPSHIPS. THE BROOD ATTACKS YOUR WORLDS WITH A METEOR SHOWER: DEFEND WITH YOUR BASE AND THE MOTHERSHIP OVERHEAD.']]},
@@ -151,7 +151,7 @@ const HELPS=[
   {t:'BIOMASS AND DNA',l:[['drone','DRONES GATHER GLOWING FUNGUS FOR BIOMASS. WHEN THE NEAR FUNGUS RUNS DRY, PLANT A GUT PIT BY FAR FUNGUS.'],
    ['fungus1','PICKED FUNGUS GROWS BACK, FASTER ON YOUR CREEP, BUT NOT WHILE VERTX STAND ON IT.'],
    ['i_dna','SLAIN INVADERS DROP DNA. RAZE OUTPOSTS AND COMMAND POSTS FOR A LOT. SPEND DNA ON EVOLUTION AT THE GENE POOL.'],
-   ['i_crown','THE QUEEN LEVELS UP AS THE HIVE THRIVES (8 LEVELS): NEW CASTES AND POWERS.']]},
+   ['i_crest','THE QUEEN LEVELS UP AS THE HIVE THRIVES (8 LEVELS): NEW CASTES AND POWERS.']]},
   {t:'CASTES',l:[['skitter','SKITTER: CHEAP, FAST BITER. STRONG IN SWARMS.'],['spitter','SPITTER (LV2): SPITS ACID FROM RANGE. HITS FLYERS.'],['brute','BRUTE (LV3): HUGE AND ARMORED. SMASHES WALKERS.'],
    ['borer','BORER (LV4): TUNNELS UNDER THE GROUND AND FENCES AND WRECKS BUILDINGS.'],['royal','ROYAL BROOD: GUARDS OF THE QUEEN. THEY CANNOT BE COMMANDED.'],
    ['pool','GENE POOL: EVERY CASTE CAN TAKE ONE OF TWO MUTATIONS, PLUS CHITIN, CLAW AND ACID GENES.']]},
@@ -216,13 +216,13 @@ const HELPS=[
   {t:'THE DREADCROWN',l:[['@#9b3cff*','THE FIRST BLACK WORLD A SIDE TAKES BECOMES ITS DREADCROWN, ITS HOME: A PURPLE SKULL ON THE MAP. ONLY ONE AT A TIME.'],
    ['citadel|hq','IT HOLDS THE SPECIAL UNIT OF ITS SIDE: THE VERTX COMMANDER IN HIS COMMAND CITADEL, OR THE BROOD EMPRESS.'],
    ['i_skull','IF THE SPECIAL UNIT DIES THERE, THE WORLD FALLS AND THE DREADCROWN IS LOST FOR GOOD. WITH THE SUCCESSION UPGRADE YOU MAY CROWN ANOTHER BLACK WORLD, AND IT RETURNS THERE.'],
-   ['i_crown','WHILE IT LIVES IT BRINGS LUCK: THE COMMANDER DISCOUNT, OR EXTRA ROYAL GUARDS FOR THE QUEEN.']]},
-  {t:'UPGRADE TREE',l:[['i_crown','EVERY BATTLE YOU WIN GIVES 1 UPGRADE POINT FOR THE TREE OF YOUR SIDE. TIER 2 OPENS AFTER 2 POINTS SPENT, TIER 3 AFTER 5. UPGRADES LAST FOR THE WHOLE UNIVERSE.'],
+   ['i_rank','WHILE IT LIVES IT BRINGS LUCK: THE COMMANDER DISCOUNT, OR EXTRA ROYAL GUARDS FOR THE QUEEN.']]},
+  {t:'UPGRADE TREE',l:[['i_rank','EVERY BATTLE YOU WIN GIVES 1 UPGRADE POINT FOR THE TREE OF YOUR SIDE. TIER 2 OPENS AFTER 2 POINTS SPENT, TIER 3 AFTER 5. UPGRADES LAST FOR THE WHOLE UNIVERSE.'],
    ['hq','VERTX: LONG-RANGE COMMS (+10% CP RING), SURVEY CORPS (+20% SETTLE RESOURCES), TURRET SCHEMATICS, FORWARD OUTPOSTS, WATCH NETWORK, RESERVE FLEET (+1 MOTHERSHIP), BLACK SITES, SUCCESSION AND MORE.'],
    ['queen1','BROOD: BROOD NURSERY (+2 LARVA SLOTS), SPORE BLOOM (+20% SETTLE RESOURCES), VENOM STRAINS, BLACK BLOOM, SUCCESSION AND MORE.'],
    ['','THE ENEMY EARNS POINTS THE SAME WAY AND PICKS FROM THE SAME TREE.',UIC.dim]]},
   {t:'REINFORCE + SAVES',l:[['flag','HOLD 2 OR MORE WORLDS AND A FREE CALL REINFORCEMENTS BUTTON SOMETIMES SHOWS IN BATTLE (KEY Y). THE ENEMY GETS THE SAME.'],
-   ['i_crown','3 SAVE SLOTS, ONE UNIVERSE EACH. AUTOSAVE ON PAUSE AND EVERY MINUTE.'],['','LOAD GAME > EXP GIVES A BACKUP CODE. KEEP IT IN NOTES. IMPORT PASTES IT BACK.']]},
+   ['i_rank','3 SAVE SLOTS, ONE UNIVERSE EACH. AUTOSAVE ON PAUSE AND EVERY MINUTE.'],['','LOAD GAME > EXP GIVES A BACKUP CODE. KEEP IT IN NOTES. IMPORT PASTES IT BACK.']]},
   {t:'WORLD VIEW',l:[['heart','ON THE UNIVERSE MAP PICK ONE OF YOUR WORLDS AND TAP VIEW (KEY V, CONTROLLER X): ITS BASE, ARMY, LEVELS AND THREATS. TIME STANDS STILL THERE.'],
    ['','DRAG TO PAN, PINCH OR WHEEL TO ZOOM, TAP A UNIT OR BUILDING TO READ ABOUT IT. BACK (ESC, B) RETURNS TO THE MAP.'],
    ['hq','A WORLD YOU NEVER FOUGHT ON SHOWS WHAT THE PLANNER WOULD BUILD THERE: PROJECTED.'],
@@ -280,7 +280,7 @@ function scrHelp(){if(MODE!=='title')dimBg(.9);if(!(UI.helpS>=0)){helpMenu();ret
   else if(ic)helpWorld(x+9,y+(h>>1),ic);
   const ty=y+(h>th?((h-th)>>1):0);for(let i=0;i<lines.length;i++)txt(lines[i],x+ind,ty+i*7,it[2]||UIC.tx);y+=h+6}
  // page dots, then < BACK >; the buttons sit below the text when a page runs long (the menu then scrolls)
- const dw=n*6-2,dx=(W>>1)-(dw>>1),by=Math.max(y+8,H-SAFE.b-bH()-10);for(let i=0;i<n;i++){ctx.fillStyle=i===pg?S.c:UIC.bd;ctx.fillRect(dx+i*6,by-6,4,2)}
+ const dw=n*6-2,dx=(W>>1)-(dw>>1),by=Math.max(y+8,H-SAFE.b-bH()-10);uiDots(dx,by-6,n,pg,S.c)
  const bw=Math.min(56,w>>2);button(x,by,bw,bH(),'<','hpg',-1,pg>0?0:1,pg>0?(pg)+'/'+n:'',UIC.dim);button(x+w-bw,by,bw,bH(),'>','hpg',1,pg<n-1?32:1,pg<n-1?(pg+2)+'/'+n:'',UIC.dim);
  button(x+bw+4,by,w-bw*2-8,bH(),'BACK','back',0,0,'ALL TOPICS',UIC.dim)}
 // the contents: the section tabs (VERTX on the left, the brood, the pages both sides share, the glossary) and the topics of the
@@ -326,7 +326,7 @@ function scrSaveAs(){dimBg(.88);let y=L.top+12;y=hTitle('SAVE TO SLOT',y);txt('A
 function evoSprite(c){const m=G.mut[c];return m?c+'_'+m:c}
 function scrEvolve(){if(typeof brEvoScreen==='function'){brEvoScreen();return}// tabs + ascension (07d_brood.js)
  dimBg(.9);const pad=4+SAFE.l,w=W-pad*2-SAFE.r+SAFE.l;let y=L.top+5;const hasPool=liveBlds('pool').length>0;
- txt('EVOLUTION',pad,y,UIC.ac,2,0,UIC.sh);const ds=''+Math.floor(G.dna);txt(ds,W-SAFE.r-5,y+2,'#ff8fd0',1,2);ctx.drawImage(SPR.i_dna.f[0],W-SAFE.r-5-tw(ds)-9,y);y+=14;
+ txt('EVOLUTION',pad,y,UIC.ac,2,0,UIC.sh);const ds=''+Math.floor(G.dna);txt(ds,W-SAFE.r-5,y+2,'#ff8fd0',1,2);uiIcon('i_dna',W-SAFE.r-5-tw(ds)-9,y);y+=14;
  if(!hasPool){const l=wrap('BUILD A GENE POOL TO EVOLVE: SELECT A DRONE, TAP BUILD, THEN POOL.',w);l.forEach((s,i)=>txt(s,pad,y+i*7,UIC.wa));y+=l.length*7+3}
  else{txt('EACH CASTE TAKES ONE OF TWO PATHS. CHOOSE WELL.',pad,y,UIC.dim);y+=9}
  const lw=42,rh=bH(),bw=Math.floor((w-lw-3)/2);
