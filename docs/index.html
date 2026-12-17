@@ -8532,7 +8532,7 @@ if(!ok&&q.k>=4)txt(q.s,q.x,q.y-q.r-(q.dc?13:8),q.c,1,1,UIC.sh)}
 return ps}
 function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1)/2),nm=u.sys+' SYSTEM',y=L.top+3,me=u.side,lw=tw('LOG')+10;
 let sc=tw(nm,2)<=(x1-x0)-(lw+6)*2?2:1;if(sc===1&&tw(nm)>(x1-x0)-(lw+6)*2)sc=0;
-if(sc){button(x0-4,y-4,lw+8,19,'','ulog',0,256);button(x0,y-2,lw,13,'LOG','ulog',0,0)}else sc=1;
+if(sc){button(x0-4,y-4,lw+8,19,'','ulog',0,256);button(x0,y-2,lw,13,'LOG','ulog',0,4096)}else sc=1;
 txt(nm,cx,y,UIC.wa,sc,1,UIC.sh);const y2=y+(sc===2?13:8);
 txt(u.turn<0?'OPENER':'TURN '+u.tn,x0,y2+2,UIC.dim);
 const my=u.turn===me,s=u.turn<0?'FIRST BATTLE':my?'YOUR TURN':CSIDE[u.turn]+' TURN',cw=tw(s)+8,bx=Math.round(cx-cw/2),bl=((NOW*2)|0)%2;
@@ -10180,7 +10180,7 @@ if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]
 if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11))doAct(G.mode==='human'?'ship':'dominion')}
 function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur();
 const cx=cur?cur.x+cur.w/2:(MODE==='game'&&!SCR?c[0]:W/2),cy=cur?cur.y+cur.h/2:(MODE==='game'&&!SCR?H:-20);
-let best=null,bs=1e9;for(let i=0;i<nB;i++){const b=BTN[i];if(b.fl&256||b===cur)continue;const dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy,al=dx*d[0]+dy*d[1];if(al<=2)continue;
+let best=null,bs=1e9;for(let i=0;i<nB;i++){const b=BTN[i];if(b.fl&256||b===cur||!cur&&b.fl&4096)continue;const dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy,al=dx*d[0]+dy*d[1];if(al<=2)continue;
 const sc=al+Math.abs(dx*d[1]-dy*d[0])*2.4;if(sc<bs){bs=sc;best=b}}
 if(best){PAD.fk=best.act+'|'+best.arg;sfx('ui');if(UI.smax>0){if(best.y<L.top+10)UI.sy=clamp(UI.sy-(L.top+10-best.y),0,UI.smax);else if(best.y+best.h>H-10)UI.sy=clamp(UI.sy+(best.y+best.h-H+10),0,UI.smax)}}}
 function drawPadFocus(){const b=PAD.fk?padBtn(PAD.fk):null;if(!b)return;uiFocus(b)}// animated corner brackets (09d_uiart.js)

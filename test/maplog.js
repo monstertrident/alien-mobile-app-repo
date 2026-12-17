@@ -80,5 +80,9 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
     await p.screenshot({ path: SHOT + 'maplog_log_' + w + 'x' + h + '.png' });
     await p.keyboard.press('Escape'); await wait(250); ok((await scr()) === 'sysmap', 'ESC goes back to the map');
   }
+  // the controller: the first D-pad press lands on the map's own actions, not the LOG corner; LOG is still in reach going up
+  { const r = await R(() => { PAD.fk = ''; padMove([0, 1]); const first = PAD.fk; const path = [first];
+      for (let k = 0; k < 8 && PAD.fk !== 'ulog|0'; k++) { padMove([0, -1]); path.push(PAD.fk) } return { first, path, end: PAD.fk } });
+    ok(!/^ulog/.test(r.first) && r.end === 'ulog|0', 'D-pad: the first press skips LOG, up reaches it (' + r.path.join(' > ') + ')'); }
   console.log(errs.length ? 'ERRS ' + errs.join(' | ') : 'no page errors'); await b.close(); process.exit(fails ? 1 : 0);
 })();
