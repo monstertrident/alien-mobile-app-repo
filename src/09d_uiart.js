@@ -290,7 +290,7 @@ function uiDots(dx,y,n,cur,col){for(let i=0;i<n;i++){const x=dx+i*6;if(UIQ<2){ct
    for(let Y=q;Y<3*q;Y++)for(let X=q;X<5*q;X++){if(ubCut(X-q,Y-q,0,0,4*q,2*q,Math.max(1,q-1)))continue;U.set(X,Y,Y<q+Math.max(1,q>>1)?HI:Y>=3*q-Math.max(1,q>>1)?LO:C)}return U.cv()});
  ctx.drawImage(cv,x-1,y-1,6,4)}}
 // ---------- HUD icons at the fine grid ----------
-// uiIcon(name,x,y): a small UI sprite (i_bio, i_dna, i_sup, i_crown ...) redrawn at UIQ in its own footprint: the shape is
+// uiIcon(name,x,y): a small UI sprite (i_bio, i_dna, i_sup, i_crest ...) redrawn at UIQ in its own footprint: the shape is
 // smoothed (diagonals joined, outer corners rounded), coloured from the plain sprite, beveled (lit from the upper left), with a
 // fine dark rim and a glint. Falls back to the plain frame at UIQ 1 or for sprites larger than 12 px.
 function uiIcon(name,x,y){const s=SPR[name];if(!s)return;const f=s.f[0];if(UIQ<2||f.width>12||f.height>12){ctx.drawImage(f,x,y);return}
