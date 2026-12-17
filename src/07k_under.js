@@ -136,7 +136,7 @@ function ugFound(quiet){const w=ugCanFound();if(w){if(!quiet){toast(w,UIC.wa);sf
 function ugFoundDone(quiet){const u=G.ug;u.on=1;u.f=0;
  for(let cy=u.r0;cy<=u.r0+2;cy++)for(let cx=u.c0-1;cx<=u.c0+1;cx++)UG.D[cy*UG.cw+cx]=1;
  UG.nd=0;for(let i=0;i<UG.n;i++)if(UG.D[i])UG.nd++;ugPack();UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;
- const h=G.heart;if(h&&!h.dead){h.gm=1;h.spr=G.brHA?'gmound_asc':'gmound'}recalcEff();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
+ const h=G.heart;if(h&&!h.dead){h.gm=1;h.spr=G.brHA?'gmound_asc':'gmound'}ugEffKeep();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
  const q=G.queen;if(q&&!q.dead&&!q.sp&&q.y<UGB){const hm=ugQueenHome();q.ord='move';q.tx=hm[0];q.ty=hm[1];q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
  u.hl=UGC.hiv.start;u.hlT=14;ugScan(1);
  if(!quiet){brNote('THE UNDERHIVE IS OPEN','INTEL: THE HIVE HAS A GREAT MOUND - THE QUEEN WENT UNDERGROUND',1);sfx('level')}}
@@ -353,7 +353,7 @@ function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard
   if(e.y>UGB)nb++}
  UG.nb=nb;
  if(raid&&!UG.raid&&!now)ugRaidAlert();UG.raid=raid;
- const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if(!h.gm){h.gm=1;recalcEff();applyHp();G.blkDirty=1}if(h.spr!==want)h.spr=want}
+ const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if(!h.gm){h.gm=1;ugEffKeep();applyHp();G.blkDirty=1}if(h.spr!==want)h.spr=want}
  if(u.er)ugHelpers();
  UG.xT-=.5;if(UG.xT<=0){UG.xT=4;u.vx=fogPack(UG.X)}}
 
@@ -408,7 +408,8 @@ function ugHUD(){const u=G.ug;if(!u||!u.on||G.pre)return;ugReg();const vx=G.pt==
  else if(!vx&&u.f>0)txt('DIG '+Math.ceil(u.f),x+w/2,y+b+3,UIC.wa,1,1,UIC.sh)}
 // (UI canvas, every frame) music moods, the mode line while digging / marking the egg room
 function ugDrawUI(cx,cy,z){const u=G.ug,v=ugIsView()&&!!(u&&u.on);
- if(typeof auMood==='function'){auMood('under',v?1:0);auMood('tense',v&&UG.raid>0?1:0)}
+ // edge-triggered (on a view or raid change, and once per match), so other callers (XBT.music, tests) can still set these moods
+ const mu=v?1:0,mt=v&&UG.raid>0?1:0;if(typeof auMood==='function'&&(UG.amG!==G||UG.amU!==mu||UG.amT!==mt)){UG.amG=G;UG.amU=mu;UG.amT=mt;auMood('under',mu);auMood('tense',mt)}
  if(!UG.m||!v||G.pt)return;let s;
  if(UG.m==='dig'){const i=UG.lastC;s='DIG: TAP OR DRAG EARTH - SPACE '+ugUsed()+'/'+ugSpace();if(i>=0&&UG.D[i]!==1){const m=UGC.mat[UG.M[i]];s+=' - '+m.nm+(G.lv<m.lv?' LV'+m.lv:' '+ugDigCost(i)+' BIO')}}
  else s='EGG ROOM: DRAG OVER DUG CELLS (UP TO 4X4)';
@@ -560,20 +561,27 @@ function ugPlan(){if(UG.plan)return UG.plan;const u=G.ug,cw=UG.cw,ch=UG.ch,c0=u.
 function ugHiveCell(){const u=G.ug,U=ugHall();ugSync();for(const i of ugPlan()){if(UG.D[i]===1||u.mk[i])continue;const w=ugCanDig(i);if(!w||/^NEED /.test(w))return i}
  let b=-1,bs=1e18;for(let i=0;i<UG.n;i++){const w=ugCanDig(i);if(w&&!/^NEED /.test(w))continue;const s=UGC.mat[UG.M[i]].bio*3+Math.sqrt(dd(ugCX(i),ugCY(i),U[0],U[1]+24))*.18+hsh(i,u.sd)*2;if(s<bs){bs=s;b=i}}return b}
 // front (07v_front): an instant underhive in proportion to the build budget (both sides build by budget there)
-function ugFrontBuild(tot,pay){const h=G.heart;if(!h||h.dead||tot<500||G.lv<UGC.found.lv)return;
- if(!ugOn()){if(!pay(UGC.found.bio))return;G.bio+=UGC.found.bio;if(ugFound(1))ugFoundDone(1);else return}
- const u=G.ug,nd=clamp(Math.round(tot/90),0,ugSpace()-UG.nd);
- for(let k=0;k<nd;k++){const c=ugHiveCell();if(c<0)break;const cost=ugDigCost(c);if(!pay(cost))break;UG.D[c]=1;UG.nd++}
+// the underhive gets at most a fifth of the budget (the rest buys the army): found it, dig with about half of that share,
+// furnish with the rest
+function ugFrontBuild(tot,pay){const h=G.heart;if(!h||h.dead||tot<500||G.lv<UGC.found.lv)return;let ub=Math.round(tot*.2);
+ const up=c=>c<=ub&&pay(c)?(ub-=c,true):false;
+ if(!ugOn()){if(!up(UGC.found.bio))return;G.bio+=UGC.found.bio;if(ugFound(1))ugFoundDone(1);else return}
+ const u=G.ug,nd=clamp(Math.round(tot/90),0,ugSpace()-UG.nd),keep=ub*.45;
+ for(let k=0;k<nd;k++){const c=ugHiveCell();if(c<0)break;const cost=ugDigCost(c);if(ub-cost<keep||!up(cost))break;UG.D[c]=1;UG.nd++}
  ugPack();UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;navInvalidate(0,UGY,WW,UGY+UGH);
  for(const p of UGPLAN){const t=p[0],d=DEF[t];if(countType(t,0)>=p[1]||UG.nd<p[2]||tot<p[2]*60)continue;const U=ugHall(),hm=ugQueenHome();
-  const sp=t==='vine'?ugVineSpot():ugSpot(t,t==='rhall'?hm[0]:U[0],t==='rhall'?hm[1]+20:U[1]+30);if(!sp||!pay(d.cost))continue;const b=spawn(t,sp[0],sp[1]);b.prog=1;b.cr=0;G.blkDirty=1;if(t==='vine')b.nv=0}
+  const sp=t==='vine'?ugVineSpot():ugSpot(t,t==='rhall'?hm[0]:U[0],t==='rhall'?hm[1]+20:U[1]+30);if(!sp||!up(d.cost))continue;const b=spawn(t,sp[0],sp[1]);b.prog=1;b.cr=0;G.blkDirty=1;if(t==='vine')b.nv=0}
  ugScan(1);const hn=clamp(UGC.hiv.start+Math.floor(tot/1500),0,ugHivCap())-ugHivN()-(u.hl|0);if(hn>0){const p=ugHall();ugHivSpawn(p[0],p[1]+10,hn)}u.hl=0;
  const q=G.queen;if(q&&!q.dead&&!q.sp){const hm=ugQueenHome();q.x=hm[0];q.y=hm[1];q.ord='idle';q.gx=q.x;q.gy=q.y;q.ptx=NaN}navInvalidate(0,UGY,WW,UGY+UGH)}
 // campaign (07u): the dug layout, chambers and gate are part of the brood base snapshot
+// recalcEff for the mound, keeping the world tier cache that frontPreBase set before the match (frontEff resets it while G.fr
+// does not exist yet; losing it would cap the restored army at the base supply)
+function ugEffKeep(){const F=typeof FRM!=='undefined'&&!G.fr?{k:FRM.k.slice(),cap:FRM.cap.slice(),arm:FRM.arm.slice(),reg:FRM.reg.slice(),spd:FRM.spd.slice()}:null;
+ recalcEff();if(F)Object.assign(FRM,F)}
 function ugSnap(){const u=G&&G.ug;if(!u||!u.on)return null;const b=[];for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.ug&&e.prog>=1&&b.length<40)b.push([e.type,Math.round(e.x),Math.round(e.y-UGY)]);
  const g=UG.gate;return{c0:u.c0,r0:u.r0,dg:u.dg,up:Object.assign({},u.up),er:u.er,gs:u.gs,rm:G.ugRm|0,b:b,g:g&&!g.dead&&g.prog>=1?1:0,n:ugHivN()}}
 function ugRestore(s){const h=G.heart;if(!s||!h||h.dead||!s.dg)return;G.ug=ugNew(h);const u=G.ug;u.on=1;u.c0=s.c0|0;u.r0=s.r0|0;u.dg=s.dg;u.up=Object.assign({hp:0,ar:0,sp:0},s.up||{});u.er=s.er||null;u.gs=s.gs?1:0;
- G.ugRm=s.rm|0;UG.G=null;ugSync();if(UG.nd<9){ugFoundDone(1);return}h.gm=1;recalcEff();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
+ G.ugRm=s.rm|0;UG.G=null;ugSync();if(UG.nd<9){ugFoundDone(1);return}h.gm=1;ugEffKeep();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
  for(const it of s.b||[]){const t=it[0],d=DEF[t];if(!d||!d.ug||(d.max&&countType(t,0)>=d.max))continue;const x=it[1],y=it[2]+UGY;if(!ugCanBuild(t,x,y))continue;const b=spawn(t,x,y);b.prog=1;b.cr=0;G.blkDirty=1}
  if(s.g){const b=spawn('mgate',u.sx,u.sy);b.prog=1;u.gb=1}ugScan(1);
  const p=ugHall();ugHivSpawn(p[0],p[1]+10,clamp(s.n|0,UGC.hiv.start,ugHivCap()));
@@ -728,7 +736,7 @@ function ugMoundRows(fr,asc){const P=new Painter(34,30);
  P.ell(17,24,4.2,2.6,['K','K','o','o'],0);P.px(15,23,'d');P.px(19,23,'d');
  for(let i=0;i<8;i++)P.px(3+i*4,25+(i%2),i%2?'a':'Z');
  return P.rows()}
-function ugHivRows(fr){return fr?['..hM..','.MhhM.','mMaMm.','.m.m..']:['..hM..','.MhhM.','.MaMmm','m.m...']}
+function ugHivRows(fr){return fr?['...pP.','h.mpPq','MmaMmb','.m.m..']:['...pP.','h.mpPq','MmaMmb','m.m...']}
 function ugNurseryRows(fr){const P=new Painter(17,13);P.ell(8.5,9,8,3.6,['v','V','z','Z'],.5,2);
  for(const s of[[5,7,3.6],[11.5,7,3.4],[8.5,4.5,3.4]]){P.ell(s[0],s[1],s[2],s[2]*.85,['m','M','h','H'],.3,s[0]*3+fr)}
  P.px(5,6,'W');P.px(11,6,'W');P.px(8,3,'W');P.px(6,8,fr?'a':'A');P.px(12,8,fr?'A':'a');P.px(9,5,'a');return P.rows()}
@@ -763,29 +771,7 @@ function ugHW(P){const u=P.q,o=1;return{u:u,
  px:(x,y,c,a)=>P.px((x+o)*u,(y+o)*u,c,a),
  glow:(x,y,r,c,a)=>P.glow((x+o)*u,(y+o)*u,r*u,c,a)}}
 const ugHB=(R,b)=>(x,y,nx,ny)=>ugHR(R,b-.45*nx-.35*ny,x,y);
-// the great mound: a dome of chitin plates and flesh on spreading roots, bone ribs, pulsing veins, the glowing crown eye
-// and the dark mouth of the shaft (asc: the golden spikes of an ascended heart)
-function ugHiMound(P,fr,asc){const W=ugHW(P),u=P.q,pf=[0,1,2,1][fr&3],Rs=hpRamp('#561a57',6),Rb=hpRamp('#5a2a6a',7),Rt=hpRamp('#8a2c7e',7),Rn=hpRamp('#d8c9a0',6);
- W.blob(17,24.6,16.4,5.4,Rs,.35,1);
- for(let i=0;i<9;i++){const a=Math.PI*(.04+i*.115);W.ln(17+Math.cos(a)*9,24+Math.sin(a)*2.4,17+Math.cos(a)*15.6,25.4+Math.sin(a)*4.4,.9,ugHB(Rs,.55))}
- P.ell(18*u,17*u,12.8*u,12*u,(x,y,nx,ny)=>{const X=x/u,Y=y/u,row=Math.floor((Y-4)/2.6),off=row&1?1.6:0,col=Math.floor((X+off)/3.2),ex=((X+off)/3.2)%1,ey=((Y-4)/2.6)%1;
-  let l=ugHL(nx,ny)*.82+(ugHN(col,row,7)-.5)*.2;if(ey<.17||ex<.1)l-=.24;else if(ey<.32)l+=.08;return ugHR(Rb,l,x,y)});
- P.ell(18*u,14*u,9.5*u,9*u,(x,y,nx,ny)=>ugHR(Rt,ugHL(nx,ny)*.85+(ugHN(x/Math.max(1,u*.6)|0,y/Math.max(1,u*.6)|0,3)-.5)*.22,x,y));
- const vc=pf===2?'#ffb3dc':'#ff5fae';for(let i=0;i<5;i++){let x=17+(i-2)*3.3,y=23;for(let k=0;k<5;k++){const x2=x+(ugHN(i,k,11)-.5)*2.6,y2=y-2.3;W.ln(x,y,x2,y2,.4,vc);x=x2;y=y2}W.glow(x,y,1.2,'#ff5fae',.25+pf*.1)}
- for(const k of[-11,-7,7,11]){const x0=17+k,x1=17+k*.8,y1=9+Math.abs(k)*.3,mx=(x0+x1)/2+k*.12,my=(24+y1)/2;W.ln(x0,24,mx,my,1.4,ugHB(Rn,.45));W.ln(mx,my,x1,y1,1.1,ugHB(Rn,.55));W.ell(x1,y1-.2,.9,.9,ugHB(Rn,.75));W.px(x1-.3,y1-.6,'#ffffff')}
- const r=3.2+pf*.5,Rc=hpRamp(asc?'#ffe14d':'#ff5fae',6);W.glow(17,11,r+3.5,asc?'#ffe14d':'#ff5fae',.5);
- W.ell(17,11,r,r*.9,(x,y,nx,ny)=>ugHR(Rc,.3+.45*ugHL(nx,ny)+(1-Math.hypot(nx,ny))*.35,x,y));W.ell(16.1,10.1,.55,.45,'#ffffff');
- W.ell(17,24.2,4.7,2.9,ugHB(Rn,.3));W.ell(17,24.5,3.7,2.1,(x,y,nx,ny)=>Math.hypot(nx,ny)>.78?'#12061a':hpMix('#000000','#2a1140',Math.max(0,ny)*.7));W.glow(17,25,2.4,'#7cff4f',.22);
- for(let i=0;i<8;i++){const x=3+i*4,y=25+(i%2);W.ell(x,y,.65,.5,i%2?'#7cff4f':'#a8408f');W.px(x-.3,y-.3,i%2?'#d4ff9a':'#ffb3dc');if(i%2)W.glow(x,y,1.3,'#7cff4f',.25)}
- if(asc)for(const c of[[-5,4],[-2,1],[2,1],[5,4],[0,0]]){W.ln(17+c[0]*.6,6,17+c[0],c[1]+.6,1,ugHB(Rn,.6));W.glow(17+c[0],c[1]+.6,1.7,'#d4ff9a',fr&1?.8:.5);W.px(17+c[0],c[1]+.3,fr&1?'#d4ff9a':'#7cff4f')}
- P.outline()}
-// a hiveling: a small worker (abdomen with a glowing acid sac, thorax, head with mandibles), legs that scuttle
-function ugHiHiv(P,fr){const W=ugHW(P),Rm=hpRamp('#b8337f',6);
- for(let i=0;i<3;i++){const bx=2.4+i*.9,ph=(i+fr)&1;W.ln(bx,2.4,bx-.6+ph*.9,3.9,.3,'#3a0d3c');W.ln(bx,2.4,bx+.3-ph*.6,3.7,.3,'#6b1f5e')}
- W.blob(1.7,2.1,1.6,1.25,Rm,.15,2);W.ell(1.5,2,.7,.55,(x,y,nx,ny)=>ugHR(hpRamp('#7cff4f',5),.4+.5*ugHL(nx,ny),x,y));W.glow(1.5,2,1.3,'#7cff4f',fr?.45:.3);
- W.blob(3.3,1.9,.85,.75,Rm,0,3);W.blob(4.5,1.6,.95,.85,Rm,0,4);
- W.ln(5.1,2.1,5.9,2.6,.3,'#ffb3dc');W.ln(4.7,.9,5.6,.1,.3,'#6b1f5e');W.px(4.8,1.3,'#d4ff9a');W.px(4.6,1.1,'#ffffff');
- P.outline()}
+// the great mound and the hiveling are painted with the brood (01d_hi_brood.js: hbGMound, hbHiv)
 // nursery: three membrane pods on a flesh bed, a curled larva glowing in each
 function ugHiNursery(P,fr){const W=ugHW(P),Rp=hpRamp('#b8337f',7),Rg=hpRamp('#7cff4f',5);
  W.blob(8.5,9.2,8,3.5,hpRamp('#561a57',6),.35,5);W.ln(5,9.6,8.5,7.2,.35,'#ff5fae');W.ln(11.5,9.6,8.5,7.2,.35,'#ff5fae');
@@ -843,7 +829,6 @@ function ugHiGate(P,st){const W=ugHW(P),Rn=hpRamp('#d8c9a0',6);
  W.ell(6.5,5.5,.8,.5,'#12061a');W.glow(6.5,5.5,1.2,'#ff5fae',st?.4:.25);W.px(2,3,st?'#ffb3dc':'#b8337f');W.px(11,3,st?'#b8337f':'#ffb3dc');
  P.outline()}
 function ugHiArt(){if(typeof defHi!=='function')return;
- defHi('gmound',(P,fr)=>ugHiMound(P,fr,0),4);defHi('gmound_asc',(P,fr)=>ugHiMound(P,fr,1),4);defHi('hiveling',ugHiHiv,2);
  defHi('nursery',ugHiNursery,2);defHi('rhall',ugHiHall,2);defHi('garden',ugHiGarden,2);defHi('svent',ugHiVent,2);defHi('vine',ugHiVine,2);defHi('sump',ugHiSump,2);
  defHi('mgate',(P,fr)=>ugHiGate(P,fr&1),2);defHi('mgate_o',P=>ugHiGate(P,2),1)}
 // BRU hooks: hivelings, and egg carrying for the other brood that may help

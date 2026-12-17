@@ -74,14 +74,15 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
   const plan = [];
   for (const m of [0, 2.5, 8.5, 25]) {
     const r = await p.evaluate((m) => { XBT.start(1, 21, 0, { front: { hold: 0, tier: m >= 25 ? 'b' : m >= 8 ? 'r' : m > 0 ? 'o' : 'g', tmin: 0 } }); return XBT.run(`()=>{G.vxHold=1;const b0=G.bio;frontAutoBuild(0,${m},.1);let v=0,bad=0;
-      for(const e of ENTS){if(e.dead||e.t!==0)continue;v+=(e.d.cost||0);if(e.d.bld&&e.type!=='heart'&&e.type!=='pit'&&!onCreep(e.x,e.y))bad++}
-      return {v:v,lv:G.lv,bio:G.bio,sup:supUsed(),cap:supCap(),tw:countType('tower',0),dr:countType('drone',0),bad:bad,bud:frBudget(0,${m},0).bio+b0}}`) }, m);
+      for(const e of ENTS){if(e.dead||e.t!==0)continue;v+=(e.d.cost||0);if(e.d.bld&&e.type!=='heart'&&e.type!=='pit'&&e.y<WH&&!onCreep(e.x,e.y))bad++}
+      return {v:v,lv:G.lv,bio:G.bio,sup:supUsed(),cap:supCap(),tw:countType('tower',0),dr:countType('drone',0),bad:bad,bud:frBudget(0,${m},0).bio+b0,ug:typeof ugOn==='function'&&ugOn()?UG.nd:0,army:ENTS.filter(e=>!e.dead&&e.t===0&&!e.d.bld&&['skitter','spitter','brute','borer','reaver','lancer'].includes(e.type)).length}}`) }, m);
     const v = await p.evaluate((m) => { XBT.startH(1, 21, 0, { front: { hold: 1, tier: m >= 25 ? 'b' : m >= 8 ? 'r' : m > 0 ? 'o' : 'g', tmin: 0 } }); return XBT.run(`()=>{frontAutoBuild(1,${m},.1);let v=0,bad=0;
       for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;v+=e.d.bld?((HBLD[e.type]||{}).cost||0):(HCOST[e.type]||0);if(e.d.bld&&onCreep(e.x,e.y))bad++}
       return {v:v,tech:G.h.tech,cr:G.h.cr,pop:hPop(),cap:hCap(),hq:countType('hq',1),tu:countType('turret',1),bad:bad,bud:frBudget(1,${m},0).cr}}`) }, m);
     plan.push({ m, r, v });
     ok(r.sup <= r.cap && r.bad === 0 && r.tw <= 16 && r.dr <= 22, 'planner brood ' + m + ' min: supply, creep, caps', r);
     ok(v.pop <= v.cap && v.bad === 0 && v.hq <= 3, 'planner VERTX ' + m + ' min: troop limit, posts', v);
+    if (m >= 8) ok(r.ug >= 9 && r.army >= 10, 'planner brood ' + m + ' min: founds and digs the underhive and still builds an army', r);
     if (m > 0) {
       ok(r.bio <= r.bud * 0.35 || r.sup >= r.cap - 3, 'planner brood ' + m + ' min spends its budget (or fills supply)', r);
       ok(v.cr <= v.bud * 0.35 || v.pop >= v.cap - 2, 'planner VERTX ' + m + ' min spends its budget (or fills the troop limit)', v);

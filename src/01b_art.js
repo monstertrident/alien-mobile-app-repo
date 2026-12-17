@@ -10,19 +10,19 @@ function artRep(P,from,to){for(let i=0;i<P.g.length;i++)if(from.indexOf(P.g[i])>
 
 // ---------- BROOD ----------
 const ART_ROYAL_TOP=[
- '.............y.y.',
- '........w...yfyfy',
- '.....wBBBw..BBBBB',
- '...wBqPPPPB.BwBBB',
- '..BqPPPpPPPBpBBaBw',
- '.BqPPPpPPPpPBpPPBB',
- 'BqPPPpPPPpPPPBMMBw',
- 'PPPPpPPPpPPPPPMMw.',
- 'PqPPPqPPPPqPPMh...',
+ '..d.d.d...........',
+ '.dpdpdpdd.........',
+ '..pPPPddpqqqq.....',
+ '.pPPPdpPPPPPPqq...',
+ 'pPPppPPPPPPPPPPq..',
+ 'dPPPpPPPPPPPPPPBq.',
+ 'dPPPPpPPPPPPPPPBBw',
+ 'dpPPPPpPPPPPPPpBBb',
+ '.pPPPPPpPPPPPpMww.',
  '.MMhMMMhMMMhMM....',
  '.mmmmmmmmmmmmm....'];
-const ART_ROYAL=[ART_ROYAL_TOP.concat(['..mm..mm...mm.....','.mm..mm...mm......','.f...f....f.......']),
- ART_ROYAL_TOP.concat(['...mm..mm...mm....','...mm...mm..mm....','...f.....f...f....'])];
+const ART_ROYAL=[ART_ROYAL_TOP.concat(['..mm..mm...mm.....','.mm..mm...mm......','.b...b....b.......']),
+ ART_ROYAL_TOP.concat(['...mm..mm...mm....','...mm...mm..mm....','...b.....b...b....'])];
 function artBorerRows(fr){const P=artPF([
  '...pPPPp.....',
  '..pPqqPPP....',
@@ -136,13 +136,10 @@ function artQueenHi(lv,fr){const base=queenRows(lv,fr),top=lv>=8?6:0,P=artPF(Arr
  // bone mantle over the thorax
  for(let y=0;y<P.h;y++)for(let x=Math.floor(tx-w*.13);x<=tx+w*.13;x++){const g=P.get(x,y);if((g==='P'||g==='q')&&y>=top&&y<h*.42+top)P.px(x,y,(x+y)%3===0?'b':y<h*.34+top?'w':'B')}
  // gold-tipped spines along the abdomen
- for(let i=0;i<(lv>=8?4:3);i++){const x=acx-arx*.55+i*arx*.42,y=acy-ary-1;P.px(x,y+1,'B');P.px(x,y,lv>=8?'y':'w')}
+ for(let i=0;i<(lv>=8?4:3);i++){const x=acx-arx*.55+i*arx*.42,y=acy-ary-1;P.px(x,y+1,'d');P.px(x,y,'p')}
  // glowing eggs in the abdomen
  for(let i=0;i<lv-1;i++){const x=acx-arx*.6+i*2.4,y=acy-ary*.2+((i%2)?1:-1);if(P.get(x,y)!=='.')P.px(x,y,(i+fr)%2?'A':'a')}
- // gold crown on the head
- const cy=Math.max(0,Math.round(hy-h*.19-2.5)),cx=Math.round(hx);for(let i=-2;i<=2;i++){P.px(cx+i,cy+1,'f');if(i%2===0)P.px(cx+i,cy,'y')}
- if(lv>=8){P.px(cx,cy-1,'W');P.px(cx,cy+1,'x');P.px(cx-3,cy+1,'f');P.px(cx+3,cy+1,'f')}
- return P.rows()}
+  return P.rows()}
 function artSeedRows(fr){const P=new Painter(15,15);
  P.ell(7.5,7.5,7,6.6,['o','n','e','E'],.35,11);
  // facets/cracks
