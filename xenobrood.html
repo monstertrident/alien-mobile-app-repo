@@ -5370,14 +5370,21 @@ ctx.globalCompositeOperation='lighter';for(const g of UG.glow){const x=g[0]-cx,y
 ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 if(RUN&&UG.drip.length&&Math.random()<dt*7){const d=UG.drip[(Math.random()*UG.drip.length)|0],x=d[0]-cx,y=d[1]-cy;if(x>VX0&&x<VX1&&y>VY0&&y<VY1)part(d[0],d[1]+.5,0,6,rr(.35,.6),'#8fd8ff',1,0,90)}
 if(!UG.cone)UG.cone=ugConeSpr();ctx.globalCompositeOperation='lighter';
-for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB||e.fh)continue;const x=e.x-cx,y=e.y-cy;if(x<VX0-60||x>VX1+60||y<VY0-60||y>VY1+60)continue;const k=UGLK[e.type]||UGLK.def,a=e.la===undefined?0:e.la;
-ctx.save();ctx.translate(x,y-2);ctx.rotate(a);ctx.globalAlpha=e.type==='flamer'?.32:.24;ctx.drawImage(UG.cone,0,-k[1]*Math.tan(k[2]),k[1],k[1]*Math.tan(k[2])*2);ctx.restore()}
+const cn=UG.cn||(UG.cn=[]),mx=(VX0+VX1)/2,my=(VY0+VY1)/2;cn.length=0;
+for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB||e.fh)continue;const x=e.x-cx,y=e.y-cy;if(x<VX0-60||x>VX1+60||y<VY0-60||y>VY1+60)continue;cn.push(e)}
+if(cn.length>24)cn.sort((a,b)=>dd(a.x-cx,a.y-cy,mx,my)-dd(b.x-cx,b.y-cy,mx,my));const T0=ctx.getTransform();
+for(let i=0;i<cn.length&&i<24;i++){const e=cn[i],k=UGLK[e.type]||UGLK.def,a=e.la===undefined?0:e.la,c=Math.cos(a),sn=Math.sin(a),hw=k[1]*Math.tan(k[2]);
+ctx.setTransform(T0.a*c+T0.c*sn,T0.b*c+T0.d*sn,-T0.a*sn+T0.c*c,-T0.b*sn+T0.d*c,T0.a*(e.x-cx)+T0.c*(e.y-cy-2)+T0.e,T0.b*(e.x-cx)+T0.d*(e.y-cy-2)+T0.f);
+ctx.globalAlpha=e.type==='flamer'?.32:.24;ctx.drawImage(UG.cone,0,-hw,k[1],hw*2)}
+ctx.setTransform(T0);
 ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
 function ugDigFromAny(i){const cx=i%UG.cw,cy=(i/UG.cw)|0;for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+ox,ny=cy+oy;if(nx>=0&&ny>=0&&nx<UG.cw&&ny<UG.ch&&UG.D[ny*UG.cw+nx]===1)return true}return false}
 function ugConeSpr(){const w=64,h=64,c=mkCv(w,h),x=c.getContext('2d'),g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,240,190,.9)');g.addColorStop(1,'rgba(255,240,190,0)');
 x.fillStyle=g;x.beginPath();x.moveTo(0,h/2-2);x.lineTo(w,0);x.lineTo(w,h);x.lineTo(0,h/2+2);x.closePath();x.fill();return c}
 function ugDrawDark(cx,cy){const u=G.ug;if(!u||!u.on||fogView()!==1)return;if(cy+VY1<UGY-8||cy+VY0>UGY+UGH+8)return;if(!UG.dk){UG.dk=mkCv(UG.LW,UG.LH);UG.dkx=UG.dk.getContext('2d');UG.dki=UG.dkx.createImageData(UG.LW,UG.LH);ugDarkImg()}
-const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(UG.dk,0,0,UG.LW,UG.LH,-cx,UGY-cy,WW,UGH);ctx.imageSmoothingEnabled=sm;
+const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+const gx0=clamp(Math.floor((cx+VX0)/4)-1,0,UG.LW),gx1=clamp(Math.ceil((cx+VX1)/4)+1,0,UG.LW),gy0=clamp(Math.floor((cy+VY0-UGY)/4)-1,0,UG.LH),gy1=clamp(Math.ceil((cy+VY1-UGY)/4)+1,0,UG.LH);
+if(gx1>gx0&&gy1>gy0)ctx.drawImage(UG.dk,gx0,gy0,gx1-gx0,gy1-gy0,gx0*4-cx,UGY+gy0*4-cy,(gx1-gx0)*4,(gy1-gy0)*4);ctx.imageSmoothingEnabled=sm;
 ctx.fillStyle='#07030b';ctx.fillRect(-cx-8,UGY-cy-40,WW+16,40);ctx.fillRect(-cx-8,UGY+UGH-cy,WW+16,40)}
 function ugDarkImg(){if(!UG.dki)return;const D=UG.dki.data,L=UG.L,W=UG.LW;for(let i=0;i<L.length;i++){const x=(i%W)*4+2,y=UGY+((i/W)|0)*4+2,c=ugCI(x,y),l=L[i];
 let a=l>0?(1-Math.min(1,l*1.35))*.95:c>=0&&UG.X[c]?.86:1;const j=i*4;D[j]=6;D[j+1]=3;D[j+2]=10;D[j+3]=(a*255)|0}UG.dkx.putImageData(UG.dki,0,0)}
@@ -5401,8 +5408,7 @@ h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE
 ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
 ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
 ['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}],
-log:['THE UNDERHIVE: FOUND A SECOND LAYER UNDER THE HEART, DIG TUNNELS AND CHAMBERS, HIDE THE QUEEN BELOW',
-'HIVELINGS DIG, CARRY EGGS AND BURST INTO ACID. VERTX FIGHT DOWN THERE IN THE DARK BY FLASHLIGHT']};
+log:['THE UNDERHIVE: HIVELINGS DIG A NEST UNDER THE HEART. VERTX FIGHT BY FLASHLIGHT']};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;
 if(typeof HELPS!=='undefined'){const add=(nm,pg,after)=>{const S=HELPS.find(o=>o.nm===nm);if(!S||S.p.some(p=>p.t===pg[0].t&&p.l===pg[0].l))return;let i=S.p.findIndex(p=>p.t===after);i=i<0?S.p.length:i+1;S.p.splice(i,0,...pg)};
 add('XENOBROOD',UGHELP.b,'ASCENSION');add('VERTX',UGHELP.h,'')}
