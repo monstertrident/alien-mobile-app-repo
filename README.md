@@ -11,7 +11,8 @@ It is built to run fully offline on iPhone inside the free [Scriptable](https://
 | `xenobrood.html` | The whole game as one self-contained file. No network requests. Open it in a browser to play. |
 | `XENOBROOD.js` | Scriptable script for iPhone. It embeds the game and saves to the phone's storage. |
 | `index.html` | Install page with a playable preview and a Copy button for the script. |
-| `xenobrood-icon.png` | Home Screen icon for the shortcut, drawn from the game's sprites by `test/icon.js`. |
+| `xenobrood-icon.png` | Home Screen icon (1024 x 1024), painted by `tools/icon.py`. |
+| `icons/` | The icon in every size: square PNGs for phones and the web app, rounded PNGs for desktops, `xenobrood.ico` (Windows) and `xenobrood.icns` (macOS). |
 | `src/` | Game source. `build.py` joins these files in name order. |
 | `build.py` | Builds `xenobrood.html` and `XENOBROOD.js` from `src/`. |
 | `test/` | Headless Playwright checks: smoke, touch flow, input, saves, balance bots, stress, and a Scriptable mock. |
