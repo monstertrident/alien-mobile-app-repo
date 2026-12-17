@@ -10,41 +10,41 @@ function buildSprites(){
   ['..pp..','.pMMp.','pMhMMp','pMMhMp','pMhMMp','.pMMp.','..pp..'],
   ['..pp..','.pMMp.','pMMhMp','pMhMMp','pMMhMp','.pMMp.','..pp..']]);
  defS('drone',A,[
-  ['..BBB..','.BBwBB.','pBBBBBy','.ppppp.','p.p.p..'],
-  ['..BBB..','.BBwBB.','pBBBBBy','.ppppp.','.p.p.p.']]);
+  ['...BBB.','d.pBBBw','dppppBb','.ppppp.','p.p.p..'],
+  ['...BBB.','d.pBBBw','dppppBb','.ppppp.','.p.p.p.']]);
  defS('drone_gorger',A,[
-  ['.GaaG...','GaAaaBB.','GaaaBBwy','.pppppp.','p.p.p.p.'],
-  ['.GaaG...','GaAaaBB.','GaaaBBwy','.pppppp.','.p.p.p.p']]);
+  ['.GaaGBB.','GaAaaBBw','GaaaapBb','.pppppp.','p.p.p.p.'],
+  ['.GaaGBB.','GaAaaBBw','GaaaapBb','.pppppp.','.p.p.p.p']]);
  defS('drone_mender',A,[
-  ['h....h.','.hBBBh.','.BBwBB.','pBBBBBy','.ppppp.','p.p.p..'],
-  ['H....H.','.hBBBh.','.BBwBB.','pBBBBBy','.ppppp.','.p.p.p.']]);
+  ['h..h...','M..MBB.','.dpBBBw','dppppBb','.ppppp.','p.p.p..'],
+  ['H..H...','M..MBB.','.dpBBBw','dppppBb','.ppppp.','.p.p.p.']]);
  defS('skitter',A,[
-  ['...hh..','..MMMh.','.MMMMMy','mmmmmm.','m.m..m.'],
-  ['...hh..','..MMMh.','.MMMMMy','mmmmmm.','.m.mm..']]);
+  ['h..MM..','M.mMMMh','mmmmmmH','.mmmmb.','m.m..m.'],
+  ['h..MM..','M.mMMMh','mmmmmmH','.mmmmb.','.m.mm..']]);
  defS('skitter_razor',A,[
-  ['....hh...','..MMMMh.w','.xMMMMMyw','xmmmmmmw.','m.m..m...'],
-  ['....hh...','..MMMMh..','.xMMMMMyw','xmmmmmmww','.m.mm.m..']]);
+  ['x...MM..w','M.mxMMMhw','mmmmmmmHw','.mmmmmbw.','m.m..m...'],
+  ['x...MM...','M.mxMMMhw','mmmmmmmHw','.mmmmmbww','.m.mm.m..']]);
  defS('skitter_bloat',A,[
-  ['..GGG...','.GaAaG..','GaAaaaMy','GaaaaGMM','.GGGGmm.','m.m..m..'],
-  ['..GGG...','.GaAaG..','GaAaaaMy','GaaaaGMM','.GGGGmm.','.m.mm.m.']]);
+  ['h...MM..','M.mMMMh.','mGaAaaMH','GaAaaaGb','.GGGGmm.','m.m..m..'],
+  ['h...MM..','M.mMMMh.','mGaAaaMH','GaAaaaGb','.GGGGmm.','.m.mm.m.']]);
  defS('spitter',A,[
-  ['....MMy','....Mha','...pM..','..pMM..','.pMMMM.','pPMMMm.','.m..m..'],
-  ['....MMy','....Mha','...pM..','..pMM..','.pMMMM.','pPMMMm.','..mm...']]);
+  ['..ppPP.','...pPPq','...mMMa','.GaGMa.','GaAaGM.','mGaGMm.','.m..m..'],
+  ['..ppPP.','...pPPq','...mMMa','.GaGMa.','GaAaGM.','mGaGMm.','..mm...']]);
  defS('spitter_lancer',A,[
-  ['......w','.....Mw','....MMy','....Mha','...pM..','..pPM..','.pPMMM.','pPMMMm.','.m..m..'],
-  ['......w','.....Mw','....MMy','....Mha','...pM..','..pPM..','.pPMMM.','pPMMMm.','..mm...']]);
+  ['......w','.....w.','..ppPw.','...pPPq','...mMMa','.GaGMa.','GaAaGM.','mGaGMm.','.m..m..'],
+  ['......w','.....w.','..ppPw.','...pPPq','...mMMa','.GaGMa.','GaAaGM.','mGaGMm.','..mm...']]);
  defS('spitter_mortar',A,[
-  ['.GaG.MMy','GaAaGMha','GaaaGM..','.GGpMM..','..pMMM..','.pMMMm..','.m..m...'],
-  ['.GAG.MMy','GaAaGMha','GaaaGM..','.GGpMM..','..pMMM..','.pMMMm..','..mm....']]);
+  ['.d.d.pPP','.GaG.pPq','GaAaGMMa','GaaaGMa.','GaAaGM..','.GGGMm..','.m..m...'],
+  ['.d.d.pPP','.GAG.pPq','GaAaGMMa','GaaaGMa.','GaAaGM..','.GGGMm..','..mm....']]);
  defS('brute',A,[
-  ['......ww...','....PPPPw..','..PPqPPPP..','.PPqPPPPPMy','PPPPPPPPMMM','.MMMMMMMMh.','.mmmmmmmmm.','..mm..mm...','.mm...mm...'],
-  ['......ww...','....PPPPw..','..PPqPPPP..','.PPqPPPPPMy','PPPPPPPPMMM','.MMMMMMMMh.','.mmmmmmmmm.','...mm..mm..','...mm...mm.']]);
+  ['....d.d....','...dpdPPq..','..pPPPPPPPq','.pPPPPPPPPw','dPPPPPPPPMb','d.MMMMMMMMh','dmmmmmmmmm.','..mm..mm...','.mm...mm...'],
+  ['....d.d....','...dpdPPq..','..pPPPPPPPq','.pPPPPPPPPw','dPPPPPPPPMb','d.MMMMMMMMh','dmmmmmmmmm.','...mm..mm..','...mm...mm.']]);
  defS('brute_jugg',A,[
-  ['.....BBw....','...BBwBBw...','..BwBBBBBw..','.BBBwBBBBBMy','BBBBBBBBBMMM','bBBBBBBBBMh.','.MMMMMMMMMm.','.mmmmmmmmmm.','..mm...mm...','.mm....mm...'],
-  ['.....BBw....','...BBwBBw...','..BwBBBBBw..','.BBBwBBBBBMy','BBBBBBBBBMMM','bBBBBBBBBMh.','.MMMMMMMMMm.','.mmmmmmmmmm.','...mm...mm..','...mm....mm.']]);
+  ['.....d.d....','....dBdBBw..','..BwBBBBBBBw','.BBBwBBBBBBw','BBBBBBBBBBMb','bBBBBBBBBMh.','.MMMMMMMMMm.','.mmmmmmmmmm.','..mm...mm...','.mm....mm...'],
+  ['.....d.d....','....dBdBBw..','..BwBBBBBBBw','.BBBwBBBBBBw','BBBBBBBBBBMb','bBBBBBBBBMh.','.MMMMMMMMMm.','.mmmmmmmmmm.','...mm...mm..','...mm....mm.']]);
  defS('brute_ravager',A,[
-  ['....w..w...','....PwPw...','..PPPPPPP..','.PPqPPPPPMy','PPPPPPPPMMx','.MMMMMMMMxx','.mmmmmmmmm.','..mm..mm...','.mm...mm...'],
-  ['....w..w...','....PwPw...','..PPPPPPP..','.PPqPPPPPMy','PPPPPPPPMMx','.MMMMMMMMxx','.mmmmmmmmm.','...mm..mm..','...mm...mm.']]);
+  ['.....w..w..','....dPwPw..','..pPPPPPPPq','.pPPPPPPPPx','dPPPPPPPPMx','d.MMMMMMMxx','dmmmmmmmmm.','..mm..mm...','.mm...mm...'],
+  ['.....w..w..','....dPwPw..','..pPPPPPPPq','.pPPPPPPPPx','dPPPPPPPPMx','d.MMMMMMMxx','dmmmmmmmmm.','...mm..mm..','...mm...mm.']]);
  // queen: procedural per level
  for(let lv=1;lv<=6;lv++)defS('queen'+lv,A,[queenRows(lv,0),queenRows(lv,1)]);
 
@@ -92,6 +92,10 @@ function buildSprites(){
  defS('i_sup',A,[['.BB.','BwBB','BBGB','BGaB','.BB.']]);
  defS('i_skull',Hh,[['.uuu.','uWWWu','WsWsW','.WWW.','.W.W.']]);
  defS('i_crown',A,[['y.y.y','yyyyy','yfyfy']]);
+ // the brood crest (queen level): two hooked horns closing on a magenta eye; the aliens wear no crowns
+ defS('i_crest',A,[['q...q','P...P','Pq.qP','.qhq.','..P..']]);
+ // a VERTX rank star for the commander, upgrade and save lines (no gold crowns on anything alien)
+ defS('i_rank',A,[['..u..','.uWu.','uWWWu','.WuW.','u...u']]);
  defS('i_lock',A,[['.bbb.','b...b','BBBBB','BBoBB','BBBBB']]);
  defS('carry',A,[['.a.','aAa']]);
  defS('flag',A,[['aaa.','aAaa','aaa.','b...','b...','b...']]);
@@ -106,11 +110,11 @@ function queenRows(lv,fr){
  for(let sx=Math.floor(acx-arx+3);sx<acx+arx-1;sx+=3)for(let y=0;y<h;y++){const g=P.get(sx,y);if(g==='M'||g==='h')P.px(sx,y,'m')}
  if(lv>=2)for(let i=0;i<lv;i++)P.px(acx-arx*.5+i*2.2,acy+ary*.45,(i+fr)%2?'a':'A');
  P.ell(tx,h*.5,w*.13+.5,h*.25,['d','p','P','q'],.1);
- const hx=w*.79,hy=h*.38;P.ell(hx,hy,w*.1+1,h*.19+.5,['p','P','q','q'],0);
- P.px(hx+w*.06,hy,'y');if(lv>=3)P.px(hx+w*.06-1,hy-1,'y');
- P.px(hx+w*.1+1,hy+2,'B');P.px(hx+w*.1+2,hy+2,'w');
- const ns=Math.min(lv+1,6);for(let i=0;i<ns;i++){const bx=hx-1-i*1.6,by=hy-h*.17;P.line(bx,by,bx-1-(i>>1),Math.max(0,by-2-(i%2)-(lv>3?1:0)),i%2?'B':'w')}
- if(lv>=6){P.px(hx,0,'y');P.px(hx-2,1,'y');P.px(hx+2,1,'y')}
+ const hx=w*.79,hy=h*.38;
+ // the crest: a fan of ribbed plates spread back over the thorax (rank shows in its size), then the long dome and the jaws
+ const ns=3+(lv>>1),pvx=hx-1,pvy=hy-1,cl=w*.3+lv*.3;for(let i=0;i<ns;i++){const a=Math.PI*(1.02+.42*i/(ns-1)),ex=pvx+Math.cos(a)*cl,ey=Math.max(0,pvy+Math.sin(a)*cl*.8);
+  for(let k=0;k<3;k++)P.line(pvx,pvy+k*.6,ex+k*.4,ey+k*.7,'d');P.line(pvx,pvy,ex,ey,lv>=6?'B':'p');P.px(ex,ey,lv>=6?'w':'P')}
+ P.ell(hx,hy,w*.12+1,h*.12+.6,['d','p','P','q'],0);P.px(hx+w*.12+1,hy+1,'B');P.px(hx+w*.12,hy+1,'w');P.px(hx+w*.12-1,hy+1,'B')
  return P.rows();
 }
 function heartRows(fr){const P=new Painter(26,20);

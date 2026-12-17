@@ -10,19 +10,19 @@ function artRep(P,from,to){for(let i=0;i<P.g.length;i++)if(from.indexOf(P.g[i])>
 
 // ---------- BROOD ----------
 const ART_ROYAL_TOP=[
- '.............y.y.',
- '........w...yfyfy',
- '.....wBBBw..BBBBB',
- '...wBqPPPPB.BwBBB',
- '..BqPPPpPPPBpBBaBw',
- '.BqPPPpPPPpPBpPPBB',
- 'BqPPPpPPPpPPPBMMBw',
- 'PPPPpPPPpPPPPPMMw.',
- 'PqPPPqPPPPqPPMh...',
+ '..d.d.d...........',
+ '.dpdpdpdd.........',
+ '..pPPPddpqqqq.....',
+ '.pPPPdpPPPPPPqq...',
+ 'pPPppPPPPPPPPPPq..',
+ 'dPPPpPPPPPPPPPPBq.',
+ 'dPPPPpPPPPPPPPPBBw',
+ 'dpPPPPpPPPPPPPpBBb',
+ '.pPPPPPpPPPPPpMww.',
  '.MMhMMMhMMMhMM....',
  '.mmmmmmmmmmmmm....'];
-const ART_ROYAL=[ART_ROYAL_TOP.concat(['..mm..mm...mm.....','.mm..mm...mm......','.f...f....f.......']),
- ART_ROYAL_TOP.concat(['...mm..mm...mm....','...mm...mm..mm....','...f.....f...f....'])];
+const ART_ROYAL=[ART_ROYAL_TOP.concat(['..mm..mm...mm.....','.mm..mm...mm......','.b...b....b.......']),
+ ART_ROYAL_TOP.concat(['...mm..mm...mm....','...mm...mm..mm....','...b.....b...b....'])];
 function artBorerRows(fr){const P=artPF([
  '...pPPPp.....',
  '..pPqqPPP....',
@@ -136,13 +136,10 @@ function artQueenHi(lv,fr){const base=queenRows(lv,fr),top=lv>=8?6:0,P=artPF(Arr
  // bone mantle over the thorax
  for(let y=0;y<P.h;y++)for(let x=Math.floor(tx-w*.13);x<=tx+w*.13;x++){const g=P.get(x,y);if((g==='P'||g==='q')&&y>=top&&y<h*.42+top)P.px(x,y,(x+y)%3===0?'b':y<h*.34+top?'w':'B')}
  // gold-tipped spines along the abdomen
- for(let i=0;i<(lv>=8?4:3);i++){const x=acx-arx*.55+i*arx*.42,y=acy-ary-1;P.px(x,y+1,'B');P.px(x,y,lv>=8?'y':'w')}
+ for(let i=0;i<(lv>=8?4:3);i++){const x=acx-arx*.55+i*arx*.42,y=acy-ary-1;P.px(x,y+1,'d');P.px(x,y,'p')}
  // glowing eggs in the abdomen
  for(let i=0;i<lv-1;i++){const x=acx-arx*.6+i*2.4,y=acy-ary*.2+((i%2)?1:-1);if(P.get(x,y)!=='.')P.px(x,y,(i+fr)%2?'A':'a')}
- // gold crown on the head
- const cy=Math.max(0,Math.round(hy-h*.19-2.5)),cx=Math.round(hx);for(let i=-2;i<=2;i++){P.px(cx+i,cy+1,'f');if(i%2===0)P.px(cx+i,cy,'y')}
- if(lv>=8){P.px(cx,cy-1,'W');P.px(cx,cy+1,'x');P.px(cx-3,cy+1,'f');P.px(cx+3,cy+1,'f')}
- return P.rows()}
+  return P.rows()}
 function artSeedRows(fr){const P=new Painter(15,15);
  P.ell(7.5,7.5,7,6.6,['o','n','e','E'],.35,11);
  // facets/cracks
@@ -288,16 +285,16 @@ function artPrj(r){let p=ART_PRJ[r];if(p)return p;const S=r*2+4,o=2,ix=[],u=[],t
   let L=nx*lx+ny*ly+nz*lz;if(nz<.35&&L>.15)L+=.25;l.push(L+ART_BAYER[(y&3)*4+(x&3)]*.16)}
  return ART_PRJ[r]={S:S,ix:Int32Array.from(ix),u:Float32Array.from(u),ty:Int16Array.from(ty),l:Float32Array.from(l),rim:rim}}
 const ART_PLC=new Map(),ART_PLB={t:0,ms:0};
-function artDrawPlanet(c,x,y,r,look,seed,owner,t){r=Math.max(3,Math.round(r));look=ART_ATM[look]?look:'rock';owner=owner||'none';seed=seed|0;t=t||0;
+function artDrawPlanet(c,x,y,r,look,seed,owner,t,q){r=Math.max(3,Math.round(r));q=q||(c===ctx&&c!==wctx?UIQ:1);const r0=r;r*=q;// q: fine pixels per pixel of clook=ART_ATM[look]?look:'rock';owner=owner||'none';seed=seed|0;t=t||0;
  const key=look+'|'+seed+'|'+r+'|'+owner;let P=ART_PLC.get(key);
  if(!P){const now=performance.now();if(now-ART_PLB.t>25){ART_PLB.t=now;ART_PLB.ms=0}
   // spread texture generation over frames: past the budget, draw a plain disc this frame
-  if(ART_PLB.ms>10){const d=artDisc(r,ART_RAMP[look==='ocean'?'sea':look][3]);c.drawImage(d,Math.round(x-r),Math.round(y-r));return}
+  if(ART_PLB.ms>10){const d=artDisc(r0,ART_RAMP[look==='ocean'?'sea':look][3]);c.drawImage(d,Math.round(x-r0),Math.round(y-r0));return}
   if(ART_PLC.size>160)ART_PLC.delete(ART_PLC.keys().next().value);const pr=artPrj(r),cv=mkCv(pr.S,pr.S),cx=cv.getContext('2d');
   P={tex:artPlTex(look,seed,r,owner),pr:pr,cv:cv,cx:cx,img:cx.createImageData(pr.S,pr.S),rot:-1,crot:-1,look:look,owner:owner};ART_PLC.set(key,P);ART_PLB.ms+=performance.now()-now}
  const T=P.tex,tw=T.tw,rot=Math.floor(t*tw/120+seed*3.7)%tw,crot=Math.floor(t*tw/75+seed*1.3)%tw;
  if(rot!==P.rot||crot!==P.crot){P.rot=rot;P.crot=crot;artPlRender(P,rot,crot);P.cx.putImageData(P.img,0,0)}
- const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(P.cv,Math.round(x-r-2),Math.round(y-r-2));c.imageSmoothingEnabled=sm}
+ const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;if(q>1)c.drawImage(P.cv,Math.round(x*q-r-2)/q,Math.round(y*q-r-2)/q,P.pr.S/q,P.pr.S/q);else c.drawImage(P.cv,Math.round(x-r-2),Math.round(y-r-2));c.imageSmoothingEnabled=sm}
 function artPlRender(P,rot,crot){const T=P.tex,pr=P.pr,D=P.img.data,tw=T.tw,n=pr.ix.length,RR=ART_RRGB,CR=RR[T.iC],own=ART_OWN[P.owner],
  vein1=hex2rgb('#7cff4f'),vein0=hex2rgb('#2fa83f'),city=[hex2rgb('#4fe3ff'),hex2rgb('#c9f8ff'),hex2rgb('#1a6f8a'),hex2rgb('#4fe3ff')];
  for(let i=0;i<n;i++){const L=pr.l[i],ty=pr.ty[i],uu=pr.u[i]*tw,tx=(((Math.floor(uu+rot))%tw)+tw)%tw,j=ty*tw+tx,
@@ -316,12 +313,17 @@ function artPlRender(P,rot,crot){const T=P.tex,pr=P.pr,D=P.img.data,tw=T.tw,n=pr
 // ===================== SPACE BACKDROP =====================
 // artSpaceBg(c,x,y,w,h,t): parallax starfield + distant nebula; layers are cached per size and scroll slowly left.
 const ART_SBG={};
-function artMkSpace(w,h){const R=mulberry32(w*31+h*17),q=w*h>40000?2:1,nw=Math.ceil(w/q),nh=Math.ceil(h/q),nb=mkCv(nw,nh),nx=nb.getContext('2d'),img=nx.createImageData(nw,nh),D=img.data;
+function artMkSpace(w,h){const R=mulberry32(w*31+h*17),q=w*h>40000?2:1,nw=Math.ceil(w/q),nh=Math.ceil(h/q);
  const P1=['#04020a','#0a0414','#120720','#1c0b2e','#28103c','#36164a','#4a1f5c'].map(hex2rgb),P2=['#04020a','#040a12','#06121c','#081a28','#0c2434','#103042','#164058'].map(hex2rgb);
  const fx=Math.max(3,Math.round(w/60));
+ // the noise runs on a coarse grid; the nebula is interpolated and dithered per pixel, so it shows no blocks
+ const QV=new Float32Array(nw*nh),MV=new Float32Array(nw*nh);
  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const u=x/nw,v=y/nw*2,d=artFbm(17,u,v+.1,4,fx),m=artFbm(29,u,v+.3,3,Math.max(2,fx>>1)),dk=artFbm(41,u,v,3,fx*2),kn=artFbm(53,u,v,2,fx*3);
-  let q=Math.max(0,(d-.4)*2.5);q=q*q;if(dk>.6)q*=.45;if(kn>.64&&q>.2)q+=.25;const lv=clamp(Math.floor(q*6+ART_BAYER[(y&3)*4+(x&3)]+.5),0,6),c=(m>.55?P2:P1)[lv],o=(y*nw+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
- nx.putImageData(img,0,0);const neb=mkCv(w,h),n2=cx2d(neb);n2.drawImage(nb,0,0,nw*q,nh*q);
+  let q=Math.max(0,(d-.4)*2.5);q=q*q;if(dk>.6)q*=.45;if(kn>.64&&q>.2)q+=.25;QV[y*nw+x]=q;MV[y*nw+x]=m}
+ const neb=mkCv(w,h),n2=cx2d(neb),im2=n2.createImageData(w,h),D2=im2.data;
+ for(let y=0;y<h;y++){const fy=Math.min(nh-1.001,y/q),y0=Math.floor(fy),ty=fy-y0,y1=Math.min(nh-1,y0+1);for(let x=0;x<w;x++){const fx2=Math.min(nw-1.001,x/q),x0=Math.floor(fx2),tx=fx2-x0,x1=Math.min(nw-1,x0+1);
+  const bl=A=>(A[y0*nw+x0]*(1-tx)+A[y0*nw+x1]*tx)*(1-ty)+(A[y1*nw+x0]*(1-tx)+A[y1*nw+x1]*tx)*ty,lv=clamp(Math.floor(bl(QV)*6+ART_BAYER[(y&3)*4+(x&3)]+.5),0,6),c=(bl(MV)>.55?P2:P1)[lv],o=(y*w+x)*4;D2[o]=c[0];D2[o+1]=c[1];D2[o+2]=c[2];D2[o+3]=255}}
+ n2.putImageData(im2,0,0);
  const lay=[[w*h/55,['#232a48','#2c3456','#3a2c56'],0],[w*h/260,['#6a7598','#8f9ab8','#b07aa0','#7a9ab8'],0],[w*h/1400,['#f2f8ff','#c9f8ff','#ffe1f0'],1]].map(L=>{const cv=mkCv(w,h),x=cv.getContext('2d');
   for(let i=0;i<L[0];i++){const sx=Math.floor(R()*w),sy=Math.floor(R()*h);x.fillStyle=L[1][Math.floor(R()*L[1].length)];x.fillRect(sx,sy,1,1);
    if(L[2]&&R()<.35){x.globalAlpha=.45;x.fillRect(sx-1,sy,1,1);x.fillRect(sx+1,sy,1,1);x.fillRect(sx,sy-1,1,1);x.fillRect(sx,sy+1,1,1);x.globalAlpha=1}}return cv});
@@ -355,12 +357,13 @@ function artDisc(r,col){r=Math.max(0,Math.round(r));const k=r+col;let c=ART_DISC
  for(let y=0;y<w;y++)for(let i=0;i<w;i++){const dx=i-r,dy=y-r;if(dx*dx+dy*dy<=r*r+r*.8)x.fillRect(i,y,1,1)}return ART_DISC[k]=c}
 function artSeedstone(c,x,y,sc,t,heat,ang){const s=SPR.seedstone;if(!s)return;sc=Math.max(1,Math.round(sc||1));t=t||0;heat=clamp(heat||0,0,1);ang=ang===undefined?Math.PI/2:ang;
  const ga=c.globalAlpha,sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;const fx=Math.cos(ang),fy=Math.sin(ang),R0=(s.w-2)*.5;
- const disc=(px,py,r,col,a)=>{const d=artDisc(r,col),w=d.width;c.globalAlpha=ga*a;c.drawImage(d,Math.round(px/sc-w/2)*sc,Math.round(py/sc-w/2)*sc,w*sc,w*sc)};
+ const hw=c===ctx&&typeof hwDiscSpr==='function'&&hwOn();// hi-bit: the heat discs painted at the screen's own resolution (01g)
+ const disc=(px,py,r,col,a)=>{c.globalAlpha=ga*a;if(hw){const d=hwDiscSpr(r*sc,col);c.drawImage(d,hiR(px-d.lw/2),hiR(py-d.lh/2),d.lw,d.lh);return}const d=artDisc(r,col),w=d.width;c.drawImage(d,Math.round(px/sc-w/2)*sc,Math.round(py/sc-w/2)*sc,w*sc,w*sc)};
  if(heat>0){const n=12,len=R0*(2.5+heat*4.5),hot=['#fff1cc','#ffe14d','#ffc23d','#ff7a1a','#a33a10'];
   for(let pass=0;pass<2;pass++)for(let i=n;i>=0;i--){const f=i/n,wob=Math.sin(t*19+i*1.7)*f*1.2,d=R0*.3+f*len,px=x-fx*d*sc-fy*wob*sc,py=y-fy*d*sc+fx*wob*sc;
    const r=R0*(pass?.75:1.05)*(1-f*.72),col=pass?hot[Math.min(4,Math.floor(f*4.2))]:hot[Math.min(4,3+Math.floor(f*2))];disc(px,py,r,col,heat*(pass?1-f*.7:.75*(1-f*.5)))}
   disc(x+fx*sc,y+fy*sc,R0+1,'#ffc23d',heat*.7)}
- c.globalAlpha=ga;const fr=((t*3)|0)%s.f.length,hd=c===ctx&&hdOn();c.drawImage(hd?hdS(s,fr,false,false):s.f[fr],hd?x-s.w*sc/2:Math.round(x/sc-s.w/2)*sc,hd?y-s.h*sc/2:Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);
+ c.globalAlpha=ga;const fr=((t*3)|0)%s.f.length,hd=c===ctx&&hdOn();if(c===ctx&&typeof hiOn==='function'&&hiOn(s))c.drawImage(hiS(s,fr,false,false),hiR(x-s.w*sc/2),hiR(y-s.h*sc/2),s.w*sc,s.h*sc);else c.drawImage(hd?hdS(s,fr,false,false):s.f[fr],hd?x-s.w*sc/2:Math.round(x/sc-s.w/2)*sc,hd?y-s.h*sc/2:Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);
  if(heat>.25){c.globalAlpha=ga*(heat-.25)*.55;c.globalCompositeOperation='lighter';const hc=s.hot||(s.hot=tintC(s.f[0],'#ff7a1a'));
   c.save();c.beginPath();c.arc(x+fx*R0*sc*.9,y+fy*R0*sc*.9,R0*sc*1.15,0,TAU);c.clip();c.drawImage(hc,Math.round(x/sc-s.w/2)*sc,Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);c.restore();c.globalCompositeOperation='source-over'}
  c.globalAlpha=ga;c.imageSmoothingEnabled=sm}

@@ -28,7 +28,7 @@
 //   vxPlaceWhy(type,x,y,pod)->''|reason  all placement rules (edge, creep, pools, rocks, fungus, buildings, CP/zone rules)
 //   hCanBuild(type,x,y,pod)->bool  = !vxPlaceWhy   (pod=1: an orbital turret pod, ignores the CP radius)
 //   vxCanPlaceCP(x,y)->bool        a command post fits: inside a cleared zone and >= 200 px from the hive heart
-//   vxInCPRange(x,y)->cp|null      the finished command post whose build radius (70 px) covers x,y
+//   vxInCPRange(x,y)->cp|null      the finished command post whose build radius (vxCPR(cp): 80 px, 07h_build.js) covers x,y
 //   vxCanBuildAt(type,x,y)->bool   only the CP/zone part of the rules
 //   hFindSpot(type,x,y,pod)->[x,y]|null  nearest valid spot (spiral search)
 //   vxFindZoneSpot(x,y,minHeart)->[x,y]|null  nearest spot where a zone can start and a CP could stand later
@@ -37,7 +37,7 @@
 //   vxWallLine(x1,y1,x2,y2,o)->[[x,y,o],...]  axis-aligned cells from cell(x1,y1) toward x2,y2 (max 16; one cell uses o)
 //   vxLayFence(x1,y1,x2,y2,eng,o)->n  pay 15 CR per segment and lay that fence line on its valid cells. Returns n placed.
 //   a gate is vxBuildAt('gate',x,y,eng,o): 40 CR, VERTX walks through, the brood is blocked and has to break it.
-// Combat: vxAura(e)->{dmg,hp} FIELD LINK (+5% damage, +5% health for VERTX units within 70 px of a finished CP);
+// Combat: vxAura(e)->{dmg,hp} FIELD LINK (+5% damage, +5% health for VERTX units within a finished CP's range vxCPR);
 //   vxArc(e,t,dmg) arc trooper chain lightning (3 jumps within 18 px, 70% per jump, hits air);
 //   vxWallBlock(e) a brood unit stuck against a fence/gate attacks it.
 // Hooks called by shared code: vxInit, vxUpdate, wallPush (physics), vxDrawGround/vxDrawTop/vxDrawWall (render),
@@ -71,7 +71,7 @@ const HHINTS=['KILL THE HIVE HEART AND THE QUEEN TO WIN.','SEND A RAIDER TO SCOU
  'ARC TROOPERS CHAIN LIGHTNING THROUGH SWARMS.','TAP SHIP TO BUY TROOPS AND DROP THEM IN.','SEVERAL DROPSHIPS CAN FLY AT ONCE.','CPS EARN CREDITS. BOARD FUNDING RUNS OUT.',
  'A DEAD QUEEN IS REBORN IN 75 SECONDS.','SNIPERS SHRED BRUTES. FLAMERS MELT SWARMS.','SPACE PAUSES THE BATTLE SO YOU CAN PLAN.'];
 // clearing zones / command posts / walls
-const VXZR=40,VXZCREEP=30,VXZT=25,VXZMAX=3,VXZIDLE=240,VXCPR=70,VXCPHEART=200,VXWMAX=16,VXARCR=18;
+const VXZR=40,VXZCREEP=30,VXZT=25,VXZMAX=3,VXZIDLE=240,VXCPR=80,VXCPHEART=200,VXWMAX=16,VXARCR=18;
 const VXNEEDCP={turret:1,outpost:1,pylon:1,fence:1,gate:1};
 function hDefault(){return{cr:0,tech:1,arm:{wpn:0,arm:0,med:0},cd:{strike:0,pod:0,medevac:0,drop:0,stim:0},man:[],inc:0,hitT:-99,fundT:0,lz:null,intel:null,seen:0,zones:[],zid:0,brief:0,dsMax:3}}
 function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k]!==undefined)d[k]=o[k];for(const k in o)if(d[k]===undefined)d[k]=o[k];d.arm=Object.assign(hDefault().arm,o.arm||{});d.cd=Object.assign(hDefault().cd,o.cd||{});if(!Array.isArray(d.man))d.man=[];if(!Array.isArray(d.zones))d.zones=[];return d}
@@ -81,7 +81,7 @@ function hLoadState(o){const d=hDefault();if(!o)return d;for(const k in d)if(o[k
 const VXU={G:null,cps:[],t:0,g:0,ft:0,warnT:-99};
 function vxCache(){if(VXU.G!==G){VXU.G=G;VXU.cps.length=0;VXU.t=0;VXU.g=0;VXU.warnT=-99}}
 // vxInit(): newMatch, after the map and both starting forces exist (not on load). Applies the VERTX perks of G.perks[1].
-function vxInit(){vxCache();const hs=G.h,pk=G.perks[1]||{};if(!Array.isArray(hs.zones))hs.zones=[];hs.dsMax=vxDsMax();
+function vxInit(){vxCache();typeof elInit==='function'&&elInit();const hs=G.h,pk=G.perks[1]||{};if(!Array.isArray(hs.zones))hs.zones=[];hs.dsMax=vxDsMax();
  if(pk.armory){hs.arm.wpn=Math.min(3,hs.arm.wpn+(pk.armory|0));recalcEff();hApplyHp()}}
 // vxUpdate(dt): every battle tick, after vxCore. Clearing zones, gate states, the CP cache, bolts, the VERTX briefing.
 function vxUpdate(dt){vxCache();const hs=G.h;if(!Array.isArray(hs.zones))hs.zones=[];
@@ -89,7 +89,8 @@ function vxUpdate(dt){vxCache();const hs=G.h;if(!Array.isArray(hs.zones))hs.zone
  VXU.g-=dt;if(VXU.g<=0){VXU.g=.2;vxGateTick()}
  for(const b of VXB)if(b.t>0)b.t-=dt;
  if(!G.pre)vxZoneFx();
- if(G.pt===1&&!G.pre&&G.vxOn&&!G.bot)vxBrief(dt)}
+ if(G.pt===1&&!G.pre&&G.vxOn&&!G.bot)vxBrief(dt);
+ if(typeof bldTick==='function')bldTick(dt);if(typeof watchTick==='function')watchTick(dt)}
 function vxCPCache(){const l=VXU.cps;l.length=0;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp)l.push(e)}
 // the lore briefing for the VERTX player, a few toasts after taking command
 function vxBrief(dt){const hs=G.h;if(hs.brief>=4)return;hs.briefT=(hs.briefT||0)-dt;if(hs.briefT>0)return;hs.briefT=3.2;
@@ -98,15 +99,15 @@ function vxBrief(dt){const hs=G.h;if(hs.brief>=4)return;hs.briefT=(hs.briefT||0)
 
 // ---------- FIELD LINK aura ----------
 const VXAURA1={dmg:1,hp:1},VXAURA2={dmg:1.05,hp:1.05};
-// vxAura(e): damage / max-hp multipliers for a VERTX unit: +5% each within 70 px of a finished command post. Shared objects.
-function vxAura(e){if(e.t!==1||e.d.bld||e.sp||VXU.G!==G)return VXAURA1;const l=VXU.cps,r2=VXCPR*VXCPR;
- for(let i=0;i<l.length;i++){const c=l[i];if(!c.dead&&dd(e.x,e.y,c.x,c.y)<r2)return VXAURA2}return VXAURA1}
+// vxAura(e): damage / max-hp multipliers for a VERTX unit: +5% each within a finished command post's range. Shared objects.
+function vxAura(e){if(e.t!==1||e.d.bld||e.sp||VXU.G!==G)return VXAURA1;const l=VXU.cps;
+ for(let i=0;i<l.length;i++){const c=l[i],r=vxCPR(c);if(!c.dead&&dd(e.x,e.y,c.x,c.y)<r*r)return VXAURA2}return VXAURA1}
 
 // ---------- clearing ----------
 // an armed VERTX ground unit that counts for clearing (not engineers, medics, fliers or buildings)
 function vxArmed(e){return e.t===1&&!e.dead&&!e.d.bld&&!e.d.fly&&!e.sp&&!e.s.noatk&&e.type!=='engineer'&&e.type!=='dropship'&&e.type!=='probe'}
 // is there brood creep within r px of x,y (sampled rings)
-function vxCreepNear(x,y,r){if(onCreep(x,y))return true;for(let k=1;k<=3;k++){const rr2=r*k/3,n=6+k*4;for(let i=0;i<n;i++){const a=i/n*TAU;if(onCreep(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2))return true}}return false}
+function vxCreepNear(x,y,r){const oc=typeof elHardCreep==='function'?elHardCreep:onCreep;if(oc(x,y))return true;for(let k=1;k<=3;k++){const rr2=r*k/3,n=6+k*4;for(let i=0;i<n;i++){const a=i/n*TAU;if(oc(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2))return true}}return false}
 function vxClearWhy(x,y){if(x<12||y<12||x>WW-12||y>WH-12)return'TOO CLOSE TO THE MAP EDGE';if(vxCreepNear(x,y,VXZCREEP))return'TOO CLOSE TO THE CREEP';return''}
 function vxZoneAt(x,y,done){const Z=G.h.zones;let b=null,bs=1e18;if(!Z)return null;for(const z of Z){if(done&&z.p<1)continue;const s=dd(x,y,z.x,z.y);if(s<=z.r*z.r&&s<bs){bs=s;b=z}}return b}
 function vxClearStart(units,x,y){const hs=G.h;x=Math.round(x);y=Math.round(y);let z=vxZoneAt(x,y);
@@ -139,11 +140,12 @@ function vxFindZoneSpot(x,y,minHeart){const h=G.heart,mh=(minHeart||VXCPHEART+15
  x=Math.round(x);y=Math.round(y);if(ok(x,y))return[x,y];for(let rad=10;rad<200;rad+=10)for(let a=0;a<TAU;a+=.4){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);if(ok(px,py))return[px,py]}return null}
 
 // ---------- placement rules ----------
-function vxInCPRange(x,y){const r2=VXCPR*VXCPR;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp&&dd(x,y,e.x,e.y)<r2)return e;return null}
+function vxInCPRange(x,y){for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1&&!e.sp){const r=vxCPR(e);if(dd(x,y,e.x,e.y)<r*r)return e}return null}
 // the command-post / cleared-zone part of the VERTX placement rules ('' = allowed)
-function vxRuleWhy(type,x,y){if(type==='hq'){const h=G.heart;if(h&&!h.dead&&dd(x,y,h.x,h.y)<VXCPHEART*VXCPHEART)return'TOO CLOSE TO THE HIVE';
-  const z=vxZoneAt(x,y,1);if(!z||dd(x,y,z.x,z.y)>(z.r-8)*(z.r-8))return'NEEDS CLEARED GROUND';return''}
- if(VXNEEDCP[type]&&!vxInCPRange(x,y))return'OUTSIDE COMMAND POST RANGE';return''}
+function vxRuleWhy(type,x,y){if(typeof watchRuleWhy==='function'){const w=watchRuleWhy(type,x,y);if(w!==null)return w}// 07j: watch towers, MK II rings, forward outposts
+ if(type==='hq'){const h=G.heart;if(h&&!h.dead&&dd(x,y,h.x,h.y)<VXCPHEART*VXCPHEART)return'TOO CLOSE TO THE HIVE';
+  const z=vxZoneAt(x,y,1);if((!z||dd(x,y,z.x,z.y)>(z.r-8)*(z.r-8))&&!(typeof eliteBuildAny==='function'&&eliteBuildAny()))return'NEEDS CLEARED GROUND';return''}
+ if(VXNEEDCP[type]&&!vxInCPRange(x,y)&&!(typeof eliteBuildAny==='function'&&eliteBuildAny()))return'OUTSIDE COMMAND POST RANGE';return''}
 function vxCanBuildAt(type,x,y){return!vxRuleWhy(type,x,y)}
 function vxCanPlaceCP(x,y){return!vxPlaceWhy('hq',x,y)}
 function vxPlaceWhy(type,x,y,pod){const d=DEF[type];if(!d)return'UNKNOWN';if(d.wall)return vxWallWhy(type,x,y);const r=d.r;
@@ -162,7 +164,7 @@ function hFindSpot(type,x,y,pod){x=Math.round(x);y=Math.round(y);if(hCanBuild(ty
 // ---------- walls (fences + gates) ----------
 function vxWallCell(x,y){const cx=clamp((x/PG)|0,0,PGW-1),cy=clamp((y/PG)|0,0,PGH-1);return[cx*PG+PG/2,cy*PG+PG/2]}
 function vxWallWhy(type,x,y){const c=vxWallCell(x,y),cx=c[0],cy=c[1];if(cx<8||cy<8||cx>WW-8||cy>WH-8)return'TOO CLOSE TO THE MAP EDGE';
- if(!vxInCPRange(cx,cy))return'OUTSIDE COMMAND POST RANGE';
+ if(!vxInCPRange(cx,cy)&&!(typeof eliteBuildAny==='function'&&eliteBuildAny())&&!(typeof watchRing==='function'&&watchRing(cx,cy)))return'OUTSIDE COMMAND POST RANGE';
  if(onCreep(cx,cy)||onCreep(cx-3,cy)||onCreep(cx+3,cy)||onCreep(cx,cy-3)||onCreep(cx,cy+3))return'ON THE CREEP';
  if(inPool(cx,cy))return'IN AN ACID POOL';if(BLK[((cy/PG)|0)*PGW+((cx/PG)|0)])return'BLOCKED BY ROCKS';
  for(const n of G.fungus)if(dd(cx,cy,n.x,n.y)<64)return'ON A FUNGUS PATCH';
@@ -211,7 +213,7 @@ function vxArcNext(e,x,y,n){const h=GHEAD[1-e.t],R=VXARCR+6;let b=null,bs=1e18;
 function hLoad(){let n=0;for(const c of G.h.man)n+=HLOAD[c]||1;return n}
 function hPop(){let n=0;for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;if(e.type==='dropship'){if(e.cargo)for(const c of e.cargo)n+=HLOAD[c]||1;continue}
   if(e.d.bld||e.type==='probe'||e.type==='mother'||e.type==='aegis'||e.type==='warhawk')continue;n+=HLOAD[e.type]||1}return n+hLoad()}
-function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))}
+function hCap(){return Math.min(70,20+6*liveBlds('outpost').length+5*(G.h.tech-1))+(typeof frontCap==='function'?frontCap(1):0)}
 // (the mothership and aegis keep their own max hp: the space layer sets it from msMaxHp())
 function hApplyHp(){for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld||e.type==='mother'||e.type==='aegis')continue;const r=e.hp/e.mhp;e.s=EFF[e.type]||e.d;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp)}}
 
@@ -250,7 +252,7 @@ function hDragEnd(sx,sy){hDragMove(sx,sy);hPlaceCheck();sfx('ui')}
 // ---------- building ----------
 // the engineers that get an order: the selected ones, else the nearest free one (null if VERTX has no engineer)
 function hEngFor(x,y){let eng=SEL.filter(e=>!e.dead&&e.type==='engineer');
- if(!eng.length){let b=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.type==='engineer'&&!e.sp){const s=dd(e.x,e.y,x,y)+(e.site&&!e.site.dead&&e.site.prog<1?1e6:0);if(s<bs){bs=s;b=e}}if(b)eng=[b]}
+ if(!eng.length){let b=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.type==='engineer'&&!e.sp&&!e.hid){const s=dd(e.x,e.y,x,y)+(e.site&&!e.site.dead&&e.site.prog<1?1e6:0);if(s<bs){bs=s;b=e}}if(b)eng=[b]}
  return eng.length?eng:null}
 // start a VERTX building at x,y: pays, spawns the site and sends engineers (eng: list; default = selected engineers, else the nearest one)
 function hStartBuild(type,x,y,eng){const b0=HBLD[type],hs=G.h;
@@ -275,7 +277,8 @@ function hPick(type){const b0=HBLD[type],hs=G.h;
  if(type==='hq'&&!G.h.zones.some(z=>z.p>=1))toast('CLEAR GROUND FIRST: SELECT TROOPS, TAP CLEAR',UIC.wa);
  else if(VXNEEDCP[type]&&!vxHQ())toast('BUILD A COMMAND POST FIRST',UIC.wa);
  let ox=s2wx(L.viewR/2),oy=s2wy((L.viewT+L.viewB)/2);const en=SEL.find(e=>!e.dead&&e.type==='engineer');if(en&&inView(en,-2)){ox=en.x;oy=en.y-14}
- if(type==='hq'){const z=G.h.zones.filter(q=>q.p>=1);let b=null,bs=1e18;for(const q of z){const s=dd(q.x,q.y,ox,oy);if(s<bs&&hFindSpot('hq',q.x,q.y)){bs=s;b=q}}if(b){ox=b.x;oy=b.y}}
+ if(type==='watch'&&typeof watchPickSpot==='function'){const p=watchPickSpot(ox,oy);if(p){ox=p[0];oy=p[1]}}
+ else if(type==='hq'){const z=G.h.zones.filter(q=>q.p>=1);let b=null,bs=1e18;for(const q of z){const s=dd(q.x,q.y,ox,oy);if(s<bs&&hFindSpot('hq',q.x,q.y)){bs=s;b=q}}if(b){ox=b.x;oy=b.y}}
  else if(VXNEEDCP[type]&&!vxInCPRange(ox,oy)){const c=vxHQ();if(c){ox=c.x;oy=c.y+c.r+(DEF[type].wall?24:14)}}
  const sp=hFindSpot(type,ox,oy);UI.place=type;UI.wb=null;if(UI.wo===undefined)UI.wo=0;
  if(sp){UI.px=sp[0];UI.py=sp[1];if(!inView({x:sp[0],y:sp[1]},-10))centerOn(sp[0],sp[1])}else{const c=DEF[type].wall?vxWallCell(ox,oy):[Math.round(ox),Math.round(oy)];UI.px=c[0];UI.py=c[1]}
@@ -301,7 +304,7 @@ function hOrb(k){const o=HORB[k],hs=G.h;
 function hFire(){if(UI.strike===3){hPurge();return}if(UI.strike===4){hLaunch(UI.ax,UI.ay);return}const k=UI.strike===1?'strike':'pod',o=HORB[k],hs=G.h;
  if(!UI.sok){toast('PODS NEED CLEAR GROUND OFF THE CREEP',UIC.wa);sfx('err');return}
  if(hs.cr<o.cost||hs.cd[k]>0){toast('NEED '+o.cost+' CREDITS',UIC.wa);sfx('err');return}
- const x=UI.ax,y=UI.ay;UI.strike=0;vxOrb(k,x,y);sfx('beam')}
+ const x=UI.ax,y=UI.ay;if(y>UGB){toast('NO ORBITAL SUPPORT UNDERGROUND',UIC.wa);sfx('err');return}UI.strike=0;vxOrb(k,x,y);sfx('beam')}
 // ---------- clearing orders (player) ----------
 function hClearUnits(){return SEL.filter(vxArmed)}
 // CLEAR: aim the purge zone (starts at the group centre; tap the map to move it; PURGE confirms)
@@ -318,7 +321,7 @@ function hPurge(){const us=hClearUnits(),x=UI.ax,y=UI.ay,ex=vxZoneAt(x,y);
 function hAct(a,arg,lng,tap2){const hs=G.h;
  switch(a){
  case'army':case'hsel':{const eng=a==='hsel'&&arg!=='army';if(tap2&&SEL.length){const c=centroid(SEL);if(c)centerOn(c[0],c[1]);return true}
-  const l=ENTS.filter(e=>eng?(!e.dead&&e.type==='engineer'&&!e.sp):isArmy(e));if(!l.length){toast(eng?'NO ENGINEERS - ORDER ONE FROM THE SHIP':'NO TROOPS - ORDER SOME FROM THE SHIP',UIC.wa);sfx('err');return true}selectOnly(l);sfx('sel');return true}
+  const l=ENTS.filter(e=>eng?(!e.dead&&e.type==='engineer'&&!e.sp&&!e.hid):isArmy(e));if(!l.length){toast(eng?'NO ENGINEERS - ORDER ONE FROM THE SHIP':'NO TROOPS - ORDER SOME FROM THE SHIP',UIC.wa);sfx('err');return true}selectOnly(l);sfx('sel');return true}
  case'hive':{const h=G.heart;if(h&&!h.dead)centerOn(h.x,h.y);sfx('ui');return true}
  case'hq':{const c=vxHQ(),z=hs.lz;if(c){const all=liveBlds('hq');let n=c;if(tap2&&all.length>1){const i=all.indexOf(UI.hqC);n=all[(i+1)%all.length]}UI.hqC=n;centerOn(n.x,n.y);selectOnly([n])}else if(z)centerOn(z.x,z.y);sfx('ui');return true}
  case'queen':return hAct('hq');
@@ -353,7 +356,7 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
  case'wrot':if(UI.place&&DEF[UI.place].wall){UI.wo=UI.wo?0:1;UI.wb=null;hPlaceCheck();sfx('ui')}return true;
  case'bok':if(UI.place&&DEF[UI.place].wall){hLayWall();return true}if(UI.place&&hStartBuild(UI.place,UI.px,UI.py)){UI.place='';UI.menu=''}return true;
  case'retreat':{const c=vxHQ(),z=hs.lz;if(c||z){const keep=SEL.slice();if(c)cmdMove(c.x,c.y+c.r+14,'move');else cmdMove(z.x,z.y,'move');selectOnly(keep)}return true}
- case'build':{if(!SEL.some(e=>!e.dead&&e.type==='engineer')){const l=ENTS.filter(e=>!e.dead&&e.type==='engineer'&&!e.sp);if(l.length)selectOnly(l)}UI.menu=UI.menu==='build'?'':'build';UI.place='';UI.strike=0;sfx('ui');return true}
+ case'build':{if(!SEL.some(e=>!e.dead&&e.type==='engineer')){const l=ENTS.filter(e=>!e.dead&&e.type==='engineer'&&!e.sp&&!e.hid);if(l.length)selectOnly(l)}UI.menu=UI.menu==='build'?'':'build';UI.place='';UI.strike=0;sfx('ui');return true}
  case'egg':case'scream':case'frenzy':case'evolve':case'larva':case'drone':case'call':case'morph':case'gather':return true}
  return false}
 
@@ -369,7 +372,7 @@ function hHUD(){const hs=G.h,y=L.top,bh=L.btnH;hudBar();const x0=3+SAFE.l,ty=y+3
  // status strip: mothership | hive heart | queen
  const m=G.ms,h=G.heart,q=G.queen,qy=L.hudB+3,qx=3+SAFE.l,hw=34,pw=hw*3+14;panel(qx,qy,pw,14,'rgba(6,12,22,.85)',UIC.bd);
  const cell=(cx,lb,col,f,hit,alt)=>{txt(lb,cx,qy+2,col);if(f===null){txt(alt,cx,qy+8,UIC.ac);return}txt(Math.ceil(f*100)+'',cx+hw,qy+2,UIC.dim,1,2);
-  ctx.fillStyle='#10131f';ctx.fillRect(cx,qy+9,hw,3);ctx.fillStyle=hit?'#fff':f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(cx,qy+9,Math.ceil(hw*f),3)};
+  uiBar(cx,qy+9,hw,3,f,hit?'#fff':f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#10131f',7)};
  let cx=qx+2;cell(cx,'MS','#4fe3ff',m&&!m.dead?m.hp/m.mhp:null,m&&m.fl>0,'-');
  cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'HIVE','#ff8fd0',h&&!h.dead?h.hp/h.mhp:null,h&&h.fl>0,'ASH');
  cx+=hw+5;ctx.fillStyle='#1f2a44';ctx.fillRect(cx-3,qy+2,1,10);cell(cx,'QUEEN','#ffe14d',q&&!q.dead?q.hp/q.mhp:null,q&&q.fl>0,G.qT>0?'IN '+Math.ceil(G.qT)+'S':'DEAD');
@@ -420,13 +423,13 @@ function hqRows(fr){const P=new Painter(22,18);
  P.ell(7,3,2.6,1.1,['t','T','u','W'],0);P.line(7,4,7,4,'t');P.px(7,2,fr?'C':'k');
  P.px(12,1,'C');P.px(13,1,'C');P.px(12,2,'k');P.px(13,2,'c');P.line(11,1,11,4,'u');
  return P.rows()}
-function drawHQ(e,x,y,t,wh){dS('hq',((t*2+e.id)|0)%2,x,y,false,wh);
+function drawHQ(e,x,y,t,wh){if((e.lvl|0)>=2&&typeof bldDrawCP==='function'){bldDrawCP(e,x,y,t,wh);return}dS('hq',typeof hbFr==='function'?hbFr('hq',((t*2+e.id)|0)%2,t,e.id):((t*2+e.id)|0)%2,x,y,false,wh);
  if(((t*2)|0)%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;const g=glowSpr(3,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x+4-gw/2),rnd(y-18-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 // fences and gates (world draw; x,y = the cell centre in view coordinates)
 function vxWallSpr(e){const v=e.wo===1;return e.d.gate?(v?(e.gop?'gate_ov':'gate_cv'):(e.gop?'gate_o':'gate_c')):(v?'fence_v':'fence_h')}
 function vxDrawWall(e,x,y,t,wh){const nm=vxWallSpr(e),s=SPR[nm];if(!s)return;const fy=y+Math.ceil(s.h/2)-1;
- if(e.prog<1){ctx.globalAlpha=.3+.5*e.prog;dS(nm,0,x,fy,false,wh);ctx.globalAlpha=1;if(((t*5+e.id)|0)%3===0){ctx.fillStyle='#4fe3ff';ctx.fillRect(rnd(x+rr(-3,3)),rnd(y+rr(-3,2)),1,1)}return}
- dS(nm,0,x,fy,false,wh)}
+ if(e.prog<1){if(typeof hbSite==='function'&&hbSite(e,nm,x,fy,t,wh))return;ctx.globalAlpha=.3+.5*e.prog;dS(nm,0,x,fy,false,wh);ctx.globalAlpha=1;if(((t*5+e.id)|0)%3===0){ctx.fillStyle='#4fe3ff';ctx.fillRect(rnd(x+rr(-3,3)),rnd(y+rr(-3,2)),1,1)}return}
+ dS(nm,0,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,nm,x,fy,t)}
 
 // ---------- world overlays: zones, command post radius, previews, lightning ----------
 let vxScorch=null;
@@ -449,11 +452,12 @@ function vxDrawGround(cx,cy){const Z=G.h&&G.h.zones;if(!Z)return;const sc=vxScor
    ctx.fillRect(hd?px-s/2:px|0,hd?py-s/2:py|0,s,s)}
   for(let k=0;k<6;k++){const a=k/6*TAU+.3,px=Math.round(x+Math.cos(a)*(r-3)),py=Math.round(y+Math.sin(a)*(r-3));ctx.fillStyle='#463452';ctx.fillRect(px-1,py-2,2,3);ctx.fillStyle=z.s===1&&((t*4+k)|0)%2?'#ff3b4a':'#7a1a30';ctx.fillRect(px-1,py-3,1,1)}}
  // command post build radius (FIELD LINK): faint, bright while placing a building that needs it or with a CP selected
- for(const e of ENTS){if(e.dead||e.type!=='hq'||e.prog<1||e.sp)continue;const x=e.x-cx,y=e.y-cy;if(x<VX0-VXCPR||x>VX1+VXCPR||y<VY0-VXCPR||y>VY1+VXCPR)continue;
-  const hi=(placing&&VXNEEDCP[UI.place])||e.sel;ctx.globalAlpha=hi?.75:.22;ctx.fillStyle=hi?'#4fe3ff':'#1a6f8a';vxDots(x,y,VXCPR,hi?3:5,hi?t*.15:0);ctx.globalAlpha=1}
- if(placing&&UI.place==='hq'){const h=G.heart;if(h&&!h.dead){ctx.globalAlpha=.55;ctx.fillStyle='#ff3b4a';vxDots(h.x-cx,h.y-cy,VXCPHEART,6,0);ctx.globalAlpha=1}}}
+ for(const e of ENTS){if(e.dead||e.type!=='hq'||e.prog<1||e.sp)continue;const x=e.x-cx,y=e.y-cy,R=vxCPR(e);if(x<VX0-R||x>VX1+R||y<VY0-R||y>VY1+R)continue;
+  const hi=(placing&&VXNEEDCP[UI.place])||e.sel;ctx.globalAlpha=hi?.75:.22;ctx.fillStyle=hi?'#4fe3ff':'#1a6f8a';vxDots(x,y,R,hi?3:5,hi?t*.15:0);ctx.globalAlpha=1}
+ if(placing&&UI.place==='hq'){const h=G.heart;if(h&&!h.dead){ctx.globalAlpha=.55;ctx.fillStyle='#ff3b4a';vxDots(h.x-cx,h.y-cy,VXCPHEART,6,0);ctx.globalAlpha=1}}
+ if(typeof watchDrawGround==='function')watchDrawGround(cx,cy)}
 // over units: lightning, the clear aim ring, the fence/gate placement preview
-function vxDrawTop(cx,cy){const hd=hdOn();
+function vxDrawTop(cx,cy){const hd=hdOn();if(typeof bldDrawTop==='function')bldDrawTop(cx,cy);
  const vt=fogView();for(const b of VXB){if(b.t<=0||(vt===0&&!fogSees(0,b.x0,b.y0)&&!fogSees(0,b.x1,b.y1)))continue;const R=mulberry32(b.s+((NOW*30)|0)),n=4,dx=b.x1-b.x0,dy=b.y1-b.y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;let px=b.x0-cx,py=b.y0-cy;
   const a=Math.min(1,b.t/.22*1.5);ctx.globalAlpha=a*.8;ctx.globalCompositeOperation='lighter';const g=glowSpr(6,'#4fe3ff'),gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(b.x1-cx-gw/2),rnd(b.y1-cy-gh/2));ctx.globalCompositeOperation='source-over';
   ctx.globalAlpha=a;for(let i=1;i<=n;i++){const f=i/n,j=i<n?(R()-.5)*Math.min(6,L*.3):0,qx=b.x0+dx*f+nx*j-cx,qy=b.y0+dy*f+ny*j-cy;ctx.fillStyle='#4fe3ff';lineDraw(px,py+1,qx,qy+1);lineDraw(px+1,py,qx+1,qy);ctx.fillStyle=i%2?'#ffffff':'#c9f8ff';lineDraw(px,py,qx,qy);px=qx;py=qy}
@@ -517,7 +521,7 @@ function hTroopCard(){const u=UI.hInfoU;if(!u||!DEF[u]||(UI.shipTab||'drop')!=='
  const w=Math.min(W-SAFE.l-SAFE.r-16,230),x=((W-w)>>1)+((SAFE.l-SAFE.r)>>1),dl=wrap(r[1],w-12),st=[['HEALTH',''+d.hp]];
  if(d.heal)st.push(['HEALS',d.heal+' EVERY '+d.cd+'S']);else if(d.dmg)st.push(['DAMAGE',d.dmg+' EVERY '+d.cd+'S'+(d.chain?' - CHAINS':d.spl?' - SPLASH':d.flame?' - BURNS':'')]);
  if(d.rng)st.push(['RANGE',''+d.rng]);st.push(['SPEED',''+d.spd]);if(d.ar)st.push(['ARMOR',''+d.ar]);
- const tags=[d.air||d.fly?'HITS FLYERS':'GROUND ONLY',d.fly?'FLIES':'',d.vsBig?'BONUS VS BIG':'',HLOAD[u]?'3 SEATS':'1 SEAT'].filter(Boolean).join(' - ');
+ const tags=[d.cap&&d.noatk?'NO GUN':d.air||d.fly?'HITS FLYERS':'GROUND ONLY',d.fly?'FLIES':'',d.vsBig?'BONUS VS BIG':'',d.cap?'CARRIES '+d.cap:'',HLOAD[u]?HLOAD[u]+' SEATS':'1 SEAT'].filter(Boolean).join(' - ');
  const sp=SPR[u],f=sp?sp.f[0]:null,k=f?Math.max(2,Math.min(4,Math.floor(28/Math.max(f.width,f.height)))):1,ih=f?f.height*k:0,h=Math.max(ih,24)+10+st.length*7+12+dl.length*7+bH()+16,y=Math.max(L.top+4,(H-h)>>1);
  panel(x,y,w,h,'#0c1020','#4fe3ff');let yy=y+6;if(f)ctx.drawImage(f,x+8,yy+((Math.max(ih,24)-ih)>>1),f.width*k,f.height*k);
  const tx=x+8+(f?f.width*k+8:0);txt(d.nm,tx,yy+2,'#4fe3ff',tw(d.nm,2)<=x+w-tx-4?2:1);txt(r[0],tx,yy+15,UIC.wa);txt(lock?'NEEDS '+HTECH[HUTECH[u]-1].nm:HCOST[u]+' CREDITS',tx,yy+23,lock?UIC.wa:UIC.tx);
@@ -571,7 +575,7 @@ function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:
  // 4. defences around finished command posts: a fence line with a gate facing the hive, then turrets / outposts / a pylon
  if(idle.length)for(const c of cps){if(c.prog<1)continue;
   if(!c.bw&&heart){if(hs.cr>=9*HBLD.fence.cost+HBLD.gate.cost){c.bw=1;hBotWall(c,heart,idle)}break}
-  const nt=ENTS.filter(o=>!o.dead&&o.type==='turret'&&dd(o.x,o.y,c.x,c.y)<VXCPR*VXCPR).length,no=countType('outpost',1);let t=null;
+  const nt=ENTS.filter(o=>!o.dead&&o.type==='turret'&&dd(o.x,o.y,c.x,c.y)<vxCPR(c)*vxCPR(c)).length,no=countType('outpost',1);let t=null;
   if(hs.tech>=2&&no<Math.min(3,ncp+1)&&hs.cr>=HBLD.outpost.cost+60+res)t='outpost';else if(nt<2&&hs.cr>=HBLD.turret.cost+50+res)t='turret';else if(hs.tech>=3&&nt>=2&&!c.py&&hs.cr>=HBLD.pylon.cost+150+res){t='pylon';c.py=1}
   if(t){const a=heart?Math.atan2(heart.y-c.y,heart.x-c.x)+rr(-.9,.9):Math.random()*TAU,d=t==='outpost'?rr(24,40):rr(22,34),sp=hFindSpot(t,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d);
    if(sp){vxBuildAt(t,sp[0],sp[1],[hBotNear(idle,sp[0],sp[1])]);break}}}

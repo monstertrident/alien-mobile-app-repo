@@ -12,7 +12,7 @@ function dirInit(){G.dir={strikes:[],q:[]}}
 // ---------- VERTX economy (both modes) ----------
 // credits per second: mothership base 0.8 + 1.4 per command post + 1 per outpost + 0.3 per ship level above I
 // + 2 while the BOARD FUNDING boost lasts (same for any controller)
-function hIncome(){const hs=G.h;return .8+1.4*liveBlds('hq').length+liveBlds('outpost').length+(hs.tech-1)*.3+(hs.fundT>0?2:0)}
+function hIncome(){const hs=G.h;return .8+1.4*liveBlds('hq').length+liveBlds('outpost').length+(hs.tech-1)*.3+(hs.fundT>0?2:0)+(typeof elIncome==='function'?elIncome():0)}
 // the VERTX side tick: head-start countdown and arrival, orbital effects, cooldowns, income, nanomeds.
 // The countdown runs the same whoever plays VERTX: for a VERTX player it elapses during the pre-sim behind the loading screen.
 function vxCore(dt){const hs=G.h;
@@ -77,7 +77,7 @@ function vxTech(){const hs=G.h,n=hs.tech;if(n>=HTECH.length)return false;const c
 function vxArmory(k){const hs=G.h,l=hs.arm[k];if(l>=3)return false;const c=HARM[k].cost[l];if(hs.cr<c)return false;hs.cr-=c;hs.arm[k]++;recalcEff();hApplyHp();return true}
 // orbital support k ('strike'|'pod'|'medevac') at x,y: pays and starts the cooldown. Returns false if not ready,
 // else true (medevac: 1 + the number of troops healed).
-function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
+function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;if(y>UGB)return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
  if(k==='medevac'){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&!e.sp&&e.hp<e.mhp){e.hp=Math.min(e.mhp,e.hp+e.mhp*.6);fxRing(e.x,e.y-2,1,7,.5,'#4fe3ff');n++}return 1+n}
  if(k==='strike'){vxStrike(x,y,hs.tech>=4);fogReveal(1,x,y,hs.tech>=4?44:34,4.5)}
  else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});if(G.pt){toast('TURRET POD INBOUND',UIC.cy);ping(x,y)}}
@@ -131,4 +131,4 @@ function orbitalTarget(){const q=G.queen;if(q&&!q.dead&&Math.random()<.35)return
 // queue an orbital strike at x,y (m: damage mult, heavy strikes are wider); warns the brood player
 function vxStrike(x,y,heavy){G.dir.strikes.push({x:x,y:y,t:2.2,r:heavy?22:18,m:heavy?1.6:1});if(G.pt)toast('ORBITAL STRIKE INBOUND',UIC.cy);else warnP('ORBITAL STRIKE INCOMING - SCATTER!',UIC.dn)}
 function strikeHit(s){for(const o of ENTS){if(o.dead||o.t!==0||o.hid||o.z>3||o.sp)continue;if(dd(o.x,o.y,s.x,s.y)<(s.r+o.r)*(s.r+o.r))hurt(o,(o.d.bld?32:62)*(s.m||1),null,1)}
- for(let i=0;i<5;i++)fxBeam(s.x+rr(-3,3),s.y-120,s.x+rr(-3,3),s.y,pick(['#ffffff','#4fe3ff','#c9f8ff']),.35);fxBoom(s.x,s.y,12);decal(s.x,s.y,2,true);shake(5);sfx('beam',s.x,s.y)}
+ for(let i=0;i<5;i++)fxBeam(s.x+rr(-3,3),s.y-120,s.x+rr(-3,3),s.y,pick(['#ffffff','#4fe3ff','#c9f8ff']),.35);fxBoom(s.x,s.y,12);typeof hwFx==='function'&&hwFx(4,s.x,s.y,s.r,.7);decal(s.x,s.y,2,true);shake(5);sfx('beam',s.x,s.y)}

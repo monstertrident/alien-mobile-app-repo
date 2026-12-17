@@ -34,7 +34,7 @@ function fogStamp(V,x,y,s,L,lu){const w=FOG.w,h=FOG.h,cx=x/FC,cy=y/FC,k=s/FC,r2=
   for(let xx=x0;xx<=x1;xx++){const dx=xx+.5-cx;if(dx*dx+dy2<=r2){V[row+xx]=1;if(L)L[row+xx]=lu}}}}
 // the rootmat's sight: cells on the creep, plus FOGCR px past its edge (refreshed every second)
 function fogCreep(){const w=FOG.w,h=FOG.h,C=FOG.cr,B=FOG.cb;C.fill(0);if(!CREEP)return;B.fill(0);
- for(let y=0;y<h;y++){const py=Math.min(WH-1,y*FC+(FC>>1))*WW;for(let x=0;x<w;x++){const px=Math.min(WW-1,x*FC+(FC>>1));if(CREEP[py+px]>0)B[y*w+x]=1}}
+ for(let y=0;y<h;y++){const py=Math.min(WH-1,y*FC+(FC>>1))*WW;for(let x=0;x<w;x++){const px=Math.min(WW-1,x*FC+(FC>>1));if(CREEP[py+px]===1)B[y*w+x]=1}}
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!B[i])continue;C[i]=1;
   if((x>0&&!B[i-1])||(x<w-1&&!B[i+1])||(y>0&&!B[i-w])||(y<h-1&&!B[i+w]))fogStamp(C,(x+.5)*FC,(y+.5)*FC,FOGCR+FC*.5)}}
 // a short reveal for team t (an orbital strike landing, ...)
@@ -46,6 +46,7 @@ function fogUpd(){const n=FOG.w*FOG.h,now=G.t,L=FOG.lin,V0=FOG.v[0],V1=FOG.v[1];
  const idm=FOG.idm;idm.clear();
  for(const e of ENTS){if(e.dead)continue;idm.set(e.id,e);if(e.sp||e.asc||e.hid||e.gone||(e.t!==0&&e.t!==1))continue;const s=fogSight(e);if(s>0)fogStamp(e.t?V1:V0,e.x,e.y,s,e.type==='raider'?L:null,now+FOGLIN)}
  for(let i=0;i<n;i++)if(L[i]>now)V1[i]=1;
+ if(typeof watchFog==='function')watchFog(V1,now);// watch tower searchlights (07j)
  for(let i=FOG.tmp.length-1;i>=0;i--){const r=FOG.tmp[i];if(r.u<now){FOG.tmp.splice(i,1);continue}fogStamp(FOG.v[r.t],r.x,r.y,r.r)}
  for(let t=0;t<2;t++){const V=FOG.v[t],X=FOG.ex[t];for(let i=0;i<n;i++)if(V[i])X[i]=1}
  // VERTX finds the hive heart (the VERTX player gets told once)
@@ -55,10 +56,10 @@ function fogUpd(){const n=FOG.w*FOG.h,now=G.t,L=FOG.lin,V0=FOG.v[0],V1=FOG.v[1];
  fogGhostUpd(vt);
  if(now-FOG.svT>=4||now<FOG.svT){FOG.svT=now;G.fogX=fogPack(FOG.ex[vt]);G.fogG=[...FOG.gh.values()]}}
 function fogCell(x,y){return clamp((y/FC)|0,0,FOG.h-1)*FOG.w+clamp((x/FC)|0,0,FOG.w-1)}
-function fogSees(t,x,y){if(!G)return true;fogReady();return FOG.v[t?1:0][fogCell(x,y)]===1}
-function fogEx(t,x,y){if(!G)return true;fogReady();return FOG.ex[t?1:0][fogCell(x,y)]===1}
+function fogSees(t,x,y){if(!G)return true;if(y>UGB&&typeof ugSees==='function')return ugSees(t,x,y);fogReady();return FOG.v[t?1:0][fogCell(x,y)]===1}
+function fogEx(t,x,y){if(!G)return true;if(y>UGB&&typeof ugSees==='function')return ugSees(t,x,y,1);fogReady();return FOG.ex[t?1:0][fogCell(x,y)]===1}
 // can team t see entity e (its own always; buildings show when any part is in sight; attackers show for FOGRV s)
-function fogVisE(t,e){if(!e||e.t===t||!G)return true;if(e.rvT>G.t)return true;fogReady();const V=FOG.v[t?1:0];if(V[fogCell(e.x,e.y)])return true;
+function fogVisE(t,e){if(!e||e.t===t||!G)return true;if(e.rvT>G.t)return true;if(e.y>UGB&&typeof ugVis==='function')return ugVis(t,e);fogReady();const V=FOG.v[t?1:0];if(V[fogCell(e.x,e.y)])return true;
  if(e.d&&e.d.bld){const r=Math.max(0,e.r-2);return V[fogCell(e.x-r,e.y)]===1||V[fogCell(e.x+r,e.y)]===1||V[fogCell(e.x,e.y-r)]===1||V[fogCell(e.x,e.y+r)]===1}return false}
 // the draw list: e.fh = hidden from the team on screen
 function fogMark(list){const vt=fogView();if(vt<0){for(const e of list)e.fh=0;return}fogReady();for(const e of list)e.fh=e.t!==vt&&!fogVisE(vt,e)?1:0}
@@ -82,7 +83,7 @@ function fogDraw(cx,cy,dt){const vt=fogView();if(vt<0)return;fogReady();const w=
  const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(FOG.cv,x0,y0,x1-x0,y1-y0,x0*FC-cx,y0*FC-cy,(x1-x0)*FC,(y1-y0)*FC);ctx.imageSmoothingEnabled=sm}
 // the minimap: remembered enemy buildings, then the fog over everything
 function fogMiniGhosts(x,y,M){const vt=fogView();if(vt<0)return;const idm=FOG.idm,bl=((NOW*4)|0)%2;
- for(const g of FOG.gh.values()){const e=idm.get(g.i);if(e&&!e.dead&&!e.fh&&fogVisE(vt,e))continue;ctx.fillStyle=g.k==='heart'&&bl?'#ffffff':'#a0303e';ctx.fillRect(x+(g.x/M|0),y+(g.y/M|0),2,2)}}
+ for(const g of FOG.gh.values()){const e=idm.get(g.i);if(g.y>UGB||(e&&!e.dead&&!e.fh&&fogVisE(vt,e)))continue;ctx.fillStyle=g.k==='heart'&&bl?'#ffffff':'#a0303e';ctx.fillRect(x+(g.x/M|0),y+(g.y/M|0),2,2)}}
 function fogMini(x,y,w,h){const vt=fogView();if(vt<0||!FOG.cv)return;const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(FOG.cv,0,0,FOG.w,FOG.h,x,y,FOG.w*FC*w/WW,FOG.h*FC*h/WH);ctx.imageSmoothingEnabled=sm}
 // explored map <-> text (6 cells a character) for saves
 function fogPack(X){let s='';for(let i=0;i<X.length;i+=6){let v=0;for(let b=0;b<6;b++)if(X[i+b])v|=1<<b;s+=String.fromCharCode(48+v)}return s}

@@ -6,7 +6,7 @@
 const DEF={
  queen:{t:0,nm:'QUEEN',hp:180,ar:1,dmg:8,rng:32,cd:1.1,spd:12,r:5,sight:46,pr:'acid',air:1,big:1},
  egg:{t:0,nm:'EGG',hp:40,r:3,noatk:1,swarm:1},
- larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:1,noatk:1,swarm:1},
+ larva:{t:0,nm:'LARVA',hp:26,r:2,spd:7,sight:30,sup:0,noatk:1,swarm:1},
  cocoon:{t:0,nm:'COCOON',hp:80,ar:1,r:3,noatk:1},
  drone:{t:0,nm:'DRONE',hp:32,r:3,spd:23,sight:36,sup:1,cost:15,mt:4,noatk:1,carry:5,gt:1.5,swarm:1},
  skitter:{t:0,nm:'SKITTER',hp:36,dmg:5,rng:3,cd:.62,spd:34,r:3,sight:48,sup:1,cost:20,mt:5,melee:1,swarm:1},
@@ -14,6 +14,7 @@ const DEF={
  brute:{t:0,nm:'BRUTE',hp:250,ar:2,dmg:18,rng:4,cd:1.4,spd:18,r:5,sight:46,sup:3,cost:70,mt:10,melee:1,big:1,lv:3},
  borer:{t:0,nm:'BORER',hp:120,ar:1,dmg:12,rng:4,cd:1.2,spd:14,spdB:18,r:4,sight:44,sup:2,cost:60,mt:9,melee:1,lv:4,vsBld:2.5},
  royal:{t:0,nm:'ROYAL BROOD',hp:750,ar:3,dmg:22,rng:5,cd:1.3,spd:20,r:6,sight:46,sup:0,melee:1,big:1},
+ empress:{t:0,nm:'BROOD EMPRESS',boss:1,hp:5400,ar:3,dmg:32,spl:14,rng:54,cd:1.15,spd:13,r:11,sight:64,pr:'acid',air:1,big:1},// Dreadcrown queen (07i_elite.js): a 'queen' entity with these stats
  reaver:{t:0,nm:'SKYREAVER',hp:95,dmg:11,rng:4,cd:.8,spd:46,r:3,sight:52,sup:2,cost:90,mt:11,melee:1,fly:1,air:1,sb:1,asc:1},
  lancer:{t:0,nm:'VOID LANCER',hp:150,ar:1,dmg:60,rng:84,cd:4,chg:3.5,spd:22,r:4,sight:90,sup:3,cost:140,mt:15,pr:'rail',air:1,fly:1,sb:1,asc:1},
  ultra:{t:0,nm:'ULTRA BROOD',hp:3750,ar:5,dmg:45,spl:20,rng:10,cd:1.6,spd:18,r:9,sight:56,sup:6,cost:600,dna:150,melee:1,air:1,fly:1,big:1,lv:7,sb:1,asc:1,one:1,vsMs:2},
@@ -38,6 +39,8 @@ const DEF={
  outpost:{t:1,nm:'OUTPOST',bld:1,hp:950,ar:2,r:9,dnaV:40},
  pylon:{t:1,nm:'SHIELD PYLON',bld:1,hp:700,ar:3,dmg:10,rng:50,cd:1,r:4,sight:50,pr:'rail',air:1,dnaV:25},
  hq:{t:1,nm:'COMMAND POST',bld:1,hp:1600,ar:3,dmg:8,rng:54,cd:.6,r:12,sight:56,pr:'bullet',air:1,dnaV:60},
+ citadel:{t:1,nm:'COMMAND CITADEL',boss:1,bld:1,hp:8000,ar:3,dmg:16,rng:68,cd:.45,r:21,sight:84,pr:'bullet',air:1,big:1,dnaV:300},// Dreadcrown (07i_elite.js)
+ commander:{t:1,nm:'COMMANDER',boss:1,hp:90,dmg:7,rng:32,cd:.7,spd:22,r:3,sight:60,pr:'bullet',air:1,dnaV:120},
  arc:{t:1,nm:'ARC TROOPER',hp:50,dmg:8,rng:32,cd:1.1,spd:19,r:3,sight:52,air:1,chain:3,dnaV:3,val:9},
  warhawk:{t:1,nm:'WARHAWK',hp:450,ar:2,dmg:11,rng:42,cd:.5,spd:30,r:6,sight:56,pr:'bullet',air:1,fly:1,big:1,dnaV:25,val:32},
  fence:{t:1,nm:'FENCE',bld:1,hp:220,ar:2,r:3,noatk:1,wall:1,dnaV:1},
@@ -96,7 +99,7 @@ function recalcEff(){
  // VERTX (team 1) stats are always computed, whoever plays that side
  const a=G&&G.h?G.h.arm:{wpn:0,arm:0,med:0};for(const k in DEF){const b=DEF[k];if(b.t!==1)continue;let e=EFF[k];if(!e)e=EFF[k]={};for(const kk in e)delete e[kk];Object.assign(e,b);
   if(e.dmg)e.dmg*=1+.15*a.wpn;if(e.heal)e.heal*=1+.25*a.med;if(!b.spc&&(!b.bld&&!b.noatk||k==='medic'||k==='dropship'))e.hp=Math.round(b.hp*(1+.15*a.arm))}
-}
+ typeof frontEff==='function'&&frontEff()}
 function sprName(e){const m=G.mut[e.type];if(e.type==='queen')return'queen'+G.lv;return m&&SPR[e.type+'_'+m]?e.type+'_'+m:e.type}
 // sprites for types the art pass has not drawn yet borrow an existing one (only fills names that are missing).
 // Runs once at boot right after buildSprites(); art defines its sprites before that (inside or from buildSprites).

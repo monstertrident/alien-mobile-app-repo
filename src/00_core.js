@@ -103,11 +103,15 @@ function hdS(s,fr,left,white){const key=(left?2:0)+(white?1:0),A=s.hd||(s.hd=[[]
  if(key===0)c=hdUp(s.f[fr],s.ol);else if(white){c=tintC(hdS(s,fr,left,false),'#ffffff');c.lw=s.w;c.lh=s.h}else{c=flipC(hdS(s,fr,false,false));c.lw=s.w;c.lh=s.h}
  return arr[fr]=c}
 // draw sprite anchored at feet (bottom-center)
-function dS(name,fr,x,y,left,white){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;
+function dS(name,fr,x,y,left,white){const s=SPR[name];if(!s)return;
+ if(hiOn(s)){ctx.drawImage(hiS(s,fr,left,white),hiR(x-s.w/2),hiR(y-s.h+1),s.w,s.h);return}
+ const n=s.f.length;fr=((fr|0)%n+n)%n;
  if(hdOn()){ctx.drawImage(hdS(s,fr,left,white),rnd(x-s.w/2),rnd(y-s.h+1),s.w,s.h);return}
  const img=white?(left?s.wl[fr]:s.wf[fr]):(left?s.l[fr]:s.f[fr]);ctx.drawImage(img,Math.round(x-s.w/2),Math.round(y-s.h+1))}
 // centered draw
-function dSc(name,fr,x,y,left){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;
+function dSc(name,fr,x,y,left){const s=SPR[name];if(!s)return;
+ if(hiOn(s)){ctx.drawImage(hiS(s,fr,left,false),hiR(x-s.w/2),hiR(y-s.h/2),s.w,s.h);return}
+ const n=s.f.length;fr=((fr|0)%n+n)%n;
  if(hdOn()){ctx.drawImage(hdS(s,fr,left,false),rnd(x-s.w/2),rnd(y-s.h/2),s.w,s.h);return}ctx.drawImage(left?s.l[fr]:s.f[fr],Math.round(x-s.w/2),Math.round(y-s.h/2))}
 // any small canvas drawn in the world (decals): doubled twice when HD
 function hdC(c){if(!hdOn())return c;if(!c.hdc)c.hdc=hdUp(c,null);return c.hdc}

@@ -332,11 +332,12 @@ function spSfx(n){if(NOW-SPVT<.4){const o=SPX;SPX=0;sfx(n);SPX=o}}
 const SPGL={};function spGlow(col){let c=SPGL[col];if(c)return c;c=mkCv(32,32);const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16),r=hex2rgb(col).join(',');
  g.addColorStop(0,'rgba('+r+',1)');g.addColorStop(.3,'rgba('+r+',.55)');g.addColorStop(.65,'rgba('+r+',.18)');g.addColorStop(1,'rgba('+r+',0)');x.fillStyle=g;x.fillRect(0,0,32,32);return SPGL[col]=c}
 function spSpr(c,name,fr,x,y,sc,left,white,hd){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;const w=Math.round(s.w*sc),h=Math.round(s.h*sc);
+ if(typeof hvxSpDraw==='function'&&hvxSpDraw(c,s,fr,x,y,sc,left,white))return;// HI-BIT ships (01e_hi_vx.js)
  const img=hd?hdS(s,fr,left,white):white?(left?s.wl[fr]:s.wf[fr]):(left?s.l[fr]:s.f[fr]);c.drawImage(img,Math.round(x-w/2),Math.round(y-h/2),w,h)}
 // drawSpaceView(x,y,w,h): the live orbit view in the UI rect x,y,w,h (any screen). It is drawn on the device-resolution world
 // canvas under a hole cut in the UI canvas, so the ships stay crisp. hp bars and labels go on the UI canvas on top.
 function drawSpaceView(x,y,w,h,zm){if(!G||!wctx)return;SPVT=NOW;spFxTick();
- const R=ZM.R,T=ctx.getTransform?ctx.getTransform():null,ox=T?T.e:0,oy=T?T.f:BOY,X0=Math.round(ZM.ox+(x+ox)*R),Y0=Math.round(ZM.oy+(y+oy)*R),WD=Math.max(8,Math.round(w*R)),HD=Math.max(8,Math.round(h*R));
+ const R=ZM.R,T=ctx.getTransform?ctx.getTransform():null,ox=T?T.e/T.a:0,oy=T?T.f/T.d:BOY,X0=Math.round(ZM.ox+(x+ox)*R),Y0=Math.round(ZM.oy+(y+oy)*R),WD=Math.max(8,Math.round(w*R)),HD=Math.max(8,Math.round(h*R));
  ctx.clearRect(x,y,w,h);if(MODE==='title')UI.wclr=0;
  const c=wctx;c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(X0,Y0,WD,HD);c.clip();c.imageSmoothingEnabled=false;
  let jx=0,jy=0;if(SPVF.t>0&&SPVF.s){jx=Math.round(rr(-1,1)*SPVF.s*SPVF.t);jy=Math.round(rr(-1,1)*SPVF.s*SPVF.t)}
@@ -405,11 +406,11 @@ function drawSpaceView(x,y,w,h,zm){if(!G||!wctx)return;SPVT=NOW;spFxTick();
  if(MODE==='game'&&SCR&&SCR!=='sky'&&G.ms&&w>=60&&typeof ACTS!=='undefined'&&ACTS.sky){button(x,y,w,h,'','sky',0,256);txt('TAP - SKY VIEW',x+w-3,y+h-8,UIC.dim,1,2,UIC.sh)}
  ctx.restore()}
 // a labelled hp bar (used by the space views and the HUDs)
-function spBar(x,y,w,lb,f,col){f=clamp(f,0,1);ctx.fillStyle='#0a1a2a';ctx.fillRect(x,y,w,3);ctx.fillStyle=f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(x,y,Math.ceil(w*f),3);if(lb)txt(lb,x,y-7,UIC.dim)}
+function spBar(x,y,w,lb,f,col){f=clamp(f,0,1);uiBar(x,y,w,3,f,f>.25?col:(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#0a1a2a',w>=40?8:0);if(lb)txt(lb,x,y-7,UIC.dim)}
 // spHudBar(x,y,w): compact planet-HUD strip: MS + mothership hp bar (+ aegis pips); flashes while the fleet is hit. y = text top.
 function spHudBar(x,y,w){const m=G.ms,S=spS();if(!m||m.dead||w<16)return;const hit=G.t-S.hitT<2.5,na=G.aeg.reduce((n,a)=>n+(a&&!a.dead?1:0),0),pw=na*4,bw=w-12-pw;if(bw<8)return;
- const bl=((NOW*4)|0)%2;txt('MS',x,y,hit&&bl?UIC.dn:'#4fe3ff');const f=clamp(m.hp/m.mhp,0,1);ctx.fillStyle='#0a1a2a';ctx.fillRect(x+10,y+1,bw,3);
- ctx.fillStyle=S.die>0?(bl?'#ff3b4a':'#fff'):m.fl>0?'#fff':f>.25?'#4fe3ff':(bl?'#ff3b4a':'#fff');ctx.fillRect(x+10,y+1,Math.max(1,Math.ceil(bw*f)),3);
+ const bl=((NOW*4)|0)%2;txt('MS',x,y,hit&&bl?UIC.dn:'#4fe3ff');const f=clamp(m.hp/m.mhp,0,1);
+ uiBar(x+10,y+1,bw,3,Math.max(f,1/bw),S.die>0?(bl?'#ff3b4a':'#fff'):m.fl>0?'#fff':f>.25?'#4fe3ff':(bl?'#ff3b4a':'#fff'),'#0a1a2a',bw>=40?8:0);
  let px=x+12+bw;for(const a of G.aeg)if(a&&!a.dead){ctx.fillStyle=a.fl>0?'#fff':a.hp/a.mhp>.3?'#c9f8ff':'#ffc23d';ctx.fillRect(px,y+1,3,3);px+=4}}
 // spSkyBtn(rx,y,h): the brood SKY button left of x=rx in the top bar once VERTX is in orbit. Returns the x left of it.
 function spSkyBtn(rx,y,h){if(!G.vxOn||!G.ms)return rx;const w=28,S=spS(),n=spCount(0),hit=G.t-S.hitT<2.5;button(rx-w,y,w,h,'SKY','sky',0,hit&&((NOW*4)|0)%2?4:0,n?'X'+n:'',UIC.mg);return rx-w-3}
