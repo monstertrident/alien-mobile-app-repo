@@ -243,6 +243,7 @@ function elDrawCit(e,x,y,t,wh){const fy=y+Math.round(e.r*.5)+1,fr=((t*2+e.id*.3)
 function elDrawDom(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=e.d.fly?((t*9+e.id)|0)%2:mv?((t*7+e.id*.37)|0)%2:0,yy=y-e.z,nm=e.type,s=SPR[nm];
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.15*Math.sin(t*6+e.id);const g=glowSpr(e.r+4,'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(yy-e.r-1-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  dS(nm,fr,x,yy+1,left,wh);if(!s)return;
+ if(typeof hwDomTint==='function'&&hwDomTint(s,fr,left,x,yy,t,e))return;// over hi-bit art: a tinted copy of the same hi frame (01g)
  const hd=hdOn();let A=EL.tc.get(s);if(!A){A=[];EL.tc.set(s,A)}const ki=((fr|0)*2+(left?1:0))*2+(hd?1:0);let c=A[ki];if(!c){const n=s.f.length,f=((fr|0)%n+n)%n,src=hd?hdS(s,f,left,false):(left?s.l[f]:s.f[f]);c=tintC(src,'#ff5fae');if(hd){c.lw=s.w;c.lh=s.h}A[ki]=c}
  ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);if(hd)ctx.drawImage(c,rnd(x-s.w/2),rnd(yy+1-s.h+1),s.w,s.h);else ctx.drawImage(c,Math.round(x-s.w/2),Math.round(yy+1-s.h+1));ctx.globalAlpha=1;
  const sy=yy-s.h-3+(hd?Math.sin(t*4):Math.round(Math.sin(t*4))),blink=((t*4+e.id)|0)%4;ctx.fillStyle=blink?'#ff5fae':'#ffb3dc';ctx.fillRect(rnd(x-1.5),rnd(sy),1,1);ctx.fillRect(rnd(x-.5),rnd(sy-1),1,1);ctx.fillRect(rnd(x+.5),rnd(sy),1,1)}

@@ -16,7 +16,7 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
  wctx=wcv.getContext('2d',{alpha:false});wctx.imageSmoothingEnabled=false;ZM.R=S/m;ZM.ox=Math.round(l*DPR/m);ZM.oy=Math.round(t*DPR/m);UI.wclr=0;
  layout();uxZoomFit();if(G)clampCam();applyCRT()}
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
-function fxReset(){PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
+function fxReset(){typeof hwFxReset==='function'&&hwFxReset();PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
 function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1;sz=sz||MAPSZ.big;setWorld(sz[0],sz[1]);
  G={seed:seed,diff:clamp(diff|0,0,DIFF.length-1),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
   stats:{time:0,kills:0,lost:0,bio:0,dna:0,hatched:0,screams:0},won:0,slot:1,spd:1,t:0,sup:0,over:0,overT:0,bot:0,queen:null,heart:null,
@@ -142,7 +142,7 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();artBuild();sprFallback();buildDecals();resize();MODE='title';SCR='main';
+function boot(){loadOpts();buildSprites();artBuild();sprFallback();typeof hiWorld==='function'&&hiWorld();buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
  cv.addEventListener('contextmenu',ev=>ev.preventDefault());

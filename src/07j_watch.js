@@ -354,6 +354,7 @@ function watchBeam(e,x,y){const c=wtBeamCv(),a=watchAng(e,G.t),dark=MAP&&MAP.loo
  ctx.save();ctx.globalCompositeOperation='lighter';const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
  ctx.globalAlpha=Math.min(1,(.34+.04*Math.sin(NOW*7+e.id))*dark);ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(c,0,-(c.bh+.5),c.width/c.q,c.height/c.q);ctx.restore();ctx.imageSmoothingEnabled=sm;
  // the shaft: from the lamp down to the ground along the beam, fading out
+ if(s&&typeof hwShaft==='function'&&hwOn()&&ctx===wctx){hwShaft(x-s.w/2+A.lx+1.5,fy-s.h+1+A.ly+1.5,x+Math.cos(a)*34,y+Math.sin(a)*34,.3*dark,x+Math.cos(a)*WTC.tw.beam*.62,y+Math.sin(a)*WTC.tw.beam*.62,dark);return}// cached shaft, light pool (01g)
  if(s){const lx=x-s.w/2+A.lx+1.5,ly=fy-s.h+1+A.ly+1.5,gx=x+Math.cos(a)*34,gy=y+Math.sin(a)*34,px=-Math.sin(a)*6,py=Math.cos(a)*6,gr=ctx.createLinearGradient(lx,ly,gx,gy);
   gr.addColorStop(0,'rgba(255,244,214,'+(.3*dark).toFixed(2)+')');gr.addColorStop(1,'rgba(255,244,214,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=gr;
   ctx.beginPath();ctx.moveTo(lx-.7,ly);ctx.lineTo(lx+.7,ly);ctx.lineTo(gx+px,gy+py);ctx.lineTo(gx-px,gy-py);ctx.closePath();ctx.fill();ctx.restore()}}

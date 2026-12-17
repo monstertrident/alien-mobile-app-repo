@@ -12,14 +12,9 @@ const CSPK=[];for(let i=0;i<40;i++)CSPK.push({x:0,y:0,t:0,m:1});
 function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(Math.random()-.5)*SHK.m*2;sy=(Math.random()-.5)*SHK.m*2;if(SHK.t<=0)SHK.m=0}
  const uctx=ctx;ctx=wctx;const k=ZM.k,hd=ZM.hd;uxWorldPre(sx,sy);const cx=ZM.cx,cy=ZM.cy,t=G.t;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07030b';ctx.fillRect(0,0,wcv.width,wcv.height);ctx.setTransform(k,0,0,k,ZM.tx,ZM.ty);
- const th=hd&&HDT.done;ctx.imageSmoothingEnabled=th&&k%HDT.q!==0;blitWorld(th?HDT.cv:terrCv,cx,cy,th?HDT.q:1);
- const ch=hd&&HDC.done;ctx.imageSmoothingEnabled=ch&&k%HDC.q!==0;blitWorld(ch?HDC.cv:creepCv,cx,cy,ch?HDC.q:1);ctx.imageSmoothingEnabled=hd&&k%4!==0;
- if(hd&&!HDT.done)hdJob();
+ hwDrawGround(cx,cy);// the ground and the creep, hi-bit at the screen's own resolution (01g_hi_world.js)
  ctx.fillStyle='#2a1838';const lw=hd?1/k*2:1;if(cx<0)ctx.fillRect(-cx-lw,VY0,lw,VY1-VY0);if(cx+VX1>WW)ctx.fillRect(WW-cx,VY0,lw,VY1-VY0);if(cy<0)ctx.fillRect(VX0,-cy-lw,VX1-VX0,lw);if(cy+VY1>WH)ctx.fillRect(VX0,WH-cy,VX1-VX0,lw);
- ctx.globalCompositeOperation='lighter';const ps=hd?.6:1;
- for(const s of CSPK){s.t-=dt;if(s.t<=0){s.x=cx+VX0+Math.random()*(VX1-VX0);s.y=cy+VY0+Math.random()*(VY1-VY0);s.m=s.t=rr(.7,1.6);if(!onCreep(s.x,s.y))s.t=-1}if(s.t>0){ctx.globalAlpha=Math.sin(s.t/s.m*Math.PI)*.8;ctx.fillStyle='#ff5fae';ctx.fillRect(hd?s.x-cx:(s.x-cx)|0,hd?s.y-cy:(s.y-cy)|0,ps,ps)}}
- for(const p of MAP.pools){for(let q=0;q<3;q++){const a=NOW*(.6+q*.3)+q*2,x=p.x+Math.cos(a)*p.rx*.6-cx,y=p.y+Math.sin(a*1.3)*p.ry*.5-cy;ctx.globalAlpha=.5+.4*Math.sin(NOW*3+q);ctx.fillStyle='#d4ff9a';ctx.fillRect(hd?x:x|0,hd?y:y|0,ps,ps)}}
- ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ hwAmbient(cx,cy,dt);// creep sparkles, acid pool glints and bubbles (01g_hi_world.js)
  terDrawGround(cx,cy);decDraw(cx,cy);// rubble, blisters, saplings, obstacle shadows (07g_terra), then decals
  if(typeof vxDrawGround==='function')vxDrawGround(cx,cy);
  for(const n of G.fungus){const x=n.x-cx,y=n.y-cy;if(x<VX0-10||x>VX1+10||y<VY0-12||y>VY1+10)continue;const r=n.amt/n.max,nm=r>.6?'fungus2':r>.3?'fungus1':n.amt>=3?'fungus0':'fungusX';
@@ -34,6 +29,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  terDrawBegin(cx,cy);for(const e of DRAW){if(e.sk>=TER.vk)terDrawTo(e.sk);drawEnt(e,cx,cy,t)}terDrawTo(1e9);// rocks and trees sorted in with the units
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
+ hwMotes(cx,cy,dt);// drifting dust, fireflies, snow, sand, embers by planet look (01g)
  fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
  for(const e of DRAW)drawBars(e,cx,cy);
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);

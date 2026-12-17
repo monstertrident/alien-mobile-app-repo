@@ -4,7 +4,7 @@ import json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
-ORDER = ['00-globals.js', '00_core.js', '01_sprites.js', '01b_art.js', '01c_hi.js', '02_audio.js', '03_data.js', '04_world.js', '04b_nav.js', '05_ents.js',
+ORDER = ['00-globals.js', '00_core.js', '01_sprites.js', '01b_art.js', '01c_hi.js', '01g_hi_world.js', '02_audio.js', '03_data.js', '04_world.js', '04b_nav.js', '05_ents.js',
          '06_fx.js', '07_director.js', '07b_human.js', '07c_vxai.js', '07d_brood.js', '07e_hiveai.js', '07f_fog.js', '07g_terra.js', '07h_build.js', '07i_elite.js', '07j_watch.js', '07s_space.js', '07u_campaign.js', '07v_front.js', '07w_view.js',
          '08_save.js', '09_ui.js', '09b_pad.js', '09c_ux.js', '10_render.js', '11_screens.js', '12_main.js', '13_test.js']
 
