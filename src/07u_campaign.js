@@ -409,6 +409,7 @@ function cmpOnBattleEnd(won){if(!cmpActive())return;const u=CMP.u,c=G.cmp,pi=c.p
  const me=u.side,W=won?me:1-me,hold=c.hold,by=c.by!=null?c.by:(c.kind==='attack'?me:1-me);
  const msLost=!!(G.msDead||(G.ms&&G.ms.dead)||c.msLost),died=!!c.home&&cmpEliteDied(hold),wasDc=u.dc[hold]===pi;
  p.base=cmpSnapBase(W);u.surv={0:cmpSurv(0),1:cmpSurv(1)};
+ typeof wvIntelEnd==='function'&&wvIntelEnd(u,p);// what the player saw here, for the INTEL card (07w_view)
  const R={won:won?1:0,pnm:p.nm,pi:pi,W:W,hold:hold,chg:cmpSideOf(p)!==W?1:0,ms:0,died:died?1:0,roll:null,pk:null,dcf:0,st:'map',pt:0};
  if(msLost){u.ms=Math.max(0,u.ms-1);R.ms=1;cmpLog(u,'A VERTX MOTHERSHIP WAS DESTROYED ('+u.ms+' LEFT)')}
  if(R.chg){R.roll=cmpConquer(u,pi,W);if(wasDc){R.dcf=1;cmpDcFall(u,hold,died)}}
@@ -555,7 +556,7 @@ function cmpBaseTxt(u,p){const b=p.base,s=cmpSideOf(p);if(s<0)return'NOBODY HOLD
 function cmpPlanetPanel(x,y,w,h,i,hint,hc){const u=CMP.u,p=u.planets[i],sd=cmpSideOf(p),me=u.side,dc=sd>=0&&u.dc[sd]===i,t=cmpTierOf(p),ot=cmpOwnTxt(u,p);
  panel(x,y,w,h,dc?'rgba(34,8,58,.92)':'rgba(16,8,28,.88)',dc?CDC:sd>=0?(sd===me?CCOL[sd]:UIC.bd2):UIC.bd);
  let nx=x+5;if(dc){cmpSkull(x+4,y+3,CDC2,1);nx+=10;txt('DREADCROWN',nx,y+4,CDC2);nx+=tw('DREADCROWN')+4;txt(p.nm,nx,y+4,UIC.dim);nx+=tw(p.nm)+4}else{txt(p.nm,nx,y+4,sd>=0?CCOL2[sd]:UIC.tx);nx+=tw(p.nm)+4}
- const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);
+ const sz=p.size.toUpperCase()+' '+p.look.toUpperCase();if(typeof wvPanel==='function'&&wvPanel(x,y,w,h,i)){}else if(x+w-5-tw(sz)>nx)txt(sz,x+w-5,y+4,UIC.dim,1,2);// the INTEL tag (07w_view)
  txt(ot[0],x+5,y+13,ot[1]);if(sd>=0)cmpChip(x+w-4,y+11,(sd===me?'LEVEL ':'THREAT ')+CTIER[t].nm,t,2);
  let ly=y+22;if(sd>=0){const m=cmpTmin(p),s='PROGRESS '+m+' MIN',d=p.tm||p.gm?' ('+CTIER[t].nm+' '+(p.tm|0)+' + GROWN '+(p.gm|0)+')':'';txt(tw(s+d)<=w-10?s+d:s,x+5,ly,m?UIC.wa:UIC.dim)}
  else txt('FREE WORLD: CLAIM IT TO SETTLE',x+5,ly,UIC.dim);ly+=8;
@@ -644,6 +645,7 @@ function cmpScrMap(dt){const u=CMP.u,crown=SCR==='crown';
  else if(u.turn<0){lab='FIRST BATTLE';sub='O-187 DECIDES WHO MOVES';fl=1}
  else if(sd===ai){act='cmpatk';lab='ATTACK';sub=me?'FROM ORBIT':'BY METEORS';fl=32;subc='#ffd0a0'}
  else if(sd<0){act='cmpclaim';lab='CLAIM';sub='SETTLE '+P.nm;fl=32;subc='#d4ff9a'}
+ else if(typeof wvOpen==='function'){act='wvview';lab='VIEW';sub='BASE, ARMY AND THREATS';fl=0;subc=CCOL2[me]}// the world view (07w_view)
  else{lab='YOUR WORLD';sub='PICK ANOTHER WORLD'}
  const hAct=!myT?'cmpaiskip':src?'cmpcancel':crown?'cmpnop':'cmphold',hLab=!myT?'SKIP':src?'CANCEL':'HOLD',hFl=!myT?0:src?16:crown||u.turn<0?1:0,hSub=!myT?'':src?'':'+'+CHOLD+' MIN ALL';
  const panelI=()=>{if(!myT)return null;return sel};
