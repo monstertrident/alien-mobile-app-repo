@@ -313,8 +313,8 @@ function watchDrawEnt(e,x,y,t,left,wh){if(e.type==='watch'){watchDrawTower(e,x,y
   if(RUN&&Math.random()<.04)part(e.x+rr(-2,2),e.y-2,rr(-3,3),rr(2,8),.5,pick(['#5a4a3a','#6b1f5e']),1,0,30);return true}
  return false}
 function watchDrawTower(e,x,y,t,wh){const lv2=(e.wlv|0)>=2,sn=lv2?'watch2':'watch',s=SPR[sn],A=lv2?WART.watch2:WART.watch,fy=y+Math.round(e.r*.5)+1;if(!s)return;
- if(e.prog<1){ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle='#4fe3ff';for(let i=0;i<5;i++){const a=i*1.3+t,r=s.w*.4;wtRect(x+Math.cos(a)*r,fy-s.h*.5+Math.sin(a)*s.h*.35,1,1)}return}
- dS(sn,((t*2+e.id)|0)%4,x,fy,false,wh);
+ if(e.prog<1){if(typeof hbSite==='function'&&hbSite(e,sn,x,fy,t,wh))return;ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle='#4fe3ff';for(let i=0;i<5;i++){const a=i*1.3+t,r=s.w*.4;wtRect(x+Math.cos(a)*r,fy-s.h*.5+Math.sin(a)*s.h*.35,1,1)}return}
+ dS(sn,((t*2+e.id)|0)%4,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,sn,x,fy,t);
  // the lamp lens faces the beam: bright in front, dim when the beam points away (north)
  const a=watchAng(e,G?G.t:t),lx=wtPX(s,x,A.lx,false)+.5,ly=wtPY(s,fy,A.ly)+.5,ox=Math.cos(a),oy=Math.sin(a),front=oy>-.25;
  ctx.fillStyle=front?'#ffffff':'#c9b88a';wtRect(lx-.5+Math.round(ox*1.2),ly-.5+Math.round(oy*.7),1,1);

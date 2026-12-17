@@ -231,7 +231,7 @@ function elDrawEmp(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=
  ctx.globalAlpha=.5+.3*Math.sin(t*5+1);g=glowSpr(2,'#ff2a4a');gw=g.lw||g.width;dImg(g,rnd(ox+ex+.5-gw/2),rnd(oy+E[1]+.5-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  if(RUN&&Math.random()<.08)part(e.x+rr(-12,12),e.y-rr(2,10),rr(-3,3),rr(-10,-4),rr(.6,1.1),pick(ELSPK),1,1,0)}
 function elDrawCit(e,x,y,t,wh){const fy=y+Math.round(e.r*.5)+1,fr=((t*2+e.id*.3)|0)%4,s=SPR.citadel;
- dS('citadel',fr,x,fy,false,wh);
+ dS('citadel',typeof hbFr==='function'?hbFr('citadel',fr,t,e.id):fr,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,'citadel',x,fy,t);
  // tower cannons aim at their targets; the bridge lights pulse
  const g=ELC.gun,hd=hdOn();for(let k=0;k<g.n;k++){const gx=x+(k?g.dx:-g.dx),gy=y-g.h+1.5,tg=e['gt'+k];let a=k?-.25:Math.PI+.25;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y+g.h*.3,tg.x-e.x-(k?g.dx:-g.dx));
   const rec=Math.max(0,(e['gc'+k]||0)-g.cd+.25)*8;ctx.fillStyle='#1b2638';if(hd){ctx.strokeStyle='#1b2638';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(a)*(8-rec),gy+Math.sin(a)*(5.6-rec*.7));ctx.stroke();
