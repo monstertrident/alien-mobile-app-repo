@@ -679,6 +679,7 @@ function vxa4Blister(A,S,Q4){const now=G.t;if(now-S.bT<4)return;S.bT=now;if(A.st
 // ---- METEOR INVASION (VERTX holds the world) ----
 // warn: gather by the posts; fall: step out of the target rings; the big impact: strike the seed, then punish
 function vxa4Hold(A){const Q4=vxaQ4(),ph=vxa4MetPh();if(!ph||!Q4.met)return false;const S=vxa4S(A),now=G.t;
+ if(typeof pfVxHold==='function'&&pfVxHold(A,S,ph))return true;// PLANETFALL: meet war rings over the base (07y)
  if(ph==='warn'){if(now-S.mT<3)return true;S.mT=now;const rp=vxaRally(A),l=VXA.army.filter(e=>e.vq!=='g'&&e.vq!=='s'&&dd(e.x,e.y,rp[0],rp[1])>40*40);if(l.length){S.n.metG++;vxaGo(A,l,rp[0],rp[1],'move',1)}return true}
  return true}
 // the big meteor is down (the front module ends the phase in the same tick): where and when
@@ -686,6 +687,7 @@ function vxa4MetHit(S){const M=G.fr&&G.fr.met;if(!M||S.mx>=0)return;for(const m 
 function vxa4Meteor(A,S,Q4){const F=G.fr,M=F&&F.met;if(!M||!Q4.met)return;
  if(M.ph==='fall'&&Q4.dodge)vxa4Dodge(A,S,M);
  vxa4MetHit(S);
+ typeof pfVxAI==='function'&&pfVxAI(A,S,Q4);// PLANETFALL: strike rings and the nest, clear the eruption (07y)
  // the seed: the queen, her guard and the drones climb out at the big crater
  if(S.mx>=0&&Q4.met>=2&&G.t-S.stT<5&&G.t-S.stT>.6){const hs=G.h;if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost&&vxaAct(A,1)&&vxOrb('strike',S.mx,S.my+16)){S.n.strike++;S.stT=-99}}}
 function vxa4Dodge(A,S,M){const R0=FRMET.rB+10,R1=FRMET.rS+9;

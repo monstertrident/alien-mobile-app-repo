@@ -76,6 +76,7 @@ function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(typeof ugTap==='function'&&ugTap(wx,wy))return;// DIG / EGG ROOM marking (07k_under)
  if(terTap(wx,wy))return;// aiming OVERGROW / DEMOLISH (07g_terra)
+ if(typeof pfTap==='function'&&pfTap(wx,wy))return;// aiming the meteors from orbit (07y_planetfall)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}

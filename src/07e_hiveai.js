@@ -192,6 +192,7 @@ function hvReserve(A,Q){const F=HVA,lv=G.lv;let r=0;
  if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0)&&G.dna>=BRC.pool.dna*.7)r=Math.max(r,BRC.pool.bio);
  if(brPoolAsc()&&!G.brHA&&F.heart&&!(F.heart.bAscT>0)&&G.dna>=BRC.heart.dna*.7)r=Math.max(r,BRC.heart.bio);
  if(brSuperOK()&&lv>=BRC.ultra.lv&&!brUltraAlive()&&G.dna>=BRC.ultra.dna*.75)r=Math.max(r,BRC.ultra.bio);
+ if(typeof pfHvRes==='function')r=Math.max(r,pfHvRes());// PLANETFALL: bank the sky path (07y)
  A.res=r}
 function hvSiteOf(type){for(const e of HVA.sites)if(e.type===type)return e;return null}
 
@@ -204,6 +205,7 @@ function hvRegrow(A,Q){const F=HVA,q=F.queen;if(F.heart||!q||q.sp||brCanRegrow()
 
 // ---------------- DNA: genes, castes, ascension, royal and ultra lines ----------------
 function hvTech(A,Q){const F=HVA,lv=G.lv,p=F.pool;if(!p||p.prog<1)return;if(G.t-A.gT<2.5/Q.gene)return;A.gT=G.t;
+ if(typeof pfHvSky==='function'&&pfHvSky(A,Q))return;// PLANETFALL: landed at the ascension level: the sky at once (07y)
  // the ascension path first once the queen allows it
  const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;// when this player starts on the ascension path
  if(go&&lv>=BRC.pool.lv&&!brCanUpgradePool()&&G.bio>=BRC.pool.bio&&hvAct(A,2)){brUpgradePool(1);return}
@@ -403,6 +405,7 @@ function hvArmy(A,Q){const F=HVA,now=G.t;if(now-A.ordT<1)return;A.ordT=now;
  // 3. holding: gather at the rally point; push when clearly stronger than what guards the best target. A siege (v4.1,
  // hv5Army) runs its waves to the end; between them a soft target still gets a normal push, else the siege goes on.
  // In a meteor invasion the army landed to attack: no first-push wait, and it masses at the staging point while it holds.
+ if(typeof pfHvHome==='function'&&pfHvHome(A,main,R))return;// PLANETFALL: guard the buried seed (07y)
  const met=hv4Met(),hold=hv4Hold(A,Q,myP),go=G.vxOn&&main.length&&(met||G.stats.time>=Q.first)&&!hold;
  if(hold&&met&&hv4S(A).mL&&G.vxOn&&main.length&&hv5Army(A,Q,main,myP,R,1))return;
  if(go&&hv5Busy(A)&&hv5Army(A,Q,main,myP,R))return;
@@ -523,6 +526,7 @@ function hv4S(A){const V=A.v4;if(V&&V.v===1)return V;return A.v4={v:1,bl:0,blT:-
 // the turn's v4 part (after the v3 turn)
 function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[hvD()].aiT;
  if(hv4Met())hv4MetTick(A,Q,Q4,V);
+ if(hv4Met()&&typeof pfHive==='function')pfHive(A,Q,V);// PLANETFALL: aim from orbit, the early pool (07y)
  hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
 
 // ---------------- supply: tier capacity, the sac plan ----------------

@@ -27,12 +27,14 @@ const KBDEF=[
  ['v','WHILE PLACING A WALL','place',[['wrot','ROTATE WALL','KeyO','D-PAD','wrot'],['wgate','FENCE OR GATE','KeyI','D-PAD','wgate']]],
  ['b','SELECT AND VIEW','',[['queen','QUEEN','KeyQ','D-PAD','queen'],['drone','DRONES','KeyC','D-PAD','drone'],['larva','LARVAE','KeyL','D-PAD','larva'],['bug','UNDERHIVE VIEW','KeyU','LT+RB','ugview']]],
  ['b','HIVE','',[['egg','LAY EGG','KeyE','X','egg'],['autolay','AUTO-LAY','KeyI','D-PAD','autolay'],['evolve','EVOLVE','KeyV','D-PAD','evolve'],['ovg','OVERGROW','KeyO','D-PAD','tovg']]],
- ['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard'],['titan','BILE TITAN','KeyJ','D-PAD','titan']]]];
+ ['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard'],['titan','BILE TITAN','KeyJ','D-PAD','titan']]],
+ ['b','METEOR INVASION','',[['pfaim','AIM SEED OR WAR','KeyN','D-PAD','pfsel']]]];
 const KBA=[],KBI={},KBKNOWN={rfcall:1};
 for(const[s,sec,c,rows]of KBDEF)for(const r of rows){const p=r[4].split(':'),o={id:r[0],nm:r[1],k:r[2],pd:r[3],s:s,sec:sec,c:c,act:p[0],arg:p.length>1?p[1]:undefined};
  if(/^pan/.test(o.id))o.pan=o.id.slice(3);if(/^s[123]$/.test(o.id))o.spd=+o.id[1];if(o.id==='zin'||o.id==='zout')o.rep=1;if(o.act)KBKNOWN[o.act]=1;KBA.push(o);KBI[o.id]=o}
 // context actions that apply only in part of their context; sw: in its context its key does nothing else (ROTATE WALL
 // while a turret is placed does not start a demolition; FENCE OR GATE falls back to the underhive view, as before v4.1)
+KBI.pfaim.ok=()=>typeof pfKbOn==='function'&&pfKbOn();// only while the brood aims from orbit (07y)
 KBI.wrot.ok=()=>!!(UI.place&&DEF[UI.place]&&DEF[UI.place].wall);KBI.wrot.sw=1;KBI.wgate.ok=()=>UI.place==='fence'||UI.place==='gate';
 const KBNOP={id:'',nm:'',nop:1};
 // spare keys: they run the action unless the player bound that key to something else

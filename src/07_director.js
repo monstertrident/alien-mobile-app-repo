@@ -131,4 +131,5 @@ function orbitalTarget(){const q=G.queen;if(q&&!q.dead&&Math.random()<.35)return
 // queue an orbital strike at x,y (m: damage mult, heavy strikes are wider); warns the brood player
 function vxStrike(x,y,heavy){G.dir.strikes.push({x:x,y:y,t:2.2,r:heavy?22:18,m:heavy?1.6:1});if(G.pt)toast('ORBITAL STRIKE INBOUND',UIC.cy);else warnP('ORBITAL STRIKE INCOMING - SCATTER!',UIC.dn)}
 function strikeHit(s){for(const o of ENTS){if(o.dead||o.t!==0||o.hid||o.z>3||o.sp)continue;if(dd(o.x,o.y,s.x,s.y)<(s.r+o.r)*(s.r+o.r))hurt(o,(o.d.bld?32:62)*(s.m||1),null,1)}
+ typeof pfStrike==='function'&&pfStrike(s);// PLANETFALL: break a meteor on its ring, crack the seed nest (07y)
  for(let i=0;i<5;i++)fxBeam(s.x+rr(-3,3),s.y-120,s.x+rr(-3,3),s.y,pick(['#ffffff','#4fe3ff','#c9f8ff']),.35);fxBoom(s.x,s.y,12);typeof hwFx==='function'&&hwFx(4,s.x,s.y,s.r,.7);decal(s.x,s.y,2,true);shake(5);sfx('beam',s.x,s.y)}
