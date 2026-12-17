@@ -59,8 +59,8 @@ function hvxD(P,x,y,c,a){P.px(x*P.q,y*P.q,c,a)}
 function hvxB(P,x,y,c,s,a){const n=Math.max(1,Math.round((s||.34)*P.q)),X=Math.round(x*P.q-n/2),Y=Math.round(y*P.q-n/2);P.rect(X,Y,n,n,c,a)}
 function hvxG(P,x,y,r,c,a){P.glow(x*P.q,y*P.q,Math.max(1.6,r*P.q),c,a)}
 // a plus sign (medic cross) centred on x,y; arm length grows with q
-function hvxX(P,x,y,c,c2){const q=P.q,a=Math.max(1,Math.round(q*.34)),t=q>=6?1:0,X=Math.round(x*q),Y=Math.round(y*q);
- if(c2)P.rect(X-a-1,Y-t-1,2*a+3+t,2*t+3,c2),P.rect(X-t-1,Y-a-1,2*t+3,2*a+3+t,c2);P.rect(X-a,Y-t,2*a+1+t,2*t+1,c);P.rect(X-t,Y-a,2*t+1,2*a+1+t,c)}
+function hvxX(P,x,y,c,c2){const q=P.q,a=q>=5?2:1,t=q>=5?2:1,X=Math.round(x*q-t/2),Y=Math.round(y*q-t/2);
+ if(c2){P.rect(X-a-1,Y-1,2*a+t+2,t+2,c2);P.rect(X-1,Y-a-1,t+2,2*a+t+2,c2)}P.rect(X-a,Y,2*a+t,t,c);P.rect(X,Y-a,t,2*a+t,c)}
 // a little star burst (muzzle flash, sparks, welding): core, cross rays, glow
 function hvxStar(P,x,y,r,c1,c2,c3){const q=P.q,X=x*q,Y=y*q,R=Math.max(2,r*q);P.glow(X,Y,R*1.6,c3,.85);
  for(let k=-R;k<=R;k++){const f=1-Math.abs(k)/R;if(f<=0)continue;P.px(X+k,Y,f>.5?c1:c2);if(Math.abs(k)<R*.7)P.px(X,Y+k,f>.5?c1:c2)}
@@ -81,15 +81,16 @@ function hvxTroop(P,fr,C){const q=P.q,sc=C.sc||1,ox=C.ox||0,oy=C.oy||0,A=C.arm,a
  const bob=wk[4]+(kneel?.55:0),rx=fire?-.18:0;
  const X=v=>ox+v*sc,Y=v=>oy+v*sc;const T=pts=>pts.map(p=>[X(p[0]),Y(p[1])]);const U=pts=>pts.map(p=>[X(p[0]+rx),Y(p[1]+bob)]);
  const ux=v=>X(v+rx),uy=v=>Y(v+bob);
- const GY=6.32,hx=3.1,hy=4.3+bob,L1=1.08,L2=1.08,lr=.5;
+ const GY=6.32,hx=3.1,hy=4.3+bob,L1=1.08,L2=1.08,lr=.46;
  // legs: back (darker) then front
  const leg=(dx,lift,front)=>{const ax=hx+dx,ay=GY-.36-lift;let k=hvxIK(hx,hy,ax,ay,L1,L2,1);if(kneel&&front){k=[hx+.95,hy+.35]}
-  const m=hvxM(P);hvxMC(P,m,X(hx),Y(hy),X(k[0]),Y(k[1]),lr*sc);hvxF(P,m,HVXR.su,{b:front?3:2,hl:1,sh:1});
-  const s=hvxM(P);const ax2=kneel&&front?k[0]+.15:ax,ay2=kneel&&front?GY-.25:ay;hvxMC(P,s,X(k[0]),Y(k[1]),X(ax2),Y(ay2),lr*.92*sc);hvxF(P,s,A,{b:front?ab-.5:ab-1.5,gx:.4});
-  // knee pad and boot
-  const kp=hvxM(P);hvxME(P,kp,X(k[0]+.06),Y(k[1]),.42*sc,.42*sc);hvxF(P,kp,A,{b:front?ab:ab-1,s:.8});
-  const bt=hvxM(P);hvxMP(P,bt,T([[ax2-.42,ay2-.3],[ax2+.3,ay2-.28],[ax2+.68,ay2+.12],[ax2+.66,ay2+.36],[ax2-.45,ay2+.36]]));hvxF(P,bt,HVXR.gm,{b:front?3:2,gy:.5});
-  hvxLm(P,bt,X(ax2-.45),Y(ay2+.3),X(ax2+.66),Y(ay2+.3),HVXR.gm[1])};
+  const ax2=kneel&&front?k[0]+.15:ax,ay2=kneel&&front?GY-.25:ay;
+  // thigh (undersuit with an armour plate on the front leg), shin armour, boot
+  const m=hvxM(P);hvxMC(P,m,X(hx),Y(hy),X(k[0]),Y(k[1]),lr*sc);hvxF(P,m,front?A:HVXR.su,{b:front?ab-1.2:2.2,gx:.3});
+  const s=hvxM(P);hvxMC(P,s,X(k[0]),Y(k[1]),X(ax2),Y(ay2-.1),lr*.9*sc);hvxF(P,s,A,{b:front?ab-.3:ab-2.2,gx:.4});
+  if(q>=4){const kp=hvxM(P);hvxME(P,kp,X(k[0]+.08),Y(k[1]),.36*sc,.34*sc);hvxF(P,kp,A,{b:front?ab+.4:ab-1.5,s:.8})}
+  const bt=hvxM(P);hvxMP(P,bt,T([[ax2-.42,ay2-.32],[ax2+.25,ay2-.3],[ax2+.68,ay2+.08],[ax2+.68,ay2+.36],[ax2-.45,ay2+.36]]));hvxF(P,bt,HVXR.gm,{b:front?3.4:2.4,gy:.6});
+  if(q>=4)hvxLm(P,bt,X(ax2-.45),Y(ay2+.3),X(ax2+.66),Y(ay2+.3),HVXR.gm[1])};
  leg(wk[0],wk[1],0);
  // cape / cloak behind the body
  if(C.cape){const cf=fr>=1&&fr<=4?(fr%2?.25:-.15):0,R=C.cape;const m=hvxM(P);
@@ -98,26 +99,27 @@ function hvxTroop(P,fr,C){const q=P.q,sc=C.sc||1,ox=C.ox||0,oy=C.oy||0,A=C.arm,a
  // backpack
  hvxPack(P,C,ux,uy,U,fr);
  leg(wk[2],wk[3],1);
- // torso: undersuit, chest plate, belt
- {const m=hvxM(P);hvxMP(P,m,U([[2.3,2.4],[3.9,2.35],[4.15,3.3],[3.95,4.6],[2.45,4.6],[2.2,3.4]]));hvxF(P,m,HVXR.su,{b:2.6,gy:.3})}
- const ch=hvxM(P);hvxMP(P,ch,U([[2.35,2.35],[3.85,2.3],[4.2,3.15],[3.9,3.95],[2.5,4.0],[2.3,3.2]]));hvxF(P,ch,A,{b:ab,gy:.5,gx:.3,R2:C.ch2,sel:C.chs?(x,y)=>C.chs(x/q-rx*sc-ox,y/q-bob*sc-oy):null});
- hvxLm(P,ch,ux(2.45),uy(3.25),ux(3.95),uy(3.2),A[Math.max(0,ab-2)]);
- {const m=hvxM(P);hvxMR(P,m,ux(2.4),uy(4.0),3.6*sc*.44,.42*sc);hvxF(P,m,HVXR.gm,{b:2.4});hvxB(P,ux(3.55),uy(4.2),C.buckle||HVXR.gd[3],.22)}
+ // torso: undersuit, chest plate (bright, lit from the top), belt with a buckle and pouches
+ {const m=hvxM(P);hvxMP(P,m,U([[2.3,2.4],[3.9,2.35],[4.15,3.3],[3.95,4.55],[2.45,4.55],[2.2,3.4]]));hvxF(P,m,HVXR.su,{b:2.6,gy:.3})}
+ const ch=hvxM(P);hvxMP(P,ch,U([[2.3,2.3],[3.9,2.25],[4.25,3.1],[3.95,3.9],[2.45,3.95],[2.25,3.2]]));hvxF(P,ch,A,{b:ab+.2,gy:.75,gx:.3});
+ hvxLm(P,ch,ux(2.4),uy(3.45),ux(4.0),uy(3.4),A[Math.max(0,ab-2)]);
+ if(q>=5){hvxLm(P,ch,ux(3.3),uy(2.4),ux(3.25),uy(3.4),A[Math.max(0,ab-1)]);hvxD(P,ux(2.55),uy(2.55),A[7]||A[A.length-1]);hvxD(P,ux(3.75),uy(2.5),A[A.length-1])}
+ {const m=hvxM(P);hvxMR(P,m,ux(2.4),uy(3.95),1.6*sc,.42*sc);hvxF(P,m,HVXR.gm,{b:2.6});hvxB(P,ux(3.55),uy(4.15),C.buckle||HVXR.gd[3],.22);if(q>=4){const pc=hvxM(P);hvxMR(P,pc,ux(2.55),uy(4.05),.5*sc,.42*sc);hvxF(P,pc,HVXR.gm,{b:3.4})}}
  // head
  hvxHead(P,C,ux,uy,fr);
- // shoulder pad (front shoulder)
- {const m=hvxM(P);hvxME(P,m,ux(2.95),uy(2.62),.92*sc,.62*sc);hvxF(P,m,C.padR||A,{b:(C.padB===undefined?ab+.5:C.padB),s:1.1});hvxPad(P,C,m,ux,uy)}
- // weapon and the hands holding it
+ // weapon, the upper arm under the shoulder pad, the forearm and hand over the weapon
  hvxGun(P,C,ux,uy,U,fr);
- {const m=hvxM(P);hvxMC(P,m,ux(2.95),uy(2.85),ux(3.25),uy(3.65),.36*sc);hvxMC(P,m,ux(3.25),uy(3.65),ux(C.hand||4.3),uy(3.55),.32*sc);hvxF(P,m,A,{b:ab-.6,io:HVXR.su[0]})}
- {const m=hvxM(P);hvxME(P,m,ux((C.hand||4.3)+.08),uy(3.55),.3*sc,.28*sc);hvxF(P,m,HVXR.gm,{b:3})}
+ {const m=hvxM(P);hvxMC(P,m,ux(3.0),uy(2.75),ux(3.3),uy(3.55),.34*sc);hvxF(P,m,A,{b:ab-.8})}
+ {const m=hvxM(P);hvxME(P,m,ux(2.95),uy(2.62),.92*sc,.62*sc);hvxF(P,m,C.padR||A,{b:(C.padB===undefined?ab+.5:C.padB),s:1.1});hvxPad(P,C,m,ux,uy)}
+ {const m=hvxM(P);hvxMC(P,m,ux(3.3),uy(3.55),ux(C.hand||4.3),uy(3.5),.3*sc);hvxF(P,m,A,{b:ab-.3,io:HVXR.su[1]})}
+ {const m=hvxM(P);hvxME(P,m,ux((C.hand||4.3)+.08),uy(3.52),.29*sc,.27*sc);hvxF(P,m,HVXR.gm,{b:3.4})}
  if(C.hand2){const m=hvxM(P);hvxME(P,m,ux(C.hand2),uy(3.62),.28*sc,.26*sc);hvxF(P,m,HVXR.gm,{b:3,io:HVXR.gm[0]})}
  if(C.post)C.post(P,fr,ux,uy,U);
  P.outline(OUT_H,1);
  hvxLights(P,C,ux,uy,fr)}
 // helmets
 function hvxHead(P,C,ux,uy,fr){const q=P.q,sc=C.sc||1,A=C.arm,ab=C.ab===undefined?5:C.ab,hk=C.helm||'std',HR=C.helmR||A;
- const hx=3.32,hy=1.52;
+ const hx=3.32,hy=1.45;
  if(hk==='cap'){// officer: face, peaked cap with a gold band and badge
   const f=hvxM(P);hvxME(P,f,ux(hx+.15),uy(hy+.35),.95*sc,.9*sc);hvxF(P,f,HVXR.su,{b:3,s:1});
   const v=hvxM(P);hvxMP(P,v,[[ux(hx+.2),uy(hy+.2)],[ux(hx+1.12),uy(hy+.18)],[ux(hx+1.05),uy(hy+.62)],[ux(hx+.25),uy(hy+.66)]]);hvxF(P,v,HVXR.cy,{b:2.3,hl:1.5});
@@ -125,14 +127,14 @@ function hvxHead(P,C,ux,uy,fr){const q=P.q,sc=C.sc||1,A=C.arm,ab=C.ab===undefine
   const bd=hvxM(P);hvxMR(P,bd,ux(hx-1.0),uy(hy-.38),2.0*sc,.36*sc);hvxF(P,bd,HVXR.gd,{b:3.2});
   const br=hvxM(P);hvxMP(P,br,[[ux(hx+.3),uy(hy-.06)],[ux(hx+1.45),uy(hy+.02)],[ux(hx+1.35),uy(hy+.22)],[ux(hx+.3),uy(hy+.16)]]);hvxF(P,br,HVXR.gm,{b:1.5});
   hvxB(P,ux(hx+.55),uy(hy-.62),HVXR.gd[5],.3);hvxD(P,ux(hx+.5),uy(hy-.68),'#ffffff');return}
- const m=hvxM(P);hvxME(P,m,ux(hx),uy(hy),1.17*sc,(hk==='heavy'?1.12:1.06)*sc);
+ const m=hvxM(P);hvxME(P,m,ux(hx),uy(hy),1.1*sc,(hk==='heavy'?1.06:1.0)*sc);
  if(hk==='hood'){hvxMP(P,m,[[ux(hx-1.2),uy(hy)],[ux(hx-1.0),uy(hy+1.25)],[ux(hx-.2),uy(hy+1.0)]])}
  hvxF(P,m,hk==='hood'?HVXR.hd:HR,{b:hk==='hood'?2.6:(C.helmB===undefined?ab+.3:C.helmB),s:1.15});
  if(hk==='hard'){// hard hat brim and lamp
   const br=hvxM(P);hvxMP(P,br,[[ux(hx-1.25),uy(hy-.05)],[ux(hx+1.5),uy(hy-.1)],[ux(hx+1.45),uy(hy+.22)],[ux(hx-1.2),uy(hy+.25)]]);hvxF(P,br,HR,{b:2.4});
   hvxLm(P,m,ux(hx-.2),uy(hy-1.0),ux(hx+.9),uy(hy-.55),HR[HR.length-1]);
   const lp=hvxM(P);hvxME(P,lp,ux(hx+.95),uy(hy-.42),.3*sc,.26*sc);hvxF(P,lp,HVXR.gm,{b:3})}
- else hvxLm(P,m,ux(hx-.95),uy(hy-.25),ux(hx+.65),uy(hy-.85),HR[Math.min(HR.length-1,ab+2)]);// crest
+ else if(q>=4)hvxLm(P,m,ux(hx-.95),uy(hy-.25),ux(hx+.65),uy(hy-.85),HR[Math.min(HR.length-1,ab+2)]);// crest
  // visor (sniper: a red scope monocle under the hood)
  if(hk==='hood'){const e=hvxM(P);hvxME(P,e,ux(hx+.7),uy(hy+.15),.42*sc,.42*sc);hvxF(P,e,HVXR.gm,{b:2.5});const l=hvxM(P);hvxME(P,l,ux(hx+.78),uy(hy+.15),.24*sc,.24*sc);hvxF(P,l,HVXR.rd,{b:3,hl:1.5});
   const hm=hvxM(P);hvxMP(P,hm,[[ux(hx-1.1),uy(hy-.3)],[ux(hx+.4),uy(hy-1.05)],[ux(hx+1.2),uy(hy-.45)],[ux(hx+.85),uy(hy-.25)],[ux(hx-.2),uy(hy-.55)],[ux(hx-.95),uy(hy+.4)]]);hvxF(P,hm,HVXR.hd,{b:3.4,d:1});return}
@@ -145,8 +147,8 @@ function hvxHead(P,C,ux,uy,fr){const q=P.q,sc=C.sc||1,A=C.arm,ab=C.ab===undefine
   for(let i=0;i<3;i++)hvxD(P,ux(hx+.5+i*.22),uy(hy+.85),HVXR.gm[1])}
  if(hk==='medic'){hvxX(P,ux(hx-.35),uy(hy-.25),HVXR.rd[3],HVXR.wh[6])}
  if(hk==='scout'){hvxL(P,ux(hx-.7),uy(hy-.8),ux(hx-1.15),uy(hy-1.55),HVXR.gm[4]);hvxD(P,ux(hx-1.17),uy(hy-1.6),HVXR.tl[5])}
- hvxB(P,ux(hx-.55),uy(hy+.28),HVXR.gm[2],.36);// ear piece
- if(hk!=='hard')hvxD(P,ux(hx-.55),uy(hy+.28),C.ear||HVXR.cy[3])}
+ if(q>=4){hvxB(P,ux(hx-.55),uy(hy+.28),HVXR.gm[2],.36);// ear piece
+  if(hk!=='hard')hvxD(P,ux(hx-.55),uy(hy+.28),C.ear||HVXR.cy[3])}}
 // shoulder pad decorations
 function hvxPad(P,C,m,ux,uy){const k=C.pad,q=P.q;if(!k)return;
  if(k==='haz'||k==='hazY'){const R=k==='hazY'?HVXR.yl:HVXR.or,per=Math.max(3,Math.round(q*.75));for(let y=m.y0;y<=m.y1;y++)for(let x=m.x0;x<=m.x1;x++)if(m[y*P.w+x]&&y>m.y0+(m.y1-m.y0)*.45&&((x+y)%per)<per/2)P.px(x,y,R[(y<(m.y0+m.y1)/2+q*.3)?4:3])}
@@ -179,8 +181,8 @@ function hvxPack(P,C,ux,uy,U,fr){const k=C.pack||'std',A=C.arm,ab=C.ab===undefin
 // weapons
 function hvxGun(P,C,ux,uy,U,fr){const k=C.gun,sc=C.sc||1,G=HVXR.gm,io=G[0];
  if(k==='rifle'||k==='smg'||k==='pistol'||k==='weld'){const L=k==='rifle'?7.0:k==='smg'?6.35:k==='weld'?6.0:5.25,y0=3.02;
-  if(k!=='pistol'){const s=hvxM(P);hvxMP(P,s,U([[2.25,3.1],[2.95,3.02],[2.95,3.72],[2.3,3.86]]));hvxF(P,s,G,{b:2.4,io})}
-  const r=hvxM(P);hvxMR(P,r,ux(k==='pistol'?3.7:2.9),uy(y0),(k==='pistol'?1.0:k==='smg'?2.25:2.65)*sc,.7*sc);hvxF(P,r,k==='weld'?HVXR.yl:G,{b:k==='weld'?3:3.4,gy:.6,io});
+  if(k!=='pistol'){const s=hvxM(P);hvxMP(P,s,U([[2.55,2.95],[3.4,2.98],[3.4,3.66],[2.65,3.82]]));hvxF(P,s,G,{b:3,io})}
+  const r=hvxM(P);hvxMR(P,r,ux(k==='pistol'?3.7:3.3),uy(y0),(k==='pistol'?1.0:k==='smg'?1.85:2.25)*sc,.7*sc);hvxF(P,r,k==='weld'?HVXR.yl:G,{b:k==='weld'?3:3.4,gy:.6,io});
   const bl=hvxM(P);const bx=k==='pistol'?4.7:k==='smg'?5.15:k==='weld'?5.0:5.55;hvxMR(P,bl,ux(bx),uy(y0+.14),(L-bx)*sc,.36*sc);hvxF(P,bl,G,{b:3.6,io});
   if(k==='rifle'){const mz=hvxM(P);hvxMR(P,mz,ux(L-.32),uy(y0+.06),.32*sc,.5*sc);hvxF(P,mz,G,{b:2,io});
    const mg=hvxM(P);hvxMP(P,mg,U([[4.15,3.68],[4.72,3.68],[4.58,4.38],[4.05,4.3]]));hvxF(P,mg,G,{b:2.2,io});
@@ -461,8 +463,35 @@ function hvxMother(P,fr){const S=HVXR.st,G=HVXR.gm,io=G[0],fl=fr?1:.7,cx=63;
  hvxG(P,cx,31.4,6,HVXR.cy[3],.35+.15*fl);hvxD(P,cx-2.5,29.8,'#ffffff');
  hvxB(P,cx,1.2,fr?HVXR.rd[5]:HVXR.rd[3],.4);hvxG(P,cx,1.2,1.5,HVXR.rd[3],fr?.8:.4);
  hvxB(P,2.4,26.6,HVXR.rd[4],.34);hvxB(P,123.6,26.6,'#7cff4f',.34)}
-function hvxShips(){for(const[n,fn]of[['aegis',hvxAegis],['mother',hvxMother]]){const s=SPR[n];if(!s||s.hvxK)continue;const r=defHi(n,fn,2);if(r)r.hvxK='ship'}}
+// the ships live only in the orbit view: their paintings are kept off the world's paint-ahead (hiWarm) and cached here
+function hvxShips(){for(const[n,fn]of[['aegis',hvxAegis],['mother',hvxMother]]){const s=SPR[n];if(!s||s.hvxK)continue;s.hvxP=fn;s.hvxN=2;s.hvxC={};s.hvxK='ship'}}
 // the orbit view (07s_space spSpr) draws on the world canvas at sc canvas pixels per sprite pixel: hi art painted at q
-function hvxSpS(s,fr,left,white,q){const n=s.hiN;fr=((fr|0)%n+n)%n;const C=s.hq[q]||(s.hq[q]={f:[],l:[],w:[],wl:[]}),f=C.f[fr]||(C.f[fr]=hiPaint(s,q,fr));if(!left&&!white)return f;
+function hvxSpPaint(s,q,fr){if(!s.hvxP)return hiPaint(s,q,fr);const P=new HP(s.w*q,s.h*q);P.q=q;try{s.hvxP(P,fr)}catch(e){if(!hvxSpPaint.err){hvxSpPaint.err=1;console.error(e)}}return P.cv()}
+function hvxSpS(s,fr,left,white,q){const n=s.hvxP?s.hvxN:s.hiN,H=s.hvxP?s.hvxC:s.hq;fr=((fr|0)%n+n)%n;const C=H[q]||(H[q]={f:[],l:[],w:[],wl:[]}),f=C.f[fr]||(C.f[fr]=hvxSpPaint(s,q,fr));if(!left&&!white)return f;
  if(!white)return C.l[fr]||(C.l[fr]=flipC(f));const A=left?C.wl:C.w;return A[fr]||(A[fr]=tintC(left?(C.l[fr]||(C.l[fr]=flipC(f))):f,'#ffffff'))}
-function hvxSpOn(s,sc){return s.hiF&&sc>=1.5&&OPT.hib!==0}
+// 07s_space spSpr hook: draw sprite s centred on x,y at scale sc with its hi art (true = drawn). The VERTX paintings take any
+// scale (q = sc to the nearest 0.05, drawn 1:1, crisp); other hi art needs a whole q of 2 or more.
+function hvxSpDraw(c,s,fr,x,y,sc,left,white){if(OPT.hib===0||!(s.hiF||s.hvxP))return false;
+ if(s.hvxK){if(sc<.9)return false;const q=clamp(Math.round(sc*20)/20,1,HIQX),img=hvxSpS(s,fr,left,white,q);c.drawImage(img,Math.round(x-img.width/2),Math.round(y-img.height/2));return true}
+ if(sc<1.5)return false;const w=Math.round(s.w*sc),h=Math.round(s.h*sc);c.drawImage(hvxSpS(s,fr,left,white,clamp(Math.round(sc),2,HIQX)),Math.round(x-w/2),Math.round(y-h/2),w,h);return true}
+
+// ===================== live overlays in hi art =====================
+// 07j_watch jeepDraw hooks: the passengers as tiny helmets (instead of 1-pixel blocks) and the MK II turret barrel,
+// placed with the same sub-pixel origin the hi sprite uses (true = drawn).
+const HVXHC={};
+function hvxHelm(col,vis,q,left,white){const k=col+vis+q+(left?'l':'r')+(white?'w':'');let c=HVXHC[k];if(c)return c;
+ const P=new HP(Math.ceil(1.5*q)+2,Math.ceil(2.0*q)+2);P.q=q;const o=1/q,R=hpRamp(col,6);
+ const n=hvxM(P);hvxMR(P,n,.1+o,1.25+o,1.3,.75);hvxF(P,n,HVXR.su,{b:2.4,gy:.6,hl:1});
+ const m=hvxM(P);hvxME(P,m,.72+o,.78+o,.6,.66);hvxF(P,m,R,{b:3.2,s:1.4,hl:1});
+ const v=hvxM(P);hvxMR(P,v,.85+o,.62+o,.55,.38);hvxAnd(v,m);hvxF(P,v,hpRamp(vis,5),{b:2.4,gy:.8});
+ P.outline(OUT_H,1);c=P.cv();if(left)c=flipC(c);if(white)c=tintC(c,'#ffffff');return HVXHC[k]=c}
+function hvxJeepPas(s,x,yy,left,wh,L,J){if(!hiOn(s))return false;const q=hiQ(),X0=hiR(x-s.w/2),Y0=hiR(yy-s.h+1),hy=Y0+J.hy+1;
+ const put=(px,col,vis)=>{const c=hvxHelm(col,vis,q,left,wh),cx=left?X0+s.w-1-px-.5:X0+px+1.5;ctx.drawImage(c,cx-c.width/q/2,hy+2.1-c.height/q,c.width/q,c.height/q)};
+ if(L)for(let i=Math.min(L.length,J.hx.length)-1;i>=0;i--)put(J.hx[i],WHEAD[L[i].type]||'#a9c1d9','#1b2638');
+ put(J.dx,'#a9c1d9','#4fe3ff');return true}
+function hvxJeepGun(e,s,x,yy,left,wh,J,t){if(!hiOn(s))return false;const X0=hiR(x-s.w/2),Y0=hiR(yy-s.h+1),tx=left?X0+s.w-1-J.tx-.5:X0+J.tx+1.5,ty=Y0+J.ty+1.5,a=e.ta||(left?Math.PI:0),c=Math.cos(a),sn=Math.sin(a)*.6,u=1/ZM.k;
+ ctx.lineCap='butt';ctx.strokeStyle=wh?'#ffffff':OUT_H;ctx.lineWidth=.62+u*2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+c*3.4,ty+sn*3.4);ctx.stroke();
+ ctx.strokeStyle=wh?'#ffffff':'#7f9fbe';ctx.lineWidth=.62;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+c*3.3,ty+sn*3.3);ctx.stroke();
+ ctx.strokeStyle=wh?'#ffffff':'#d9ebff';ctx.lineWidth=u;ctx.beginPath();ctx.moveTo(tx,ty-.2);ctx.lineTo(tx+c*3.2,ty-.2+sn*3.2);ctx.stroke();
+ const fire=e.tt&&!e.tt.dead&&((t*8)|0)%2;ctx.fillStyle=wh?'#ffffff':fire?'#ff3b4a':'#4fe3ff';ctx.fillRect(tx-.4,ty-.4,.8,.8);
+ if(fire){ctx.fillStyle='#fff7d0';ctx.fillRect(tx+c*3.6-.35,ty+sn*3.6-.35,.7,.7)}return true}

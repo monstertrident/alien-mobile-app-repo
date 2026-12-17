@@ -25,20 +25,20 @@ const arg = process.argv[2] || '';
         // paint every frame, catching errors; measure coverage against the plain sprite
         const rows = [];
         for (const n of names) {
-          const s = SPR[n], nf = s.hiF ? s.hiN : s.f.length, fr = [];
+          const s = SPR[n], pf = s.hiF || s.hvxP, nf = s.hiF ? s.hiN : s.hvxP ? s.hvxN : s.f.length, fr = [];
           let plainOn = 0; { const c = s.f[0], D = cx2d(c).getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < D.length; i += 4) if (D[i]) plainOn++ }
           for (let i = 0; i < nf; i++) {
             let hi = null;
-            if (s.hiF) {
+            if (pf) {
               const P = new HP(s.w * q, s.h * q); P.q = q;
-              try { s.hiF(P, i) } catch (e) { bad.push(n + ' fr' + i + ' throws: ' + e.message) }
+              try { pf(P, i) } catch (e) { bad.push(n + ' fr' + i + ' throws: ' + e.message) }
               let on = 0; for (let k = 3; k < P.d.length; k += 4) if (P.d[k]) on++;
               if (on < plainOn * q * q * .35) bad.push(n + ' fr' + i + ' nearly empty (' + on + ' px vs plain ' + plainOn * q * q + ')');
               hi = P.cv();
             }
             fr.push(hi);
           }
-          info.push(n + ' ' + s.w + 'x' + s.h + ' plain ' + s.f.length + 'f hi ' + (s.hiF ? s.hiN + 'f' : 'NONE'));
+          info.push(n + ' ' + s.w + 'x' + s.h + ' plain ' + s.f.length + 'f hi ' + (pf ? nf + 'f' : 'NONE'));
           rows.push({ n, s, fr });
         }
         // layout: label | plain frames | hi right | hi left | hi flash (first frame)
@@ -87,6 +87,7 @@ const arg = process.argv[2] || '';
           if (!DEF[t] && t !== 'jeep') continue;
           const e = spawn(t, x0 + (i % 5) * 20, y0 + Math.floor(i / 5) * 22); e.face = i % 3 === 1 ? -1 : 1;
           if (t === 'jeep' && i % 2) e.wlv = 2;
+          if (t === 'jeep' && typeof jeepBoard === 'function') for (let k = 0; k < (i % 2 ? 2 : 4); k++) jeepBoard(spawn(['marine', 'medic', 'engineer', 'sniper'][k], e.x, e.y), e);
           if (DEF[t] && DEF[t].fly) e.z = 10;
           if (t === 'commander') { e.elD = 1 }
           L.push(e); i++
