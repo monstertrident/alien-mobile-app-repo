@@ -79,6 +79,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   r = await R(() => { UI.menu = ''; SEL.length = 0; onKey({ code: 'KeyB', type: 'keydown', metaKey: true, preventDefault() { } }); const m1 = UI.menu;
     onKey({ code: 'KeyD', type: 'keydown', preventDefault() { } }); const h1 = KEYS.KeyD; window.dispatchEvent(new Event('blur')); return { m1, h1, h2: KEYS.KeyD } });
   ok(r.m1 === '' && r.h1 === 1 && !r.h2, 'CMD+B is left to the browser, a lost focus clears held keys (' + JSON.stringify(r) + ')');
+  // VERTX O: rotates a wall while one is placed, does nothing while another building is placed, else aims DEMOLISH
+  r = await R(() => { const k = (c, cx) => { onKey({ code: c, type: 'keydown', preventDefault() { } }); onKey({ code: c, type: 'keyup', preventDefault() { } }) };
+    G.h.cr = 5000; G.h.tech = 4; const e = spawn('engineer', CAM.x, CAM.y); selectOnly([e]); UI.menu = ''; UI.place = 'turret'; k('KeyO'); const o = { pl: UI.place, m: UI.menu };
+    UI.place = 'fence'; const w0 = UI.wo | 0; k('KeyO'); o.rot = (UI.wo | 0) !== w0; o.pl2 = UI.place; UI.place = ''; UI.menu = ''; k('KeyO'); o.m2 = UI.menu; UI.menu = ''; selectOnly([]); return o });
+  ok(r.pl === 'turret' && !r.m && r.rot && r.pl2 === 'fence' && r.m2 === 'tdem', 'VERTX O: rotates a fence being placed, nothing while a turret is placed, else DEMOLISH (' + JSON.stringify(r) + ')');
 
   // ================= 3. the KEYBINDS screen by keyboard alone (from the pause menu) =================
   await R(() => { SCR = ''; UI.conf = null; doAct('menu') }); await wait(120);

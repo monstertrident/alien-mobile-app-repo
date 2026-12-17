@@ -31,8 +31,10 @@ const KBDEF=[
 const KBA=[],KBI={},KBKNOWN={rfcall:1};
 for(const[s,sec,c,rows]of KBDEF)for(const r of rows){const p=r[4].split(':'),o={id:r[0],nm:r[1],k:r[2],pd:r[3],s:s,sec:sec,c:c,act:p[0],arg:p.length>1?p[1]:undefined};
  if(/^pan/.test(o.id))o.pan=o.id.slice(3);if(/^s[123]$/.test(o.id))o.spd=+o.id[1];if(o.id==='zin'||o.id==='zout')o.rep=1;if(o.act)KBKNOWN[o.act]=1;KBA.push(o);KBI[o.id]=o}
-// context actions that apply only in part of their context
-KBI.wrot.ok=()=>!!(UI.place&&DEF[UI.place]&&DEF[UI.place].wall);KBI.wgate.ok=()=>UI.place==='fence'||UI.place==='gate';
+// context actions that apply only in part of their context; sw: in its context its key does nothing else (ROTATE WALL
+// while a turret is placed does not start a demolition; FENCE OR GATE falls back to the underhive view, as before v4.1)
+KBI.wrot.ok=()=>!!(UI.place&&DEF[UI.place]&&DEF[UI.place].wall);KBI.wrot.sw=1;KBI.wgate.ok=()=>UI.place==='fence'||UI.place==='gate';
+const KBNOP={id:'',nm:'',nop:1};
 // spare keys: they run the action unless the player bound that key to something else
 const KBALT={KeyP:'tpause',Delete:'sell',NumpadAdd:'zin',NumpadSubtract:'zout',Numpad0:'zreset'};
 const KB={k:{}};
@@ -94,9 +96,9 @@ function kbSide(){return G&&G.pt?'v':'b'}
 function kbUsed(c,sd){for(const o of KBA)if(KB.k[o.id]===c&&(o.s==='g'||o.s===sd))return o;return null}
 // the action key c runs in battle now: a context action that applies, then the side and GENERAL keys, then a spare key
 function kbFind(c){if(!c)return null;const sd=kbSide(),cx=[];if(UI.place)cx.push('place');if(G&&G.fr&&G.fr.ph)cx.push('phase');cx.push('');
- for(const x of cx)for(const o of KBA)if(o.c===x&&(o.s==='g'||o.s===sd)&&KB.k[o.id]===c&&(!o.ok||o.ok()))return o;
+ for(const x of cx)for(const o of KBA)if(o.c===x&&(o.s==='g'||o.s===sd)&&KB.k[o.id]===c){if(!o.ok||o.ok())return o;if(o.sw)return KBNOP}
  const al=KBALT[c];return al&&!kbUsed(c,sd)?KBI[al]:null}
-function kbRun(o,c){KBS.last=c;if(o.pan)return;// held: inputTick pans
+function kbRun(o,c){if(o.nop)return;KBS.last=c;if(o.pan)return;// held: inputTick pans
  KBS.claim[c]=1;if(o.spd){G.spd=o.spd;return}if(o.id==='zin'||o.id==='zout'){zoomStep(o.id==='zin'?1:-1);return}if(o.id==='zreset'){zoomReset();return}doAct(o.act,o.arg)}
 // zoom keys outside the battle map (world view, sky view): 'zin' / 'zout' / 'zreset' or ''
 function kbZoomKey(c){for(const id of['zin','zout','zreset'])if(KB.k[id]===c)return id;const al=KBALT[c];return al&&/^z/.test(al)&&!KBA.some(o=>KB.k[o.id]===c)?al:''}
@@ -149,13 +151,15 @@ function kbSeen(){const p=KBS.pos[KBS.cur];if(!p||!(KBS.lb>KBS.lt))return;const 
  if(top<KBS.lt+2)UI.sy=clamp(sy-(KBS.lt+2-top)-(KBS.cur===0?14:0),0,UI.smax||0);else if(bot>KBS.lb-2)UI.sy=clamp(sy+(bot-KBS.lb+2),0,UI.smax||0)}
 function kbActivate(){const l=kbRows(KBS.tab),n=l.length,c=KBS.cur;if(c<0){kbTab((KBS.tab+1)%KBTABS.length);KBS.cur=-1;return}if(c<n){kbRowAct(l[c].id);return}if(c===n)kbAskReset();else kbClose()}
 // keys on the screen (from onKey, before anything else); true when used
-function kbKey(ev){const c=ev.code;if(SCR!=='keys'||UI.conf)return false;ev.preventDefault();if(KBS.wait){if(c==='Escape')kbBack();else kbTry(c);return true}
- if(c==='Escape'||c==='Backspace'){kbClose();return true}
- const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c];if(d){kbNav(d);return true}
- if(c==='Tab'){kbTab((KBS.tab+(ev.shiftKey?KBTABS.length-1:1))%KBTABS.length);return true}
- if(/^Digit[1-3]$/.test(c)){kbTab(+c[5]-1);return true}
- if(c==='Enter'||c==='Space'||c==='NumpadEnter'){kbActivate();return true}
- const st={PageUp:-96,PageDown:96,Home:-1e4,End:1e4}[c];if(st){UI.sy=clamp((UI.sy||0)+st,0,UI.smax||0);return true}return true}
+// (keys the screen does not use, F5 or F12 say, are left to the browser)
+function kbKey(ev){const c=ev.code;if(SCR!=='keys'||UI.conf)return false;const used=()=>{ev.preventDefault();return true};
+ if(KBS.wait){if(c==='Escape')kbBack();else kbTry(c);return used()}
+ if(c==='Escape'||c==='Backspace'){kbClose();return used()}
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c];if(d){kbNav(d);return used()}
+ if(c==='Tab'){kbTab((KBS.tab+(ev.shiftKey?KBTABS.length-1:1))%KBTABS.length);return used()}
+ if(/^Digit[1-3]$/.test(c)){kbTab(+c[5]-1);return used()}
+ if(c==='Enter'||c==='Space'||c==='NumpadEnter'){kbActivate();return used()}
+ const st={PageUp:-96,PageDown:96,Home:-1e4,End:1e4}[c];if(st){UI.sy=clamp((UI.sy||0)+st,0,UI.smax||0);return used()}return true}
 // controller D-pad / left stick on the screen (09b_pad); true when used
 function kbPadDir(d){if(SCR!=='keys'||UI.conf)return false;kbNav(d);return true}
 ACTS.kbopen=()=>kbOpen();ACTS.kbtab=a=>{kbTab(a|0);KBS.cur=-1};ACTS.kbrow=a=>kbRowAct(a);ACTS.kbreset=()=>{KBS.cur=kbRows(KBS.tab).length;kbAskReset()};
@@ -181,7 +185,7 @@ function kbDraw(dt){if(MODE!=='title')dimBg(.9);if(KBS.msgT>0)KBS.msgT-=dt||1/60
  const rh=Math.max(16,L.btnH-(short?10:6)),gap=short?2:3,th=Math.max(16,L.btnH-(short?8:6)),fh=short?L.btnH:bH();let y=L.top+(short?4:8);
  // ---- header (positions on the screen) ----
  const one=L.land&&w>=300,tx=one?x+tw('KEYBINDS',2)+10:x,tws=one?w-(tx-x):w;
- if(one)txt('KEYBINDS',x,y+((th-10)>>1),UIC.ac,2,0,UIC.sh);else{txt('KEYBINDS',W>>1,y,UIC.ac,2,1,UIC.sh);y+=15}
+ if(one)txt('KEYBINDS',x,P(y)+((th-10)>>1),UIC.ac,2,0,UIC.sh);else{txt('KEYBINDS',W>>1,P(y),UIC.ac,2,1,UIC.sh);y+=15}
  const ty=y;y+=th+5;const hy=y;y+=9;const lt=y;
  // ---- footer ----
  const by=H-SAFE.b-fh-(short?5:8),ml=wrap(KBS.msgT>0?KBS.msg:kbHint(),w-10).slice(0,2),my=by-5-ml.length*7-(KBS.msgT>0?2:0),lb=my-5;
@@ -212,7 +216,7 @@ function kbDraw(dt){if(MODE!=='title')dimBg(.9);if(KBS.msgT>0)KBS.msgT-=dt||1/60
  // the focused item: the controller ring follows it; with the keyboard, brackets on it
  const n=rows.length,c=KBS.cur,fk=c<0?'kbtab|'+tb:c<n?'kbrow|'+rows[c].id:c===n?'kbreset|0':'back|0';
  if(c>=-1&&(UI.pad||KBS.kb)&&!UI.conf){let fb=null;for(let i=0;i<nB;i++){const b=BTN[i];if(b.act+'|'+b.arg===fk){fb=b;break}}
-  if(fb){if(UI.pad)PAD.fk=fk;else if(c!==-1||KBS.cur===-1)uiFocus(fb)}}
+  if(fb){if(UI.pad)PAD.fk=fk;else uiFocus(fb)}}
  UI.mTrack=mt}
 // the line above the buttons: what to do now
 function kbHint(){const o=KBI[KBS.wait];if(o)return'PRESS A KEY FOR '+o.nm+(UI.pad?' - B CANCELS':' - ESC CANCELS');
