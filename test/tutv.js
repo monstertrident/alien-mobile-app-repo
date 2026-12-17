@@ -85,7 +85,7 @@ async function run(name, vw, vh, dpr, mode) {
   // ---- HOW TO PLAY from the title: contents, tabs, topics, pages, back ----
   if (mode !== 'pad') {
     await tap('help'); let h = await R(() => ({ s: UI.helpS, t: UI.helpT | 0, n: HELPS.map(S => S.p.length), nm: HELPS.map(S => S.nm) }));
-    ok(h.s === -1, name + ': help opens on the contents'); ok(h.nm.join() === 'VERTX,XENOBROOD,BOTH SIDES', name + ': help sections ' + h.nm.join());
+    ok(h.s === -1, name + ': help opens on the contents'); ok(h.nm.join() === 'VERTX,XENOBROOD,BOTH SIDES,GLOSSARY', name + ': help sections ' + h.nm.join());
     let bs = await btns(); const tabs = [0, 1, 2].map(i => bs.find(x => x.act === 'hsec' && x.arg === i));
     ok(tabs.every(Boolean) && tabs[0].x < tabs[1].x && tabs[1].x < tabs[2].x, name + ': tabs VERTX, XENOBROOD, BOTH SIDES from the left');
     for (let s = 0; s < 3; s++) {

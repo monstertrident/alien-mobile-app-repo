@@ -143,10 +143,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     const before = new Set(ENTS.filter(e => e.type === 'skitter').map(e => e.id)); supCap = () => supUsed() + 10; let t = 0; while (t < 60 && !k.off) { XBT.sim(.25); t += .25 } supCap = SUPC;
     const out = ENTS.filter(e => e.type === 'skitter' && !before.has(e.id)).length; return { t, off: k.off, wm: k.wm, dead: be.dead, nIn, out, bl: TER.bl.has(k.i) } });
   ok(sh.dead && sh.off === 1 && sh.wm === 1 && !sh.bl && sh.out === sh.nIn, 'marines shoot a blister down (' + sh.t + ' s): it bursts and ' + sh.out + ' skitters come out');
-  // short supply: fewer skitters
+  // no supply room needed: all the stored skitters burst out, free (no supply), and wither later
   const ss = await run(() => { const k = MAP.rocks.find(o => !o.ovg && !o.off && o.r >= TERC.bnR) || MAP.rocks.find(o => !o.ovg && !o.off); terMakeBlister(k); const nIn = k.bs, cap = supCap;
-    supCap = () => supUsed() + 1; const out = terBurst(k).length; supCap = cap; const cap2 = supCap; supCap = () => supUsed(); const k2 = MAP.rocks.find(o => !o.ovg && !o.off); terMakeBlister(k2); const out2 = terBurst(k2).length; supCap = cap2; return { nIn, out, out2 } });
-  ok(ss.out === 1 && ss.out2 === 0, 'skitters need supply room: ' + ss.out + ' of ' + ss.nIn + ' with 1 free, ' + ss.out2 + ' with none');
+    supCap = () => supUsed(); const u0 = supUsed(), L = terBurst(k), u1 = supUsed(); supCap = cap; return { nIn, out: L.length, free: L.every(e => e.free && e.wth > 0), u0, u1 } });
+  ok(ss.nIn > 0 && ss.out === ss.nIn && ss.free && ss.u1 === ss.u0, 'blister skitters need no supply room: ' + ss.out + ' of ' + ss.nIn + ' out with none free, supply ' + ss.u0 + ' -> ' + ss.u1);
   // not enough credits
   const nc = await run(() => { G.h.cr = 3; const en = ENTS.filter(e => !e.dead && e.type === 'engineer'); const r = terOrder(en, MAP.rocks.find(o => !o.ovg), 'dem'); const w = TER.why; G.h.cr = 600; return [r, w] });
   ok(!nc[0] && /NEED/.test(nc[1]), 'demolish refused without credits: ' + nc[1]);
