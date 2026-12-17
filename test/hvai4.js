@@ -56,7 +56,7 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
     await p.evaluate((d) => XBT.startH(d, 14, 0, { front: { hold: 0, tier: 'b', tmin: 0, home: 1, elite: { 0: true } } }), d); await spy();
     const r = await R((d) => { const q = eliteEmpress(); if (!q) return { emp: 0 };
       // 3 marines by her (a small catch), wait; then 5 more (a big one)
-      const put = (k, n) => { for (let i = 0; i < n; i++) { const u = spawn(k, clamp(q.x + rr(-30, 30), 8, WW - 8), clamp(q.y - 44 + rr(-10, 10), 8, WH - 8)); u.ord = 'hold'; u.gx = u.x; u.gy = u.y; u.hp = u.mhp = 5000 } };// they last until the slowest AI thinks
+      const put = (k, n) => { for (let i = 0; i < n; i++) { const u = spawn(k, clamp(q.x + rr(-30, 30), 8, WW - 8), clY(q.y - 44 + rr(-10, 10), 8)); u.ord = 'hold'; u.gx = u.x; u.gy = u.y; u.hp = u.mhp = 5000 } };// they last until the slowest AI thinks
       put('marine', 3); for (let i = 0; i < 30 * 16 && !__S.dom.length; i++) update(1 / 30); const small = __S.dom.length;// EASY looks slowly
       put('marine', 3); put('mech', 1); for (let i = 0; i < 30 * 8; i++) update(1 / 30);
       return { emp: 1, small: small, dom: __S.dom, dn: G.el.dn | 0, i: hv4Intel() } }, [d]);
