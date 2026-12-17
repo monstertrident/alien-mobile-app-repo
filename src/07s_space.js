@@ -332,6 +332,7 @@ function spSfx(n){if(NOW-SPVT<.4){const o=SPX;SPX=0;sfx(n);SPX=o}}
 const SPGL={};function spGlow(col){let c=SPGL[col];if(c)return c;c=mkCv(32,32);const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16),r=hex2rgb(col).join(',');
  g.addColorStop(0,'rgba('+r+',1)');g.addColorStop(.3,'rgba('+r+',.55)');g.addColorStop(.65,'rgba('+r+',.18)');g.addColorStop(1,'rgba('+r+',0)');x.fillStyle=g;x.fillRect(0,0,32,32);return SPGL[col]=c}
 function spSpr(c,name,fr,x,y,sc,left,white,hd){const s=SPR[name];if(!s)return;const n=s.f.length;fr=((fr|0)%n+n)%n;const w=Math.round(s.w*sc),h=Math.round(s.h*sc);
+ if(typeof hvxSpOn==='function'&&hvxSpOn(s,sc)){c.drawImage(hvxSpS(s,fr,left,white,clamp(Math.round(sc),2,HIQX)),Math.round(x-w/2),Math.round(y-h/2),w,h);return}// HI-BIT ships (01e_hi_vx.js)
  const img=hd?hdS(s,fr,left,white):white?(left?s.wl[fr]:s.wf[fr]):(left?s.l[fr]:s.f[fr]);c.drawImage(img,Math.round(x-w/2),Math.round(y-h/2),w,h)}
 // drawSpaceView(x,y,w,h): the live orbit view in the UI rect x,y,w,h (any screen). It is drawn on the device-resolution world
 // canvas under a hole cut in the UI canvas, so the ships stay crisp. hp bars and labels go on the UI canvas on top.

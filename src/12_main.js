@@ -142,7 +142,9 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();artBuild();sprFallback();buildDecals();resize();MODE='title';SCR='main';
+function boot(){loadOpts();buildSprites();artBuild();sprFallback();
+ typeof hiVx==='function'&&hiVx();// HI-BIT VERTX art (01e_hi_vx.js)
+ buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
  cv.addEventListener('contextmenu',ev=>ev.preventDefault());
