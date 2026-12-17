@@ -62,16 +62,18 @@
 // before its first push; pcd: s it regroups after a push; armyF: share of the army that pushes (the rest holds home);
 // tAsc: s after VERTX arrives before it starts the ascension path (0: whenever the queen allows, even in the head start);
 // planT: s after VERTX arrives from when it keeps supply free for the super broods (0: already in the head start).
-// rows: EASY, NORMAL, HARD, EXTREME (the sharpest: full speed, no supply ceiling, an early ascension). v4 balance against
-// the v4 VERTX AI (360 s head start for both sides): EASY looks at the hive less often and pushes later (VERTX EASY wins
-// about a third, with many long games); HARD keeps NORMAL's supply ceiling and timing (no rush at the landing, first
-// push 420 s, 4 sacs) but plays it sharper and faster (VERTX HARD wins about 40%). Before, HARD met the landing with 30+
-// fighters and never lost.
+// rows: EASY, NORMAL, HARD, EXTREME. v4 balance against the v4 VERTX AI (360 s head start for both sides): EASY looks at
+// the hive less often and pushes later; HARD keeps NORMAL's supply ceiling and timing (no rush at the landing, first push
+// 420 s, 4 sacs) but plays it sharper and faster; EXTREME is HARD with faster hands (more APM, quicker macro rounds and
+// answers). Final balance pass: every row heads for the sky after 13-14 min (it used to wait until 23-25 min, so NORMAL
+// games ran 26+ min and EASY ones mostly timed out), and EASY keeps its DNA for the ascension (gene .7). EXTREME no longer
+// camps the landing zone with an unlimited supply, 9 spore towers and full speed (it won almost every game against the
+// sharpest VERTX AI).
 const HVQ=[
- {apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.5,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:1500,planT:1050},
- {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:1400,planT:980},
- {apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:1350,planT:0},
- {apm:6,att:1.2,react:.8,dpn:2.2,dmax:30,sacM:6,sacX:99,eggT:7,pool:130,pitAt:.7,tw:3,twX:9,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:2,noise:0,orbP:20,gene:1,rf:1,arrive:1,first:0,pcd:20,armyF:1,tAsc:660,planT:0}];
+ {apm:.66,att:15.75,react:5,dpn:1.25,dmax:10,sacM:2,sacX:4,eggT:1,pool:300,pitAt:.35,tw:1,twX:2,bur:0,counter:.2,micro:0,scout:260,pushK:1.05,retK:.25,minP:9,deny:0,noise:.45,orbP:34,gene:.7,rf:0,arrive:0,first:660,pcd:150,armyF:.5,tAsc:840,planT:480},
+ {apm:.9,att:12,react:2.2,dpn:1.5,dmax:12,sacM:3,sacX:4,eggT:2,pool:200,pitAt:.5,tw:2,twX:2,bur:1,counter:.7,micro:1,scout:170,pushK:1.3,retK:.45,minP:12,deny:1,noise:.15,orbP:28,gene:.85,rf:1,arrive:0,first:420,pcd:70,armyF:.8,tAsc:840,planT:420},
+ {apm:1.6,att:7,react:1.2,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420},
+ {apm:2.4,att:5.5,react:1,dpn:1.8,dmax:14,sacM:6,sacX:4,eggT:7,pool:200,pitAt:.7,tw:3,twX:3,bur:1,counter:1,micro:2,scout:120,pushK:1.35,retK:.55,minP:14,deny:1,noise:0,orbP:20,gene:1,rf:1,arrive:0,first:420,pcd:70,armyF:1,tAsc:780,planT:420}];
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),3)]}
 // rough fighting value of a unit or defence, for strength estimates (both sides)
