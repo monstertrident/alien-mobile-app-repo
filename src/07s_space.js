@@ -278,7 +278,7 @@ function spHurt(t,a,src){const S=spS();
  if(t.type==='mother'||t.type==='aegis'){if(src&&src.t!==t.t){if(t.type==='mother')S.hitT=G.t;
    if(G.pt===t.t&&G.t-S.alertT>22){S.alertT=G.t;const o=SPX;SPX=0;warnP(t.type==='mother'?'THE MOTHERSHIP IS UNDER ATTACK!':'AN AEGIS IS UNDER ATTACK IN ORBIT',UIC.dn);sfx('warn');SPX=o}}}
  if(t===G.ms){if(S.die>0)return 0;let n=0;for(const g of G.aeg)if(g&&!g.dead&&g.sp)n++;
-  if(n){const tot=Math.min(.8,.35*n),each=a*tot/n;for(const g of G.aeg)if(g&&!g.dead&&g.sp){hurt(g,each,src,1);g.fl=.06}a*=1-tot}
+  if(n&&!zhOn()){const tot=Math.min(.8,.35*n),each=a*tot/n;for(const g of G.aeg)if(g&&!g.dead&&g.sp){hurt(g,each,src,1);g.fl=.06}a*=1-tot}
   if(t.hp-a<=0){t.hp=Math.max(1,t.hp);t.untarg=1;S.die=3.2;const o=SPX;SPX=0;
    if(MODE==='game'&&!SCR&&!G.bot){SCR='sky';UI.skyAuto=1;UI.skyFrom=''}
    if(G.pt===1)warnP('THE VANGUARD IS BREAKING UP!',UIC.dn);else warnP('THE MOTHERSHIP IS BREAKING UP!',UIC.ac);sfx('alarm');SPX=o;return 0}
