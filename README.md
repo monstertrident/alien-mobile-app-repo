@@ -159,7 +159,7 @@ Every action has a button on screen, a key and a controller binding. The full li
 | Build | B opens the build menu, 1-9 pick a building (left to right), Enter places it. Y upgrades the selected structure, Backspace (DELETE on a Mac) sells it (press twice). |
 | VERTX | T ship, E engineers, Q command post, U clear, O demolish, I underhive view, R strike, C turret pod, V medevac, F stim, G rally, L load and J unload a jeep. While placing a wall: O rotates it, I makes it a gate. |
 | Brood | E egg, I auto-lay, L larvae, C drones, Q queen, V evolve, O overgrow, R scream, F frenzy, G dominion, U underhive view, T royal guard mode, J bile titan (select brutes) |
-| Universe map | Arrows pick a world, Enter attacks or claims, H holds, C claims, U upgrade tree, V views a world. While settling: N auto, Enter complete. |
+| Universe map | Arrows or W A S D pick a world (and move in the upgrade tree), Enter attacks or claims, H holds, C claims, U upgrade tree, V views a world, L opens the update log. While settling: N auto, Enter complete. |
 | Campaign | Y calls reinforcements when they are offered and nothing is selected. |
 | Menus | Left and right turn pages, up and down (Page Up, Page Down, Home, End, mouse wheel) scroll, Esc goes back. |
 | Mac | Cmd and Ctrl shortcuts are left to the browser, and the hover tag on a button shows its key. |

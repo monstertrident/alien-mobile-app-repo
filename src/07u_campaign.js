@@ -978,11 +978,12 @@ function cmpBack(){if(!CMPSCR[SCR])return false;const u=CMP.u;
  if(SCR==='carry'){cmpAct('cmpcback');return true}if(SCR==='roll'){cmpAct('cmprollok');return true}
  if(SCR==='intro'||SCR==='ulost'||SCR==='uwon'){uniSave();return false}return true}
 function cmpKey(c){if(!CMPSCR[SCR]||UI.conf)return false;const u=CMP.u;
- if(SCR==='sysmap'||SCR==='crown'){const m={ArrowLeft:'cmpprev',ArrowRight:'cmpnext',ArrowUp:'cmpprev',ArrowDown:'cmpnext',KeyH:'cmphold',KeyU:'cmpupg',KeyC:'cmpclaim'}[c];if(m){cmpAct(m);return true}
+ if(SCR==='sysmap'||SCR==='crown'){const m={ArrowLeft:'cmpprev',ArrowRight:'cmpnext',ArrowUp:'cmpprev',ArrowDown:'cmpnext',KeyA:'cmpprev',KeyD:'cmpnext',KeyW:'cmpprev',KeyS:'cmpnext',KeyH:'cmphold',KeyU:'cmpupg',KeyC:'cmpclaim'}[c];if(m){cmpAct(m);return true}
+  if(c==='KeyL'&&typeof ulOpen==='function'){ulOpen(0);return true}// the update log (the LOG button)
   if(c==='Enter'||c==='Space'){if(SCR==='crown')cmpAct('cmpcrown');else if(u.turn!==u.side&&u.turn>=0)cmpAct('cmpaiskip');else if(CMP.mode==='src')cmpAct('cmplaunch');else{const P=u.planets[CMP.sel];cmpAct(P&&cmpSideOf(P)<0?'cmpclaim':'cmpatk')}return true}
   if(c==='Escape')return cmpBack();return false}
- if(SCR==='claim'){const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:5,ArrowDown:-5,Minus:-1,Equal:1}[c];if(m){cmpAct('cmpsetd',m);return true}if(c==='Enter'||c==='Space'){cmpAct('cmpclaimok');return true}if(c==='Escape')return cmpBack();return false}
- if(SCR==='tree'||SCR==='upg'||SCR==='perk'){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[c];if(d){cmpTreeMove(d);return true}
+ if(SCR==='claim'){const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:5,ArrowDown:-5,KeyA:-1,KeyD:1,KeyW:5,KeyS:-5,Minus:-1,Equal:1}[c];if(m){cmpAct('cmpsetd',m);return true}if(c==='Enter'||c==='Space'){cmpAct('cmpclaimok');return true}if(c==='Escape')return cmpBack();return false}
+ if(SCR==='tree'||SCR==='upg'||SCR==='perk'){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}[c];if(d){cmpTreeMove(d);return true}
   if(c==='Enter'||c==='Space'){cmpAct(u.pend&&u.pend.perk?'cmptake':'cmpback');return true}if(c==='Tab'||c==='KeyE'){if(!(u.pend&&u.pend.perk)){CMP.tab=CMP.tab?0:1;sfx('ui')}return true}
   if(c==='Escape')return cmpBack();return false}
  if(c==='Escape'){if(cmpBack())return true;SCR='main';return true}
