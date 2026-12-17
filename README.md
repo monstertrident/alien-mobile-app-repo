@@ -138,7 +138,7 @@ Open `xenobrood.html`. Saves go to the browser's local storage. A connected cont
 
 ## Controls
 
-Every action has a button on screen, a key and a controller binding. The full lists are in HOW TO PLAY > BOTH SIDES.
+Every action has a button on screen, a key and a controller binding. The full lists are in HOW TO PLAY > BOTH SIDES. Every battle key can be changed in **OPTIONS > KEYBINDS** (also in the pause menu); the keys below are the defaults.
 
 ### Touch
 
@@ -155,13 +155,14 @@ Every action has a button on screen, a key and a controller binding. The full li
 
 | What | Keys |
 | --- | --- |
-| Both sides | Space or P pause, 1 2 3 speed, arrows pan, + - 0 zoom, right-click move or attack, Esc cancel, M menu, Z army, H hold, X stop, K sky view |
-| Build | B opens the build menu, 1-9 pick a building (left to right), Enter places it. Y upgrades the selected structure, Delete sells it (press twice). |
-| VERTX | T ship, E engineers, Q command post, U clear, D demolish, O rotate a wall, I gate (or the underhive view), R strike, C turret pod, V medevac, F stim, G rally, L load and J unload a jeep |
-| Brood | E egg, A auto-lay, L larvae, D drones, Q queen, V evolve, O overgrow, R scream, F frenzy, G dominion, U underhive view, T royal guard mode |
+| Both sides | W A S D or the arrows pan (also in the sky view and the world view), Space or P pause, 1 2 3 speed, + - 0 zoom, right-click move or attack, Esc cancel, M menu, Z army, H hold, X stop, K sky view |
+| Build | B opens the build menu, 1-9 pick a building (left to right), Enter places it. Y upgrades the selected structure, Backspace (DELETE on a Mac) sells it (press twice). |
+| VERTX | T ship, E engineers, Q command post, U clear, O demolish, I underhive view, R strike, C turret pod, V medevac, F stim, G rally, L load and J unload a jeep. While placing a wall: O rotates it, I makes it a gate. |
+| Brood | E egg, I auto-lay, L larvae, C drones, Q queen, V evolve, O overgrow, R scream, F frenzy, G dominion, U underhive view, T royal guard mode, J bile titan (select brutes) |
 | Universe map | Arrows pick a world, Enter attacks or claims, H holds, C claims, U upgrade tree, V views a world. While settling: N auto, Enter complete. |
 | Campaign | Y calls reinforcements when they are offered and nothing is selected. |
 | Menus | Left and right turn pages, up and down (Page Up, Page Down, Home, End, mouse wheel) scroll, Esc goes back. |
+| Mac | Cmd and Ctrl shortcuts are left to the browser, and the hover tag on a button shows its key. |
 
 ### Controller
 
@@ -181,6 +182,8 @@ Every action has a button on screen, a key and a controller binding. The full li
 - **Screen quality:** HIGH for the sharpest picture, or BATTERY for fewer pixels and less memory on phones.
 - **Display:** CRT scanlines, screen shake and the hint line.
 - **HUD top margin:** raise it if a close button covers the top bar.
+- **Keybinds:** change any battle key. Picking a key that is already in use swaps the two, and RESET DEFAULTS puts them all back.
+- **Update log:** read what is new from the title screen, OPTIONS, the pause menu or the LOG button on the universe map.
 
 ## Build
 
