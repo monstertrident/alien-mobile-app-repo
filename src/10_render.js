@@ -89,6 +89,7 @@ function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-c
  const bob=e.d.fly?(hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id))):0,yy=y-e.z+bob;
  if(e.type==='queen'){if(G.lv>=6||G.frz>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3+.1*Math.sin(t*4);const g=glowSpr(e.r+6,G.frz>0?'#ff3b4a':'#ffe14d');const gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x-gw/2),rnd(yy-e.r-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
  else if(RUN&&G.frz>0&&e.t===0&&((t*6+e.id)|0)%5===0)part(e.x+rr(-2,2),e.y-e.r,0,-10,.3,'#ff3b4a',1,1,0);
+ if(e.t===0&&typeof hbFr==='function')fr=hbFr(e,name,fr,t,mv);// hi-bit brood frames: passing poses, breathing, strikes (01d_hi_brood.js)
  if(!(e.t===0&&brDrawEnt(e,x,y,t,left,wh)))dS(name,fr,x,yy+1,left,wh);// special brood looks (07d_brood.js)
  if(e.type==='drone'&&e.carry>0)dSc('carry',0,x+(left?0:-3)+1.5,yy-5.5,false);
  if(e.stun>0&&((t*6)|0)%2){ctx.fillStyle='#ffb3dc';ctx.fillRect((x-2)|0,(yy-e.r*2-4)|0,1,1);ctx.fillRect((x+2)|0,(yy-e.r*2-5)|0,1,1)}
