@@ -3793,6 +3793,7 @@ const al=ENTS.filter(e=>!e.dead&&e.t===0&&!e.d.bld&&!e.sp&&e.type!=='egg');for(l
 return best<0?null:[tx,ty]}
 function vxStrike(x,y,heavy){G.dir.strikes.push({x:x,y:y,t:2.2,r:heavy?22:18,m:heavy?1.6:1});if(G.pt)toast('ORBITAL STRIKE INBOUND',UIC.cy);else warnP('ORBITAL STRIKE INCOMING - SCATTER!',UIC.dn)}
 function strikeHit(s){for(const o of ENTS){if(o.dead||o.t!==0||o.hid||o.z>3||o.sp)continue;if(dd(o.x,o.y,s.x,s.y)<(s.r+o.r)*(s.r+o.r))hurt(o,(o.d.bld?32:62)*(s.m||1),null,1)}
+typeof pfStrike==='function'&&pfStrike(s);// PLANETFALL: break a meteor on its ring, crack the seed nest (07y)
 for(let i=0;i<5;i++)fxBeam(s.x+rr(-3,3),s.y-120,s.x+rr(-3,3),s.y,pick(['#ffffff','#4fe3ff','#c9f8ff']),.35);fxBoom(s.x,s.y,12);typeof hwFx==='function'&&hwFx(4,s.x,s.y,s.r,.7);decal(s.x,s.y,2,true);shake(5);sfx('beam',s.x,s.y)}
 const HCOST={marine:25,raider:30,medic:35,engineer:40,flamer:45,arc:45,sniper:50,mech:120,gunship:110};
 const HUNITS=['marine','raider','medic','engineer','flamer','arc','sniper','mech','gunship'];
@@ -4676,12 +4677,14 @@ if(!near)for(const c of VXA.cpa){const R=vxCPR(c)+45;if(dd(r[1],r[2],c.x,c.y)<R*
 if(!b)return;const sq=main.filter(e=>!e.s.noatk&&canHit(e,b)&&e.ord!=='attack').sort((p,q)=>dd(p.x,p.y,b.x,b.y)-dd(q.x,q.y,b.x,b.y)).slice(0,Math.min(10,main.length));
 if(sq.length>=4&&vxaAtkL(A,sq,b))S.n.blis++}
 function vxa4Hold(A){const Q4=vxaQ4(),ph=vxa4MetPh();if(!ph||!Q4.met)return false;const S=vxa4S(A),now=G.t;
+if(typeof pfVxHold==='function'&&pfVxHold(A,S,ph))return true;// PLANETFALL: meet war rings over the base (07y)
 if(ph==='warn'){if(now-S.mT<3)return true;S.mT=now;const rp=vxaRally(A),l=VXA.army.filter(e=>e.vq!=='g'&&e.vq!=='s'&&dd(e.x,e.y,rp[0],rp[1])>40*40);if(l.length){S.n.metG++;vxaGo(A,l,rp[0],rp[1],'move',1)}return true}
 return true}
 function vxa4MetHit(S){const M=G.fr&&G.fr.met;if(!M||S.mx>=0)return;for(const m of M.list)if(m.big&&m.hit){S.mx=m.x;S.my=m.y;S.pT=G.t;S.stT=G.t}}
 function vxa4Meteor(A,S,Q4){const F=G.fr,M=F&&F.met;if(!M||!Q4.met)return;
 if(M.ph==='fall'&&Q4.dodge)vxa4Dodge(A,S,M);
 vxa4MetHit(S);
+typeof pfVxAI==='function'&&pfVxAI(A,S,Q4);// PLANETFALL: strike rings and the nest, clear the eruption (07y)
 if(S.mx>=0&&Q4.met>=2&&G.t-S.stT<5&&G.t-S.stT>.6){const hs=G.h;if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost&&vxaAct(A,1)&&vxOrb('strike',S.mx,S.my+16)){S.n.strike++;S.stT=-99}}}
 function vxa4Dodge(A,S,M){const R0=FRMET.rB+10,R1=FRMET.rS+9;
 for(const m of M.list){if(m.hit)continue;const fd=m.big?FRMET.fb:FRMET.fs;if(M.ft<m.at-fd*.75)continue;// the ring shows in the last 3/4 of the fall
@@ -5347,6 +5350,7 @@ const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;
 if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0)&&G.dna>=BRC.pool.dna*.7)r=Math.max(r,BRC.pool.bio);
 if(brPoolAsc()&&!G.brHA&&F.heart&&!(F.heart.bAscT>0)&&G.dna>=BRC.heart.dna*.7)r=Math.max(r,BRC.heart.bio);
 if(brSuperOK()&&lv>=BRC.ultra.lv&&!brUltraAlive()&&G.dna>=BRC.ultra.dna*.75)r=Math.max(r,BRC.ultra.bio);
+if(typeof pfHvRes==='function')r=Math.max(r,pfHvRes());// PLANETFALL: bank the sky path (07y)
 A.res=r}
 function hvSiteOf(type){for(const e of HVA.sites)if(e.type===type)return e;return null}
 function hvRegrow(A,Q){const F=HVA,q=F.queen;if(F.heart||!q||q.sp||brCanRegrow())return;if(!hvAct(A,2))return;
@@ -5354,6 +5358,7 @@ let bx=q.x,by=q.y-16,bs=-1e9;for(let k=0;k<10;k++){const a=k*TAU/10,x=clamp(q.x+
 let s=-hvPowAt(A,x,y,120)*20;for(const o of HVA.seen){const v=Math.sqrt(dd(o.x,o.y,x,y));s+=Math.min(v,140)*.2}if(onCreep(x,y))s+=8;if(s>bs){bs=s;bx=x;by=y}}
 brRegrowHeart(bx,by,1)}
 function hvTech(A,Q){const F=HVA,lv=G.lv,p=F.pool;if(!p||p.prog<1)return;if(G.t-A.gT<2.5/Q.gene)return;A.gT=G.t;
+if(typeof pfHvSky==='function'&&pfHvSky(A,Q))return;// PLANETFALL: landed at the ascension level: the sky at once (07y)
 const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;// when this player starts on the ascension path
 if(go&&lv>=BRC.pool.lv&&!brCanUpgradePool()&&G.bio>=BRC.pool.bio&&hvAct(A,2)){brUpgradePool(1);return}
 if(go&&!brCanAscendHeart()&&hvAct(A,2)){brAscendHeart(1);return}
@@ -5507,6 +5512,7 @@ if(lost){A.st='back';A.pCd=now+Q.pcd;hvGo(A,main,R[0],R[1],'move');return}
 if(!hvTgtAlive(A,tg)){const nt=hvPick(A,Q,myP,cen||R,160);if(nt){A.tg=tg=nt}else{A.st='back';A.pCd=now+Math.min(10,Q.pcd);hvGo(A,main,R[0],R[1],'move');return}}
 hvGo(A,main,tg[0],tg[1],'amove');return}
 if(A.st==='back'){if(!cen||dd(cen[0],cen[1],R[0],R[1])<50*50)A.st='hold';else{hvGo(A,main,R[0],R[1],'move');return}}
+if(typeof pfHvHome==='function'&&pfHvHome(A,main,R))return;// PLANETFALL: guard the buried seed (07y)
 const met=hv4Met(),hold=hv4Hold(A,Q,myP),go=G.vxOn&&main.length&&(met||G.stats.time>=Q.first)&&!hold;
 if(hold&&met&&hv4S(A).mL&&G.vxOn&&main.length&&hv5Army(A,Q,main,myP,R,1))return;
 if(go&&hv5Busy(A)&&hv5Army(A,Q,main,myP,R))return;
@@ -5565,6 +5571,7 @@ function hv4TgtV(t){return t==='watch'?5:0}// target value: a spotter outside th
 function hv4S(A){const V=A.v4;if(V&&V.v===1)return V;return A.v4={v:1,bl:0,blT:-99,sell:0,sv:0,twu:0,dom:0,domN:0,fill:0,fT:0,mL:0,mb:null,mt:0,eT:-99,sT:-99,qT:-99}}
 function hv4Turn(A,Q){const V=hv4S(A),Q4=hvQ4();if((G.brAuto|0)===2)V.fT+=DIFF[hvD()].aiT;
 if(hv4Met())hv4MetTick(A,Q,Q4,V);
+if(hv4Met()&&typeof pfHive==='function')pfHive(A,Q,V);// PLANETFALL: aim from orbit, the early pool (07y)
 hv4Empress(A,Q,Q4,V);hv4Jeeps(A,Q,V);hv4Sell(A,Q,Q4,V);hv4Towers(A,Q,Q4,V);hv4Blister(A,Q,Q4,V)}
 function hv4Cap(){return typeof frontCap==='function'?frontCap(0):0}
 function hv4SacX(Q){return Q.sacX+(hv4Met()?hvQ4().metSac:0)+hv5SacB()}
@@ -8803,7 +8810,7 @@ r:{nm:'RED',c:'#ff3b4a',k:1.15,cap:25,arm:0,reg:0,spd:1},b:{nm:'BLACK',c:'#e4dcf
 const FRRATE={0:{bio:240,dna:6,xp:60},1:{cr:170}};
 const FRRES=.1;
 const FRATK=.4;
-const FRMET={warn:25,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
+const FRMET={warn:30,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
 mix:{g:['skitter','spitter','skitter'],o:['spitter','skitter','brute','spitter'],r:['brute','spitter','borer','spitter','skitter'],b:['brute','spitter','borer','brute','spitter']},
 bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3,chest:60};
 const FRROLL={disc:.25,r3:.25,r4:.01};
@@ -8820,11 +8827,13 @@ for(const k in EFF){const d=DEF[k];if(!d||d.t!==h||d.spc)continue;const e=EFF[k]
 if(T.k!==1){if(e.hp)e.hp*=T.k;if(e.dmg)e.dmg*=T.k;if(e.burst)e.burst*=T.k;if(e.sap)e.sapD=(e.sapD||95)*T.k}
 if(h===0&&T.spd!==1){if(e.spd)e.spd*=T.spd;if(e.spdB)e.spdB*=T.spd}}}
 function frontCap(t){return FRM.cap[t]|0}
-function frontArmor(t,a,src){if(!FRM.arm[t.t]||t.sp||!(a>0))return a;
+const FRREF={t:-1,m:new Map()};// this moment's reflections by attacker id: the most absorbed so far
+function frontArmor(t,a,src){if(t.pfN)return 0;if(!FRM.arm[t.t]||t.sp||!(a>0))return a;
 if(t.armM===undefined){t.armM=Math.round(t.mhp*FRM.arm[t.t]);t.arm=t.armM}
 if(!(t.arm>0))return a;const ab=Math.min(t.arm,a);t.arm-=ab;
 if(!G.pre){for(let i=0;i<2;i++)part(t.x+rr(-2,2),t.y-t.r-t.z-1,rr(-16,16),rr(-24,-6),rr(.2,.35),pick(['#9fc4e8','#dff1ff','#5b8bb8']),1,1,30)}
-if(src&&!src.dead&&src.t!==t.t&&!src.sp&&src.hp>0){if(!G.pre&&Math.random()<.5)part(src.x,src.y-src.r-src.z,rr(-10,10),rr(-18,-6),.25,'#dff1ff',1,1,10);hurt(src,ab,null,1)}
+if(src&&!src.dead&&src.t!==t.t&&!src.sp&&src.hp>0){if(FRREF.t!==G.t){FRREF.t=G.t;FRREF.m.clear()}const p=FRREF.m.get(src.id)||0,ref=ab-p;
+if(ref>0){FRREF.m.set(src.id,ab);if(!G.pre&&Math.random()<.5)part(src.x,src.y-src.r-src.z,rr(-10,10),rr(-18,-6),.25,'#dff1ff',1,1,10);hurt(src,ref,null,1)}}
 if(t.arm<=0){t.arm=0;if(!G.pre)floatT('ARMOR DOWN',t.x,t.y-t.r-10,'#9fc4e8')}
 return a-ab}
 function frRegen(el){const R=FRM.reg[0];if(!R)return;
@@ -9035,7 +9044,7 @@ const n=FRMET.n[src]||2,K=FRMET.k[src]||[3,3],mix=FRMET.mix[src]||FRMET.mix.g,li
 for(let i=0;i<n;i++){const k=K[0]+((Math.random()*(K[1]-K[0]+1))|0),u=[];for(let j=0;j<k;j++)u.push(mix[(i+j)%mix.length]);list.push({big:0,u:u,hit:0})}
 pas.forEach((t,i)=>list[i%n].u.push(t));list.push({big:1,u:big,q:qT,hit:0});
 F.met={ph:'warn',t:FRMET.warn,ft:0,list:list};G.bio+=FRMET.bio[src]||150;const lv=FRMET.lv[src]||1;if(G.lv<lv)addXP(QXP[lv-1]-G.xp);
-const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ()}
+const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ();pfInit()}
 function frMetChest(bio){const M=G.fr.met,sm=M?M.list.filter(m=>!m.big):[];if(!sm.length)return bio;
 const mix=FRMET.mix[G.fr.src]||FRMET.mix.g;for(let k=0;k<FRMET.chest;k++){const d=DEF[mix[k%mix.length]];if(!d||d.cost>bio)break;bio-=d.cost;sm[k%sm.length].u.push(mix[k%mix.length])}
 return bio}
@@ -9049,28 +9058,29 @@ function frMetAim(M){let last=0,i=0,c=null;for(const m of M.list)if(m.big){const
 for(const m of M.list){if(m.big)continue;const p=frMetSpot(0,c);m.x=p[0];m.y=p[1];m.at=FRMET.fs+i*FRMET.gap+rr(0,.35);m.a=rr(-.6,.6);last=Math.max(last,m.at);i++}
 for(const m of M.list)if(m.big)m.at=Math.max(FRMET.fb,last+1)}
 function frMetTick(M,dt){
-if(M.ph==='warn'){const o=M.t;M.t-=dt;if(o>10&&M.t<=10){if(G.pt===1)toast('METEORS IN 10 SECONDS',UIC.dn);sfx('warn')}
-if(M.t<=0){M.ph='fall';M.ft=0;frMetAim(M);sfx('alarm');if(G.pt===1)toast('BRACE FOR IMPACT',UIC.dn);else toast('THE BROOD FALLS',UIC.ac)}return}
+if(M.ph==='warn'){const o=M.t;M.t-=dt;pfWarn(M);if(o>10&&M.t<=10){if(G.pt===1)toast('METEORS IN 10 SECONDS',UIC.dn);sfx('warn')}
+if(M.t<=0){M.ph='fall';M.ft=0;if(!M.lk)frMetAim(M);sfx('alarm');if(G.pt===1)toast('BRACE FOR IMPACT',UIC.dn);else toast('THE BROOD FALLS',UIC.ac)}return}
 if(M.ph!=='fall')return;M.ft+=dt;let left=0;
 for(const m of M.list){if(m.hit)continue;if(M.ft>=m.at){m.hit=1;frImpact(m);continue}left++;
 const fd=m.big?FRMET.fb:FRMET.fs,s=m.at-fd;if(M.ft>s&&Math.random()<(m.big?.8:.4)){const f=(M.ft-s)/fd,hgt=(1-f)*(m.big?220:150),dx=Math.sin(m.a)*hgt*.9;part(m.x-dx,m.y-hgt,rr(-8,8),rr(-6,6),rr(.3,.6),pick(['#ffc23d','#ff7a1a','#a33a10']),1,1,0)}}
 if(!left){M.ph='done';G.sup=supUsed();G.blkDirty=1}}
 function frBlast(x,y,r,du,db){for(const o of ENTS){if(o.dead||o.t!==1||o.sp||o.hid||o.untarg)continue;if(o.z>3&&!o.d.bld)continue;const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d>lim*lim)continue;
 const f=1-.5*Math.sqrt(d)/lim;hurt(o,(o.d.bld?db:du)*f,null,1)}}
-function frImpact(m){const x=m.x,y=m.y,big=m.big;
-frBlast(x,y,big?FRMET.rB:FRMET.rS,big?FRMET.dBU:FRMET.dS,big?FRMET.dBB:FRMET.dS);
+function frImpact(m){const x=m.x,y=m.y,big=m.big,bb=big?0:pfBomb();// bb: a heavy war meteor flattens buildings (07y)
+frBlast(x,y,big?FRMET.rB:bb?PFC.bR:FRMET.rS,big?FRMET.dBU:FRMET.dS,big?FRMET.dBB:bb||FRMET.dS);
 fxBoom(x,y,big?14:5);fxRing(x,y,2,big?FRMET.rB+8:FRMET.rS+8,big?.8:.5,'#ffc23d');fxRing(x,y,1,big?FRMET.rB*.6:FRMET.rS,big?.6:.4,'#fff1cc');
 for(let i=0;i<(big?40:14);i++){const a=Math.random()*TAU,s=rr(14,big?90:45);part(x,y-2,Math.cos(a)*s,Math.sin(a)*s*.6-rr(10,30),rr(.5,1.2),pick(['#5a3c1c','#3e2a16','#2a2024','#ff7a1a']),2,0,70)}
 decal(x,y,2,true);shake(big?9:4);if(big)flash('#ffe1a0',.25);sfx('boom',x,y);if(big)sfx('strike',x,y);
 frCrater(x,y,big?20:6);FRFX.push({x:x,y:y,t:big?1.2:.7,m:big?1.2:.7,big:big});
 fogReveal(0,x,y,big?56:30,FRMET.rv);fogReveal(1,x,y,big?56:30,FRMET.rv);
-if(big)frSeed(m);else for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;const p=frNear(x,y,3,14);frUnit(t,p[0],p[1])}
+if(big)frSeed(m);else for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;const p=frNear(x,y,3,14);frUnit(t,p[0],p[1]).free=1}
 G.sup=supUsed()}
 function frSeed(m){const F=G.fr,x=m.x,y=m.y,h=spawn('heart',x,y);h.cr=0;h.prog=1;G.heart=h;
 const q=spawn(DEF[m.q]&&DEF[m.q].t===0?m.q:'queen',x,clamp(y+17,8,WH-8));q.gx=q.x;q.gy=q.y;G.queen=q;G.qT=-1;
 let ri=0;for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;let p;if(t==='royal'){p=[x+(ri%2?14:-14)+(ri>1?(ri%2?8:-8):0),y+27];ri++}else p=frNear(x,y+8,10,26);frUnit(t,p[0],p[1])}
 MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);for(const f of MAP.fields)f.near=dd(f.x,f.y,x,y)<70*70?1:0;// the fungus by the new heart is its near fungus (dry hint, AIs)
-if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART TAKES ROOT - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','KILL THE HEART AND THE QUEEN',UIC.dn)}
+pfNest(h);const nt=fmtT(G.fr.pf?G.fr.pf.nT:0);
+if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART NESTS SAFE FOR '+nt+' - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','IT NESTS FOR '+nt+' - STRIKE IT, KILL THE QUEEN',UIC.dn)}
 function frCrater(x,y,r){const F=G.fr;if(!F.cr)F.cr=[];const c={x:Math.round(x),y:Math.round(y),r:r,t:G.t};F.cr.push(c);
 if(FRCR.lo===terrCv&&terrCv)frCraterPaint(cx2d(terrCv),1,c);if(HDT.done&&HDT.cv&&FRCR.hd===HDT.cv)frCraterPaint(cx2d(HDT.cv),HDT.q,c)}
 function frCraterSync(){const F=G.fr;if(!F||!F.cr)return;
@@ -9086,7 +9096,7 @@ if(col){x.fillStyle=col;x.fillRect(Math.round(c.x*q)+i,Math.round(c.y*q)+j,1,1)}
 function frontTick(dt){const F=G.fr;if(!F)return;if(F.ph){if(G.bot)frAutoFinish();return}
 for(let i=FRFX.length-1;i>=0;i--){FRFX[i].t-=dt;if(FRFX[i].t<=0)FRFX.splice(i,1)}
 if(FRM.reg[0]){F.rT=(F.rT||0)-dt;if(F.rT<=0){F.rT=.5;frRegen(.5)}}
-const M=F.met;if(M&&M.ph!=='done')frMetTick(M,dt)}
+const M=F.met;if(M&&M.ph!=='done')frMetTick(M,dt);if(M)pfTick(dt)}
 function frontHold(){const F=G&&G.fr;if(!F)return false;if(F.ph||F.done)return true;
 if(F.met&&F.met.ph!=='done'){if(G.msDead||(G.ms&&G.ms.dead))endMatch(G.pt===0);return true}return false}
 function frontFrame(dt){const F=G&&G.fr;if(!F||G.over)return;
@@ -9103,7 +9113,7 @@ const prev=ACTS.tpause;ACTS.tpause=(a,l,t)=>{const F=G&&G.fr;if(F&&F.ph&&MODE===
 function frontBars(e,bx,by,w,u){if(e.t!==1||!FRM.arm[1]||e.sp)return;if(e.armM!==undefined&&!(e.arm>0))return;const f=e.armM===undefined?1:clamp(e.arm/e.armM,0,1),hd=hdOn(),y=by-u*2-(hd?u:1);
 ctx.fillStyle=UIC.sh;ctx.fillRect(bx-(hd?u*.5:1),y-(hd?u*.5:1),w+(hd?u:2),u*2+(hd?u:2));ctx.fillStyle='#16222e';ctx.fillRect(bx,y,w,u*2);
 ctx.fillStyle='#7fa8d0';ctx.fillRect(bx,y,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),u*2);ctx.fillStyle='#dff1ff';ctx.fillRect(bx,y,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),hd?u*.5:1)}
-function frontDrawWorld(cx,cy){const F=G&&G.fr;if(!F)return;frCraterSync();const M=F.met;
+function frontDrawWorld(cx,cy){const F=G&&G.fr;if(!F)return;frCraterSync();const M=F.met;if(M)pfDrawWorld(cx,cy);
 if(M&&M.ph==='warn'&&M.t<8)frShower(M.t<4?4:2);
 if(M&&M.ph==='fall')for(const m of M.list)if(!m.hit)frDrawMet(m,M.ft,cx,cy);
 if(F.cr)for(const c of F.cr){const a=G.t-c.t;if(a<0||a>8)continue;const x=c.x-cx,y=c.y-cy;if(x<VX0-30||x>VX1+30||y<VY0-30||y>VY1+30)continue;
@@ -9124,7 +9134,7 @@ for(let j=0;j<9;j++){ctx.globalAlpha=(1-j/9)*(1-p)*.9;ctx.fillStyle=j<2?'#fff1cc
 ctx.globalAlpha=1}
 function frSkull(x,y){const P=['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.'];ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,9,8);
 for(let j=0;j<P.length;j++)for(let i=0;i<7;i++)if(P[j][i]==='X'){ctx.fillStyle=j<2?'#e0a8ff':'#b45cf0';ctx.fillRect(x+i,y+j,1,1)}}
-function frontHUD(){const F=G&&G.fr;if(!F||SCR)return;frTierTag(F);if(F.met&&F.met.ph!=='done'&&!F.ph)frMetHUD(F.met);if(F.ph)frPhaseUI(F);
+function frontHUD(){const F=G&&G.fr;if(!F||SCR)return;frTierTag(F);if(F.met&&F.met.ph!=='done'&&!F.ph)frMetHUD(F.met);if(F.ph)frPhaseUI(F);if(F.met&&!F.ph)pfHUD(F);
 if(F.ph&&G.pt===0&&!G.vxOn){const x0=3+SAFE.l,y=L.top+11,s=F.ph==='settle'?'SETTLING - NO VERTX HERE':'FROZEN - VERTX IN '+fmtT(Math.max(0,G.vxT));ctx.fillStyle='#0c0614';ctx.fillRect(x0-1,y-1,Math.max(tw('VERTX IN 00:00'),tw(s))+2,8);txt(s,x0,y,UIC.cy)}
 if(F.ph==='settle'&&G.pt===1){const ox=3+SAFE.l+38,oy=L.hudB+3,ow=34*3+14-38;panel(ox,oy,ow,14,'rgba(6,12,22,.95)',UIC.bd);txt('NO BROOD HERE',ox+(ow>>1),oy+2,UIC.ac,1,1);txt('UNCLAIMED',ox+(ow>>1),oy+8,UIC.dim,1,1)}}
 function frTierTag(F){const T=FRT[F.tier];if(!T||F.hold===null||F.ph==='settle')return;const mine=F.hold===G.pt,l1=mine?'LEVEL':'THREAT',sk=F.home?10:0,tw0=Math.max(tw(l1),tw(T.nm))+6,w=tw0+sk,h=15,x=L.mx-5-w,y=L.my,blk=F.tier==='b',c=x+sk+(tw0>>1);
@@ -9398,6 +9408,143 @@ ACTS.wvx=()=>{if(MODE!=='view')return false;WV.sel=null;UI.info=null;sfx('ui2')}
 ACTS.wvug=()=>{if(MODE!=='view')return false;if(typeof ugOn!=='function'||!ugOn()){WV.msg='NO UNDERHIVE ON THIS WORLD';WV.msgT=2;sfx('err');return}if(typeof ugToggleView==='function')ugToggleView()};
 const pb=ACTS.back;ACTS.back=(a,l,t2)=>{if(MODE==='view'){wvClose();return}if(MODE==='title'&&SCR==='wvintel'){wvIntelClose();return}return pb?pb(a,l,t2):false};}
 setTimeout(wvReg,0);
+const PFC={lock:10,survey:4,sr:24,far:600,fung:150,wr:44,burn:.5,crack:20,nest:{g:120,o:180,r:240,b:300},eR:64,eU:200,eB:120,
+react:[14,7,4,3],vxD:150,bomb:{g:0,o:0,r:0,b:400},bR:26,bloom:{g:0,o:0,r:0,b:2},bAmt:800};
+function pfSrc(){return G&&G.fr&&G.fr.src||'g'}
+function pfBomb(){return PFC.bomb[pfSrc()]|0}
+function pfOn(){return!!(G&&G.fr&&G.fr.met)}
+function pfS(){const F=G&&G.fr;if(!F||!F.met)return null;let S=F.pf;
+if(!S||typeof S!=='object')S=F.pf={sel:'s',sx:-1,sy:-1,wx:-1,wy:-1,lk:0,cr:0,nT:0,nM:0,asc:0,vs:-99,vn:-99};return S}
+function pfOpen(){const S=pfS();if(!S)return false;const M=G.fr.met;return M.ph==='warn'&&!S.lk&&M.t>PFC.lock}
+function pfKbOn(){return!!(G&&MODE==='game'&&G.pt===0&&!G.bot&&pfOpen())}
+function pfRule(k,x,y){if(!(x>=40&&x<=WW-40&&y>=44&&y<=WH-40))return'TOO CLOSE TO THE EDGE';
+if(k==='s'){if(!brHeartOK(x,y))return'NO ROOM FOR THE HEART THERE';
+for(let i=0;i<5;i++){const a=i*TAU/4,r=i?PFC.sr:0;if(fogSees(1,clamp(x+Math.cos(a)*r,0,WW-1),clamp(y+Math.sin(a)*r,0,WH-1)))return'VERTX SEES THAT SPOT'}return''}
+if(inPool(x,y))return'NOT INTO A POOL';for(const q of MAP.rocks)if(dd(x,y,q.x,q.y)<(q.r+4)*(q.r+4))return'NOT ONTO A ROCK';return''}
+function pfWhy(k,x,y){if(!pfOpen())return'THE AIM IS LOCKED';return pfRule(k,x,y)}
+function pfAim(k,x,y){const w=pfWhy(k,x,y);if(w)return w;const S=pfS();x=Math.round(x);y=Math.round(y);if(k==='s'){S.sx=x;S.sy=y}else{S.wx=x;S.wy=y}return''}
+function pfKnown(){const L=[],A=G.hv;
+if(A&&A.iv&&A.iv.b&&!(G.pt===0&&!G.bot)){for(const k in A.iv.b){const r=A.iv.b[k];L.push([r[1],r[2],r[0]])}return L}
+for(const e of ENTS){if(e.dead||e.t!==1||!e.d.bld||e.sp)continue;if(fogVisE(0,e)||FOG.gh.has(e.id))L.push([e.x,e.y,e.type])}return L}
+function pfPickSeed(B){let best=null,bs=-1e9;
+for(let k=0;k<220;k++){const x=Math.round(rr(40,WW-40)),y=Math.round(rr(44,WH-40));if(pfRule('s',x,y))continue;
+let nb=1e9;for(const b of B){const d=dd(x,y,b[0],b[1]);if(d<nb)nb=d}nb=Math.sqrt(nb);
+let fd=1e9;for(const f of MAP.fields){const d=dd(x,y,f.x,f.y);if(d<fd)fd=d}
+const s=Math.min(nb,PFC.far)+(fd<110*110?PFC.fung:0)+rr(0,20);if(s>bs){bs=s;best=[x,y]}}
+return best}
+function pfPickWar(B){let best=null,bs=0;const W={hq:4,outpost:3,pylon:2,fence:0,gate:0};
+for(const c of B){if(W[c[2]]===0)continue;let s=0;for(const o of B)if(dd(o[0],o[1],c[0],c[1])<90*90)s+=W[o[2]]===undefined?1:W[o[2]];
+if(s>bs&&!pfRule('w',c[0],c[1])){bs=s;best=[Math.round(c[0]),Math.round(c[1])]}}
+return best}
+function pfWarSpot(x,y,i){for(let k=0;k<16;k++){const a=i*2.4+k*.9+rr(-.3,.3),d=i||k?rr(10,PFC.wr):0,px=Math.round(clamp(x+Math.cos(a)*d,40,WW-40)),py=Math.round(clamp(y+Math.sin(a)*d*.85,44,WH-40));
+if(pfRule('w',px,py))continue;let ok=true;for(const e of ENTS)if(!e.dead&&e.d.bld&&!e.sp&&dd(px,py,e.x,e.y)<(e.r+3)*(e.r+3)){ok=false;break}if(ok)return[px,py]}
+return frMetSpot(0,[x,y])}
+function pfInit(){const S=pfS();if(!S)return;pfActs();
+if(G.pt===0){toast('ORBITAL SURVEY: AIM THE SEED AND THE WAR METEORS',UIC.ac);toast('TAP SEED OR WAR, THEN THE MAP',UIC.dim)}
+else toast('THE BROOD AIMS FROM ORBIT: IMPACT RINGS SHOW '+PFC.lock+' S BEFORE THE FALL',UIC.wa)}
+function pfWarn(M){const S=pfS();if(!S||S.lk)return;if(!S.sv){S.sv=1;fogReveal(0,WW/2,WH/2,Math.hypot(WW,WH)/2+16,PFC.survey)}if(M.t>PFC.lock)return;pfLock(M)}
+function pfLock(M){const S=pfS();S.lk=1;let c=null;
+for(const m of M.list){if(!m.big)continue;let p=S.sx>=0?[S.sx,S.sy]:pfPickSeed(pfKnown());if(!p)p=frMetSpot(1);m.x=p[0];m.y=p[1];m.a=rr(-.4,.4);c=p}
+let i=0,last=0;for(const m of M.list){if(m.big)continue;const p=S.wx>=0?pfWarSpot(S.wx,S.wy,i):frMetSpot(0,c);m.x=p[0];m.y=p[1];m.at=FRMET.fs+i*FRMET.gap+rr(0,.35);m.a=rr(-.6,.6);last=Math.max(last,m.at);i++}
+for(const m of M.list)if(m.big)m.at=Math.max(FRMET.fb,last+1);
+M.lk=1;sfx('warn');
+if(G.pt===1){toast('IMPACT RINGS LOCKED: STRIKE A RING TO BREAK ITS METEOR',UIC.dn);for(const m of M.list)if(m.big)ping(m.x,m.y);if(S.wx>=0)ping(S.wx,S.wy)}
+else toast('AIM LOCKED: VERTX SEES THE RINGS NOW',UIC.wa)}
+function pfETA(M,m){if(m.hit)return-1;return M.ph==='warn'?M.t+(m.at||0):(m.at||0)-M.ft}
+function pfStrike(s){const S=pfS();if(!S)return;const M=G.fr.met;
+if(S.lk&&M.ph!=='done')for(const m of M.list){if(m.hit||m.shot)continue;const R=s.r+(m.big?FRMET.rB*.5:FRMET.rS);if(dd(m.x,m.y,s.x,s.y)>R*R)continue;m.shot=1;
+if(m.big){S.cr=(S.cr|0)+1;floatT('SEED CRACKED -'+PFC.crack+'S',m.x,m.y-24,'#9fc4e8')}
+else{const n=Math.floor(m.u.length*PFC.burn);m.u.splice(0,n);floatT('METEOR BROKEN',m.x,m.y-18,'#9fc4e8')}
+for(let i=0;i<18;i++){const a=Math.random()*TAU,v=rr(20,70);part(m.x,m.y-50,Math.cos(a)*v,Math.sin(a)*v*.6-rr(0,20),rr(.4,.9),pick(['#ffc23d','#ff7a1a','#5a3c1c','#dff1ff']),2,1,40)}fxBoom(m.x,m.y-50,8)}
+const h=G.heart;if(h&&h.pfN&&!h.dead&&dd(h.x,h.y,s.x,s.y)<(s.r+h.r+4)*(s.r+h.r+4)&&S.nT>0){S.nT=Math.max(1,S.nT-PFC.crack);floatT('NEST CRACKED -'+PFC.crack+'S',h.x,h.y-26,'#9fc4e8');sfx('boom',h.x,h.y)}}
+function pfNest(h){const S=pfS();if(!S||!h)return;const src=pfSrc(),T=PFC.nest[src]||PFC.nest.g;
+S.nM=T;S.nT=Math.max(20,T-(S.cr|0)*PFC.crack);h.pfN=1;h.untarg=1;S.asc=G.lv>=BRC.pool.lv?1:0;
+const n=PFC.bloom[src]|0;if(!n||S.bl)return;S.bl=[];
+for(let k=0;k<n;k++){let p=null;for(let j=0;j<10&&!p;j++){const a=k*2.4+.7+j*.6,d=40+j*3,fx=Math.round(clamp(h.x+Math.cos(a)*d,24,WW-24)),fy=Math.round(clamp(h.y+Math.sin(a)*d*.9,24,WH-24));
+if(!inPool(fx,fy)&&!MAP.rocks.some(q=>dd(fx,fy,q.x,q.y)<(q.r+10)*(q.r+10))&&!ENTS.some(e=>!e.dead&&e.d.bld&&!e.sp&&dd(fx,fy,e.x,e.y)<(e.r+10)*(e.r+10)))p=[fx,fy]}
+if(p){S.bl.push(p);pfBloom(p[0],p[1]);for(let i=0;i<10;i++)part(p[0]+rr(-6,6),p[1]+rr(-4,4),rr(-8,8),rr(-20,-6),rr(.4,.8),pick(['#7cff4f','#d4ff9a','#2fa83f']),1,0,30)}}
+G.blkDirty=1}
+function pfBloom(x,y){const fi=MAP.fields.length;MAP.fields.push({x:x,y:y,n:3,amt:PFC.bAmt,near:1,pf:1});
+for(let i=0;i<3;i++){const b=i*TAU/3+.4;G.fungus.push({x:Math.round(x+Math.cos(b)*6),y:Math.round(y+Math.sin(b)*5),f:fi,max:PFC.bAmt,amt:PFC.bAmt,r:4,n:0})}}
+function pfLoad(){const S=G&&G.fr&&G.fr.pf;if(!S||!Array.isArray(S.bl))return;for(const p of S.bl)if(p&&p.length===2)pfBloom(p[0],p[1]);G.blkDirty=1}
+function pfTick(dt){const S=G.fr.pf;if(!S||!(S.nT>0))return;const h=G.heart;
+if(!h||h.dead||!h.pfN){S.nT=0;if(h&&h.pfN){h.pfN=0;h.untarg=0}return}
+S.nT-=dt;if(S.nT<=10&&S.nT+dt>10&&G.pt===1)toast('THE SEED NEST ERUPTS IN 10 S - STAND CLEAR',UIC.dn);
+if(S.nT<=0){S.nT=0;pfErupt(h)}}
+function pfErupt(h){h.pfN=0;h.untarg=0;frBlast(h.x,h.y,PFC.eR,PFC.eU,PFC.eB);
+fxBoom(h.x,h.y,12);fxRing(h.x,h.y,2,PFC.eR+6,.8,'#ff5fae');fxRing(h.x,h.y,1,PFC.eR*.6,.6,'#ffb3dc');shake(7);sfx('boom',h.x,h.y);
+for(let i=0;i<34;i++){const a=Math.random()*TAU,v=rr(16,80);part(h.x,h.y-4,Math.cos(a)*v,Math.sin(a)*v*.6-rr(10,30),rr(.5,1.1),pick(['#5a3c1c','#3e2a16','#ff5fae','#b45cf0','#2a2024']),2,0,70)}
+fogReveal(1,h.x,h.y,40,3);
+if(G.pt===0)banner('THE NEST ERUPTS','THE HEART IS OPEN NOW - GUARD IT',UIC.ac);else banner('THE SEED NEST ERUPTS','THE HEART CAN BE HURT NOW',UIC.dn)}
+function pfActs(){if(typeof ACTS==='undefined'||ACTS.pfsel)return;
+ACTS.pfsel=(a)=>{if(!pfKbOn())return;const S=pfS();S.sel=a==='s'||a==='w'?a:(S.sel==='s'?'w':'s');sfx('ui');
+toast(S.sel==='s'?'AIM THE SEED: TAP A SPOT VERTX CANNOT SEE':'AIM THE WAR METEORS: TAP ANY OPEN SPOT',S.sel==='s'?'#ff5fae':'#ffc23d')}}
+function pfTap(wx,wy){if(!pfKbOn())return false;const S=pfS(),k=S.sel==='w'?'w':'s',w=pfAim(k,wx,wy);
+if(w){toast(w,UIC.dn);sfx('err');return true}
+marker(wx,wy,3);sfx('cmd');toast(k==='s'?'SEED AIMED':'WAR METEORS AIMED',k==='s'?'#ff5fae':'#ffc23d');return true}
+function pfPanel(F){const S=pfS(),M=F.met,bh=L.btnH+2,pw=Math.min(236,L.viewR-SAFE.l-8),px=(((L.viewR+SAFE.l)-pw)>>1),ph=bh+20,
+py=(L.land?H-SAFE.b-28:L.viewB-17)-ph;pfActs();
+panel(px,py,pw,ph,'rgba(10,5,18,.92)','#ff5fae');
+txt('AIM FROM ORBIT',px+4,py+3,'#ff5fae');txt('LOCK '+fmtT(Math.max(0,M.t-PFC.lock)),px+pw-4,py+3,UIC.wa,1,2);
+txt(S.sel==='w'?'TAP THE MAP: WAR METEORS LAND THERE':'TAP THE MAP: SEED WHERE VERTX SEES NOTHING',px+(pw>>1),py+11,UIC.dim,1,1);
+const bw=(pw-12)>>1,by=py+ph-bh-3;
+button(px+4,by,bw,bh,'SEED','pfsel','s',S.sel!=='w'?4:0,S.sx>=0?'AIMED':'AUTO',S.sx>=0?'#ff5fae':UIC.dim);
+button(px+pw-4-bw,by,bw,bh,'WAR','pfsel','w',S.sel==='w'?4:0,S.wx>=0?'AIMED':'BY THE SEED',S.wx>=0?'#ffc23d':UIC.dim)}
+function pfHUD(F){const S=F.pf;if(!S)return;if(F.met&&pfKbOn()){pfPanel(F);return}
+if(!(S.nT>0)||!G.heart||G.heart.dead)return;const vx=G.pt===1,bl=((NOW*3)|0)%2,lo=S.nT<=10,
+s=(vx?'SEED NEST OPENS IN ':'NEST SEALED ')+fmtT(S.nT),c=vx?(lo&&bl?UIC.dn:UIC.wa):(lo&&bl?UIC.wa:'#ff5fae');
+const w=tw(s)+8,cx=((L.viewR+SAFE.l)>>1),x=cx-(w>>1),y=L.land?H-SAFE.b-25:L.viewB-14;panel(x,y,w,11,'rgba(20,6,16,.88)',c);txt(s,cx,y+3,c,1,1)}
+function pfDrawWorld(cx,cy){const F=G.fr,S=F&&F.pf,M=F&&F.met;if(!S||!M||M.ph==='done')return;const bl=((NOW*4)|0)%2;
+if(!S.lk){if(G.pt!==0||G.bot)return;
+if(S.sx>=0)pfMark(S.sx-cx,S.sy-cy,FRMET.rB*.5,'#ff5fae','SEED',bl);if(S.wx>=0)pfMark(S.wx-cx,S.wy-cy,PFC.wr+FRMET.rS,'#ffc23d','WAR',bl);return}
+if(M.ph!=='warn')return;// the fall draws its own rings (07v)
+for(const m of M.list){if(m.hit)continue;const x=m.x-cx,y=m.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-50||y>VY1+50)continue;
+ctx.fillStyle=m.shot?'#9fc4e8':m.big?(bl?'#ff5fae':'#ffb3dc'):(bl?'#ff3b4a':'#ffc23d');ctx.globalAlpha=.55+.3*bl;
+circDraw(x,y,m.big?FRMET.rB:(pfBomb()?PFC.bR:FRMET.rS)+4,.6);if(m.big){circDraw(x,y,Math.round(FRMET.rB*.5),.6);ctx.globalAlpha=1;txt('SEED',x,y-Math.round(FRMET.rB*.6)-7,'#ff5fae',1,1,UIC.sh)}
+ctx.globalAlpha=1}}
+function pfMark(x,y,r,c,s,bl){ctx.fillStyle=c;ctx.globalAlpha=.75;circDraw(x,y,r,.6);ctx.globalAlpha=1;
+ctx.fillRect(Math.round(x)-3,Math.round(y),7,1);ctx.fillRect(Math.round(x),Math.round(y)-3,1,7);if(bl)txt(s,x,y-Math.round(r*.6)-8,c,1,1,UIC.sh)}
+function pfDrawNest(e,x,y,t){const S=G.fr&&G.fr.pf;if(!S)return false;const f=S.nM>0?clamp(S.nT/S.nM,0,1):0,heat=1-f,sh=S.nT<4?Math.sin(t*40)*.6:0;
+dImg(ellSpr(16,6,'#0a0508',false,.85),Math.round(x-16),Math.round(y-2));dImg(ellSpr(16,6,'#4a3446',true,.9),Math.round(x-16),Math.round(y-2));
+const k=typeof hwOn==='function'&&hwOn()?ZM.k:1,u=1/k,rim=['#2a2024','#3e2a16','#4a3446','#5a3c1c','#6b5a78'];
+for(let i=0;i<26;i++){const a=i/26*TAU+hsh(i,7)*.2,r=16.5+hsh(i,3)*2.5,px=x+Math.cos(a)*r,py=y+4+Math.sin(a)*r*.38,w=(1+((hsh(i,11)*3)|0))*u*(k>1?2:1),h=Math.max(u,w*.6);
+ctx.fillStyle=rim[(i*3)%5];ctx.fillRect(Math.round(px*k)/k,Math.round(py*k)/k,w,h);if(a>Math.PI){ctx.fillStyle='#8a7aa8';ctx.fillRect(Math.round(px*k)/k,Math.round(py*k)/k,w,u)}}
+artSeedstone(ctx,x+sh,y-8,2,t,0,Math.PI/2);
+const n=2+Math.round(heat*5),pu=.55+.45*Math.sin(t*(3+heat*6));ctx.globalCompositeOperation='lighter';
+for(let i=0;i<n;i++){const a=i*2.39+.6,len=5+heat*6,c=i%2?'#ff5fae':'#ffb3dc';ctx.fillStyle=c;ctx.globalAlpha=clamp((.25+.75*heat)*pu,0,1);
+for(let j=1;j<=len;j++){const px=x+sh+Math.cos(a)*j,py=y-9+Math.sin(a)*j*.8;ctx.fillRect(Math.round(px),Math.round(py),1,1)}}
+ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+const N=20,lit=Math.ceil(f*N);for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU;ctx.fillStyle=i<lit?(S.nT<10&&((t*4)|0)%2?'#ffffff':'#ff5fae'):'#3a1a2e';
+ctx.fillRect(Math.round(x+Math.cos(a)*19),Math.round(y-4+Math.sin(a)*12),1,1)}
+return true}
+function pfHive(A,Q,V){const S=pfS();if(!S||G.pt===0&&!G.bot)return;const M=G.fr.met,d=hvD();
+if(M.ph==='warn'){if(S.lk||M.t<=PFC.lock||FRMET.warn-M.t<PFC.react[Math.min(d,3)])return;const B=pfKnown();
+if(S.sx<0&&hvAct(A,1)){const p=pfPickSeed(B);if(p)pfAim('s',p[0],p[1])}
+if(S.wx<0&&d>=1&&B.length&&hvAct(A,1)){const p=pfPickWar(B);if(p)pfAim('w',p[0],p[1])}return}
+if(M.ph!=='done'||!S.asc||G.brHA)return;const F=HVA,h=F.heart;
+if(!F.have.pool&&!hvSiteOf('pool')&&h&&h.prog>=1&&G.bio>=DEF.pool.cost&&G.t-(A.bT||0)>=1.5){const sp=hvBuildSpot(A,Q,'pool');if(!sp)return;
+const dr=hvNear(F.drones,sp[0],sp[1],e=>e.st!=='build'&&!e.fle&&!e.hvr&&!e.tj);if(dr&&hvAct(A,2)&&brBuildAt('pool',sp[0],sp[1],dr))A.bT=G.t}}
+function pfHvSky(A,Q){const S=G.fr&&G.fr.pf;if(!S||!S.asc||!hv4Met()||G.brHA)return false;const p=HVA.pool,h=HVA.heart;
+if(!brPoolAsc()){if(p&&p.bAscT>0)return true;if(!brCanUpgradePool()&&hvAct(A,2))brUpgradePool(1);return true}
+if(h&&!(h.bAscT>0)&&!brCanAscendHeart()&&hvAct(A,2))brAscendHeart(1);return true}
+function pfHvRes(){const S=G.fr&&G.fr.pf;if(!S||!S.asc||G.brHA||!hv4Met())return 0;const p=HVA.pool,h=HVA.heart;
+if(!brPoolAsc())return p&&p.bAscT>0?BRC.heart.bio:BRC.pool.bio+(p?0:DEF.pool.cost);return h&&h.bAscT>0?0:BRC.heart.bio}
+function pfHvHome(A,main,R){const S=G.fr&&G.fr.pf,h=HVA.heart;if(!S||!(S.nT>0)||!h||!h.pfN)return false;
+hvGo(A,main.filter(e=>dd(e.x,e.y,R[0],R[1])>34*34),R[0],R[1],'amove');return true}
+function pfVxWar(M){let x=0,y=0,n=0;for(const m of M.list)if(!m.big&&!m.hit){x+=m.x;y+=m.y;n++}if(!n)return null;x/=n;y/=n;
+for(const e of ENTS)if(!e.dead&&e.t===1&&e.d.bld&&!e.sp&&!e.d.wall&&dd(e.x,e.y,x,y)<PFC.vxD*PFC.vxD)return[x,y];return null}
+function pfVxHold(A,S4,ph){const S=pfS();if(!S||!S.lk||ph!=='warn')return false;const M=G.fr.met,w=pfVxWar(M);if(!w)return false;
+if(G.t-S4.mT<2)return true;S4.mT=G.t;const rp=vxaRally(A),dx=rp[0]-w[0],dy=rp[1]-w[1],d=Math.hypot(dx,dy)||1,R=PFC.wr+FRMET.rS+22,
+gx=w[0]+dx/d*R,gy=w[1]+dy/d*R,l=VXA.army.filter(e=>e.vq!=='g'&&e.vq!=='s'&&dd(e.x,e.y,gx,gy)>30*30);
+if(l.length){S4.n.metG++;vxaGo(A,l,gx,gy,'move',1)}return true}
+function pfVxAI(A,S4,Q4){const S=pfS();if(!S)return;const M=G.fr.met,hs=G.h,cost=HORB.strike.cost;
+if(S.lk&&M.ph!=='done'&&Q4.met>=2&&hs.cd.strike<=0&&hs.cr>=cost&&pfVxWar(M)){let b=null,bn=0;
+for(const m of M.list){if(m.big||m.hit||m.shot)continue;const eta=pfETA(M,m);if(eta<2.5||eta>9)continue;if(m.u.length>bn){bn=m.u.length;b=m}}
+if(b&&bn>=3&&vxaAct(A,1)&&vxOrb('strike',b.x,b.y)){S4.n.strike++;S.vs=G.t}}
+const h=G.heart;if(!h||h.dead||!h.pfN||!(S.nT>0)||S4.mx<0)return;
+if(Q4.met>=2&&S.nT>PFC.crack+5&&hs.cd.strike<=0&&hs.cr>=cost+60&&G.t-S.vs>12&&vxaAct(A,1)&&vxOrb('strike',h.x,h.y)){S4.n.strike++;S.vs=G.t}
+if(Q4.dodge&&S.nT<3&&G.t-S.vn>1){S.vn=G.t;const R=PFC.eR+10;for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld||e.sp||e.d.fly||e.type==='dropship'||dd(e.x,e.y,h.x,h.y)>R*R)continue;
+const dx=e.x-h.x,dy=e.y-h.y,d=Math.hypot(dx,dy)||1;if(!vxaAct(A,.15))return;vxaMv1(e,clamp(h.x+dx/d*(R+8),6,WW-6),clamp(h.y+dy/d*(R+8),6,WH-6),'move');S4.n.dodge++}}}
 const ZH={t:24*60,warn:5*60,must:0,step:5*60,mul:[2,3,4],reg:0};
 function zhS(){let z=G.zh;if(!z||typeof z!=='object')z=G.zh={t0:-1,w:0,on:0,lv:0,hT:-99};return z}
 function zhOK(){if(!G||G.pre||!G.vxOn||G.tut>=0||(G.cmp&&G.cmp.mode==='settle'))return false;const F=G.fr;return!(F&&(F.ph||F.done||(F.met&&F.met.ph!=='done')))}
@@ -9484,6 +9631,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
 const g=o.g;terPre(g);newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
 const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
 if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
+typeof pfLoad==='function'&&pfLoad();// the seed bloom fungus of a meteor invasion (07y_planetfall)
 recalcEff();if(Array.isArray(o.f))o.f.forEach((a,i)=>{if(G.fungus[i])G.fungus[i].amt=a});
 const idm={};let maxId=0;const made=[];
 for(const s of o.e){if(!DEF[s.k])continue;const e=spawn(s.k,s.x,s.y);e.id=s.i|0;maxId=Math.max(maxId,e.id);idm[e.id]=e;made.push([e,s])}
@@ -9601,6 +9749,7 @@ function pickNode(wx,wy){let b=null,bs=10*10;for(const n of G.fungus){const d=dd
 function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
 if(typeof ugTap==='function'&&ugTap(wx,wy))return;// DIG / EGG ROOM marking (07k_under)
 if(terTap(wx,wy))return;// aiming OVERGROW / DEMOLISH (07g_terra)
+if(typeof pfTap==='function'&&pfTap(wx,wy))return;// aiming the meteors from orbit (07y_planetfall)
 if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
 if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
 if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
@@ -10518,10 +10667,12 @@ const KBDEF=[
 ['v','WHILE PLACING A WALL','place',[['wrot','ROTATE WALL','KeyO','D-PAD','wrot'],['wgate','FENCE OR GATE','KeyI','D-PAD','wgate']]],
 ['b','SELECT AND VIEW','',[['queen','QUEEN','KeyQ','D-PAD','queen'],['drone','DRONES','KeyC','D-PAD','drone'],['larva','LARVAE','KeyL','D-PAD','larva'],['bug','UNDERHIVE VIEW','KeyU','LT+RB','ugview']]],
 ['b','HIVE','',[['egg','LAY EGG','KeyE','X','egg'],['autolay','AUTO-LAY','KeyI','D-PAD','autolay'],['evolve','EVOLVE','KeyV','D-PAD','evolve'],['ovg','OVERGROW','KeyO','D-PAD','tovg']]],
-['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard'],['titan','BILE TITAN','KeyJ','D-PAD','titan']]]];
+['b','POWERS','',[['scream','SCREAM','KeyR','D-PAD','scream'],['frenzy','FRENZY','KeyF','D-PAD','frenzy'],['dominion','DOMINION','KeyG','R3','dominion'],['guard','ROYAL GUARD MODE','KeyT','LT+LB','ugguard'],['titan','BILE TITAN','KeyJ','D-PAD','titan']]],
+['b','METEOR INVASION','',[['pfaim','AIM SEED OR WAR','KeyN','D-PAD','pfsel']]]];
 const KBA=[],KBI={},KBKNOWN={rfcall:1};
 for(const[s,sec,c,rows]of KBDEF)for(const r of rows){const p=r[4].split(':'),o={id:r[0],nm:r[1],k:r[2],pd:r[3],s:s,sec:sec,c:c,act:p[0],arg:p.length>1?p[1]:undefined};
 if(/^pan/.test(o.id))o.pan=o.id.slice(3);if(/^s[123]$/.test(o.id))o.spd=+o.id[1];if(o.id==='zin'||o.id==='zout')o.rep=1;if(o.act)KBKNOWN[o.act]=1;KBA.push(o);KBI[o.id]=o}
+KBI.pfaim.ok=()=>typeof pfKbOn==='function'&&pfKbOn();// only while the brood aims from orbit (07y)
 KBI.wrot.ok=()=>!!(UI.place&&DEF[UI.place]&&DEF[UI.place].wall);KBI.wrot.sw=1;KBI.wgate.ok=()=>UI.place==='fence'||UI.place==='gate';
 const KBNOP={id:'',nm:'',nop:1};
 const KBALT={KeyP:'tpause',Delete:'sell',NumpadAdd:'zin',NumpadSubtract:'zout',Numpad0:'zreset'};
@@ -10721,6 +10872,7 @@ if(!e.d.bld){if(e.z>3){const rx=Math.max(2,e.r),ry=Math.max(1,(e.r*.4)|0);dImg(e
 else{const rx=e.r+1,ry=Math.max(1,(e.r*.45)|0);dImg(ellSpr(rx,ry,'#000000',false,.35),rnd(x-rx),rnd(y-ry+1))}}
 if(e.sel||UI.info===e){const rx=e.r+(e.d.bld?4:2),ry=Math.ceil(rx*.55),c=e.t===G.pt?'#7cff4f':'#ff3b4a';dImg(ellSpr(rx,ry,c,true,1),rnd(x-rx),rnd(y-ry+1))}}
 function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-cy;if(x<VX0-70||x>VX1+70||y<VY0-60||y>VY1+70)return;const left=e.face<0,wh=e.fl>0;
+if(e.pfN&&typeof pfDrawNest==='function'&&pfDrawNest(e,x,y,t))return;// the buried heart in its seed nest (07y_planetfall)
 if(e.elD&&typeof elDrawEnt==='function'&&elDrawEnt(e,x,y,t,left,wh))return;// Dreadcrown units, turned troops (07i_elite.js)
 if((e.d.wdraw||e.wth>0)&&typeof watchDrawEnt==='function'&&watchDrawEnt(e,x,y,t,left,wh))return;// watch towers, jeeps, withering skitters (07j)
 switch(e.type){
@@ -10905,6 +11057,9 @@ const HELPS=[
 {t:'MOTHERSHIPS',l:[['dropship','YOUR FLEET HAS 3 MOTHERSHIPS (RESERVE FLEET IN THE UPGRADE TREE ADDS ONE). YOU LOSE ONE EACH TIME YOUR MOTHERSHIP IS DESTROYED IN A BATTLE, ATTACKING OR DEFENDING.'],
 ['i_skull','WITH NO MOTHERSHIP LEFT THE BOARD GIVES UP AND THE BROOD WINS THE SYSTEM. YOU WIN IT WHEN YOU HOLD '+CVXWIN+' WORLDS (HALF OF A SMALLER SYSTEM) AND THE BROOD NO MORE, OR WHEN IT HOLDS NO WORLD. THE MAP SHOWS VERTX 3/'+CVXWIN+'.'],
 ['seedstone','YOU ATTACK FROM ORBIT WITH DROPSHIPS. THE BROOD ATTACKS YOUR WORLDS WITH A METEOR SHOWER: DEFEND WITH YOUR BASE AND THE MOTHERSHIP OVERHEAD.']]},
+{t:'METEOR DEFENCE',l:[['seedstone','THE BROOD AIMS ITS METEORS FROM ORBIT. '+PFC.lock+' S BEFORE THE FALL THE IMPACT RINGS SHOW: THE SEED (QUEEN AND HEART) AND THE WAR METEORS.'],
+['i_skull','ORBITAL STRIKE (KEY $strike) ON A RING BEFORE ITS METEOR LANDS: A WAR METEOR BREAKS UP (HALF ITS BROOD BURN), THE SEED CRACKS ('+PFC.crack+' S OFF ITS NEST).'],
+['heart','THE SEED NESTS: ITS HEART TAKES NO DAMAGE UNTIL THE NEST ERUPTS (THE TIMER SHOWS). STRIKE THE NEST TO CRACK IT, HUNT THE QUEEN AND THE DRONES, STAND CLEAR WHEN IT ERUPTS.']]},
 {t:'KNOW THE BROOD',l:[['skitter','SKITTERS SWARM: FLAMERS AND ARC TROOPERS MELT THEM.'],['brute','BRUTES AND THE QUEEN ARE BIG: SNIPERS HIT THEM HARD. ROYAL BROOD GUARD THE QUEEN AND SHRUG OFF THEIR FIRST HITS.'],
 ['borer','BORERS TUNNEL UNDER FENCES AND WRECK BUILDINGS.'],['titan','BILE TITANS SHELL YOUR BASE FROM RANGE '+DEF.titan.rng+'. A GREEN RING MARKS WHERE THE BILE LANDS: MOVE. STRIKE THEM, OR SEND TROOPS: THEY ONLY SHELL BUILDINGS.'],['reaver','AN ASCENDED HEART BREEDS SUPER BROODS THAT FLY UP TO YOUR MOTHERSHIP. BRING TROOPS THAT HIT FLYERS, AND WARHAWKS.'],
 ['empress|queen8','THE EMPRESS OF THE BROOD DREADCROWN CAN TURN NEARBY TROOPS AGAINST YOU FOR 20 S: SPREAD OUT.'],['drone','THE HIVE SEES EVERYTHING ON ITS CREEP.']]}]},
@@ -10951,6 +11106,12 @@ const HELPS=[
 {t:'METEORS',l:[['seedstone','THE BROOD ATTACKS A VERTX WORLD FROM ONE OF ITS OWN WORLDS, BY METEORS. THERE IS NO HEAD START: VERTX IS ALREADY THERE.'],
 ['i_skull','AFTER A SHORT WARNING (METEORS INBOUND) A SHOWER LANDS: SMALL METEORS WITH 3-5 BROOD EACH. A GREEN WORLD SENDS 2, ORANGE 3, RED 4, BLACK 6.'],
 ['queen3','ONE BIG METEOR CARRIES THE QUEEN, HER ROYALS AND THE HIVE SEED. IT BLASTS EVERYTHING NEAR WHERE IT LANDS, AND THE HEART ROOTS THERE.']]},
+{t:'PLANETFALL',l:[['seedstone','IN THE METEOR WARNING YOU AIM FROM ORBIT. AN ORBITAL SURVEY SHOWS YOU THE VERTX WORLD FOR A MOMENT.'],
+['heart','SEED OR WAR (BUTTONS, OR KEY $pfaim), THEN TAP THE MAP. THE SEED LANDS ONLY WHERE VERTX SEES NOTHING AND THE HEART HAS ROOM.'],
+['skitter','THE WAR METEORS LAND AROUND THEIR SPOT, A VERTX BASE TOO. THEIR BROOD TAKE NO SUPPLY. NOT AIMED: THE SEED PICKS A HIDDEN SPOT, THE WAR METEORS LAND BY IT.'],
+['i_skull','THE AIM LOCKS '+PFC.lock+' S BEFORE THE FALL AND VERTX SEES THE RINGS. AN ORBITAL STRIKE ON A RING BREAKS THAT METEOR.'],
+['queen3','THE HEART LANDS BURIED IN ITS SEED NEST: NOTHING HURTS IT FOR '+PFC.nest.g+' S (GREEN SOURCE) UP TO '+PFC.nest.b+' S (BLACK). STRIKES CRACK IT. THEN IT ERUPTS.'],
+['fungus2','A BLACK WORLD SENDS HEAVY METEORS: ITS WAR METEORS FLATTEN BUILDINGS ('+PFC.bomb.b+' DAMAGE) AND ITS SEED BLOOMS '+PFC.bloom.b+' FUNGUS PATCHES BY THE CRATER.']]},
 {t:'COMMANDS',l:[['skitter','ARMY (KEY $army) SELECTS YOUR FIGHTERS. DRONE ($drone), LARVA ($larva), QUEEN ($queen).'],['flag','RALLY: NEW FIGHTERS MARCH TO THE RALLY POINT. HOME: THE SELECTED FIGHTERS RETURN TO THE QUEEN.'],
 ['queen2','SCREAM (KEY $scream) STUNS NEARBY INVADERS. FRENZY (LV3, KEY $frenzy) MAKES THE BROOD RAGE.'],['drone','THE BROOD HEALS ON CREEP. FIGHT AT HOME WHEN YOU CAN.']]},
 {t:'KNOW THE INVADERS',l:[['marine','MARINES SHOOT. FLAMERS AND ARC TROOPERS BURN SWARMS. MEDICS HEAL.'],['sniper','SNIPERS PICK OFF BIG BEASTS LIKE BRUTES AND THE QUEEN.'],
@@ -10968,7 +11129,7 @@ const HELPS=[
 {t:'KEYBOARD',l:[['','BOTH: $tpause PAUSES, $s1 $s2 $s3 SPEED, ARROWS OR $panu $panl $pand $panr PAN, $zin $zout $zreset ZOOM, RIGHT-CLICK MOVES OR ATTACKS, ESC CANCELS, $menu MENU, $army ARMY, $hold HOLD, $stop STOP, $sky SKY.'],
 ['','BUILD: $build OPENS THE BUILD MENU, THEN 1-9 PICK A BUILDING (LEFT TO RIGHT), $place PLACES IT. $bup UPGRADES THE SELECTED STRUCTURE, $sell SELLS IT (PRESS TWICE).'],
 ['marine','VERTX: $ship SHIP, $eng ENGINEERS, $cp COMMAND POST, $vclear CLEAR, $demol DEMOLISH, $vug UNDERHIVE VIEW, $strike STRIKE, $pod POD, $medevac MEDEVAC, $stim STIM, $rally RALLY, $jload LOAD AND $junload UNLOAD A JEEP. PLACING A WALL: $wrot ROTATES IT, $wgate MAKES IT A GATE.'],
-['skitter','BROOD: $egg EGG, $autolay AUTO-LAY, $larva LARVAE, $drone DRONES, $queen QUEEN, $evolve EVOLVE, $ovg OVERGROW, $scream SCREAM, $frenzy FRENZY, $dominion DOMINION, $bug UNDERHIVE VIEW, $guard ROYAL GUARD MODE, $titan BILE TITAN (SELECT BRUTES).'],
+['skitter','BROOD: $egg EGG, $autolay AUTO-LAY, $larva LARVAE, $drone DRONES, $queen QUEEN, $evolve EVOLVE, $ovg OVERGROW, $scream SCREAM, $frenzy FRENZY, $dominion DOMINION, $bug UNDERHIVE VIEW, $guard ROYAL GUARD MODE, $titan BILE TITAN (SELECT BRUTES), $pfaim SEED OR WAR AIM (METEORS).'],
 ['@#4fe3ff','UNIVERSE MAP: ARROWS PICK A WORLD, ENTER ATTACKS OR CLAIMS, H HOLDS, C CLAIMS, U UPGRADE TREE, V VIEWS A WORLD. SETTLING: $frauto AUTO, $frok COMPLETE.'],
 ['flag','CAMPAIGN: $bup CALLS REINFORCEMENTS WHEN THEY ARE OFFERED AND NOTHING IS SELECTED. MENUS: LEFT AND RIGHT TURN PAGES, UP AND DOWN SCROLL, ESC GOES BACK.'],
 ['','OPTIONS > KEYBINDS (ALSO IN THE MENU) CHANGES ANY KEY ABOVE. THIS PAGE SHOWS YOUR KEYS.',UIC.dim]]},

@@ -22,7 +22,7 @@ const FRATK=.4;
 // biomass, the queen level it arrives with (the source world's growth), drones in the big meteor, fall times (small, big), stagger, blast radius / damage (small, big: units / buildings),
 // the distance the big meteor tries to keep from VERTX buildings, the small ones' distance from it, impact reveal (s),
 // most war chest troops (frMetChest)
-const FRMET={warn:25,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
+const FRMET={warn:30,n:{g:2,o:3,r:4,b:6},k:{g:[3,3],o:[3,4],r:[4,5],b:[5,5]},
  mix:{g:['skitter','spitter','skitter'],o:['spitter','skitter','brute','spitter'],r:['brute','spitter','borer','spitter','skitter'],b:['brute','spitter','borer','brute','spitter']},
  bio:{g:300,o:450,r:600,b:900},lv:{g:2,o:3,r:4,b:5},drones:3,fs:2.2,fb:3.2,gap:.55,rS:16,dS:45,rB:60,dBU:240,dBB:380,far:170,cl:[40,170],rv:3,chest:60};
 // Dreadcrown rolls at battle start: commander discount, a 3rd royal (r3), a 4th (r4)
@@ -47,12 +47,16 @@ function frontEff(){for(let t=0;t<2;t++){FRM.k[t]=1;FRM.cap[t]=0;FRM.arm[t]=0;FR
 // extra max capacity for team (brood supply cap / VERTX troop limit)
 function frontCap(t){return FRM.cap[t]|0}
 // BLACK VERTX armor: a bar of 25% max health (set on the first hit) that takes damage first, never heals, and throws what
-// it absorbs back at the attacker (ranged attackers too). Called from hurt() after the side modifiers; returns what is left.
-function frontArmor(t,a,src){if(!FRM.arm[t.t]||t.sp||!(a>0))return a;
+// it absorbs back at the attacker (ranged attackers too). A splash (one attacker hurting several at the same moment: a
+// bile bomb, a blast) throws back once, what its primary target (the one that absorbed most) absorbed. Called from hurt()
+// after the side modifiers; returns what is left. A heart in its seed nest (07y) takes nothing.
+const FRREF={t:-1,m:new Map()};// this moment's reflections by attacker id: the most absorbed so far
+function frontArmor(t,a,src){if(t.pfN)return 0;if(!FRM.arm[t.t]||t.sp||!(a>0))return a;
  if(t.armM===undefined){t.armM=Math.round(t.mhp*FRM.arm[t.t]);t.arm=t.armM}
  if(!(t.arm>0))return a;const ab=Math.min(t.arm,a);t.arm-=ab;
  if(!G.pre){for(let i=0;i<2;i++)part(t.x+rr(-2,2),t.y-t.r-t.z-1,rr(-16,16),rr(-24,-6),rr(.2,.35),pick(['#9fc4e8','#dff1ff','#5b8bb8']),1,1,30)}
- if(src&&!src.dead&&src.t!==t.t&&!src.sp&&src.hp>0){if(!G.pre&&Math.random()<.5)part(src.x,src.y-src.r-src.z,rr(-10,10),rr(-18,-6),.25,'#dff1ff',1,1,10);hurt(src,ab,null,1)}
+ if(src&&!src.dead&&src.t!==t.t&&!src.sp&&src.hp>0){if(FRREF.t!==G.t){FRREF.t=G.t;FRREF.m.clear()}const p=FRREF.m.get(src.id)||0,ref=ab-p;
+  if(ref>0){FRREF.m.set(src.id,ab);if(!G.pre&&Math.random()<.5)part(src.x,src.y-src.r-src.z,rr(-10,10),rr(-18,-6),.25,'#dff1ff',1,1,10);hurt(src,ref,null,1)}}
  if(t.arm<=0){t.arm=0;if(!G.pre)floatT('ARMOR DOWN',t.x,t.y-t.r-10,'#9fc4e8')}
  return a-ab}
 // BLACK brood: +50% of the regeneration they already have, and every brood unit regains .5 hp/s anywhere (every .5 s)
@@ -338,7 +342,7 @@ function frMetInit(){const F=G.fr,src=F.src||'g',big=[],pas=[];let qT='queen',nd
  for(let i=0;i<n;i++){const k=K[0]+((Math.random()*(K[1]-K[0]+1))|0),u=[];for(let j=0;j<k;j++)u.push(mix[(i+j)%mix.length]);list.push({big:0,u:u,hit:0})}
  pas.forEach((t,i)=>list[i%n].u.push(t));list.push({big:1,u:big,q:qT,hit:0});
  F.met={ph:'warn',t:FRMET.warn,ft:0,list:list};G.bio+=FRMET.bio[src]||150;const lv=FRMET.lv[src]||1;if(G.lv<lv)addXP(QXP[lv-1]-G.xp);
- const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ()}
+ const hs=G.h;G.vxOn=1;G.vxT=0;G.vxHold=0;spSpawnFleet();hs.dsMax=vxDsMax();const hq=vxHQ();hs.lz=hq?{x:hq.x,y:clamp(hq.y+hq.r+16,20,WH-20)}:vxFarLZ();pfInit()}
 // the brood war chest rides the small meteors as troops of the source mix (VERTX buys its troops at once with credits,
 // the brood could not hatch biomass that fast under fire); at most FRMET.chest of them, the rest comes as biomass
 function frMetChest(bio){const M=G.fr.met,sm=M?M.list.filter(m=>!m.big):[];if(!sm.length)return bio;
@@ -357,8 +361,8 @@ function frMetAim(M){let last=0,i=0,c=null;for(const m of M.list)if(m.big){const
  for(const m of M.list){if(m.big)continue;const p=frMetSpot(0,c);m.x=p[0];m.y=p[1];m.at=FRMET.fs+i*FRMET.gap+rr(0,.35);m.a=rr(-.6,.6);last=Math.max(last,m.at);i++}
  for(const m of M.list)if(m.big)m.at=Math.max(FRMET.fb,last+1)}
 function frMetTick(M,dt){
- if(M.ph==='warn'){const o=M.t;M.t-=dt;if(o>10&&M.t<=10){if(G.pt===1)toast('METEORS IN 10 SECONDS',UIC.dn);sfx('warn')}
-  if(M.t<=0){M.ph='fall';M.ft=0;frMetAim(M);sfx('alarm');if(G.pt===1)toast('BRACE FOR IMPACT',UIC.dn);else toast('THE BROOD FALLS',UIC.ac)}return}
+ if(M.ph==='warn'){const o=M.t;M.t-=dt;pfWarn(M);if(o>10&&M.t<=10){if(G.pt===1)toast('METEORS IN 10 SECONDS',UIC.dn);sfx('warn')}
+  if(M.t<=0){M.ph='fall';M.ft=0;if(!M.lk)frMetAim(M);sfx('alarm');if(G.pt===1)toast('BRACE FOR IMPACT',UIC.dn);else toast('THE BROOD FALLS',UIC.ac)}return}
  if(M.ph!=='fall')return;M.ft+=dt;let left=0;
  for(const m of M.list){if(m.hit)continue;if(M.ft>=m.at){m.hit=1;frImpact(m);continue}left++;
   const fd=m.big?FRMET.fb:FRMET.fs,s=m.at-fd;if(M.ft>s&&Math.random()<(m.big?.8:.4)){const f=(M.ft-s)/fd,hgt=(1-f)*(m.big?220:150),dx=Math.sin(m.a)*hgt*.9;part(m.x-dx,m.y-hgt,rr(-8,8),rr(-6,6),rr(.3,.6),pick(['#ffc23d','#ff7a1a','#a33a10']),1,1,0)}}
@@ -366,21 +370,22 @@ function frMetTick(M,dt){
 // heavy blast on VERTX ground units and buildings (no source: armor absorbs it but has nobody to reflect it to)
 function frBlast(x,y,r,du,db){for(const o of ENTS){if(o.dead||o.t!==1||o.sp||o.hid||o.untarg)continue;if(o.z>3&&!o.d.bld)continue;const lim=r+o.r,d=dd(x,y,o.x,o.y);if(d>lim*lim)continue;
   const f=1-.5*Math.sqrt(d)/lim;hurt(o,(o.d.bld?db:du)*f,null,1)}}
-function frImpact(m){const x=m.x,y=m.y,big=m.big;
- frBlast(x,y,big?FRMET.rB:FRMET.rS,big?FRMET.dBU:FRMET.dS,big?FRMET.dBB:FRMET.dS);
+function frImpact(m){const x=m.x,y=m.y,big=m.big,bb=big?0:pfBomb();// bb: a heavy war meteor flattens buildings (07y)
+ frBlast(x,y,big?FRMET.rB:bb?PFC.bR:FRMET.rS,big?FRMET.dBU:FRMET.dS,big?FRMET.dBB:bb||FRMET.dS);
  fxBoom(x,y,big?14:5);fxRing(x,y,2,big?FRMET.rB+8:FRMET.rS+8,big?.8:.5,'#ffc23d');fxRing(x,y,1,big?FRMET.rB*.6:FRMET.rS,big?.6:.4,'#fff1cc');
  for(let i=0;i<(big?40:14);i++){const a=Math.random()*TAU,s=rr(14,big?90:45);part(x,y-2,Math.cos(a)*s,Math.sin(a)*s*.6-rr(10,30),rr(.5,1.2),pick(['#5a3c1c','#3e2a16','#2a2024','#ff7a1a']),2,0,70)}
  decal(x,y,2,true);shake(big?9:4);if(big)flash('#ffe1a0',.25);sfx('boom',x,y);if(big)sfx('strike',x,y);
  frCrater(x,y,big?20:6);FRFX.push({x:x,y:y,t:big?1.2:.7,m:big?1.2:.7,big:big});
  fogReveal(0,x,y,big?56:30,FRMET.rv);fogReveal(1,x,y,big?56:30,FRMET.rv);
- if(big)frSeed(m);else for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;const p=frNear(x,y,3,14);frUnit(t,p[0],p[1])}
+ if(big)frSeed(m);else for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;const p=frNear(x,y,3,14);frUnit(t,p[0],p[1]).free=1}
  G.sup=supUsed()}
 // the big meteor: the heart roots where it lands (its creep grows from nothing), the queen and her guard climb out
 function frSeed(m){const F=G.fr,x=m.x,y=m.y,h=spawn('heart',x,y);h.cr=0;h.prog=1;G.heart=h;
  const q=spawn(DEF[m.q]&&DEF[m.q].t===0?m.q:'queen',x,clamp(y+17,8,WH-8));q.gx=q.x;q.gy=q.y;G.queen=q;G.qT=-1;
  let ri=0;for(const t of m.u){if(!DEF[t]||DEF[t].t!==0)continue;let p;if(t==='royal'){p=[x+(ri%2?14:-14)+(ri>1?(ri%2?8:-8):0),y+27];ri++}else p=frNear(x,y+8,10,26);frUnit(t,p[0],p[1])}
  MAP.hx=F.hx=Math.round(x);MAP.hy=F.hy=Math.round(y);G.blkDirty=1;ping(x,y);for(const f of MAP.fields)f.near=dd(f.x,f.y,x,y)<70*70?1:0;// the fungus by the new heart is its near fungus (dry hint, AIs)
- if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART TAKES ROOT - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','KILL THE HEART AND THE QUEEN',UIC.dn)}
+ pfNest(h);const nt=fmtT(G.fr.pf?G.fr.pf.nT:0);
+ if(G.pt===0){centerOn(x,y);banner('THE HIVE SEED HAS LANDED','THE HEART NESTS SAFE FOR '+nt+' - GROW THE BROOD',UIC.ac)}else banner('THE HIVE SEED HAS LANDED','IT NESTS FOR '+nt+' - STRIKE IT, KILL THE QUEEN',UIC.dn)}
 // craters: kept in G.fr.cr and painted into the terrain (classic and HD canvases), again after a load
 function frCrater(x,y,r){const F=G.fr;if(!F.cr)F.cr=[];const c={x:Math.round(x),y:Math.round(y),r:r,t:G.t};F.cr.push(c);
  if(FRCR.lo===terrCv&&terrCv)frCraterPaint(cx2d(terrCv),1,c);if(HDT.done&&HDT.cv&&FRCR.hd===HDT.cv)frCraterPaint(cx2d(HDT.cv),HDT.q,c)}
@@ -400,7 +405,7 @@ function frCraterPaint(x,q,c){if(q>1&&typeof hwCraterPaint==='function'){hwCrate
 function frontTick(dt){const F=G.fr;if(!F)return;if(F.ph){if(G.bot)frAutoFinish();return}
  for(let i=FRFX.length-1;i>=0;i--){FRFX[i].t-=dt;if(FRFX[i].t<=0)FRFX.splice(i,1)}
  if(FRM.reg[0]){F.rT=(F.rT||0)-dt;if(F.rT<=0){F.rT=.5;frRegen(.5)}}
- const M=F.met;if(M&&M.ph!=='done')frMetTick(M,dt)}
+ const M=F.met;if(M&&M.ph!=='done')frMetTick(M,dt);if(M)pfTick(dt)}
 // matchCheck waits while a build phase runs, or while the brood is still in its meteors (no heart yet: a lost mothership
 // still ends it, as a brood win)
 function frontHold(){const F=G&&G.fr;if(!F)return false;if(F.ph||F.done)return true;
@@ -429,7 +434,7 @@ function frontBars(e,bx,by,w,u){if(e.t!==1||!FRM.arm[1]||e.sp)return;if(e.armM!=
  ctx.fillStyle=UIC.sh;ctx.fillRect(bx-(hd?u*.5:1),y-(hd?u*.5:1),w+(hd?u:2),u*2+(hd?u:2));ctx.fillStyle='#16222e';ctx.fillRect(bx,y,w,u*2);
  ctx.fillStyle='#7fa8d0';ctx.fillRect(bx,y,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),u*2);ctx.fillStyle='#dff1ff';ctx.fillRect(bx,y,hd?Math.max(.3,w*f):Math.max(1,Math.ceil(w*f)),hd?u*.5:1)}
 // above the fog: falling meteors (with their shadow and target ring), the shower before the fall, impact flashes, hot craters
-function frontDrawWorld(cx,cy){const F=G&&G.fr;if(!F)return;frCraterSync();const M=F.met;
+function frontDrawWorld(cx,cy){const F=G&&G.fr;if(!F)return;frCraterSync();const M=F.met;if(M)pfDrawWorld(cx,cy);
  if(M&&M.ph==='warn'&&M.t<8)frShower(M.t<4?4:2);
  if(M&&M.ph==='fall')for(const m of M.list)if(!m.hit)frDrawMet(m,M.ft,cx,cy);
  if(F.cr)for(const c of F.cr){const a=G.t-c.t;if(a<0||a>8)continue;const x=c.x-cx,y=c.y-cy;if(x<VX0-30||x>VX1+30||y<VY0-30||y>VY1+30)continue;
@@ -453,7 +458,7 @@ function frShower(n){if(typeof hwShower==='function'&&hwShower(n))return;// hi-b
 function frSkull(x,y){const P=['.XXXXX.','XXXXXXX','X..X..X','XXXXXXX','.XXXXX.','.X.X.X.'];ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,9,8);
  for(let j=0;j<P.length;j++)for(let i=0;i<7;i++)if(P[j][i]==='X'){ctx.fillStyle=j<2?'#e0a8ff':'#b45cf0';ctx.fillRect(x+i,y+j,1,1)}}
 // the HUD: tier tag (THREAT RED / LEVEL BLACK) left of the minimap with the Dreadcrown skull, the meteor countdown, the build phase
-function frontHUD(){const F=G&&G.fr;if(!F||SCR)return;frTierTag(F);if(F.met&&F.met.ph!=='done'&&!F.ph)frMetHUD(F.met);if(F.ph)frPhaseUI(F);
+function frontHUD(){const F=G&&G.fr;if(!F||SCR)return;frTierTag(F);if(F.met&&F.met.ph!=='done'&&!F.ph)frMetHUD(F.met);if(F.ph)frPhaseUI(F);if(F.met&&!F.ph)pfHUD(F);
  if(F.ph&&G.pt===0&&!G.vxOn){const x0=3+SAFE.l,y=L.top+11,s=F.ph==='settle'?'SETTLING - NO VERTX HERE':'FROZEN - VERTX IN '+fmtT(Math.max(0,G.vxT));ctx.fillStyle='#0c0614';ctx.fillRect(x0-1,y-1,Math.max(tw('VERTX IN 00:00'),tw(s))+2,8);txt(s,x0,y,UIC.cy)}
  if(F.ph==='settle'&&G.pt===1){const ox=3+SAFE.l+38,oy=L.hudB+3,ow=34*3+14-38;panel(ox,oy,ow,14,'rgba(6,12,22,.95)',UIC.bd);txt('NO BROOD HERE',ox+(ow>>1),oy+2,UIC.ac,1,1);txt('UNCLAIMED',ox+(ow>>1),oy+8,UIC.dim,1,1)}}
 function frTierTag(F){const T=FRT[F.tier];if(!T||F.hold===null||F.ph==='settle')return;const mine=F.hold===G.pt,l1=mine?'LEVEL':'THREAT',sk=F.home?10:0,tw0=Math.max(tw(l1),tw(T.nm))+6,w=tw0+sk,h=15,x=L.mx-5-w,y=L.my,blk=F.tier==='b',c=x+sk+(tw0>>1);
