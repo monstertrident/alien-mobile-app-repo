@@ -9,6 +9,16 @@ There are no waves. The other side is a computer opponent that plays by your rul
 
 It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, as a Home Screen web app, and in any desktop or mobile browser. It plays with touch, mouse and keyboard, or a game controller, in portrait or landscape.
 
+## What is new in v4.1: ZERO HOUR
+
+- **ZERO HOUR ends stalemates.** 24 minutes into a battle, the hive heart, the queen and the mothership start to crack. They take 2x damage, then 3x and 4x five minutes apart, with no shields, healing or rebirth, and the fog hides them no more. A bar at the bottom counts down the last 5 minutes.
+- **The BILE TITAN (Brood).** Select brutes and press TITAN (key J): each one swells into a siege beast that shells buildings from long range. VERTX see a green ring where the bile will land.
+- **PLANETFALL (Brood).** Before a meteor invasion, aim from orbit (SEED and WAR buttons, or key N). The seed must land where VERTX cannot see it. It nests underground for 2-5 minutes, where the heart cannot be hurt, then erupts. Black world meteors flatten buildings and bloom fungus.
+- **Meteor defence (VERTX).** The impact rings show 10 seconds before the fall. An orbital strike on a war ring breaks that meteor, and a strike on the seed or the nest cracks it open sooner.
+- **Smarter enemies.** The VERTX AI hunts down a beaten hive and answers titans. The hive AI sieges fortified bases, dodges orbital strikes and spends its bank. The campaign AI raids weak worlds, counter-attacks and blocks your win. Every difficulty was rebalanced over hundreds of AI-vs-AI battles.
+- **Your keys.** W A S D always move the camera. The keys that used them moved (VERTX demolish O, Brood auto-lay I, drones C). **OPTIONS > KEYBINDS** changes any battle key, and HOW TO PLAY shows your own keys.
+- **The update log** now also opens from OPTIONS, the pause menu and the universe map (LOG, or key L).
+
 ## What is new in v4: THE DOMINION UPDATE
 
 - **Pick your side** from the title screen. Both sides have their own guided first battle and their own pages in HOW TO PLAY.
@@ -23,7 +33,7 @@ It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.
 - **Look and sound:** HI-BIT art, a painted title screen and icon, and a new interface and music.
 - **A key and a controller button for every action**, plus scrolling update log pages.
 
-The full list is in the game: **UPDATE LOG** on the title screen. It also opens by itself the first time a new version starts.
+The full list is in the game: **UPDATE LOG** on the title screen, in OPTIONS, in the pause menu and on the universe map. It also opens by itself the first time a new version starts.
 
 ## Files
 
@@ -66,7 +76,7 @@ Its saves are separate from Scriptable's. To move a universe, use LOAD GAME > EX
 
 ### Desktop or any browser
 
-Open `xenobrood.html`. Saves go to the browser's local storage. A connected controller works as soon as you press a button on it.
+Open `xenobrood.html`. On a Mac, download it and double-click it: it opens in Safari or Chrome and plays offline. Saves go to that browser's local storage. A connected controller works as soon as you press a button on it.
 
 ### Black screen or stuck?
 
@@ -102,6 +112,7 @@ Open `xenobrood.html`. Saves go to the browser's local storage. A connected cont
 - **World view.** On the universe map, pick one of your worlds and tap VIEW to walk around it. On an enemy world you get INTEL: what you saw there in your last battle.
 - **War chest.** Attack a world the enemy has held for a while and you bring supplies worth 40% of its head start: credits for VERTX, extra fighters in the meteors for the Brood.
 - **Winning.** VERTX lose the system with their last mothership. The Brood loses it when it holds no world, or when VERTX hold 5 worlds (half of a smaller system) and the Brood holds no more. The map shows VERTX 3/5.
+- **ZERO HOUR.** No battle lasts forever. At 24:00 the heart, the queen and the mothership start taking 2x damage (3x at 29:00, 4x at 34:00), lose their shields, healing and rebirth, and show through the fog.
 - **Difficulty.** Easy, Normal, Hard and Extreme change only how quickly and sharply the enemy plays, never its stats or income.
   - Easy is lazier. Hard is sharp but beatable.
   - Extreme starts the enemy with 3 worlds (one its Dreadcrown) and 3 upgrades.
@@ -119,6 +130,8 @@ Open `xenobrood.html`. Saves go to the browser's local storage. A connected cont
 - **Demolish and sell.** Engineers **DEMOLISH** rocks, trees and hive blisters that block the way. **SELL** gives back half the price of a building.
 - **Orbit.** Strike, turret pod and medevac are called from the mothership.
 - **Specialists.** Flamers and arc troopers melt swarms, snipers hit big beasts, and walkers, gunships and warhawks come with ship levels.
+- **Bile titans.** A green ring marks where a titan's bile will land: move out of it. Titans only shell buildings, so send troops or an orbital strike at them.
+- **Meteor defence.** When the brood invades your world, you get a 30 second warning. The impact rings show 10 seconds before the fall: a STRIKE on a war ring breaks that meteor (half its brood burn), and a strike on the seed ring or the seed nest cracks it 20 seconds sooner. Gather troops to meet the heart when the nest erupts, but not inside the blast.
 - **Win** by killing the hive heart and the queen at the same time. If the hive has an underhive, the queen hides below the great mound: go down after her.
 
 ### Playing the Brood
@@ -133,6 +146,8 @@ Open `xenobrood.html`. Saves go to the browser's local storage. A connected cont
   - From level 2 she can found the **underhive**, a safe layer below the map.
   - Two royal guards stay with her.
 - **Ascension.** Ascend the gene pool and the heart for flying super broods: skyreavers, void lancers and one ultra brood. They fly up to hunt the mothership in orbit (SKY view).
+- **Bile titans.** Select brutes and press TITAN (key J). Each one swells for a few seconds into a titan that shells buildings from far away. Up to 6 at a time.
+- **Planetfall.** When you invade a world by meteor, aim from orbit during the 30 second countdown: SEED (or key N), then tap a spot VERTX cannot see, and WAR, then tap where the fighters should land. The aim locks 10 seconds before the fall. The seed nests for 2-5 minutes (by the tier of the world you came from), and the heart cannot be hurt until the nest erupts.
 - **The Empress** rules the Brood Dreadcrown. Her **DOMINION** wave turns nearby VERTX troops to your side for a while.
 - **Win** by shooting down the VERTX mothership in orbit.
 
@@ -203,6 +218,9 @@ node test/flow.js               # touch flow through the menus, saves, export an
 node test/input.js              # gestures, keys, layouts
 node test/controls.js           # every v4 action has a key and a controller button; help pages; update log scrolling
 node test/scriptable_harness.js # XENOBROOD.js against a mock Scriptable API
+node test/keybinds.js           # KEYBINDS: rebinding, swaps, saves, help pages that show your keys
+node test/maplog.js             # the universe map: the LOG button, W A S D and key L
+node test/planetfall.js         # PLANETFALL: aiming from orbit, the rings, the seed nest, strikes
 node test/tutv.js               # the guided VERTX battle by touch, keys and controller; help and new game
 node test/campaign4.js          # the turn-based universe: attack, claim, hold, tiers, Dreadcrowns
 node test/front.js              # world tiers, the build planner, settle and fortify, meteors
