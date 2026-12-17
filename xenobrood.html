@@ -1086,6 +1086,9 @@ ctx.strokeStyle=wh?'#ffffff':'#7f9fbe';ctx.lineWidth=.62;ctx.beginPath();ctx.mov
 ctx.strokeStyle=wh?'#ffffff':'#d9ebff';ctx.lineWidth=u;ctx.beginPath();ctx.moveTo(tx,ty-.2);ctx.lineTo(tx+c*3.2,ty-.2+sn*3.2);ctx.stroke();
 const fire=e.tt&&!e.tt.dead&&((t*8)|0)%2;ctx.fillStyle=wh?'#ffffff':fire?'#ff3b4a':'#4fe3ff';ctx.fillRect(tx-.4,ty-.4,.8,.8);
 if(fire){ctx.fillStyle='#fff7d0';ctx.fillRect(tx+c*3.6-.35,ty+sn*3.6-.35,.7,.7)}return true}
+const HVXTW=new WeakMap();
+function hvxTint(s,fr,x,y,left,t,e){if(!hiOn(s))return false;const c=hiS(s,fr,left,false);let k=HVXTW.get(c);if(!k){k=tintC(c,'#ff5fae');HVXTW.set(c,k)}
+ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);ctx.drawImage(k,hiR(x-s.w/2),hiR(y-s.h+1),s.w,s.h);ctx.globalAlpha=1;return true}
 const AU={ctx:null,master:null,comp:null,sfx:null,mus:null,noise:null,last:{},voices:0,ok:false,battle:0,want:undefined,
 timer:0,nextT:0,mv:0,B:null,pw:null,S:null,err:[],w:'calm',cur:'',trk:null,fi:0,bar:0,st:0,lp:0,spb:.125,pend:'',pendK:0,pendN:1,pendF:false,fill:null,done:'',duck:1,lastErr:null,
 md:{},mg:undefined,force:'',ten:0,lng:[],dAt:-1e9,dAuto:false};// md: view moods (see auMood), force: test override (XBT.music), lng: killable long voices
@@ -4879,8 +4882,8 @@ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.18+.08*Math.sin(t*2);con
 function elDrawDom(e,x,y,t,left,wh){const mv=Math.abs(e.vx)+Math.abs(e.vy)>3,fr=e.d.fly?((t*9+e.id)|0)%2:mv?((t*7+e.id*.37)|0)%2:0,yy=y-e.z,nm=e.type,s=SPR[nm];
 ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.15*Math.sin(t*6+e.id);const g=glowSpr(e.r+4,'#ff5fae'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(yy-e.r-1-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 dS(nm,fr,x,yy+1,left,wh);if(!s)return;
-const hd=hdOn();let A=EL.tc.get(s);if(!A){A=[];EL.tc.set(s,A)}const ki=((fr|0)*2+(left?1:0))*2+(hd?1:0);let c=A[ki];if(!c){const n=s.f.length,f=((fr|0)%n+n)%n,src=hd?hdS(s,f,left,false):(left?s.l[f]:s.f[f]);c=tintC(src,'#ff5fae');if(hd){c.lw=s.w;c.lh=s.h}A[ki]=c}
-ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);if(hd)ctx.drawImage(c,rnd(x-s.w/2),rnd(yy+1-s.h+1),s.w,s.h);else ctx.drawImage(c,Math.round(x-s.w/2),Math.round(yy+1-s.h+1));ctx.globalAlpha=1;
+const hd=hdOn();if(!(typeof hvxTint==='function'&&hvxTint(s,fr,x,yy+1,left,t,e))){let A=EL.tc.get(s);if(!A){A=[];EL.tc.set(s,A)}const ki=((fr|0)*2+(left?1:0))*2+(hd?1:0);let c=A[ki];if(!c){const n=s.f.length,f=((fr|0)%n+n)%n,src=hd?hdS(s,f,left,false):(left?s.l[f]:s.f[f]);c=tintC(src,'#ff5fae');if(hd){c.lw=s.w;c.lh=s.h}A[ki]=c}
+ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);if(hd)ctx.drawImage(c,rnd(x-s.w/2),rnd(yy+1-s.h+1),s.w,s.h);else ctx.drawImage(c,Math.round(x-s.w/2),Math.round(yy+1-s.h+1));ctx.globalAlpha=1}// HI-BIT tint (01e_hi_vx.js)
 const sy=yy-s.h-3+(hd?Math.sin(t*4):Math.round(Math.sin(t*4))),blink=((t*4+e.id)|0)%4;ctx.fillStyle=blink?'#ff5fae':'#ffb3dc';ctx.fillRect(rnd(x-1.5),rnd(sy),1,1);ctx.fillRect(rnd(x-.5),rnd(sy-1),1,1);ctx.fillRect(rnd(x+.5),rnd(sy),1,1)}
 const ELPAL={i:'#1c040c',j:'#3a0a1c',l:'#5c1230',F:'#86203f',I:'#b0304f',J:'#dc4a6c',L:'#ff8aa6',N:'#3e0f36',O:'#62194f',Q:'#8e2f72',D:'#5a4636',U:'#ffd25a',Y:'#ff2a4a'};
 const ELART={jw:[0,0],ey:[0,0],bc:[0,0]},ELIDLE=[0,1,2,3,2,1],ELSPK=['#ff5f84','#b8335a','#ffd25a'],ELSMK=['#2e2238','#463452','#1b2638'];

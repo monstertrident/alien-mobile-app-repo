@@ -495,3 +495,7 @@ function hvxJeepGun(e,s,x,yy,left,wh,J,t){if(!hiOn(s))return false;const X0=hiR(
  ctx.strokeStyle=wh?'#ffffff':'#d9ebff';ctx.lineWidth=u;ctx.beginPath();ctx.moveTo(tx,ty-.2);ctx.lineTo(tx+c*3.2,ty-.2+sn*3.2);ctx.stroke();
  const fire=e.tt&&!e.tt.dead&&((t*8)|0)%2;ctx.fillStyle=wh?'#ffffff':fire?'#ff3b4a':'#4fe3ff';ctx.fillRect(tx-.4,ty-.4,.8,.8);
  if(fire){ctx.fillStyle='#fff7d0';ctx.fillRect(tx+c*3.6-.35,ty+sn*3.6-.35,.7,.7)}return true}
+// 07i_elite elDrawDom hook: the pink dominion tint over hi art, cut from the hi painting itself so it fits it (true = drawn)
+const HVXTW=new WeakMap();
+function hvxTint(s,fr,x,y,left,t,e){if(!hiOn(s))return false;const c=hiS(s,fr,left,false);let k=HVXTW.get(c);if(!k){k=tintC(c,'#ff5fae');HVXTW.set(c,k)}
+ ctx.globalAlpha=.3+.2*Math.sin(t*8+e.id);ctx.drawImage(k,hiR(x-s.w/2),hiR(y-s.h+1),s.w,s.h);ctx.globalAlpha=1;return true}
