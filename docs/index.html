@@ -5253,7 +5253,7 @@ const HVQ=[
 function hvD(){const d=G.hvd!==undefined&&G.hvd!==null?G.hvd:G.diff;return clamp(d|0,0,DIFF.length-1)}
 function hvQ(){return HVQ[Math.min(hvD(),3)]}
 const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:.3,mech:5.5,gunship:4.5,warhawk:6,turret:2.6,pylon:3.5,hq:3,
-skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4,titan:5,tswell:2,watch:3};
+skitter:.8,spitter:1.3,brute:4,borer:2.6,royal:9,reaver:3,lancer:4.5,ultra:30,queen:4,tower:2.4,titan:5,tswell:2};
 const HVA={G:null,vis:null,seen:[],army:[],flock:[],drones:[],larvae:[],royals:[],up:[],pits:[],towers:[],burrows:[],sites:[],blds:[],have:{},comp:{},
 eggs:0,sup:0,cap:0,heart:null,queen:null,pool:null,home:[0,0],front:[0,1]};
 function hvCache(){if(HVA.G===G)return;HVA.G=G;HVA.seen.length=0;HVA.heart=HVA.queen=HVA.pool=null}
@@ -5659,9 +5659,9 @@ function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e 
 return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,domN:V.domN|0,fill:V.fill|0,fT:Math.round(V.fT||0),jk:V.jk|0,auto:G.brAuto|0,met:hv4Met()?1:0,mL:Math.round(V.mL||0),mt:V.mt|0}}
 const HVQ5=[
 {sg:1,minB:9,full:.65,massT:70,heal:.6,bombT:0,flank:0,dodge:0,fwd:0,fwT:0,tiN:1,tiB:300,tiK:0,twK:0,twX:0,sacK:0,sacX:0,fire:0,win:0},
-{sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:2500,twK:1200,twX:4,sacK:1500,sacX:3,fire:1.5,win:1},
-{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:4,tiB:100,tiK:2000,twK:1000,twX:6,sacK:1500,sacX:3,fire:1,win:1},
-{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:5,tiB:80,tiK:1800,twK:900,twX:6,sacK:1300,sacX:4,fire:.6,win:1}];
+{sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:4000,twK:1200,twX:4,sacK:2000,sacX:2,fire:1.5,win:1},
+{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:100,tiK:5000,twK:1000,twX:6,sacK:2500,sacX:1,fire:1,win:1},
+{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:1,fire:.6,win:1}];
 function hvQ5(){return HVQ5[Math.min(hvD(),3)]}
 function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,oT:-99,oB:null,est:0,
 n:{mass:0,bomb:0,wave:0,heal:0,swell:0,dodge:0,fire:0,fpit:0,ftw:0,btw:0,win:0}}}
