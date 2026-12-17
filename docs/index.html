@@ -4466,7 +4466,7 @@ function vxaGo(A,l,x,y,mode,force){if(!l.length)return;if(!force&&!vxaAct(A,1))r
 function vxaTarget(A){const iv=A.iv,now=G.t,hA=G.heart&&!G.heart.dead,qA=G.queen&&!G.queen.dead;
 const ut=typeof ugVxTarget==='function'?ugVxTarget(A):null;if(ut)return ut;// the queen in the underhive (07k_under)
 if(iv.uc&&now-iv.uc[2]<60&&iv.h&&dd(iv.uc[0],iv.uc[1],iv.h[0],iv.h[1])<140*140)return[iv.uc[0],iv.uc[1],'uc'];
-if(qA&&iv.q&&now-iv.q[2]<3&&vxaExposed(A))return[iv.q[0],iv.q[1],'q'];
+if(qA&&iv.q&&now-iv.q[2]<3&&(vxaExposed(A)||zhOn()&&iv.q[1]<UGB))return[iv.q[0],iv.q[1],'q'];// ZERO HOUR: a dead queen stays dead (07z_zero)
 if(hA&&iv.h)return[iv.h[0],iv.h[1],'h'];
 if(qA&&iv.q)return[iv.q[0],iv.q[1],'q'];
 if(iv.h)return[iv.h[0],iv.h[1],'h'];if(iv.hx)return[iv.hx[0],iv.hx[1],'h'];return null}
@@ -4476,7 +4476,9 @@ for(const o of VXA.seen)if(!o.dead&&o.type==='royal'&&dd(o.x,o.y,q.x,q.y)<40*40)
 function vxaLocal(main){const c=vxaCen(main);if(!c)return[0,0];let b=0,m=0;
 for(const o of VXA.seen)if(!o.dead&&!o.hid&&(!o.d.bld||o.type==='tower')&&dd(o.x,o.y,c[0],c[1])<75*75)b+=(o.type==='queen'?3+G.lv*1.5:VXPOW[o.type]||0)*(.4+.6*o.hp/o.mhp);
 for(const e of main)if(dd(e.x,e.y,c[0],c[1])<75*75)m+=(VXPOW[e.type]||1)*(.4+.6*e.hp/e.mhp)*vxa4Arm(e);return[m*vxa4K(1),b*vxa4K(0)]}
-function vxaCanPush(A,myP,est){const Q=vxaQ(),iv=A.iv,now=G.t;if(now<A.pCd||(!iv.h&&!iv.hx&&!iv.q))return false;const p4=vxa4Push(A,myP,est);if(p4>=0)return p4>0;if(VXA.main.length<10)return false;
+function vxaCanPush(A,myP,est){const Q=vxaQ(),iv=A.iv,now=G.t;if(now<A.pCd||(!iv.h&&!iv.hx&&!iv.q))return false;const p4=vxa4Push(A,myP,est);if(p4>=0)return p4>0;
+if(VXA.main.length>=6&&(myP>=est*1.8&&myP>=8&&now-iv.scT<40||zhOn()&&myP>=est*.75))return true;
+if(VXA.main.length<10)return false;
 const qWin=!(G.queen&&!G.queen.dead)&&G.qT>25&&G.heart&&!G.heart.dead&&iv.h;// the HUD shows the queen dead: the heart is open
 if(qWin&&myP>=est*.6)return true;
 const H=G.heart,hunt=G.queen&&!G.queen.dead&&(!H||H.dead||(H.rg&&H.prog<1))&&(iv.q||(typeof ugVxKnown==='function'&&ugVxKnown(A)));// the heart is gone: hunt the queen before she regrows it
@@ -4491,8 +4493,9 @@ if(react&&st!=='retreat'){if(st==='hold'||st==='def')st='def';else if(th.k>=2){c
 if(st==='def'&&(!th||now-A.thL>5))st='hold';
 if(st==='hold'&&vxaCanPush(A,myP,est)){st='stage';A.p0=myP;A.pushes++;A.rfP=1}
 if(st==='stage'||st==='siege'){const lc=vxaLocal(main);
-if((myP<A.p0*Q.retK&&lc[1]>lc[0]*.8)||(myP<A.p0*(Q.retK+.25)&&lc[1]>lc[0]*1.25)||main.length<4)st='retreat';
-if(st==='siege'&&G.heart&&!G.heart.dead){const f=G.heart.hp/G.heart.mhp;if(f<A.pH-.04){A.pH=f;A.pHT=now}else if(now-A.pHT>70&&myP<A.p0*.75)st='retreat'}}
+const rk=zhOn()?Q.retK*.75:Q.retK;// ZERO HOUR: no time to fall back (07z_zero)
+if((myP<A.p0*rk&&lc[1]>lc[0]*.8)||(myP<A.p0*(rk+.25)&&lc[1]>lc[0]*1.25)||main.length<4)st='retreat';
+if(st==='siege'&&G.heart&&!G.heart.dead){const f=G.heart.hp/G.heart.mhp;if(f<A.pH-.04){A.pH=f;A.pHT=now}else if(now-A.pHT>(zhOn()?100:70)&&myP<A.p0*.75)st='retreat'}}
 if(st!==A.st){A.st=st;A.sT=now;A.ordT=-99;if(st==='retreat')A.pCd=now+35;if(st==='siege'){A.pH=G.heart&&!G.heart.dead?G.heart.hp/G.heart.mhp:1;A.pHT=now}}
 const med=VXA.med,rp=vxaRally(A);
 if(A.st==='stage'){const tg=vxaTarget(A);if(!tg){A.st='hold';A.ordT=-99}else{const d=vxaHiveDir(A,rp[0],rp[1]);A.sx=(tg[0]-d[0]*115)|0;A.sy=(tg[1]-d[1]*115)|0;if(tg[1]>UGB&&typeof ugVxStage==='function'){const sp=ugVxStage(A,d);A.sx=sp[0];A.sy=sp[1]}
@@ -4525,8 +4528,13 @@ function vxaClump(A){const S=VXA.seen,R=G.h.tech>=4?21:17;let best=null,bs=0,n=0
 for(const a of S){if(a.dead||a.hid||a.untarg||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0;
 for(const o of S){if(o.dead||o.hid||o.untarg||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1;s+=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5))*v}
 if(s>bs){bs=s;best=[a.x,a.y,s]}}return best}
+function vxaCoreStrike(A){const q=G.queen,h=G.heart,zh=zhOn();
+if(q&&!q.dead&&!q.sp&&!q.hid&&q.y<UGB&&fogVisE(1,q)&&Math.abs(q.vx||0)+Math.abs(q.vy||0)<6&&(zh||A.st==='siege'&&(q.hp<q.mhp*.6||vxaExposed(A))))return[q.x,q.y];
+if(h&&!h.dead&&h.y<UGB&&fogVisE(1,h)&&(zh||G.qT>0&&!(q&&!q.dead)||h.rg&&h.prog<1)){const c=vxaCen(VXA.main);if(h.rg||c&&dd(c[0],c[1],h.x,h.y)<110*110)return[h.x,h.y]}
+return null}
 function vxaOrbital(A){const hs=G.h,Q=vxaQ(),now=G.t;if(A.c%2||Math.random()>Q.orb)return;
-if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+A.res*.25){const t=vxaClump(A);if(t&&t[2]>=5&&vxaAct(A,1)){vxOrb('strike',t[0],t[1]);return}}
+if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+A.res*.25){const c=vxaCoreStrike(A);if(c&&vxaAct(A,1)&&vxOrb('strike',c[0],c[1])){A.cs=(A.cs|0)+1;return}
+const t=vxaClump(A);if(t&&t[2]>=5&&vxaAct(A,1)){vxOrb('strike',t[0],t[1]);return}}
 if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost){let w=0,n=0;for(const e of VXA.army){n++;if(e.hp<e.mhp*.5)w++}if(n&&w>=Math.max(5,n*.35)&&vxaAct(A,1)){vxOrb('medevac');return}}
 if(hs.cd.pod<=0&&hs.cr>=HORB.pod.cost+40+A.res*.25){let p=null;const th=A.thr;
 if(th&&now-A.thS>=Q.react&&th.k>=2&&vxaStatic(th.cx,th.cy)<7){const d=Math.hypot(th.x-th.cx,th.y-th.cy)||1;p=[th.cx+(th.x-th.cx)/d*18,th.cy+(th.y-th.cy)/d*18]}
@@ -4543,7 +4551,7 @@ const left=typeof cmpRfLeft==='function'?cmpRfLeft(1):0,useful=(A.thr&&now-A.thS
 if(useful&&vxaAct(A,1)&&cmpCall(1)){A.rcT=0;A.rfP=0}}
 function vxaIntel(){const A=G.vai;if(!A||A.v!==3)return null;const iv=A.iv;let nu=0;for(const k in iv.u)nu++;
 return{st:A.st,at:Math.round(A.at),myP:A.myP,est:A.est,pushes:A.pushes,heart:iv.h?[iv.h[0],iv.h[1],Math.round(G.t-iv.h[2])]:null,queen:iv.q?Math.round(G.t-iv.q[2]):-1,
-units:nu,comp:Object.assign({},VXA.comp),zid:A.zid,cps:VXA.cpa.length,thr:A.thr?Math.round(A.thr.p):0,scout:A.sc.ph,wh:A.whWant|0,res:A.res}}
+units:nu,comp:Object.assign({},VXA.comp),zid:A.zid,cps:VXA.cpa.length,thr:A.thr?Math.round(A.thr.p):0,scout:A.sc.ph,wh:A.whWant|0,res:A.res,cs:A.cs|0}}
 const VXQ4=[
 {cp1:0,cpu:1500,cpu2:0,tup:.35,sell:0,dem:1,route:0,burn:0,blis:.4,met:0,dodge:0,pun:9,fwd:0,guard:2,cmdK:.35,wt:0,wtu:0,fop:0,jeep:0,jeepU:0},
 {cp1:1,cpu:600,cpu2:0,tup:.8,sell:1,dem:1,route:1,burn:1,blis:1,met:1,dodge:1,pun:.75,fwd:2,guard:3,cmdK:.25,wt:1,wtu:0,fop:1,jeep:1,jeepU:0},

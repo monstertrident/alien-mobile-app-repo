@@ -77,6 +77,14 @@ const SC={
   killE(q,null);XBT.sim(.2);r.noreb=G.qT<0&&!G.over?1:0;
   G.zh=null;G.tut=0;XBT.sim(.5);r.tut=G.zh&&G.zh.t0<0?1:0;G.tut=-1;
   r.ok=r.t0&&r.warn&&r.on&&r.x2&&r.noheal&&r.norep&&r.seen&&r.noRegrow&&r.noreb&&r.x4&&r.tut?1:0;return r}`,
+ // ZERO HOUR, the VERTX AI: the queen in sight is the target, a smaller edge is enough to push, orbital strikes at the cores
+ zhai:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(240);const A=G.vai,h=G.heart,q=G.queen;if(!h||h.dead||!q||q.dead)return{ok:0,why:'no hive'};
+  const X=h.x+50,Y=h.y+40,still=n=>{for(let i=0;i<n;i++){q.x=X;q.y=Y;q.vx=q.vy=0;q.ord='idle';XBT.sim(.1)}};
+  G.stats.time=G.zh.t0+ZH.t+1;const p=hFindSpot('hq',G.ms.x,G.ms.y+70)||[G.ms.x,G.ms.y+70];for(let i=0;i<8;i++)spawn('marine',p[0]+i*3,p[1]);still(22);
+  const r={};const tg=vxaTarget(A);r.tq=tg&&tg[2]==='q'?1:0;A.pCd=0;r.main=VXA.main.length;
+  r.push=vxaCanPush(A,10,12)?1:0;G.zh.on=0;r.noPush=vxaCanPush(A,10,12)?0:1;G.zh.on=1;
+  r.cs0=vxaCoreStrike(A)?1:0;G.h.cr=3000;G.h.cd.strike=0;const c0=A.cs|0;for(let i=0;i<8&&(A.cs|0)===c0;i++)still(10);r.cs=(A.cs|0)-c0;
+  r.ok=r.tq&&r.push&&r.noPush&&r.cs>=1?1:0;return r}`,
  // ZERO HOUR, the hive AI: its super broods go up at the mothership
  zhhv:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(120);const h=G.heart,L=[];for(let i=0;i<4;i++)L.push(spawn('reaver',h.x+20+i*4,h.y+30));
   G.stats.time=G.zh.t0+ZH.t+1;for(let i=0;i<10&&!L.some(e=>e.sp||e.asc);i++)XBT.sim(1);const up=L.filter(e=>!e.dead&&(e.sp||e.asc)).length;return{ok:up>=2?1:0,up:up}}`,
