@@ -163,7 +163,7 @@ function ugAnchor(){if(!(G.ugRm>0))return null;const u=G.ug;
 function ugCanRegrow(){const u=G&&G.ug,q=G.queen;if(!u||!u.on||!q)return'';const U=ugHall();
  return dd(q.x,q.y,U[0],U[1])<30*30||dd(q.x,q.y,u.sx,u.sy)<40*40?'':'THE QUEEN MUST STAND UNDER THE MOUND'}
 // the hive AI walks the queen under the mound to regrow it when no VERTX are there (ai=1)
-function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0)return false;
+function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0||typeof zhOn==='function'&&zhOn())return false;
  for(const o of HVA.seen)if(!o.dead&&o.t===1&&!o.d.fly&&dd(o.x,o.y,u.sx,u.sy)<110*110)return false;return true}
 // the hive AI (ai = its state): the queen climbs up to fight by the mound while it is under siege and she is healthy, and
 // goes back down to heal (x1.5) when hurt or when the siege is over; with the mound down she walks under it to regrow it

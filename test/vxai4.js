@@ -62,6 +62,24 @@ const SC={
  // Dreadcrown: the citadel stands, command posts go up without clearing
  cit:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;
   for(let i=0;i<20&&!N().cp4;i++)XBT.sim(15);return{ok:N().cp4>=1?1:0,cp4:N().cp4,cp:countType('hq',1)}}`,
+ // v4.1 ZERO HOUR (07z_zero), the rules for both sides: the clock starts when both are down, a warning 5 minutes before,
+ // then the heart takes x2 (x4 after 10 more minutes), stops healing, the mothership stops repairing, no new heart, a dead
+ // queen stays dead, the heart and queen show through the fog (the underhive too); never in the tutorial
+ zh:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(2);const z=G.zh,r={};r.t0=z&&z.t0>=0?1:0;if(!r.t0)return{ok:0,t0:0};
+  G.stats.time=z.t0+ZH.t-ZH.warn+1;XBT.sim(.5);r.warn=z.w&&!z.on?1:0;
+  const h=G.heart;h.hp=h.mhp*.5;let h0=h.hp;hurt(h,50,null,1);const d0=h0-h.hp;
+  G.stats.time=z.t0+ZH.t+1;XBT.sim(.5);r.on=zhOn()?1:0;h0=h.hp;hurt(h,50,null,1);const d1=h0-h.hp;r.x2=d0>0&&Math.abs(d1-2*d0)<.01?1:0;
+  const q=G.queen;q.hp=q.mhp*.5;XBT.sim(.1);h0=h.hp;const q0=q.hp;XBT.sim(3);r.noheal=h.hp<=h0+.001&&q.hp<=q0+.001?1:0;
+  const m=G.ms;m.hp=m.mhp*.6;spS().hitT=G.t-20;const m0=m.hp;XBT.sim(3);r.norep=m.hp<=m0+.001?1:0;
+  XBT.sim(.2);r.seen=fogVisE(1,h)&&fogVisE(1,q)?1:0;
+  const H=G.heart;G.heart=null;G.bio=1000;r.noRegrow=/ZERO HOUR/.test(brCanRegrow()||'')||ugOn()&&brCanRegrow()!==''?1:0;G.heart=H;
+  G.stats.time=z.t0+ZH.t+ZH.step*2+1;XBT.sim(.2);r.x4=zhMul()===4?1:0;
+  killE(q,null);XBT.sim(.2);r.noreb=G.qT<0&&!G.over?1:0;
+  G.zh=null;G.tut=0;XBT.sim(.5);r.tut=G.zh&&G.zh.t0<0?1:0;G.tut=-1;
+  r.ok=r.t0&&r.warn&&r.on&&r.x2&&r.noheal&&r.norep&&r.seen&&r.noRegrow&&r.noreb&&r.x4&&r.tut?1:0;return r}`,
+ // ZERO HOUR, the hive AI: its super broods go up at the mothership
+ zhhv:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(120);const h=G.heart,L=[];for(let i=0;i<4;i++)L.push(spawn('reaver',h.x+20+i*4,h.y+30));
+  G.stats.time=G.zh.t0+ZH.t+1;for(let i=0;i<10&&!L.some(e=>e.sp||e.asc);i++)XBT.sim(1);const up=L.filter(e=>!e.dead&&(e.sp||e.asc)).length;return{ok:up>=2?1:0,up:up}}`,
  // the commander is out: a bodyguard stays with it
  cmd:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;XBT.sim(60);const ct=eliteCitadel();if(ct)hurt(ct,1e6,null,1);
   XBT.sim(30);const m=eliteCommander(),g=ENTS.filter(e=>!e.dead&&e.vq==='g'&&m&&dd(e.x,e.y,m.x,m.y)<140*140).length;return{ok:N().guard>=1&&g>=1?1:0,guard:N().guard,near:g,cmd:m?Math.round(m.hp):0}}`,

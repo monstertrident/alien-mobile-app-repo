@@ -129,6 +129,7 @@ function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&
 // damage pipeline: armor, then side modifiers (brHurt for the brood, vxAura hp for VERTX), then the space layer (spHurt)
 function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
  if(t.t===0)a=brHurt(t,a,src);else if(!t.sp)a/=vxAura(t).hp;
+ if(G.zh&&G.zh.on)a=zhDmg(t,a);// ZERO HOUR: the cores take more (07z_zero)
  if(t.sp)a=spHurt(t,a,src);
  if(typeof frontArmor==='function')a=frontArmor(t,a,src);
  if(!(a>0))return;
@@ -164,8 +165,8 @@ function broodLost(e,silent){const pb=!G.pt,hb=HBOUNTY[e.type],b=silent?0:(hb!==
  if(b){G.h.cr+=b;if(!pb)floatT('+'+Math.max(1,Math.round(b)),e.x,e.y-8-e.z,'#4fe3ff')}
  if(pb)G.stats.lost++;else G.stats.kills++;
  // a dead queen is reborn at a living heart 75 s later (queenTick); heart AND queen dead = VERTX wins (matchCheck)
- if(e.type==='queen'){fxQueenDeath(e);if(G.queen===e)G.queen=null;const h=G.heart,hl=h&&!h.dead;G.qT=hl?75:-1;shake(5);
-  if(pb){banner('THE QUEEN IS DEAD',hl?'DEFEND THE HEART - A NEW QUEEN HATCHES IN 75S':'',UIC.dn);sfx('alarm')}else{banner('THE QUEEN IS DOWN!',hl?'A NEW QUEEN HATCHES IN 75S - KILL THE HEART':'',UIC.cy);sfx('level')}return}
+ if(e.type==='queen'){fxQueenDeath(e);if(G.queen===e)G.queen=null;const h=G.heart,hl=h&&!h.dead,zh=hl&&zhOn();G.qT=hl&&!zh?75:-1;shake(5);// ZERO HOUR: no rebirth (07z_zero)
+  if(pb){banner('THE QUEEN IS DEAD',zh?'ZERO HOUR: NO NEW QUEEN WILL HATCH':hl?'DEFEND THE HEART - A NEW QUEEN HATCHES IN 75S':'',UIC.dn);sfx('alarm')}else{banner('THE QUEEN IS DOWN!',zh?'ZERO HOUR: SHE STAYS DEAD - KILL THE HEART':hl?'A NEW QUEEN HATCHES IN 75S - KILL THE HEART':'',UIC.cy);sfx('level')}return}
  if(e.d.bld){creepMarkE(e,e.cr+2);e.cr=0;fxBigSplat(e.x,e.y,e.r);shake(3);sfx('splat',e.x,e.y);
   if(e.type==='heart'){const ql=G.queen&&!G.queen.dead;shake(6);if(pb){banner('THE HIVE HEART IS DEAD',ql?'PROTECT THE QUEEN AT ALL COSTS':'',UIC.dn);sfx('alarm')}else{banner('HIVE HEART DESTROYED',ql?'NOW KILL THE QUEEN':'',UIC.cy);sfx('level')}return}
   toast(pb?e.d.nm+' DESTROYED':e.d.nm+' DESTROYED +'+b+' CREDITS',pb?UIC.dn:UIC.cy)}

@@ -102,6 +102,7 @@ function hiveAI(dt){if(G.over)return;hvCache();const A=hvState();A.t-=dt;if(A.t>
  hvScout(A,Q);hvArmy(A,Q);hvQueen(A,Q);
  if(G.t-A.spT>=1.5){A.spT=G.t;hvSpace(A,Q)}
  hvReinf(A,Q);
+ typeof zhHive==='function'&&zhHive(A,Q);// ZERO HOUR: the flock goes up at the mothership (07z_zero)
  hv4Turn(A,Q)}
 
 // ---------------- my side this turn (one pass) ----------------

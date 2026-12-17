@@ -350,6 +350,7 @@ function brSpaceN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.sp)n++;re
 // ===================== heart regrow =====================
 function brCanRegrow(){const q=G.queen,h=G.heart;if(h&&!h.dead)return h.rg?'A NEW HEART IS GROWING':'THE HEART STILL BEATS';if(!q||q.dead||q.sp)return'NO QUEEN';
  if(typeof ugCanRegrow==='function'){const w=ugCanRegrow();if(w)return w}
+ if(typeof zhOn==='function'&&zhOn())return'ZERO HOUR: NO NEW HEART';// no rebirth in ZERO HOUR (07z_zero)
  if(G.bio<BRC.regrow.bio)return'NEED 250 BIOMASS';return''}
 function brHeartOK(x,y){const r=DEF.heart.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4||inPool(x,y))return false;
  for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+r+2)*(k.r+r+2))return false;for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
