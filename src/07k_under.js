@@ -56,7 +56,7 @@ function ugOn(){const u=G&&G.ug;return!!(u&&u.on)}
 function ugSync(){if(UG.G===G&&UG.W===WW)return;UG.G=G;UG.W=WW;UG.cw=(WW/16)|0;UG.ch=(UGH/16)|0;UG.n=UG.cw*UG.ch;
  UG.D=new Uint8Array(UG.n);UG.M=new Uint8Array(UG.n);UG.X=new Uint8Array(UG.n);UG.LW=(WW/4)|0;UG.LH=(UGH/4)|0;UG.L=new Float32Array(UG.LW*UG.LH);
  UG.lT=0;UG.nd=0;UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;UG.dk=null;UG.slK='';UG.m='';UG.drag=null;UG.raid=0;UG.gate=null;UG.bur=[];UG.nurs=0;UG.gard=0;
- UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;
+ UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;UG.plan=null;
  const u=G&&G.ug;if(!u)return;UG.sd=u.sd|0;
  for(let i=0;i<UG.n;i++){UG.D[i]=u.dg&&u.dg.charCodeAt(i)===49?1:0;if(UG.D[i])UG.nd++;UG.M[i]=ugMatOf(i%UG.cw,(i/UG.cw)|0)}
  if(u.vx)fogUnpack(UG.X,u.vx);if(!u.mk||typeof u.mk!=='object')u.mk={};if(!u.up)u.up={hp:0,ar:0,sp:0};if(!Array.isArray(u.ac))u.ac=[]}
@@ -157,7 +157,13 @@ function ugSetGuard(m,quiet){G.ugRm=m?1:0;for(const e of ENTS)if(!e.dead&&e.type
  if(!quiet&&!G.pt){toast(m?'ROYAL GUARD: HOLD THE GATE':'ROYAL GUARD: GUARD THE QUEEN',UIC.ac);sfx('cmd')}return true}
 function ugAnchor(){if(!(G.ugRm>0))return null;const u=G.ug;
  if(u&&u.on){const U=ugHall();UGA.x=U[0];UGA.y=U[1]+8;return UGA}const h=G.heart;return h&&!h.dead&&!h.sp?h:null}
-function ugQueenHome(){const u=G&&G.ug;if(!u||!u.on)return null;const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
+// a dead mound regrows only from a queen standing under it (or at its mouth): she must leave her chamber to plant it
+function ugCanRegrow(){const u=G&&G.ug,q=G.queen;if(!u||!u.on||!q)return'';const U=ugHall();
+ return dd(q.x,q.y,U[0],U[1])<30*30||dd(q.x,q.y,u.sx,u.sy)<40*40?'':'THE QUEEN MUST STAND UNDER THE MOUND'}
+// the hive AI walks the queen under the mound to regrow it when no VERTX are there (ai=1)
+function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0)return false;
+ for(const o of HVA.seen)if(!o.dead&&o.t===1&&!o.d.fly&&dd(o.x,o.y,u.sx,u.sy)<110*110)return false;return true}
+function ugQueenHome(ai){const u=G&&G.ug;if(!u||!u.on)return null;if(ai&&ugRegrowGo()){const U=ugHall();return[U[0],U[1]+4]}const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
 function ugQueenSpot(){return ugQueenHome()}
 function ugRegrowSpot(){const u=G&&G.ug;return u&&u.on?[u.hx,u.hy]:null}
 
@@ -455,10 +461,12 @@ function ugVxKnown(A){const u=G.ug;return!!(u&&u.on&&A.ug&&A.ug.e)}
 function ugVxTurn(A){const u=G.ug;if(!u||!u.on)return;if(!A.ug)A.ug={e:0,t:0};
  if(!A.ug.e){const h=G.heart;if(u.vk||(h&&!h.dead&&h.gm&&fogVisE(1,h))||fogSees(1,u.sx,u.sy))A.ug.e=1;return}
  // troops already below keep hunting the queen (the army's target may be a heart regrowing up top)
- const q=G.queen;if(!q||q.dead||q.y<UGB||G.t-(A.ug.t||0)<2)return;A.ug.t=G.t;const L=[];
- for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.y>UGB&&!e.hid&&e.type!=='medic'&&(e.ord==='idle'||e.ty<UGB))L.push(e);if(!L.length)return;
- const iv=A.iv;let t=null;if(!q.hid&&fogVisE(1,q))t=[q.x,q.y];else if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)t=[iv.q[0],iv.q[1]];else t=ugVxFront()||ugHall();
- vxaGo(A,L,t[0],t[1],'amove',1)}
+ const q=G.queen;if(!q||q.dead||q.y<UGB||G.t-(A.ug.t||0)<1)return;A.ug.t=G.t;const L=[];
+ for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.y>UGB&&!e.hid&&e.type!=='medic'&&!e.d.fly)L.push(e);if(!L.length)return;
+ const iv=A.iv,seen=!q.hid&&fogVisE(1,q);let t=null;if(seen)t=[q.x,q.y];else if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)t=[iv.q[0],iv.q[1]];else t=ugVxFront()||ugHall();
+ // a commander with micro focuses every gun in reach on the queen (the same as tapping her)
+ if(seen&&vxaQ().micro){const F=L.filter(e=>dd(e.x,e.y,q.x,q.y)<(e.s.rng+q.r+30)*(e.s.rng+q.r+30));if(F.length)vxaAtkL(A,F,q)}
+ vxaGo(A,L.filter(e=>e.ord!=='attack'||e.tgt!==q),t[0],t[1],'amove',1)}
 // the siege target under ground: the queen when seen, else the edge of what the lights have shown, else the hall.
 // The great mound comes first while it lives (it is the way down and half of the win).
 function ugVxTarget(A){const u=G.ug;if(!u||!u.on||!A.ug||!A.ug.e)return null;const h=G.heart,q=G.queen,iv=A.iv;
@@ -471,7 +479,7 @@ function ugVxTarget(A){const u=G.ug;if(!u||!u.on||!A.ug||!A.ug.e)return null;con
 function ugVxAI(){return G.pt===0||(G.pt===1&&G.bot===2)}
 // the AI goes down as a group: a unit at the mouth waits until enough of the troops heading down stand by it (or 8 s pass)
 function ugVxHold(e){const u=G.ug;let n=0,m=0;for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<34*34)n++}
- if(!UG.vxW||G.t-UG.vxW>20)UG.vxW=G.t;if(n>=Math.min(14,Math.max(4,Math.ceil(m*.75)))||G.t-UG.vxW>15){UG.vxGo=G.t+3;return false}return!(G.t<UG.vxGo)}
+ if(!UG.vxW||G.t-UG.vxW>20)UG.vxW=G.t;if(n>=Math.min(20,Math.max(4,Math.ceil(m*.75)))||G.t-UG.vxW>15){UG.vxGo=G.t+3;return false}return!(G.t<UG.vxGo)}
 function ugVxFront(){if(UG.front&&G.t<UG.frT)return UG.front;UG.frT=G.t+2;const X=UG.X,D=UG.D,cw=UG.cw;let cx=0,cy=0,n=0;
  for(const e of ENTS)if(!e.dead&&e.t===1&&e.y>UGB&&!e.d.bld){cx+=e.x;cy+=e.y;n++}const U=ugHall();if(!n){cx=U[0];cy=U[1]}else{cx/=n;cy/=n}
  let b=null,bs=1e18;for(let i=0;i<UG.n;i++){if(D[i]!==1||!X[i])continue;const x=i%cw,y=(i/cw)|0;let edge=0;
@@ -514,10 +522,21 @@ function ugVineSpot(){const u=G.ug,U=ugHall();ugSync();const C=[];for(let i=0;i<
  C.sort((a,b)=>a[0]-b[0]);for(const c of C){const x=ugCX(c[1]),y=ugCY(c[1]);if(ugCanBuild('vine',x,y))return[x,y]}return null}
 // dig: cheap cells near the hall first, rooms (2x2 blocks) preferred; a few marks at a time
 function ugHiveDig(A,Q,spare){const u=G.ug;if(ugMarks()>=3||ugUsed()>=ugSpace())return;const c=ugHiveCell();if(c<0)return;if(spare<ugDigCost(c)+40)return;if(hvAct(A,.5))ugMark(c,1)}
-function ugHiveCell(){const u=G.ug,U=ugHall();ugSync();let b=-1,bs=1e18;
- for(let i=0;i<UG.n;i++){if(ugCanDig(i))continue;const x=i%UG.cw,y=(i/UG.cw)|0;let blk=0;
-  for(const[ox,oy]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const a=(y)*UG.cw+x+ox,b2=(y+oy)*UG.cw+x,c=(y+oy)*UG.cw+x+ox;if(UG.D[a]===1&&UG.D[b2]===1&&UG.D[c]===1)blk++}
-  const s=UGC.mat[UG.M[i]].bio*3+Math.sqrt(dd(ugCX(i),ugCY(i),U[0],U[1]+24))*.18-blk*4+(y<u.r0?8:0)+hsh(i,u.sd)*2;if(s<bs){bs=s;b=i}}return b}
+// the nest plan: tunnels (1 cell wide, jittered) from the hall to rooms spread around and below it, nearest first; the AI
+// (and the campaign front) digs it in this order, so the brood's underhive looks like an ant nest, not one big cave
+const UGROOMS=[[0,4,3,3],[-5,2,2,2],[5,2,2,2],[-4,-1,2,1],[4,-1,2,1],[-3,7,2,2],[3,7,2,2],[-8,4,2,2],[8,4,2,2],[0,9,3,2],[-7,8,2,2],[7,8,2,2],[-11,1,2,2],[11,1,2,2],[-4,11,2,2],[4,11,2,2],[-12,7,2,2],[12,7,2,2],[0,13,3,2]];
+function ugPlan(){if(UG.plan)return UG.plan;const u=G.ug,cw=UG.cw,ch=UG.ch,c0=u.c0,r1=u.r0+1,out=[],seen=new Uint8Array(UG.n),sd=u.sd|0,R=k=>hsh(sd*13+k*7,k*3+1);
+ const add=(x,y)=>{if(x<1||y<1||x>=cw-1||y>=ch-1)return;const i=y*cw+x;if(seen[i])return;seen[i]=1;out.push(i)};
+ for(let y=r1-1;y<=r1+1;y++)for(let x=c0-1;x<=c0+1;x++)seen[y*cw+x]=1;
+ const rm=UGROOMS.map((o,k)=>[o[0]+Math.round((R(k)-.5)*3),o[1]+Math.round((R(k+50)-.5)*2),o[2],o[3]]).sort((a,b)=>Math.hypot(a[0],a[1]*1.15)-Math.hypot(b[0],b[1]*1.15));
+ for(let k=0;k<rm.length;k++){const[dx,dy,w,h]=rm[k],tx=clamp(c0+dx,2,cw-3),ty=clamp(r1+dy,2,ch-3);
+  let sx=c0,sy=r1,bs=Math.hypot(tx-c0,ty-r1);for(const i of out){const x=i%cw,y=(i/cw)|0,v=Math.hypot(x-tx,y-ty);if(v<bs){bs=v;sx=x;sy=y}}
+  let x=sx,y=sy,g=0;while((x!==tx||y!==ty)&&g++<80){const ax=tx-x,ay=ty-y,px=!ay?1:!ax?0:Math.abs(ax)/(Math.abs(ax)+Math.abs(ay));if(R(k*31+g)<px)x+=Math.sign(ax);else y+=Math.sign(ay);add(x,y)}
+  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)add(tx-((w-1)>>1)+xx,ty-((h-1)>>1)+yy)}
+ UG.plan=out;return out}
+// the next cell the hive digs: the first diggable cell of the plan, else the cheapest one near the hall
+function ugHiveCell(){const u=G.ug,U=ugHall();ugSync();for(const i of ugPlan()){if(UG.D[i]===1||u.mk[i])continue;const w=ugCanDig(i);if(!w||/^NEED /.test(w))return i}
+ let b=-1,bs=1e18;for(let i=0;i<UG.n;i++){const w=ugCanDig(i);if(w&&!/^NEED /.test(w))continue;const s=UGC.mat[UG.M[i]].bio*3+Math.sqrt(dd(ugCX(i),ugCY(i),U[0],U[1]+24))*.18+hsh(i,u.sd)*2;if(s<bs){bs=s;b=i}}return b}
 // front (07v_front): an instant underhive in proportion to the build budget (both sides build by budget there)
 function ugFrontBuild(tot,pay){const h=G.heart;if(!h||h.dead||tot<500||G.lv<UGC.found.lv)return;
  if(!ugOn()){if(!pay(UGC.found.bio))return;G.bio+=UGC.found.bio;if(ugFound(1))ugFoundDone(1);else return}
@@ -580,7 +599,7 @@ function ugPaint(img,q,x0,y0,x1,y1,col){const W=img.width,H=img.height,Dt=img.da
    else{// the earth top: dark, with strata, pebbles and an outline where it meets the tunnels
     r=C[0][0]+(C[1][0]-C[0][0])*n;g=C[0][1]+(C[1][1]-C[0][1])*n;b=C[0][2]+(C[1][2]-C[0][2])*n;
     const st=Math.sin(v*.55+ugVN(u,v,24,sd+3)*9);if(st>.7){r*=1.12;g*=1.1;b*=1.1}else if(st<-.8){r*=.9;g*=.9;b*=.9}
-    const pb=hsh(bu*5+sd,bv*7),dp=C===UGMATC[3];if(pb<(dp?.012:.03)){const f=dp&&pb<.0025?1:.5+pb*8;r=r*(1-f*.6)+C[4][0]*f*.6;g=g*(1-f*.6)+C[4][1]*f*.6;b=b*(1-f*.6)+C[4][2]*f*.6}
+    const pb=hsh(bu*5+sd,bv*7),dp=C===UGMATC[3];if(pb<(dp?.007:.03)){const f=dp&&pb<.0015?.85:dp?.3:.5+pb*8;r=r*(1-f*.6)+C[4][0]*f*.6;g=g*(1-f*.6)+C[4][1]*f*.6;b=b*(1-f*.6)+C[4][2]*f*.6}
     let e1=0;for(let s=1;s<=q&&!e1;s++)if(op(x+s,y)||op(x-s,y)||op(x,y-s))e1=1;
     if(e1){r=F[3][0];g=F[3][1];b=F[3][2]}else if(op(x+2*q,y)||op(x-2*q,y)||op(x,y-2*q)||op(x,y+FH+q)){r*=.72;g*=.72;b*=.72}}}
   Dt[j]=r;Dt[j+1]=g;Dt[j+2]=b;Dt[j+3]=255}}

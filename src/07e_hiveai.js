@@ -418,7 +418,7 @@ function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G
  if(nf&&q.hp<q.mhp*(Q.micro?.45:.3)&&ns<60*60){let tx,ty;const dx=q.x-nf.x,dy=q.y-nf.y,dl=Math.hypot(dx,dy)||1;
   if(h&&q.y<UGB&&dd(nf.x,nf.y,h.x,h.y)>dd(q.x,q.y,h.x,h.y)+400){tx=h.x;ty=h.y+12}else{tx=q.x+dx/dl*45;ty=q.y+dy/dl*45}hvQMove(A,q,tx,ty);return}
  // home by the heart (eggs are laid beside her); without a heart she stays where the new one grows
- const hm=typeof ugQueenHome==='function'?ugQueenHome():null,hx=hm?hm[0]:h?h.x:q.x,hy=hm?hm[1]:h?h.y+14:q.y;if((h||hm)&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
+ const hm=typeof ugQueenHome==='function'?ugQueenHome(1):null,hx=hm?hm[0]:h?h.x:q.x,hy=hm?hm[1]:h?h.y+14:q.y;if((h||hm)&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
 function hvQMove(A,q,x,y){if(!hvAct(A,.5))return;q.ord='move';q.tx=clamp(x,8,WW-8);q.ty=clY(y,8);q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
 
 // ---------------- orbit: the flock goes up when it can hurt the fleet, comes home when it is losing ----------------

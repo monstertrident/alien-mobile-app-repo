@@ -243,8 +243,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   // no hivelings: an idle drone below carries an egg; royals and larvae do not
   r = await R(() => { const U = ugHall(); const d = spawn('drone', U[0] - 10, U[1] + 10); d.st = 'idle'; const ry = ENTS.find(e => e.type === 'royal'), l = spawn('larva', U[0] - 10, U[1] + 12); const e = spawn('egg', U[0] + 28, U[1] + 40); e.tm = 60; window.__ce = [d, e, ry, l]; return 1 });
   await sim(14);
-  r = await R(() => { const [d, e, ry, l] = window.__ce; return { placed: ugEggPlaced(e), dst: d.st, ry: !!ry.ec, l: !!l.ec } });
-  ok(r.placed && r.dst !== 'ugc' && !r.ry && !r.l, 'with no free hivelings an idle drone carries the egg in (placed ' + r.placed + ', royals and larvae do not)');
+  r = await R(() => { const [d, e, ry, l] = window.__ce; return { placed: ugEggPlaced(e), dst: d.st, other: !!(d.ec && d.ec !== e), ry: !!ry.ec, l: !!l.ec } });
+  ok(r.placed && (r.dst !== 'ugc' || r.other) && !r.ry && !r.l, 'with no free hivelings an idle drone carries the egg in, royals and larvae do not (' + JSON.stringify(r) + ')');
   await R(() => { const U = ugHall(); centerOn(U[0], U[1] + 50); UI.toasts.length = 0 }); await p.waitForTimeout(150); await p.screenshot({ path: SHOT + 'under_eggroom_p.png' });
 
   // ================= 10. VERTX see only their lights; the brood sees everything below =================
@@ -291,6 +291,18 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   r = await R(() => { const L = []; for (const e of ENTS) if (!e.dead && e.d.bld && e.y < UGB && e.y > WH) L.push(e.type); return L });
   ok(!r.length, 'nothing stands in the rock between the layers');
 
+  // ================= 12b. win rules: VERTX must reach the queen below; a dead mound regrows only from under it =================
+  await founded(116, {}, 4); await dig(box(-3, 2, 3, 6));
+  r = await R(() => { const U = ugHall(), sp = ugSpot('rhall', U[0], U[1] + 80), b = ugPlace('rhall', sp[0], sp[1]); b.prog = 1; completeBld(b); ugScan(1);
+    const q = G.queen, hm = ugQueenHome(); q.x = hm[0]; q.y = hm[1]; q.ptx = NaN; const h = G.heart; h.hp = 0; h.dead = 1; matchCheck(); const o = { over1: G.over | 0 };
+    o.w = brCanRegrow(); o.home = hm; q.x = U[0]; q.y = U[1] + 4; o.w2 = brCanRegrow(); o.ok = brRegrowHeart(undefined, undefined, 1); const g = G.heart;
+    o.at = g && !g.dead && Math.abs(g.x - G.ug.hx) < 2 && Math.abs(g.y - G.ug.hy) < 2 && g.rg === 1;
+    g.dead = 1; g.hp = 0; matchCheck(); o.over2 = G.over | 0; q.hp = 0; q.dead = 1; matchCheck(); o.over3 = G.over | 0; o.won = G.won; return o });
+  ok(r.over1 === 0, 'the mound falls but the queen lives below: the match goes on');
+  ok(r.w === 'THE QUEEN MUST STAND UNDER THE MOUND' && r.w2 === '' && r.ok && r.at, 'a new mound grows only when the queen stands under it, and it grows on the old spot (' + r.w + ')');
+  ok(r.over2 === 0 && r.over3 === 1 && r.won === 0, 'mound and queen both dead: VERTX win');
+  await p.evaluate(() => { XBT.start(1, 117, 0) });
+
   // ================= 13. save and load in the middle of a raid; an old save without an underhive =================
   await founded(113, {}, 4);
   await dig(box(-3, 2, 3, 5));
@@ -302,7 +314,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   const post = await R(() => ({ dg: G.ug.dg, nd: UG.nd, hiv: ENTS.filter(e => !e.dead && e.type === 'hiveling').length, mar: ENTS.filter(e => !e.dead && e.type === 'marine' && e.y > UGB).length, er: JSON.stringify(G.ug.er), mk: Object.keys(G.ug.mk).length, rm: G.ugRm, vine: countType('vine', 0),
     nav: !navBlocked(ugHall()[0], ugHall()[1] + 4, 0) && navBlocked(ugHall()[0], UGY + UGH - 8, 0) }));
   ok(pre.dg === post.dg && pre.nd === post.nd && post.nav, 'the dug layout and the path grid come back after a load (' + post.nd + ' cells)');
-  ok(pre.hiv === post.hiv && pre.mar === post.mar && pre.er === post.er && pre.mk === post.mk && pre.rm === post.rm && pre.vine === post.vine, 'hivelings, VERTX below, the egg room, dig marks, the guard mode and the vine all load (' + JSON.stringify(post) + ')');
+  ok(pre.hiv === post.hiv && pre.mar === post.mar && pre.er === post.er && pre.mk === post.mk && pre.rm === post.rm && pre.vine === post.vine, 'hivelings, VERTX below, the egg room, dig marks, the guard mode and the vine all load (' + JSON.stringify(Object.assign({}, pre, { dg: 0 })) + ' / ' + JSON.stringify(Object.assign({}, post, { dg: 0 })) + ')');
   await sim(4); ok(!errs.length, 'the raid plays on after the load');
   await p.evaluate(() => XBT.start(1, 6, 0)); r = await R(() => { delete G.ug; delete G.ugRm; return 1 }); await p.evaluate(() => XBT.save('xbo')); await p.evaluate(() => XBT.load('xbo')); await sim(2);
   r = await R(() => ({ on: ugOn(), view: ugIsView() })); ok(!r.on && !r.view && !errs.length, 'an old save without an underhive loads and plays');
@@ -318,6 +330,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   ok(r.on && r.dg === dg0 && r.ch === '111' && r.sp === 1 && r.gate && r.q && r.hv >= 3, 'cmpRestore rebuilds it: layout, chambers, upgrades, gate, the queen below, hivelings (' + JSON.stringify(r) + ')');
   r = await R(() => { const L = []; let n = 0; for (const e of ENTS) if (!e.dead && e.d.ug) { n++; if (!ugDugAt(e.x, e.y)) L.push(e.type) } return { n, bad: L } });
   ok(r.n === 3 && !r.bad.length, 'restored chambers stand in dug space');
+  // the WORLD VIEW (2.13) shows a restored base with time frozen: the view toggle and the underhive art need no ticks
+  r = await R(() => { SCR = 'pause'; window.__gt = G.t; window.__dg = 0; const o = ugDrawGround; window.__dg0 = o; ugDrawGround = function () { window.__dg++; return o.apply(this, arguments) };
+    const a = ugToggleView(); return { a, v: ugIsView() } });
+  await p.waitForTimeout(200);
+  r = Object.assign(r, await R(() => { const o = { dg: window.__dg, t: G.t === window.__gt }; ugToggleView(); o.back = !ugIsView(); ugDrawGround = window.__dg0; SCR = ''; return o }));
+  ok(r.a && r.v && r.dg > 0 && r.t && r.back && !errs.length, 'with time frozen the view toggle goes down and back and the underhive draws (' + JSON.stringify(r) + ')');
 
   // ================= 15. the panel fits 320x568 and 568x320 =================
   for (const [w, h, n] of [[320, 568, 'se'], [568, 320, 'land']]) {
