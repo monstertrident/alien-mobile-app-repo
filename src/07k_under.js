@@ -438,7 +438,7 @@ function ugReg(){if(UG.reg||typeof ACTS==='undefined')return;UG.reg=1;const inG=
  ACTS.ughiv=()=>{if(!inG())return;const d=SEL.find(e=>!e.dead&&e.type==='drone'&&e.y>UGB)||SEL.find(e=>!e.dead&&e.type==='drone');if(ugCocoon(d))toast('A DRONE SPINS A HIVELING COCOON',UIC.ac)};
  ACTS.ugjob=a=>{const j=a==='auto'?'':a;let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')};
  // keys: UNDERHIVE VIEW and ROYAL GUARD MODE are in the keybinds table (09f_keys); hint lines name the key as $id
- if(typeof HINTS!=='undefined')for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h)}
+ if(typeof HINTS!=='undefined'){for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h);if(typeof kbHintSync==='function')kbHintSync()}}
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',
  'UNDERHIVE: DIG MODE MARKS EARTH, HIVELINGS DIG IT. DEEPER EARTH NEEDS A STRONGER QUEEN',
  'VINE BARRIERS LET THE BROOD PASS AND STOP VERTX - FLAMERS BURN THEM FAST',

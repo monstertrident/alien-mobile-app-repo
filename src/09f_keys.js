@@ -41,6 +41,8 @@ const KB={k:{}};
 // (not a touch), claim: keys held down that ran a non-pan action (they do not pan), hk/ht: the button under the mouse and
 // since when, last: the last key that ran an action, lt/lb/pos: the list layout of the last frame (for scrolling to a row)
 const KBS={tab:0,cur:-1,wait:'',msg:'',msgT:0,msgC:'',back:'',kb:0,claim:{},hk:'',ht:0,last:'',lt:0,lb:0,pos:[],n:0};
+// the columns of a row: the key cap width, the controller label column
+const KBCOL={kw:46,pw:34};
 const KBTABS=[{nm:'GENERAL',s:'g',c:'#7cff4f'},{nm:'VERTX',s:'v',c:'#4fe3ff'},{nm:'BROOD',s:'b',c:'#ff5fae'}];
 
 // ---------- bindings ----------
@@ -165,7 +167,7 @@ function kbCap(x,y,w,h,st){const th=uiTh(),D=UIQ,cv=uiGet('kc'+th+st+w+'x'+h+'@'
 // one row: the action, its key cap and its controller button; vis: registered as a button (else drawn only)
 function kbRow(o,x,y,w,h,vis){const id=o.id,wait=KBS.wait===id,P=UI.press,pr=vis&&P&&P.act==='kbrow'&&P.arg===id&&P.inside?1:0,fl=wait?4:0;
  if(vis)button(x,y,w,h,'','kbrow',id,fl);else uiBtn(x,y,w,h,fl,false);
- const kw=46,pw=30,ty=y+pr+((h-6)>>1),kc=KB.k[id],def=kc===o.k,ky=y+pr+3,kh=h-6;
+ const kw=KBCOL.kw,pw=KBCOL.pw,ty=y+pr+((h-6)>>1),kc=KB.k[id],def=kc===o.k,ky=y+pr+3,kh=h-6;
  txt(o.nm,x+6,ty,wait?UIC.wa:UIC.tx);
  const kx=x+w-pw-kw-6,bl=((NOW*3)|0)%2;kbCap(kx,ky,kw,kh,wait?'w':def?'n':'c');
  txt(wait?(bl?'PRESS':'A KEY'):kbCodeName(kc),kx+(kw>>1),ky+((kh-7)>>1),wait?'#fff1cc':!kc?UIC.dk:def?UIC.tx:UIC.wa,1,1);
@@ -198,7 +200,7 @@ function kbDraw(dt){if(MODE!=='title')dimBg(.9);if(KBS.msgT>0)KBS.msgT-=dt||1/60
  // ---- pinned parts, drawn over the list, at screen positions ----
  for(let i=0;i<KBTABS.length;i++){const Q=KBTABS[i],n=KBTABS.length,g=4,cw=Math.floor((tws-g*(n-1))/n),bx=tx+i*(cw+g),bw=i===n-1?tws-i*(cw+g):cw,on=i===tb,Pp=UI.press,pr=Pp&&Pp.act==='kbtab'&&Pp.arg===i&&Pp.inside?1:0;
   button(bx,P(ty),bw,th,'','kbtab',i,on?4:0);txt(Q.nm,bx+(bw>>1),P(ty)+pr+((th-6)>>1),on?Q.c:UIC.dim,1,1,on?UIC.sh:null)}
- txt('ACTION',x+6,P(hy),UIC.dk);txt('KEY',x+w-30-46-6+23,P(hy),UIC.dk,1,1);txt('PAD',x+w-5,P(hy),UIC.dk,1,2);
+ txt('ACTION',x+6,P(hy),UIC.dk);txt('KEY',x+w-KBCOL.pw-KBCOL.kw-6+(KBCOL.kw>>1),P(hy),UIC.dk,1,1);txt('PAD',x+w-5,P(hy),UIC.dk,1,2);
  ctx.fillStyle=T.c;ctx.globalAlpha=.5;ctx.fillRect(x,P(lt-2),w,1);ctx.fillRect(x,P(lb+1),w,1);ctx.globalAlpha=1;
  // more list below / above: a blinking arrow on the edge line
  const sm=UI.smax||0,bl=((NOW*2)|0)%2;if(sm>0){ctx.fillStyle=UIC.wa;if(sy<sm-2){const ax=x+w-7,ay=P(lb-1)+bl;for(let i=0;i<3;i++)ctx.fillRect(ax-2+i,ay+i,5-i*2,1)}

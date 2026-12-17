@@ -7097,7 +7097,7 @@ ACTS.ugerx=()=>{if(inG()&&G.ug){G.ug.er=null;UG.slK='';for(const e of ENTS)if(e.
 ACTS.ugbm=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UI.menu=UI.menu==='ugb'?'':'ugb';UI.place='';UG.m='';sfx('ui')};
 ACTS.ughiv=()=>{if(!inG())return;const d=SEL.find(e=>!e.dead&&e.type==='drone'&&e.y>UGB)||SEL.find(e=>!e.dead&&e.type==='drone');if(ugCocoon(d))toast('A DRONE SPINS A HIVELING COCOON',UIC.ac)};
 ACTS.ugjob=a=>{const j=a==='auto'?'':a;let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')};
-if(typeof HINTS!=='undefined')for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h)}
+if(typeof HINTS!=='undefined'){for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h);if(typeof kbHintSync==='function')kbHintSync()}}
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',
 'UNDERHIVE: DIG MODE MARKS EARTH, HIVELINGS DIG IT. DEEPER EARTH NEEDS A STRONGER QUEEN',
 'VINE BARRIERS LET THE BROOD PASS AND STOP VERTX - FLAMERS BURN THEM FAST',
@@ -10225,6 +10225,7 @@ KBI.wrot.ok=()=>!!(UI.place&&DEF[UI.place]&&DEF[UI.place].wall);KBI.wgate.ok=()=
 const KBALT={KeyP:'tpause',Delete:'sell',NumpadAdd:'zin',NumpadSubtract:'zout',Numpad0:'zreset'};
 const KB={k:{}};
 const KBS={tab:0,cur:-1,wait:'',msg:'',msgT:0,msgC:'',back:'',kb:0,claim:{},hk:'',ht:0,last:'',lt:0,lb:0,pos:[],n:0};
+const KBCOL={kw:46,pw:34};
 const KBTABS=[{nm:'GENERAL',s:'g',c:'#7cff4f'},{nm:'VERTX',s:'v',c:'#4fe3ff'},{nm:'BROOD',s:'b',c:'#ff5fae'}];
 function kbDef(){const k={};for(const o of KBA)k[o.id]=o.k;return k}
 function kbClash(a,b){if(a===b)return false;const A=KBI[a],B=KBI[b];return A.c===B.c&&(A.s==='g'||B.s==='g'||A.s===B.s)}
@@ -10314,7 +10315,7 @@ const S=st==='w'?{ft:'#6a4a14',fb:'#3a2808',bd:UIC.wa,lit:'#fff1cc',hl:'#8a6420'
 ubSlab(U,D,D,w*D,(h-1)*D,D,S,{cf:D>1?D-1:0,lip:2,tex:0,th:th,seed:w+h});return U.cv()});ctx.drawImage(cv,x-1,y-1,w+2,h+2)}
 function kbRow(o,x,y,w,h,vis){const id=o.id,wait=KBS.wait===id,P=UI.press,pr=vis&&P&&P.act==='kbrow'&&P.arg===id&&P.inside?1:0,fl=wait?4:0;
 if(vis)button(x,y,w,h,'','kbrow',id,fl);else uiBtn(x,y,w,h,fl,false);
-const kw=46,pw=30,ty=y+pr+((h-6)>>1),kc=KB.k[id],def=kc===o.k,ky=y+pr+3,kh=h-6;
+const kw=KBCOL.kw,pw=KBCOL.pw,ty=y+pr+((h-6)>>1),kc=KB.k[id],def=kc===o.k,ky=y+pr+3,kh=h-6;
 txt(o.nm,x+6,ty,wait?UIC.wa:UIC.tx);
 const kx=x+w-pw-kw-6,bl=((NOW*3)|0)%2;kbCap(kx,ky,kw,kh,wait?'w':def?'n':'c');
 txt(wait?(bl?'PRESS':'A KEY'):kbCodeName(kc),kx+(kw>>1),ky+((kh-7)>>1),wait?'#fff1cc':!kc?UIC.dk:def?UIC.tx:UIC.wa,1,1);
@@ -10339,7 +10340,7 @@ KBS.pos=pos;KBS.n=rows.length;
 UI.mY=lt+cy-lb+H-6-SAFE.b;
 for(let i=0;i<KBTABS.length;i++){const Q=KBTABS[i],n=KBTABS.length,g=4,cw=Math.floor((tws-g*(n-1))/n),bx=tx+i*(cw+g),bw=i===n-1?tws-i*(cw+g):cw,on=i===tb,Pp=UI.press,pr=Pp&&Pp.act==='kbtab'&&Pp.arg===i&&Pp.inside?1:0;
 button(bx,P(ty),bw,th,'','kbtab',i,on?4:0);txt(Q.nm,bx+(bw>>1),P(ty)+pr+((th-6)>>1),on?Q.c:UIC.dim,1,1,on?UIC.sh:null)}
-txt('ACTION',x+6,P(hy),UIC.dk);txt('KEY',x+w-30-46-6+23,P(hy),UIC.dk,1,1);txt('PAD',x+w-5,P(hy),UIC.dk,1,2);
+txt('ACTION',x+6,P(hy),UIC.dk);txt('KEY',x+w-KBCOL.pw-KBCOL.kw-6+(KBCOL.kw>>1),P(hy),UIC.dk,1,1);txt('PAD',x+w-5,P(hy),UIC.dk,1,2);
 ctx.fillStyle=T.c;ctx.globalAlpha=.5;ctx.fillRect(x,P(lt-2),w,1);ctx.fillRect(x,P(lb+1),w,1);ctx.globalAlpha=1;
 const sm=UI.smax||0,bl=((NOW*2)|0)%2;if(sm>0){ctx.fillStyle=UIC.wa;if(sy<sm-2){const ax=x+w-7,ay=P(lb-1)+bl;for(let i=0;i<3;i++)ctx.fillRect(ax-2+i,ay+i,5-i*2,1)}
 if(sy>2){const ax=x+w-7,ay=P(lt)+1-bl;for(let i=0;i<3;i++)ctx.fillRect(ax-2+i,ay+2-i,5-i*2,1)}
