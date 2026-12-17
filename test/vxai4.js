@@ -116,11 +116,12 @@ const SC={
   const ux=G.heart.x-tu.x,uy=G.heart.y-tu.y,ul=Math.hypot(ux,uy),px=tu.x+ux/ul*100,py=tu.y+uy/ul*100;for(let i=0;i<6;i++)spawn('spitter',px+(i%3)*5,py+(i/3|0)*5).ord='hold';
   spawn('raider',px-ux/ul*30,py-uy/ul*30).ord='hold';XBT.sim(3);const th=G.vai.thr,far=VXA.cpa.every(q=>dd(q.x,q.y,px,py)>100*100),b=th?vxaById(th.id):null;
   return{ok:far&&b&&b.type!=='hq'?1:0,far:far?1:0,thr:b?b.type:'',st:G.vai.st}}`,
- // SIEGE WATCH, a mass stronger than the army: seen (the siege point) but not charged out of the guns' reach
+ // SIEGE WATCH, a mass stronger than the army: seen (the siege point) but not charged out of the guns' reach (in full
+ // sight the whole time, and no push of its own in the way)
  sgs:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);let tu=null,bd=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='turret'&&dd(e.x,e.y,c.x,c.y)<60*60){const d=dd(e.x,e.y,G.heart.x,G.heart.y);if(!tu||d<bd){tu=e;bd=d}}if(!tu)return{ok:0,why:'no turret'};
   for(let i=0;i<14;i++)spawn('marine',c.x+(i%5)*6-12,c.y+18+(i/5|0)*6);XBT.sim(2);
   const ux=G.heart.x-tu.x,uy=G.heart.y-tu.y,ul=Math.hypot(ux,uy),px=tu.x+ux/ul*100,py=tu.y+uy/ul*100,n=Math.max(12,Math.ceil((G.vai.myP||0)/1.5*1.2));for(let i=0;i<n;i++)spawn('spitter',px+(i%5)*5,py+(i/5|0)*5).ord='hold';
-  spawn('raider',px-ux/ul*30,py-uy/ul*30).ord='hold';XBT.sim(3);const th=G.vai.thr,m=vxa5S(G.vai).ms,b=m&&G.t-m.t<4?vxaById(m.id):null,far=VXA.cpa.every(q=>dd(q.x,q.y,px,py)>100*100);
+  G.vai.pCd=G.t+999;fogReveal(1,px,py,70,8);XBT.sim(3);const th=G.vai.thr,m=vxa5S(G.vai).ms,b=m&&G.t-m.t<4?vxaById(m.id):null,far=VXA.cpa.every(q=>dd(q.x,q.y,px,py)>100*100);
   return{ok:far&&b&&b.type!=='hq'&&!(th&&th.id===b.id)&&G.vai.st!=='def'?1:0,far:far?1:0,seen:b?b.type:'',n:n,myP:G.vai.myP,st:G.vai.st}}`,
  // TOWERS: once it has seen a titan it wants one more watch tower, its clearing beside the front post toward the hive
  wt5:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);const A=G.vai;calm5();for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))hurt(e,1e6,null,1);XBT.sim(.5);vxa5S(A).tiT=-99;const w0=vxa5WtX(A);const p=tnear(c,86);if(!p)return{ok:0,why:'no spot'};G.lv=Math.max(G.lv,4);
