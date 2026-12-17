@@ -136,7 +136,7 @@ function ugFound(quiet){const w=ugCanFound();if(w){if(!quiet){toast(w,UIC.wa);sf
 function ugFoundDone(quiet){const u=G.ug;u.on=1;u.f=0;
  for(let cy=u.r0;cy<=u.r0+2;cy++)for(let cx=u.c0-1;cx<=u.c0+1;cx++)UG.D[cy*UG.cw+cx]=1;
  UG.nd=0;for(let i=0;i<UG.n;i++)if(UG.D[i])UG.nd++;ugPack();UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;
- const h=G.heart;if(h&&!h.dead){h.gm=1;h.spr=G.brHA?'gmound_asc':'gmound'}recalcEff();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
+ const h=G.heart;if(h&&!h.dead){h.gm=1;h.spr=G.brHA?'gmound_asc':'gmound'}ugEffKeep();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
  const q=G.queen;if(q&&!q.dead&&!q.sp&&q.y<UGB){const hm=ugQueenHome();q.ord='move';q.tx=hm[0];q.ty=hm[1];q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
  u.hl=UGC.hiv.start;u.hlT=14;ugScan(1);
  if(!quiet){brNote('THE UNDERHIVE IS OPEN','INTEL: THE HIVE HAS A GREAT MOUND - THE QUEEN WENT UNDERGROUND',1);sfx('level')}}
@@ -353,7 +353,7 @@ function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard
   if(e.y>UGB)nb++}
  UG.nb=nb;
  if(raid&&!UG.raid&&!now)ugRaidAlert();UG.raid=raid;
- const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if(!h.gm){h.gm=1;recalcEff();applyHp();G.blkDirty=1}if(h.spr!==want)h.spr=want}
+ const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if(!h.gm){h.gm=1;ugEffKeep();applyHp();G.blkDirty=1}if(h.spr!==want)h.spr=want}
  if(u.er)ugHelpers();
  UG.xT-=.5;if(UG.xT<=0){UG.xT=4;u.vx=fogPack(UG.X)}}
 
@@ -408,7 +408,8 @@ function ugHUD(){const u=G.ug;if(!u||!u.on||G.pre)return;ugReg();const vx=G.pt==
  else if(!vx&&u.f>0)txt('DIG '+Math.ceil(u.f),x+w/2,y+b+3,UIC.wa,1,1,UIC.sh)}
 // (UI canvas, every frame) music moods, the mode line while digging / marking the egg room
 function ugDrawUI(cx,cy,z){const u=G.ug,v=ugIsView()&&!!(u&&u.on);
- if(typeof auMood==='function'){auMood('under',v?1:0);auMood('tense',v&&UG.raid>0?1:0)}
+ // edge-triggered (on a view or raid change, and once per match), so other callers (XBT.music, tests) can still set these moods
+ const mu=v?1:0,mt=v&&UG.raid>0?1:0;if(typeof auMood==='function'&&(UG.amG!==G||UG.amU!==mu||UG.amT!==mt)){UG.amG=G;UG.amU=mu;UG.amT=mt;auMood('under',mu);auMood('tense',mt)}
  if(!UG.m||!v||G.pt)return;let s;
  if(UG.m==='dig'){const i=UG.lastC;s='DIG: TAP OR DRAG EARTH - SPACE '+ugUsed()+'/'+ugSpace();if(i>=0&&UG.D[i]!==1){const m=UGC.mat[UG.M[i]];s+=' - '+m.nm+(G.lv<m.lv?' LV'+m.lv:' '+ugDigCost(i)+' BIO')}}
  else s='EGG ROOM: DRAG OVER DUG CELLS (UP TO 4X4)';
@@ -560,20 +561,27 @@ function ugPlan(){if(UG.plan)return UG.plan;const u=G.ug,cw=UG.cw,ch=UG.ch,c0=u.
 function ugHiveCell(){const u=G.ug,U=ugHall();ugSync();for(const i of ugPlan()){if(UG.D[i]===1||u.mk[i])continue;const w=ugCanDig(i);if(!w||/^NEED /.test(w))return i}
  let b=-1,bs=1e18;for(let i=0;i<UG.n;i++){const w=ugCanDig(i);if(w&&!/^NEED /.test(w))continue;const s=UGC.mat[UG.M[i]].bio*3+Math.sqrt(dd(ugCX(i),ugCY(i),U[0],U[1]+24))*.18+hsh(i,u.sd)*2;if(s<bs){bs=s;b=i}}return b}
 // front (07v_front): an instant underhive in proportion to the build budget (both sides build by budget there)
-function ugFrontBuild(tot,pay){const h=G.heart;if(!h||h.dead||tot<500||G.lv<UGC.found.lv)return;
- if(!ugOn()){if(!pay(UGC.found.bio))return;G.bio+=UGC.found.bio;if(ugFound(1))ugFoundDone(1);else return}
- const u=G.ug,nd=clamp(Math.round(tot/90),0,ugSpace()-UG.nd);
- for(let k=0;k<nd;k++){const c=ugHiveCell();if(c<0)break;const cost=ugDigCost(c);if(!pay(cost))break;UG.D[c]=1;UG.nd++}
+// the underhive gets at most a fifth of the budget (the rest buys the army): found it, dig with about half of that share,
+// furnish with the rest
+function ugFrontBuild(tot,pay){const h=G.heart;if(!h||h.dead||tot<500||G.lv<UGC.found.lv)return;let ub=Math.round(tot*.2);
+ const up=c=>c<=ub&&pay(c)?(ub-=c,true):false;
+ if(!ugOn()){if(!up(UGC.found.bio))return;G.bio+=UGC.found.bio;if(ugFound(1))ugFoundDone(1);else return}
+ const u=G.ug,nd=clamp(Math.round(tot/90),0,ugSpace()-UG.nd),keep=ub*.45;
+ for(let k=0;k<nd;k++){const c=ugHiveCell();if(c<0)break;const cost=ugDigCost(c);if(ub-cost<keep||!up(cost))break;UG.D[c]=1;UG.nd++}
  ugPack();UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;navInvalidate(0,UGY,WW,UGY+UGH);
  for(const p of UGPLAN){const t=p[0],d=DEF[t];if(countType(t,0)>=p[1]||UG.nd<p[2]||tot<p[2]*60)continue;const U=ugHall(),hm=ugQueenHome();
-  const sp=t==='vine'?ugVineSpot():ugSpot(t,t==='rhall'?hm[0]:U[0],t==='rhall'?hm[1]+20:U[1]+30);if(!sp||!pay(d.cost))continue;const b=spawn(t,sp[0],sp[1]);b.prog=1;b.cr=0;G.blkDirty=1;if(t==='vine')b.nv=0}
+  const sp=t==='vine'?ugVineSpot():ugSpot(t,t==='rhall'?hm[0]:U[0],t==='rhall'?hm[1]+20:U[1]+30);if(!sp||!up(d.cost))continue;const b=spawn(t,sp[0],sp[1]);b.prog=1;b.cr=0;G.blkDirty=1;if(t==='vine')b.nv=0}
  ugScan(1);const hn=clamp(UGC.hiv.start+Math.floor(tot/1500),0,ugHivCap())-ugHivN()-(u.hl|0);if(hn>0){const p=ugHall();ugHivSpawn(p[0],p[1]+10,hn)}u.hl=0;
  const q=G.queen;if(q&&!q.dead&&!q.sp){const hm=ugQueenHome();q.x=hm[0];q.y=hm[1];q.ord='idle';q.gx=q.x;q.gy=q.y;q.ptx=NaN}navInvalidate(0,UGY,WW,UGY+UGH)}
 // campaign (07u): the dug layout, chambers and gate are part of the brood base snapshot
+// recalcEff for the mound, keeping the world tier cache that frontPreBase set before the match (frontEff resets it while G.fr
+// does not exist yet; losing it would cap the restored army at the base supply)
+function ugEffKeep(){const F=typeof FRM!=='undefined'&&!G.fr?{k:FRM.k.slice(),cap:FRM.cap.slice(),arm:FRM.arm.slice(),reg:FRM.reg.slice(),spd:FRM.spd.slice()}:null;
+ recalcEff();if(F)Object.assign(FRM,F)}
 function ugSnap(){const u=G&&G.ug;if(!u||!u.on)return null;const b=[];for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.ug&&e.prog>=1&&b.length<40)b.push([e.type,Math.round(e.x),Math.round(e.y-UGY)]);
  const g=UG.gate;return{c0:u.c0,r0:u.r0,dg:u.dg,up:Object.assign({},u.up),er:u.er,gs:u.gs,rm:G.ugRm|0,b:b,g:g&&!g.dead&&g.prog>=1?1:0,n:ugHivN()}}
 function ugRestore(s){const h=G.heart;if(!s||!h||h.dead||!s.dg)return;G.ug=ugNew(h);const u=G.ug;u.on=1;u.c0=s.c0|0;u.r0=s.r0|0;u.dg=s.dg;u.up=Object.assign({hp:0,ar:0,sp:0},s.up||{});u.er=s.er||null;u.gs=s.gs?1:0;
- G.ugRm=s.rm|0;UG.G=null;ugSync();if(UG.nd<9){ugFoundDone(1);return}h.gm=1;recalcEff();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
+ G.ugRm=s.rm|0;UG.G=null;ugSync();if(UG.nd<9){ugFoundDone(1);return}h.gm=1;ugEffKeep();applyHp();G.blkDirty=1;navInvalidate(0,UGY,WW,UGY+UGH);
  for(const it of s.b||[]){const t=it[0],d=DEF[t];if(!d||!d.ug||(d.max&&countType(t,0)>=d.max))continue;const x=it[1],y=it[2]+UGY;if(!ugCanBuild(t,x,y))continue;const b=spawn(t,x,y);b.prog=1;b.cr=0;G.blkDirty=1}
  if(s.g){const b=spawn('mgate',u.sx,u.sy);b.prog=1;u.gb=1}ugScan(1);
  const p=ugHall();ugHivSpawn(p[0],p[1]+10,clamp(s.n|0,UGC.hiv.start,ugHivCap()));
