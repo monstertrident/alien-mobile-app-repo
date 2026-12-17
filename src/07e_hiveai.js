@@ -695,10 +695,14 @@ function hv4Intel(){const A=G.hv||{},V=A.v4||{};let bl=0,tw=[0,0,0];for(const e 
 //  bank (0: none); twK: one more home spore tower per this much bank; twX: most of those extra towers; sacK, sacX: the
 //  same for extra brood sacs (supply up to the 120 limit); fire: s between checks for shooters to charge (0: never);
 //  win: 1 strikes back after a won defence.
+// v4.1 balance: HARD sieges like EXTREME (longer shelling, titans sooner, more towers from the bank, quicker to charge a
+// sniper) and, like NORMAL, its bank buys up to 2 more brood sacs; EXTREME stays faster in everything else (HVQ).
+// Measured in AI-vs-AI matches: once the VERTX AI answered the titans it won about 70% of HARD matches against the old
+// HARD row, and still did with the siege knobs alone; the second bank sac brought it to about 45%.
 const HVQ5=[
  {sg:1,minB:9,full:.65,massT:70,heal:.6,bombT:0,flank:0,dodge:0,fwd:0,fwT:0,tiN:1,tiB:300,tiK:0,twK:0,twX:0,sacK:0,sacX:0,fire:0,win:0},
  {sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:4000,twK:1200,twX:4,sacK:2000,sacX:2,fire:1.5,win:1},
- {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:100,tiK:5000,twK:1000,twX:6,sacK:2500,sacX:1,fire:1,win:1},
+ {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:2,fire:.6,win:1},
  {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:1,fire:.6,win:1}];
 function hvQ5(){return HVQ5[Math.min(hvD(),3)]}
 function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,oT:-99,oB:null,est:0,

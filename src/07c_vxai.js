@@ -72,7 +72,7 @@ const VXPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:
 const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['wpn',420],['arm',480],['wpn',660],['arm',720],['med',800],['med',1000]];
 // module caches (not saved; rebuilt when G changes)
 const VXA={G:null,vis:null,seen:[],idm:new Map(),army:[],main:[],med:[],eng:[],cps:[],cpa:[],sites:[],hawks:[],have:{},comp:{},cf:{},W:[],C:[],L:[],bp:[],bpT:-99,front:null};
-function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null;VXA.bp.length=0;VXA.bpT=-99}
+function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null;VXA.bp.length=0;VXA.bpT=-99;VX5.sh.clear();VX5.bj=new WeakSet()}
 function vxaOwnsSpace(){return!!G&&(G.pt===0||G.bot===2)}
 function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap:2,seeT:-99,res:0,
   iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-999,ph:0,wp:null},
@@ -84,7 +84,7 @@ function vxAI(dt){if(!G.vxOn||G.over)return;vxaCache();const A=vxaState();A.t-=d
  const d=vxaD(),Q=VXQ[Math.min(d,VXQ.length-1)],T=DIFF[d].aiT;A.t=T;A.c++;A.ap=Math.min(A.ap+Q.apm*T,Q.apm*1.5+2);
  const now=G.t;if(!A.t0)A.t0=now;A.at=now-A.t0;
  if(now-A.seeT>=.9){A.seeT=now;vxaSee(A);vxaComp(A)}
- vxaFrame(A);typeof ugVxTurn==='function'&&ugVxTurn(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
+ vxaFrame(A);vxa5(A);typeof ugVxTurn==='function'&&ugVxTurn(A);vxaMini(A);vxaThreat(A);vxaScout(A);vxaPicket(A);vxaClear(A);vxaEcon(A);vxa4(A);vxaEngIdle(A);vxaArmy(A);vxaMicro(A);vxaOrbital(A);
  if(now-A.spT>=1.5){A.spT=now;vxaSpace(A)}
  vxaReinf(A)}
 // spend part of the action budget (APM); false when the commander has no hands free this turn
@@ -163,7 +163,7 @@ function vxaMini(A){const now=G.t;if(now-(A.miT||0)<2)return;A.miT=now;let best=
 // ---------------- threats to command posts, the clearing and the builders ----------------
 // A threat is visible brood fighters near something VERTX holds. The AI answers once it has lasted VXQ.react seconds.
 function vxaThreat(A){const now=G.t,S=VXA.seen;let best=null,bw=0;const z=vxaZone(A),P=VXA.L;P.length=0;
- for(const c of VXA.cpa)P.push([c.x,c.y,95,3,c]);vxa4Pts(P);if(z)P.push([z.x,z.y,z.r+30,2,null]);for(const e of VXA.eng)if(vxaBusy(e))P.push([e.x,e.y,50,1,null]);
+ for(const c of VXA.cpa)P.push([c.x,c.y,95,3,c]);vxa4Pts(P);vxa5Pts(A,P);if(z)P.push([z.x,z.y,z.r+30,2,null]);for(const e of VXA.eng)if(vxaBusy(e))P.push([e.x,e.y,50,1,null]);
  for(const p of P){let pw=0,sx=0,sy=0,n=0;const r2=p[2]*p[2];for(const o of S){if(o.dead||o.hid||o.d.bld||o.s.noatk||o.sp)continue;if(dd(o.x,o.y,p[0],p[1])>r2)continue;pw+=VXPOW[o.type]||1;sx+=o.x;sy+=o.y;n++}
   if(n&&pw*p[3]>bw){bw=pw*p[3];best={x:sx/n,y:sy/n,p:pw,k:p[3],cx:p[0],cy:p[1],id:p[4]?p[4].id:0}}}
  if(best){A.thr=best;A.thL=now;if(!A.thS)A.thS=now}else if(now-A.thL>3){A.thr=null;A.thS=0}}
@@ -239,9 +239,9 @@ function vxaClear(A){if(vxa4NoClear(A))return;const now=G.t,Q=vxaQ();let z=vxaZo
   if(sq.length<Math.min(need,armed.length)){const add=armed.filter(e=>e.vq!=='c').sort((a,b)=>dd(a.x,a.y,z.x,z.y)-dd(b.x,b.y,z.x,z.y));for(const e of add){if(sq.length>=need)break;e.vq='c';sq.push(e)}}
   if(A.c%6===0&&sq.some(e=>dd(e.x,e.y,z.x,z.y)>(z.r-8)*(z.r-8))&&vxaAct(A,.5))vxClearStart(sq,z.x,z.y);return}
  if((VXA.cpa.length>=vxaWantCP(A)&&!vxa4WtWant(A))||vxaFreeZone()||now-A.siteT<6)return;
- if(VXA.cpa.length&&(armed.length<8||A.weak||A.inc||A.st==='siege'||A.st==='stage'||A.st==='retreat'||(A.thr&&now-A.thS>=Q.react)))return;
+ if(VXA.cpa.length&&(armed.length<8||A.weak||A.inc||A.st==='siege'||A.st==='stage'||A.st==='retreat'||A.st==='ti'||(A.thr&&now-A.thS>=Q.react)))return;
  if(!VXA.cpa.length&&armed.length<2)return;
- A.siteT=now;const p=vxaSite(A);if(!p)return;
+ A.siteT=now;const p=(vxa4S(A).wzP===now&&vxa5TwSite(A))||vxaSite(A);if(!p)return;
  const sq=armed.slice().sort((a,b)=>dd(a.x,a.y,p[0],p[1])-dd(b.x,b.y,p[0],p[1])).slice(0,VXA.cpa.length?6:armed.length);
  const zz=vxClearStart(sq,p[0],p[1]);if(zz){A.zid=zz.id;A.zT=now;for(const e of sq)e.vq='c';A.ap-=1}}
 
@@ -286,7 +286,7 @@ function vxaBasePlan(A,W){const hs=G.h,Q=vxaQ(),at=A.at,iv=A.iv,front=VXA.front;
    for(let i=0;i<P.L.length;i++){const q=P.L[i];if(vxWallWhy('fence',q[0],q[1]))continue;miss.push([q[0],q[1],q[2],i===P.g||i===P.g2?1:0])}
    if(miss.length){let cost=0;for(let i=0;i<Math.min(3,miss.length);i++)cost+=miss[i][3]?HBLD.gate.cost:HBLD.fence.cost;W.push([stage===1?(hit?66:72):stage===2?58:50,cost,'wl',c,miss])}}}
  // repair the most damaged building (command posts first) that is not in the middle of a fight
- if(A.c%5===0){let b=null,bs=1e18;for(const o of ENTS){if(o.dead||o.t!==1||!o.d.bld||o.sp||o.prog<1||o.hp>=o.mhp*.65)continue;if(A.thr&&dd(o.x,o.y,A.thr.x,A.thr.y)<60*60)continue;if(VXA.eng.some(e=>e.site===o))continue;const s=(o.type==='hq'?0:1e5)+o.hp;if(s<bs){bs=s;b=o}}if(b)W.push([84,0,'rp',b])}}
+ if(A.c%5===0){let b=null,bs=1e18;for(const o of ENTS){if(o.dead||o.t!==1||!o.d.bld||o.sp||o.prog<1||o.hp>=o.mhp*.65)continue;if(A.thr&&dd(o.x,o.y,A.thr.x,A.thr.y)<60*60||vxa5Shelled(o))continue;if(VXA.eng.some(e=>e.site===o))continue;const s=(o.type==='hq'?0:1e5)+o.hp;if(s<bs){bs=s;b=o}}if(b)W.push([84,0,'rp',b])}}
 // carry out one base want. Returns 1 when done, 0 when not possible now (no engineer free, no room...)
 function vxaBuild(A,w){const kind=w[2];if(VXA4K[kind])return vxa4Do(A,w);
  if(kind==='rp'){const b=w[3],e=vxaNear(VXA.eng,b.x,b.y,o=>!vxaBusy(o));if(!e||!vxaAct(A,1))return 0;e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN;return 1}
@@ -343,7 +343,7 @@ function vxaEcon(A){const hs=G.h,Q=vxaQ(),at=A.at,W=VXA.W,fund=hs.fundT>0,ncp=VX
  // engineers: 2, +1 at the second and the fourth post
  const nE=VXA.have.engineer|0,wantE=Math.min(4,2+(ncp>=2?1:0)+(ncp>=4?1:0));if(nE<wantE)W.push([nE?72:101,HCOST.engineer,'u','engineer']);
  // ship level and armory
- const tl=hs.tech,sbK=G.t-A.iv.sb<300||(G.ms&&!G.ms.dead&&typeof spThreat==='function'&&spThreat().brood>0);
+ const tl=hs.tech,sbK=G.t-A.iv.sb<300||(G.ms&&!G.ms.dead&&typeof spThreat==='function'&&spThreat().brood>0)||vxa5Sky(A);// (v4.1: the ascension intel too)
  if(tl<HTECH.length){const due=VXTECH[tl+1]*Q.techD*(sbK&&tl>=3?.6:1),okCP=tl<=2?VXA.cpa.length>=1||at>120:tl===3?ncp>=1:ncp>=2||sbK;
   if(at>=due&&okCP&&!(A.weak&&!ncp))W.push([tl<=2?88:tl===3?(sbK?88:84):sbK?92:tl===4&&VXA.cf.air>.15?82:79,HTECH[tl].cost,'tech'])}
  if(tl>=2&&!(A.weak&&!ncp)){const lim=Math.round(Q.arm*VXARM.length);for(let i=0;i<lim;i++){const a=VXARM[i];if(at<a[1]*Q.techD)break;let want=0;for(let j=0;j<=i;j++)if(VXARM[j][0]===a[0])want++;const lv=hs.arm[a[0]];if(lv<want&&lv<3){W.push([fund?52:64,HARM[a[0]].cost[lv],'arm',a[0]]);break}}}
@@ -410,6 +410,7 @@ function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const
  const th=A.thr,react=th&&now-A.thS>=Q.react;let st=A.st;
  if(react&&st!=='retreat'){if(st==='hold'||st==='def')st='def';else if(th.k>=2){const sp=vxaStatic(th.cx,th.cy);if(th.p>sp*1.3+3&&!(G.heart&&G.heart.hp<G.heart.mhp*.3))st='def'}}
  if(st==='def'&&(!th||now-A.thL>5))st='hold';
+ st=vxa5St(A,st,main,myP);// v4.1: the army goes for bile titans by its buildings when it can (HUNT)
  if(st==='hold'&&vxaCanPush(A,myP,est)){st='stage';A.p0=myP;A.pushes++;A.rfP=1}
  if(st==='stage'||st==='siege'){const lc=vxaLocal(main);
   // pull out when the push has bled too much, sooner when the fight in front of it is clearly lost
@@ -434,7 +435,8 @@ function vxaArmy(A){const Q=vxaQ(),now=G.t,main=VXA.main;main.length=0;for(const
   const t=vxaSiegeBld(A,tg);if(t)vxaAtkL(A,main.filter(e=>e.type==='mech'),t);
   // snipers outrange spore towers: they pick off the nearest tower in sight
   if(Q.micro){const sn=main.filter(e=>e.type==='sniper'&&(!e.tgt||e.tgt.dead||e.tgt.d.bld));const c2=vxaCen(sn);if(c2){let tw=null,ts=1e18;for(const o of VXA.seen){if(o.dead||o.type!=='tower')continue;const d2=dd(o.x,o.y,c2[0],c2[1]);if(d2<ts){ts=d2;tw=o}}if(tw&&ts<110*110)vxaAtkL(A,sn,tw)}}break}
- case'retreat':vxaGo(A,main.slice(),rp[0],rp[1],'move',1);break}
+ case'retreat':vxaGo(A,main.slice(),rp[0],rp[1],'move',1);break
+ case'ti':vxa5Hunt(A,main,force);break}
  // medics stay a little behind the troops
  if(med.length){const d=vxaHiveDir(A,mx,my),bx=clamp(mx-d[0]*14,6,WW-6),by=clY(my-d[1]*14,6),far=med.filter(e=>dd(e.x,e.y,bx,by)>30*30);if(far.length&&vxaAct(A,.5))aiMove(far,bx,by,A.st==='retreat'?'move':'amove')}}
 // a building target for walkers in a siege: the heart when in sight, else the nearest seen tower
@@ -460,10 +462,12 @@ function vxaMicro(A){const Q=vxaQ(),now=G.t,main=VXA.main,hs=G.h;if(!main.length
 
 // ---------------- orbital support ----------------
 // the best strike spot: a clump of visible brood that is standing still (the strike lands 2.2 s later)
-function vxaClump(A){const S=VXA.seen,R=G.h.tech>=4?21:17;let best=null,bs=0,n=0;
- for(const a of S){if(a.dead||a.hid||a.untarg||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0;
-  for(const o of S){if(o.dead||o.hid||o.untarg||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1;s+=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5))*v}
-  if(s>bs){bs=s;best=[a.x,a.y,s]}}return best}
+// (v4.1: the marker is led onto a clump on the move, VXQ5.lead)
+function vxaClump(A){const S=VXA.seen,R=G.h.tech>=4?21:17;let best=null,bs=0,n=0,bvx=0,bvy=0;
+ for(const a of S){if(a.dead||a.hid||a.untarg||a.d.bld||a.type==='egg'||a.z>3)continue;if(++n>40)break;let s=0,vx=0,vy=0,tw=0;
+  for(const o of S){if(o.dead||o.hid||o.untarg||o.d.bld||o.z>3)continue;if(dd(a.x,a.y,o.x,o.y)>R*R)continue;const v=(Math.abs(o.vx)+Math.abs(o.vy)>10?.35:1)*vxa5Slow(o,R),w=(o.type==='queen'?4:o.type==='larva'||o.type==='egg'?.3:Math.max(.5,VXPOW[o.type]||.5));s+=w*v;tw+=w;vx+=(o.vx||0)*w;vy+=(o.vy||0)*w}
+  if(s>bs){bs=s;best=[a.x,a.y,s];bvx=vx/(tw||1);bvy=vy/(tw||1)}}
+ if(best){const p=vxa5Lead(best[0],best[1],bvx,bvy,R);best[0]=p[0];best[1]=p[1]}return best}
 // a strike at a core (the same button): the queen in sight standing still in ZERO HOUR, or in a siege when she is hurt or
 // exposed; the heart in sight when it matters (ZERO HOUR, her rebirth counting down, a new heart growing), the army at it
 function vxaCoreStrike(A){const q=G.queen,h=G.heart,zh=zhOn();
@@ -472,6 +476,7 @@ function vxaCoreStrike(A){const q=G.queen,h=G.heart,zh=zhOn();
  return null}
 function vxaOrbital(A){const hs=G.h,Q=vxaQ(),now=G.t;if(A.c%2||Math.random()>Q.orb)return;
  if(hs.cd.strike<=0&&hs.cr>=HORB.strike.cost+A.res*.25){const c=vxaCoreStrike(A);if(c&&vxaAct(A,1)&&vxOrb('strike',c[0],c[1])){A.cs=(A.cs|0)+1;return}
+  const t5=vxa5StrikeT(A);if(t5&&vxaAct(A,1)&&vxOrb('strike',t5[0],t5[1])){vxa5S(A).n.tstrike++;return}
   const t=vxaClump(A);if(t&&t[2]>=5&&vxaAct(A,1)){vxOrb('strike',t[0],t[1]);return}}
  if(hs.cd.medevac<=0&&hs.cr>=HORB.medevac.cost){let w=0,n=0;for(const e of VXA.army){n++;if(e.hp<e.mhp*.5)w++}if(n&&w>=Math.max(5,n*.35)&&vxaAct(A,1)){vxOrb('medevac');return}}
  if(hs.cd.pod<=0&&hs.cr>=HORB.pod.cost+40+A.res*.25){let p=null;const th=A.thr;
@@ -482,7 +487,7 @@ function vxaOrbital(A){const hs=G.h,Q=vxaQ(),now=G.t;if(A.c%2||Math.random()>Q.o
 // ---------------- orbit: warhawks and stances ----------------
 // DEFEND while super broods are in orbit or were seen on the planet lately (or the mothership is low), else STRIKE.
 function vxaSpace(A){const m=G.ms;A.whWant=0;A.whUrg=0;if(!m||m.dead||typeof spThreat!=='function')return;const T=spThreat(),up=T.reavers+T.lancers+T.ultras,now=G.t,iv=A.iv;
- const sb=now-iv.sb<60,danger=up>0||T.ms<.35||sb;if(danger)A.spD=now;
+ const sb=now-iv.sb<60||vxa5Sky(A),danger=up>0||T.ms<.35||sb;if(danger)A.spD=now;
  const want=now-A.spD<20?'defend':'strike',hs=G.h;
  if(hs.tech>=5){A.whWant=danger?spWhMax():Math.min(spWhMax(),2+(hs.cr>500?2:0)+(A.at>1300?1:0));A.whUrg=up>0||sb?1:0}
  if(spWhCount()&&spAllStance()!==want&&vxaAct(A,1))spSetStance('all',want)}
@@ -492,7 +497,7 @@ function vxaSpace(A){const m=G.ms;A.whWant=0;A.whUrg=0;if(!m||m.dead||typeof spT
 // attack, a push starting, the army thin, or the offer about to run out.
 function vxaReinf(A){if(typeof cmpCanCall!=='function'||typeof cmpCall!=='function')return;if(G.rf&&G.rf[1])G.rf[1].hold=1;
  if(!cmpCanCall(1)){A.rcT=0;A.rfP=0;return}const Q=vxaQ(),now=G.t;if(!A.rcT)A.rcT=now+Q.react*1.5+rr(0,2);if(now<A.rcT)return;
- const left=typeof cmpRfLeft==='function'?cmpRfLeft(1):0,useful=(A.thr&&now-A.thS>=Q.react)||A.rfP||A.st==='siege'||VXA.main.length<8||left<6;
+ const left=typeof cmpRfLeft==='function'?cmpRfLeft(1):0,useful=(A.thr&&now-A.thS>=Q.react)||A.rfP||A.st==='siege'||A.st==='ti'||VXA.main.length<8||left<6;
  if(useful&&vxaAct(A,1)&&cmpCall(1)){A.rcT=0;A.rfP=0}}
 
 // ---------------- summary for tests ----------------
@@ -712,14 +717,14 @@ function vxa4Route(A,S,Q4){const now=G.t;if(!Q4.route||S.rN>=Q4.route||S.rO>=0||
 const VX4J={t:-1,l:[]};
 function vxa4Veh(e){if(VX4J.t!==G.t){VX4J.t=G.t;VX4J.l.length=0}if(e.type==='jeep'){VX4J.l.push(e);return true}return e.hidT>1e8}
 function vxa4WtN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='watch')n++;return n}
-function vxa4WtOK(A){const Q4=vxaQ4();return Q4.wt>0&&typeof watchBuild==='function'&&G.h.tech>=HBLD.watch.lv&&VXA.cps.length>=2&&!A.weak&&vxa4WtN()<Q4.wt}
+function vxa4WtOK(A){const Q4=vxaQ4();return Q4.wt>0&&typeof watchBuild==='function'&&G.h.tech>=HBLD.watch.lv&&VXA.cps.length>=2&&!A.weak&&vxa4WtN()<Q4.wt+vxa5WtX(A)}
 // the zones cleared for towers (S.wzL, at most VXQ4.wt per battle) are never used for a command post
 function vxa4WtZ(z){const A=G.vai,S=A&&A.v4;return!!(S&&S.wzL&&S.wzL.indexOf(z.id)>=0)}
 // clear a zone for a tower now? (only asked when the posts it wants stand)
 function vxa4WtWant(A){const S=vxa4S(A),L=S.wzL||[];if(!vxa4WtOK(A))return false;let n=0;
  // one at a time: a tower zone without its tower (still clearing, or waiting) holds the next one back; given-up clearings do not count
  for(const id of L){const z=G.h.zones.find(q=>q.id===id);if(!z||(z.p<1&&A.zid!==id))continue;n++;if(!ENTS.some(e=>!e.dead&&e.t===1&&e.type==='watch'&&dd(e.x,e.y,z.x,z.y)<(z.r+10)*(z.r+10)))return false}
- if(n>=vxaQ4().wt)return false;
+ if(n>=vxaQ4().wt+vxa5WtX(A))return false;
  if(vxa4WtSpot(A))return false;S.wzP=G.t;return true}
 // the army is near the floor the economy keeps (so a one-off buy may go before more troops)
 function vxa4ArmyOK(A){const apop=VXA.army.length+(VXA.have.mech|0)*2;return!A.weak&&apop>=Math.min(hCap()-3,8+A.at/40)*.8}
@@ -728,7 +733,7 @@ function vxa4WtSpot(A){if(typeof watchSpots!=='function')return null;for(const p
 function vxa4WtTick(A,S){const L=S.wzL||(S.wzL=[]);if(A.zid&&L.indexOf(A.zid)<0&&G.t-(S.wzP||-99)<3)L.push(A.zid);
  if(A.zid&&L.indexOf(A.zid)>=0){const z=vxaZone(A);if(z&&z.p>=1){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}}}
 function vxa4WtWants(A,W,S,Q4){const hs=G.h;if(typeof watchBuild!=='function')return;
- const aok=vxa4ArmyOK(A);if(vxa4WtOK(A)){const p=vxa4WtSpot(A);if(p)W.push([aok?73:56,HBLD.watch.cost,'wt',p[0],p[1]])}
+ const aok=vxa4ArmyOK(A);if(vxa4WtOK(A)){const p=vxa4WtSpot(A);if(p)W.push([vxa5WtX(A)?(aok?82:70):aok?73:56,HBLD.watch.cost,'wt',p[0],p[1]])}
  if(Q4.wtu){let n2=0,t=null;for(const e of ENTS){if(e.dead||e.t!==1||e.type!=='watch')continue;if((e.wlv|0)>=2||e.wbu>0){n2++;continue}const why=watchUpWhy(e);if(!why||why.indexOf('NEED ')===0)t=t||e}
   if(t&&n2<Q4.wtu)W.push([45,WTC.tw2.cost,'wtu',t])}
  // forward outposts (campaign perk): on cleared ground outside the command post rings
@@ -758,3 +763,135 @@ function vxa4Jeep(A,S,Q4){const L=VX4J.l;if(VX4J.t!==G.t||!L.length||typeof jeep
     const dx=j.x-s.x,dy=j.y-s.y,dl=Math.hypot(dx,dy)||1;if(jeepLoad(j,us)){S.jt={id:j.id,u:us.map(e=>e.id),x:s.x+dx/dl*(s.r+10),y:s.y+dy/dl*(s.r+10),ph:'load',t:now};continue}}}
   // wait behind the front post
   const c=VXA.front||VXA.cps[0];if(c&&now-(j.pkT||0)>5){j.pkT=now;const d=vxaHiveDir(A,c.x,c.y),px=c.x-d[0]*26,py=c.y-d[1]*26;if(dd(j.x,j.y,px,py)>40*40&&vxaAct(A,.2))vxaMv1(j,px,py)}}}
+
+// ===================== v4.1: THE SIEGE ANSWERS (the VERTX AI against bile titans and the hive siege) =====================
+// The same commands as the VERTX buttons (move / attack orders, ORBITAL STRIKE, REPAIR, the watch tower build) with the
+// same costs and cooldowns; it knows what VERTX sees: brood in sight (a titan that lobs shows for a few seconds, BRTI.rv),
+// the bile rings in sight (07d brBombDraw draws them under the fog), and its memory of earlier sightings.
+//  - SIEGE WATCH: a brood army (VXQ5.sgP) or titans in sight near ANY of its guns count as a threat (vxaThreat hook
+//    vxa5Pts, vxa5Mass, radius VXQ5.sg), not only within 95 of a command post: a titan shells from 92 and a siege masses
+//    just outside the turrets' reach. A mass its army beats in the open (VXQ5.chK) is charged; a stronger one is left
+//    to the guns, the strikes and the hunt (going out to it lost the army). It does not call off a push of its own.
+//  - HUNT (army state 'ti'): titans cannot shoot troops. A titan (or a swelling brute) within its reach of a building, with
+//    the army strong enough against the brood around it (VXQ5.tiK), and the army goes for it: every gun in reach fires at
+//    the nearest one, the rest attack-move there; swelling brutes first. It falls back like a lost push (VXQ.retK).
+//  - RINGS: troops and engineers step out of the bile rings they can see (chance VXQ5.ring per bomb, attention permitting);
+//    engineers go back to their job once the bomb is down. No repairs on a building that is being shelled.
+//  - STRIKES: a swelling brute or a planted titan is the first orbital strike target (a titan is too slow to walk out of
+//    the marker); a moving target is led (VXQ5.lead): the marker goes a little ahead, still over the target. Against a
+//    clump it counts the slow brood more (VXQ5.slow): the brood steps out of a marker, the fast ones make it out in time.
+//  - TOWERS: once it has seen titans it wants VXQ5.wtX more watch towers (their snipers reach 150, a titan 92), sooner, and
+//    clears the tower zone beside the front post facing the hive.
+//  - SKY: the intel that the hive ascends its gene pool or heart counts as super broods seen (ship level V sooner, the
+//    warhawk bay filled, DEFEND stance) before the flock is up.
+// State: G.vai.v5 (plain data: counters n, the siege point sg, timers). Entity fields: v5s/v5T (an engineer's job it left
+//   for a ring, and when), dgT (a dodge in progress).
+// Knobs (decision quality only), rows EASY, NORMAL, HARD, EXTREME:
+//   sg: watch radius around its guns (0: command posts only); sgP: brood fighting value in sight there that counts as a
+//   siege mass (titans always do); ti: 1 hunts titans; tiK: army strength it wants against the brood around the titans,
+//   which is at least estK of its estimate of the hive army (a careless commander underrates the unseen); ring: chance
+//   to see a ring in time; lead: 1 leads strikes; tiS: 1 strikes titans first; wtX: watch towers more once titans were
+//   seen; tiR: how far past a building's reach it chases a titan; sky: 1 reads the ascension intel (super broods are
+//   coming); slow: how much a clump strike counts on the fast brood walking out of the marker (0..1); chK: how much
+//   stronger than a siege mass its army must be before it goes out to meet it.
+const VXQ5=[
+ {sg:0,sgP:0,ti:1,tiK:1.6,estK:.3,ring:.35,lead:0,tiS:0,wtX:0,tiR:20,sky:0,slow:0,chK:2},
+ {sg:130,sgP:7,ti:1,tiK:1.15,estK:.55,ring:.8,lead:1,tiS:1,wtX:1,tiR:40,sky:1,slow:.5,chK:1.4},
+ {sg:160,sgP:6,ti:1,tiK:1,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5},
+ {sg:160,sgP:6,ti:1,tiK:.95,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5}];
+function vxaQ5(){return VXQ5[Math.min(vxaD(),VXQ5.length-1)]}
+function vxa5S(A){let S=A.v5;if(!S||S.v!==1)S=A.v5={v:1,n:{hunt:0,ring:0,tstrike:0,lead:0,back:0,sgw:0},tiT:-99,sgT:-99,hT:-99,tid:0,sg:null};return S}
+// module cache: VERTX buildings, titans in sight, bombs already judged (not saved)
+const VX5={t:-1,B:[],T:[],bj:new WeakSet(),sh:new Map()};
+function vxa5Ti(o){return o.type==='titan'||o.type==='tswell'}
+// ---- per think: buildings, titans in sight, the siege point, the rings ----
+function vxa5(A){const S=vxa5S(A),Q5=vxaQ5(),now=G.t,B=VX5.B,T=VX5.T;VX5.t=now;B.length=T.length=0;
+ for(const e of ENTS){if(e.dead||e.t!==1||!e.d.bld||e.sp||e.prog<1||e.d.wall||e.type==='fence'||e.type==='gate')continue;B.push(e)}
+ for(const o of VXA.seen)if(!o.dead&&vxa5Ti(o))T.push(o);if(T.length)S.tiT=now;
+ // the siege point: the titan nearest a building it can reach (swelling brutes by the base too)
+ let sg=null,bs=1e18;for(const o of T){const R=(o.type==='titan'?o.s.rng+o.r:70)+Q5.tiR;const b=vxaNear(B,o.x,o.y);if(!b)continue;const d=dd(o.x,o.y,b.x,b.y),l=R+b.r;if(d>l*l)continue;
+  const s=d-(o.type==='tswell'?1e5:0);if(s<bs){bs=s;sg=o}}
+ if(sg){S.sg={id:sg.id,x:sg.x|0,y:sg.y|0,t:now};S.sgT=now}else if(S.sg&&now-S.sgT>6)S.sg=null;
+ vxa5Mass(A,S,Q5);vxa5Rings(A,S,Q5)}
+// threat point (vxaThreat hook): the gun with the siege mass by it (vxa5Mass). Its weight is tiny: any attack on a post,
+// the zone or an engineer comes first, and it never calls off a push of its own. Only a mass the army can beat in the
+// open (VXQ5.chK): a siege masses out of the guns' reach, and an army that goes out to a stronger one is lost there;
+// that one is left to the guns, the strikes and the hunt.
+function vxa5Pts(A,P){const S=vxa5S(A),m=S.ms,Q5=vxaQ5();if(m&&G.t-m.t<4&&m.p>=Q5.sgP&&m.p*vxa4K(0)*Q5.chK<=(A.myP||0)){const b=vxaById(m.id);if(b)P.push([b.x,b.y,Q5.sg,.05,b])}}
+// the siege mass (every 2 s): the gun (or outpost by a post) with the most brood fighting value in sight within VXQ5.sg,
+// when that is a real army (VXQ5.sgP) or titans are there; stragglers and scouts are left to the guns
+function vxa5Mass(A,S,Q5){if(!Q5.sg||G.t-(S.mT||0)<2)return;S.mT=G.t;let best=null,bp=0,bq=0;const r2=Q5.sg*Q5.sg;
+ for(const b of VX5.B){const ty=b.type;if(ty==='hq')continue;if(ty!=='turret'&&ty!=='pylon'&&ty!=='watch'&&!(ty==='outpost'&&VXA.cps.some(c=>dd(c.x,c.y,b.x,b.y)<110*110)))continue;
+  let p=0,ti=0;for(const o of VXA.seen){if(o.dead||o.hid||o.sp||o.d.bld||dd(o.x,o.y,b.x,b.y)>r2)continue;if(vxa5Ti(o)){ti++;continue}if(o.s.noatk)continue;p+=VXPOW[o.type]||1}
+  if(!ti&&p<Q5.sgP)continue;const v=p+ti*6;if(v>bp){bp=v;best=b;bq=p}}
+ if(best){if(!S.ms||S.ms.id!==best.id)S.n.sgw++;S.ms={id:best.id,t:G.t,p:bq}}}
+// is a building being shelled (a ring in sight on it in the last 8 s)
+function vxa5Shelled(o){const t=VX5.sh.get(o.id);return t!==undefined&&G.t-t<8}
+// ---- the rings: step out, engineers come back after ----
+function vxa5Rings(A,S,Q5){const BB=G.brBomb,now=G.t;
+ if(BB&&BB.length)for(const b of BB){if(b.y>UGB||!fogSees(1,b.x,b.y))continue;
+  for(const o of VX5.B){const l=b.r+o.r;if(dd(o.x,o.y,b.x,b.y)<l*l)VX5.sh.set(o.id,now)}
+  if(VX5.bj.has(b))continue;VX5.bj.add(b);if(Math.random()>Q5.ring)continue;// seen in time?
+  const left=b.T-b.t;if(left<.25)continue;
+  for(const e of ENTS){if(e.dead||e.t!==1||e.d.bld||e.sp||e.hid||e.d.fly||e.z>3||e.type==='dropship'||e.type==='commander')continue;
+   const R=b.r+e.r+2;if(dd(e.x,e.y,b.x,b.y)>R*R||(e.dgT>now))continue;if(!vxaAct(A,.15))return;
+   let dx=e.x-b.x,dy=e.y-b.y,dl=Math.hypot(dx,dy);if(dl<1){const a=e.id*2.4;dx=Math.cos(a);dy=Math.sin(a);dl=1}
+   if(e.type==='engineer'&&e.site&&!e.site.dead){e.v5s=e.site.id;e.v5T=now;e.site=null}// the player's move order drops the job
+   e.dgT=now+left+.3;vxaMv1(e,clamp(b.x+dx/dl*(R+6),6,WW-6),clY(b.y+dy/dl*(R+6),6),'move');S.n.ring++}}
+ // engineers back to the job they left (the REPAIR / help-build order) once the bomb is down
+ if(A.c%2)return;for(const e of VXA.eng){if(!e.v5s||e.dgT>now)continue;const s=vxaById(e.v5s);e.v5s=0;if(!s||s.t!==1||(s.prog>=1&&s.hp>=s.mhp*.97))continue;
+  if(s.prog>=1&&vxa5Shelled(s))continue;if(!e.site&&vxaAct(A,.3)){e.site=s;e.ptx=NaN;S.n.back++}}}
+// ---- the hunt ----
+// the brood fighting value around x,y that would meet the army (titans count little: they cannot hurt troops)
+// in sight now, or remembered there from the last 30 s, whichever is more (a siege army waits just out of sight)
+function vxa5Escort(A,x,y,r){let p=0,m=0;const now=G.t,iv=A.iv;for(const o of VXA.seen){if(o.dead||o.hid||o.sp||dd(o.x,o.y,x,y)>r*r)continue;
+  if(vxa5Ti(o)){p+=1;continue}if(o.d.bld){if(o.type==='tower')p+=VXPOW.tower;continue}if(o.s.noatk)continue;p+=VXPOW[o.type]||1}
+ const R=r+30;for(const k in iv.u){const u=iv.u[k];if(now-u[3]>30||dd(u[1],u[2],x,y)>R*R)continue;m+=u[0]==='titan'||u[0]==='tswell'?1:VXPOW[u[0]]||1}
+ return Math.max(p,m)*vxa4K(0)}
+// army state hook: 'ti' while titans by its buildings are worth the fight
+function vxa5St(A,st,main,myP){const Q5=vxaQ5(),S=vxa5S(A),now=G.t;if(!Q5.ti)return st;
+ const sg=S.sg,t=sg?vxaById(sg.id):null;
+ if(st==='ti'){
+  if(!t||!vxa5Ti(t)||now-sg.t>6||main.length<3)return'hold';
+  const lc=vxaLocal(main),rk=Q5.tiK>1.3?.6:vxaQ().retK;// a careless commander gives up sooner
+  if((myP<A.p0*rk&&lc[1]>lc[0]*.8)||(myP<A.p0*(rk+.25)&&lc[1]>lc[0]*1.3))return'retreat';
+  return'ti'}
+ if(!t||(st!=='hold'&&st!=='def')||main.length<4||now<A.pCd)return st;
+ // seen long enough to answer (the same reaction time as any threat)
+ if(S.sg0!==sg.id){S.sg0=sg.id;S.sgT0=now}if(now-S.sgT0<vxaQ().react)return st;
+ // the brood around the titans, at least part of what it knows the hive has (VXQ5.estK): a siege army is mostly unseen
+ const esc=Math.max(vxa5Escort(A,t.x,t.y,85),(A.est||0)*Q5.estK);if(myP<6||myP<esc*Q5.tiK)return st;
+ A.p0=myP;S.n.hunt++;S.tid=t.id;return'ti'}
+// the hunt orders: the guns that reach a titan fire at the nearest one (swelling brutes first), the others attack-move there
+function vxa5Hunt(A,main,force){const S=vxa5S(A),sg=S.sg;if(!sg){A.st='hold';return}const now=G.t;
+ const T=VX5.T.filter(o=>!o.dead&&dd(o.x,o.y,sg.x,sg.y)<110*110);
+ const t0=vxaById(sg.id),tx=t0?t0.x:sg.x,ty=t0?t0.y:sg.y;
+ vxaGo(A,main.filter(e=>!(e.ord==='attack'&&e.tgt&&!e.tgt.dead&&vxa5Ti(e.tgt))),tx,ty,'amove',force);
+ if(!T.length)return;
+ for(const e of main){if(e.dead||e.s.noatk||(e.ord==='attack'&&e.tgt&&!e.tgt.dead&&vxa5Ti(e.tgt)))continue;let b=null,bs=1e18;
+  for(const o of T){if(!canHit(e,o))continue;const s=dd(e.x,e.y,o.x,o.y)-(o.type==='tswell'?900:0);if(s<bs){bs=s;b=o}}
+  if(!b)continue;const R=e.s.rng+e.r+b.r+40;if(dd(e.x,e.y,b.x,b.y)>R*R)continue;if(!vxaAct(A,.25))return;vxaAtk1(e,b)}}
+// ---- orbital strikes at titans ----
+// a swelling brute, a planted titan (standing still), a titan on the move (led): near its buildings or its army
+function vxa5StrikeT(A){const Q5=vxaQ5();if(!Q5.tiS||!VX5.T.length)return null;const c=vxaCen(VXA.main);let b=null,bs=-1;
+ for(const o of VX5.T){if(o.dead||o.y>UGB)continue;const near=vxaNear(VX5.B,o.x,o.y),nd=near?dd(near.x,near.y,o.x,o.y):1e9;if(nd>170*170&&!(c&&dd(c[0],c[1],o.x,o.y)<130*130))continue;
+  const v=Math.abs(o.vx||0)+Math.abs(o.vy||0),s=(o.type==='tswell'?3:v<2?2:1)+(nd<120*120?1:0)+(1-o.hp/o.mhp);if(s>bs){bs=s;b=o}}
+ if(!b)return null;return vxa5Lead(b.x,b.y,b.vx||0,b.vy||0,G.h.tech>=4?22:18)}
+// where to put the marker on a target moving at vx,vy: a little ahead (it lands 2.2 s later), never off the target
+function vxa5Lead(x,y,vx,vy,R){const Q5=vxaQ5(),v=Math.hypot(vx,vy);if(!Q5.lead||v<2)return[x,y];const L=Math.min(v*1.1,R*.4);vxa5S(G.vai).n.lead++;return[x+vx/v*L,y+vy/v*L]}
+// brood that see a strike marker step out of it, so a strike only catches what is too slow to walk out in the 2.2 s before
+// it lands: a skitter is out in under a second, a titan or a borer is not. How much it reckons with that: VXQ5.slow.
+// Weight 0.3..1.
+function vxa5Slow(o,R){const k=vxaQ5().slow;if(!k||!o.s||!(o.s.spd>0))return 1;const f=Math.min(1,(R+o.r)/o.s.spd/1.8);return 1-k*(1-Math.max(.3,f*f))}
+// ---- the sky: the ascension intel ----
+// VERTX is told when the hive starts to ascend its gene pool and its heart (07d brNote: INTEL: THE HIVE IS ASCENDING ...):
+// super broods come next. A commander who reads it (VXQ5.sky) heads for ship level V and fills the warhawk bay before they
+// are up (vxaEcon and vxaSpace read it like a sighting of super broods). It remembers the news (A.v5.skyT).
+function vxa5Sky(A){const S=vxa5S(A);if(S.skyT>0)return true;if(!vxaQ5().sky)return false;const p=typeof brPool==='function'?brPool():null,h=G.heart;
+ if(p&&!p.dead&&(p.bAsc||p.bAscT>0)||G.brHA||h&&!h.dead&&h.bAscT>0){S.skyT=G.t;return true}return false}
+// ---- watch towers against titans ----
+function vxa5WtX(A){const S=A.v5;return S&&S.tiT>0?vxaQ5().wtX:0}
+// a clearing for a tower beside the front post, toward the hive (a titan shelling the ring stands inside its reach)
+function vxa5TwSite(A){const c=VXA.front;if(!c||!vxa5WtX(A))return null;const d=vxaHiveDir(A,c.x,c.y),a0=Math.atan2(d[1],d[0]);let best=null,bs=-1e9;
+ for(const r of[112,124,136])for(let k=-4;k<=4;k++){const a=a0+k*.32,p=vxaZoneSpot(A,c.x+Math.cos(a)*r,c.y+Math.sin(a)*r);if(!p)continue;
+  const s=-Math.abs(k)*3-Math.abs(r-118)*.2+(Math.random()*2-1)*vxaQ().noise*8;if(s>bs){bs=s;best=p}}return best}
