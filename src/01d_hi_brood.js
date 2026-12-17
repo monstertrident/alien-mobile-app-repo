@@ -200,7 +200,7 @@ function hbFr(e,name,fr,t,mv){const s=SPR[name];if(!s||!s.hiF||!hiOn(s))return f
 // ---------- registry ----------
 const HB_NAMES=[];
 function hbDef(name,fn,nf){if(!SPR[name])return;if(defHi(name,(P,fr)=>{hbBeg(P);fn(P,fr);hbFin(P)},nf))HB_NAMES.push(name)}
-function hiBrood(){HB_NAMES.length=0;
+function hiBrood(){HB_NAMES.length=0;hbTitanPlain();
  hbDef('drone',(P,fr)=>hbDrone(P,fr,0),8);hbDef('drone_gorger',(P,fr)=>hbDrone(P,fr,1),8);hbDef('drone_mender',(P,fr)=>hbDrone(P,fr,2),8);
  hbDef('skitter',(P,fr)=>hbSkit(P,fr,0),8);hbDef('skitter_razor',(P,fr)=>hbSkit(P,fr,1),8);hbDef('skitter_bloat',(P,fr)=>hbSkit(P,fr,2),8);
  hbDef('spitter',(P,fr)=>hbSpit(P,fr,0),8);hbDef('spitter_lancer',(P,fr)=>hbSpit(P,fr,1),8);hbDef('spitter_mortar',(P,fr)=>hbSpit(P,fr,2),8);
@@ -212,6 +212,7 @@ function hiBrood(){HB_NAMES.length=0;
  hbDef('reaver',hbReaver,4);hbDef('lancer',(P,fr)=>hbLancer(P,fr,0),4);hbDef('lancer_charge',(P,fr)=>hbLancer(P,fr,1),2);
  hbDef('ultra',hbUltra,4);hbDef('ucocoon',hbUCocoon,2);hbDef('mound',hbMound,3);
  if(SPR.hiveling)hbDef('hiveling',hbHiv,8);if(SPR.gmound){hbDef('gmound',(P,fr)=>hbGMound(P,fr,0),4);hbDef('gmound_asc',(P,fr)=>hbGMound(P,fr,1),4)}
+ hbDef('titan',(P,fr)=>hbTitan(P,fr),8);hbDef('tswell',(P,fr)=>hbTitan(P,4,(fr+1)/4),4);
  hbDef('borer',(P,fr)=>hbBorer(P,fr,0),8);hbDef('borer_sapper',(P,fr)=>hbBorer(P,fr,1),8);hbDef('borer_tremor',(P,fr)=>hbBorer(P,fr,2),8);
 }
 
@@ -304,6 +305,49 @@ function hbBrute(P,fr,v){const z=hbPz(fr),b=hbBob(z)*1.4,ox=v===1?.5:0,oy=v===1?
  hbDLeg(P,[[8.2+ox,6.8+y0,fx,fy,0,1]],{ph:-1,br:0},K,{o:.1},0,0,[.72,.58,.42],HBR.bone[5]);
  hbDLeg(P,LG,z,K,{o:0},.8,.7,[.66,.45,.32],HBR.bone[4])}
 
+// ---------- BILE TITAN (v4.1): a brute swollen into living artillery: a great bile sac caged by black ribs on its back, three
+// vent tubes, a long crested skull, a barbed tail; frames 0-3 walk, 4/5 breathe, 6 planted (legs braced, the sac tight and
+// lit), 7 the lob (sac squeezed, vents spewing). SWELLING TITAN: the same beast rooted, the sac growing (sw 0..1 = frames) ----------
+const HBTI_T=['.....dGGGd.......','....dGaaaGd......','...dGaaAAaGd.....','..dGaAAaaaaGd.d.d','.dGaaaaaaaaGddpdP','.dGaaaaaaaaGpdpPq','..dGGaaaaGGpPPPPw',
+ '.dpPPPPPPPPPPPMMb','dpPPPPPPPPPPPPMh.','d.MMMMMMMMMMMMMh.','dmmmmmmmmmmmmmm..'],
+ HBTI_L=[['..mm...mm..mm....','.mm...mm..mm.....'],['...mm...mm..mm...','...mm....mm..mm..']],
+ HBTS_T=[['.................','.....dGGd........','....dGaaGd.......','...dGaAAaGd...d.d','..dGaaaaaaGd.dpdP','..dGaaaaaGGpdpPPq','...dGGGGGdpPPPPPw'],
+  ['.................','....dGGGd........','...dGaaaGd.......','...dGaAAaGd...d.d','..dGaaaaaaGd.dpdP','..dGaaaaaGGpdpPPq','...dGGGGGdpPPPPPw']];
+function hbTitanPlain(){if(!SPR.titan)defS('titan',OUT_A,[HBTI_T.concat(HBTI_L[0]),HBTI_T.concat(HBTI_L[1])]);
+ if(!SPR.tswell)defS('tswell',OUT_A,[HBTS_T[0].concat(HBTI_T.slice(7),HBTI_L[0]),HBTS_T[1].concat(HBTI_T.slice(7),HBTI_L[0])])}
+function hbTitan(P,fr,sw){const sv=sw!==undefined,pl=!sv&&fr>=6,fi=!sv&&fr===7,z=sv||pl?{ph:-1,br:sv?.5:0}:hbPz(fr),K=HBR.xk,M=HBR.xm,BO=HBR.xb;
+ const b=hbBob(z)*1.6+(pl?.35:0)+(sv?.25:0),y0=b,S=sv?.42+.5*sw:fi?.9:pl?1.06:1+z.br*.04,sp=pl?.7:0;
+ // far legs and the tail
+ hbDLeg(P,[[6.4,10.6,5.4-sp*.5,14,0]],z,K,{o:-1.1},.9,.8,[.82,.56,.4],HBR.bone[3]);
+ hbTail(P,[3.9,10.0+y0],[2.0,10.2+y0],[.9,12.0+y0],[1.9,13.6],1.0,.28,K,{o:-.15},HBR.bone,.8);
+ hbDLeg(P,[[12.8,10.0,14.2+sp,14,.5,1]],z,K,{o:-1.1},.8,.7,[.78,.6,.46],HBR.bone[3]);
+ // the hulking body: haunches, then the shoulders
+ hbEl(P,6.2,10.4+y0,3.7,2.5,K,{bx:[-.45,-.05,.35],bk:.35,sg:.6,o:.35,gc:HBG,sp:1});
+ hbEl(P,10.6,9.8+y0,4.2,3.0*(1+z.br*.025),K,{bx:[-.5,-.15,.2,.55],bk:.4,sg:.6,o:.55,gc:HBG,sp:1,pit:.2});
+ // the bile sac: acid light caged by black ribs, lumps of biomass glowing inside
+ const cx=7.4,cy=5.9+y0+(1-S)*2.2,rx=5.0*S,ry=4.0*S;
+ hbEl(P,cx,cy,rx,ry,HBR.acid,{sp:1,gc:1.15,o:fi?.6:pl?.2:-.35,tx:.7,pit:.15,f:(v2,nx,ny,x,y)=>v2+(hsh(x>>1,y>>1)>.92?1.1:0)+ny*.35+(pl?(1-Math.hypot(nx,ny))*.9:0)});
+ for(let i=0;i<3;i++){const t=i/2,x=cx-rx*.62+t*rx*1.24,top=cy-ry*Math.sqrt(Math.max(0,1-Math.pow((x-cx)/rx,2)))-.1;
+  hbCv(P,x-.5,cy+ry*.82,x-1.1-S*.4,cy-ry*.2,x+.3,top,.4*S+.14,.22,K,{o:.7,sp:1,gc:HBG,ct:.9},7)}
+ hbGl(P,cx-rx*.45,cy-ry*.6,HBR.acid[7]);hbGl(P,cx+rx*.2,cy-ry*.3,HBR.acid[6]);hbLt(cx,cy,rx*1.15,HBR.acid[5],fi?.6:pl?.45:.3);
+ if(sv){// the membrane still stretching: veins and a dim skin over the young sac
+  hbLn(P,cx-rx*.7,cy+ry*.2,cx-rx*.1,cy-ry*.7,HBR.acid[2]);hbLn(P,cx+rx*.1,cy+ry*.5,cx+rx*.6,cy-ry*.4,HBR.acid[2])}
+ // the vent tubes on the sac's front shoulder, lit at the mouth
+ const V=[[cx+rx*.62,cy-ry*.35,-1.2,2.0*S+.4,.46],[cx+rx*.85,cy+ry*.15,-.85,1.7*S+.3,.4],[cx+rx*.25,cy-ry*.75,-1.55,1.7*S+.3,.38]];
+ for(const v of V){hbPipe(P,v[0],v[1],v[2],v[3],v[4],K,{o:1});const ex=v[0]+Math.cos(v[2])*v[3],ey=v[1]+Math.sin(v[2])*v[3];hbLt(ex,ey,fi?2.4:1.1,HBR.acid[fi?6:5],fi?.8:pl?.5:.3)}
+ if(fi){const v=V[0],ex=v[0]+Math.cos(v[2])*v[3],ey=v[1]+Math.sin(v[2])*v[3];hbEl(P,ex+.5,ey-1.1,1.0,.95,HBR.acid,{o:2.2,sp:1,rim:0});hbGl(P,ex+.2,ey-1.5,HBR.acid[7]);hbLt(ex+.5,ey-1.1,3.2,HBR.acid[6],.8)}
+ // dorsal spines along the spine below the sac
+ for(let i=0;i<3;i++)hbCv(P,4.2+i*1.7,8.6+y0,3.8+i*1.7,7.7+y0,3.0+i*1.7,7.4+y0,.3,.05,BO,{o:.9,sp:1,ct:.6},4);
+ // the neck and the long crested skull, the jaws under its brow
+ const at=fi?1:0,hx=16.6+at*.3,hy=9.4+y0-at*.5;
+ hbCp(P,12.8,9.0+y0,hx-1.4,hy+.35,1.3,1.0,K,{o:-.1,gc:HBG});
+ hbDome(P,hx,hy,hx-5.2,hy-3.4,.85,1.15,.42,K,{o:1,ct:1.4});
+ hbCv(P,hx-.6,hy-1.0,hx-2.8,hy-2.7,hx-5.5,hy-3.5,.24,.16,BO,{o:.8,ct:0},6);
+ hbMaw(P,hx+.85,hy+.65,1.9,1.4,fi?1:pl?.55:z.br*.35,at,1,K,HBR.acid[6]);hbSns(P,hx-.4,hy+.05,1.2,HBR.acid[5]);hbLt(hx+.5,hy+.8,1.3+at,HBR.acid[5],.45+at*.3);
+ // near legs: the knuckled arm braced forward when planted, the hind leg dug in
+ const lift=z.ph>=0?.6*Math.max(0,-Math.sin(TAU*(z.ph+.5))):0,swg=z.ph>=0?.55*Math.cos(TAU*(z.ph+.5)):0;
+ hbDLeg(P,[[12.2,9.9+y0,14.6+swg+sp*1.1,14-lift*.6,0,1]],{ph:-1,br:0},K,{o:.1},0,0,[.82,.64,.46],HBR.bone[5]);
+ hbDLeg(P,[[5.6,10.8,4.6-sp*.8,14,0]],z,K,{o:0},.9,.8,[.86,.58,.42],HBR.bone[4])}
 // ---------- BORER: an armoured dome on many short legs with a spinning bone drill; SAPPER acid sac; TREMOR quake horns ----------
 function hbBorer(P,fr,v){const z=hbPz(fr),b=hbBob(z)*.6,y0=b,M=HBR.xm,K=HBR.xk,at=z.atk?1:0;
  const LG=[[2.6,7.4,1.9,8.9,-.5,.5],[4.4,7.6,4.2,8.9,-.2,0],[6.2,7.6,6.4,8.9,.2,.5],[8.0,7.4,8.8,8.9,.5,0]];
