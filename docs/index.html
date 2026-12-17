@@ -10069,7 +10069,8 @@ const vn=Math.abs(vv-.5);if(vn<vw){c=vn<vw*.35?V2:V1}
 const o=(Y*w+X)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
 for(let k=0;k<70;k++){const X=R()*w,t=Math.pow(R(),.8),Y=hz+t*(h-hz),r=(.5+t*1.6)*q;U.ell(X,Y,r*1.2,r,uiC('#7a2a72'));U.ell(X-r*.2,Y-r*.25,r*.55,r*.45,uiC('#b8337f'));U.px(X-r*.35,Y-r*.4,uiC('#ff9ad5'))}
 const EP=['#3a2c24','#5a4a38','#8a7858','#b8a578','#d8c9a0','#f4ead0'].map(uiC),EV=uiC('#6b2a5e');
-for(let k=0;k<14;k++){const exU=R()*W,eyU=hzU+4+R()*(H-hzU-10),t=clamp((eyU-hzU)/(H-hzU),0,1),sc=1+t*1.7,ex=exU*q,ey=eyU*q,rx=1.35*sc*q,ry=1.9*sc*q;
+for(let k=0;k<14;k++){let exU=R()*W,eyU=hzU+4+R()*(H-hzU-10);for(let tr=0;tr<8&&Math.abs(exU-W/2)<78&&eyU>H-32;tr++){exU=R()*W;eyU=hzU+4+R()*(H-hzU-10)}// keep the footer text clear
+const t=clamp((eyU-hzU)/(H-hzU),0,1),sc=1+t*1.7,ex=exU*q,ey=eyU*q,rx=1.35*sc*q,ry=1.9*sc*q;
 U.ell(ex+rx*.3,ey+ry*.92,rx*1.25,ry*.32,uiC('#0c0310'),.65);
 U.ell(ex,ey,rx,ry,(nx,ny,d)=>{const nz=Math.sqrt(Math.max(0,1-d)),lam=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);return uiRamp(EP,.12+lam*.9,Math.round(ex+nx*rx),Math.round(ey+ny*ry))});
 for(let v=0;v<2;v++){const ox=(v?.45:-.5)*rx;for(let j=-ry*.3;j<ry*.75;j++)U.px(ex+ox+Math.sin(j/(q*1.3)+v)*q*.4,ey+j,EV,.55)}
@@ -10309,14 +10310,15 @@ panel(x,y,w,h,UIC.pn,c.danger?UIC.dn:UIC.bd2);txt(c.a,W>>1,y+6,c.danger?UIC.dn:U
 const bw=(w-14)>>1,by=y+h-bH()-4;button(x+4,by,bw,bH(),c.yl,'cyes',0,c.danger?16:32);button(x+w-4-bw,by,bw,bH(),'NO','cno',0,0)}
 function firstEmptySlot(){for(let i=1;i<=3;i++)if(!sGet(SLOTK[i]))return i;return 1}
 function drawTitleScreens(dt){if(CMPSCR[SCR]){cmpScreen(SCR,dt);return}if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;default:scrMain()}}
+function txtParts(P,cx,y){const s=P.map(p=>p[0]).join('');let x=Math.round(cx-Math.floor(tw(s)/2));txt0(s,x,Math.round(y)+1,UIC.sh,1);for(const p of P){txt0(p[0],x,Math.round(y),p[1],1);x+=p[0].length*4}}
 function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+7;
-txt('YOU ARE THE MONSTER',W>>1,y,'#ff5fae',1,1,UIC.sh);y+=8;txt('RAISE THE BROOD. DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
+txtParts([['HUMAN','#4fe3ff'],[' OR ',UIC.dim],['MONSTER','#ff5fae'],['?',UIC.dim]],W>>1,y);y+=8;txt('PURGE THE HIVE OR DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
 y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
 if(m&&!m.bad&&!m.old)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
 y=mbtn(y,'NEW GAME','new',0,m&&!m.bad&&!m.old?0:32,'A NEW UNIVERSE: VERTX OR THE BROOD',UIC.dim);
 y=mbtn(y,'LOAD GAME','load',0,0,'3 UNIVERSE SLOTS',UIC.dim);
 const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);ulTitleBtn(y+bH());
-const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
+const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);const sl=storageLabel(),vl='V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',fw=Math.max(tw(sl),tw(vl))+10;ctx.fillStyle='rgba(8,2,14,.55)';ctx.fillRect((W-fw)>>1,fy-3,fw,17);txt(sl,W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt(vl,W>>1,fy+8,'#8f7fb0',1,1,UIC.sh)}
 function scrNew(){const hm=UI.newMode!=='brood',two=L.land&&W-SAFE.l-SAFE.r>=400,g=3;let y=L.top+10;y=hTitle('NEW UNIVERSE',y);const y0=y;
 const w=two?Math.min(210,(W-SAFE.l-SAFE.r-30)>>1):mW(),x=two?((W-w*2-14)>>1)+((SAFE.l-SAFE.r)>>1):mX();
 txt('PLAY AS',x,y+2,UIC.dim);y+=10;{const b2=(w-g)>>1;button(x,y,b2,bH()+4,'VERTX','nmode','human',hm?4:0,'THE CONSORTIUM',hm?'#4fe3ff':UIC.dim);button(x+b2+g,y,b2,bH()+4,'THE BROOD','nmode','brood',hm?0:4,'ALIEN QUEEN',hm?UIC.dim:'#ff8fd0')}y+=bH()+10;

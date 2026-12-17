@@ -27,14 +27,15 @@ function drawConfirm(){const c=UI.conf;dimBg(.75);const w=mW(),x=mX(),lines=wrap
 function firstEmptySlot(){for(let i=1;i<=3;i++)if(!sGet(SLOTK[i]))return i;return 1}
 // ---------- title ----------
 function drawTitleScreens(dt){if(CMPSCR[SCR]){cmpScreen(SCR,dt);return}if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;default:scrMain()}}
+function txtParts(P,cx,y){const s=P.map(p=>p[0]).join('');let x=Math.round(cx-Math.floor(tw(s)/2));txt0(s,x,Math.round(y)+1,UIC.sh,1);for(const p of P){txt0(p[0],x,Math.round(y),p[1],1);x+=p[0].length*4}}
 function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+7;
- txt('YOU ARE THE MONSTER',W>>1,y,'#ff5fae',1,1,UIC.sh);y+=8;txt('RAISE THE BROOD. DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
+ txtParts([['HUMAN','#4fe3ff'],[' OR ',UIC.dim],['MONSTER','#ff5fae'],['?',UIC.dim]],W>>1,y);y+=8;txt('PURGE THE HIVE OR DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
  y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
  if(m&&!m.bad&&!m.old)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
  y=mbtn(y,'NEW GAME','new',0,m&&!m.bad&&!m.old?0:32,'A NEW UNIVERSE: VERTX OR THE BROOD',UIC.dim);
  y=mbtn(y,'LOAD GAME','load',0,0,'3 UNIVERSE SLOTS',UIC.dim);
  const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);ulTitleBtn(y+bH());
- const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);txt(storageLabel(),W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt('V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',W>>1,fy+8,UIC.dk,1,1)}
+ const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);const sl=storageLabel(),vl='V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',fw=Math.max(tw(sl),tw(vl))+10;ctx.fillStyle='rgba(8,2,14,.55)';ctx.fillRect((W-fw)>>1,fy-3,fw,17);txt(sl,W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt(vl,W>>1,fy+8,'#8f7fb0',1,1,UIC.sh)}
 // VERTX is the first choice (left, and picked unless the brood was chosen); both sides offer the guide for the first battle
 function scrNew(){const hm=UI.newMode!=='brood',two=L.land&&W-SAFE.l-SAFE.r>=400,g=3;let y=L.top+10;y=hTitle('NEW UNIVERSE',y);const y0=y;
  // landscape: two columns (side, difficulty and story left; tutorial, slot and BEGIN right) so BEGIN stays on screen

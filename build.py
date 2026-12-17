@@ -79,7 +79,7 @@ def build_web(html):
     src = Image.open(os.path.join(ROOT, 'xenobrood-icon.png')).convert('RGB')
     for n in (180, 192, 512):
         src.resize((n, n), Image.LANCZOS).save(os.path.join(out, 'icon-%d.png' % n))
-    man = {'name': 'XENOBROOD', 'short_name': 'XENOBROOD', 'description': 'You are the alien queen. Raise the brood, devour the invaders.',
+    man = {'name': 'XENOBROOD', 'short_name': 'XENOBROOD', 'description': 'Human or monster? Lead the VERTX purge or raise the alien brood and devour the invaders.',
            'start_url': './', 'scope': './', 'display': 'fullscreen', 'orientation': 'any',
            'background_color': '#07030b', 'theme_color': '#07030b',
            'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},

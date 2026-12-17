@@ -98,7 +98,8 @@ function uiTitleBg(W,H,q){const w=W*q,h=H*q,U=new UB(w,h),D=U.d,R=mulberry32(99)
  for(let k=0;k<70;k++){const X=R()*w,t=Math.pow(R(),.8),Y=hz+t*(h-hz),r=(.5+t*1.6)*q;U.ell(X,Y,r*1.2,r,uiC('#7a2a72'));U.ell(X-r*.2,Y-r*.25,r*.55,r*.45,uiC('#b8337f'));U.px(X-r*.35,Y-r*.4,uiC('#ff9ad5'))}
  // ---- eggs: leathery, shaded, veined, a green slit; bigger toward the viewer ----
  const EP=['#3a2c24','#5a4a38','#8a7858','#b8a578','#d8c9a0','#f4ead0'].map(uiC),EV=uiC('#6b2a5e');
- for(let k=0;k<14;k++){const exU=R()*W,eyU=hzU+4+R()*(H-hzU-10),t=clamp((eyU-hzU)/(H-hzU),0,1),sc=1+t*1.7,ex=exU*q,ey=eyU*q,rx=1.35*sc*q,ry=1.9*sc*q;
+ for(let k=0;k<14;k++){let exU=R()*W,eyU=hzU+4+R()*(H-hzU-10);for(let tr=0;tr<8&&Math.abs(exU-W/2)<78&&eyU>H-32;tr++){exU=R()*W;eyU=hzU+4+R()*(H-hzU-10)}// keep the footer text clear
+  const t=clamp((eyU-hzU)/(H-hzU),0,1),sc=1+t*1.7,ex=exU*q,ey=eyU*q,rx=1.35*sc*q,ry=1.9*sc*q;
   U.ell(ex+rx*.3,ey+ry*.92,rx*1.25,ry*.32,uiC('#0c0310'),.65);
   U.ell(ex,ey,rx,ry,(nx,ny,d)=>{const nz=Math.sqrt(Math.max(0,1-d)),lam=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);return uiRamp(EP,.12+lam*.9,Math.round(ex+nx*rx),Math.round(ey+ny*ry))});
   for(let v=0;v<2;v++){const ox=(v?.45:-.5)*rx;for(let j=-ry*.3;j<ry*.75;j++)U.px(ex+ox+Math.sin(j/(q*1.3)+v)*q*.4,ey+j,EV,.55)}

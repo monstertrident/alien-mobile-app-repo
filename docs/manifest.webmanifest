@@ -1,7 +1,7 @@
 {
   "name": "XENOBROOD",
   "short_name": "XENOBROOD",
-  "description": "You are the alien queen. Raise the brood, devour the invaders.",
+  "description": "Human or monster? Lead the VERTX purge or raise the alien brood and devour the invaders.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
