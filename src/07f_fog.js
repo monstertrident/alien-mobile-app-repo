@@ -46,6 +46,7 @@ function fogUpd(){const n=FOG.w*FOG.h,now=G.t,L=FOG.lin,V0=FOG.v[0],V1=FOG.v[1];
  const idm=FOG.idm;idm.clear();
  for(const e of ENTS){if(e.dead)continue;idm.set(e.id,e);if(e.sp||e.asc||e.hid||e.gone||(e.t!==0&&e.t!==1))continue;const s=fogSight(e);if(s>0)fogStamp(e.t?V1:V0,e.x,e.y,s,e.type==='raider'?L:null,now+FOGLIN)}
  for(let i=0;i<n;i++)if(L[i]>now)V1[i]=1;
+ if(typeof watchFog==='function')watchFog(V1,now);// watch tower searchlights (07j)
  for(let i=FOG.tmp.length-1;i>=0;i--){const r=FOG.tmp[i];if(r.u<now){FOG.tmp.splice(i,1);continue}fogStamp(FOG.v[r.t],r.x,r.y,r.r)}
  for(let t=0;t<2;t++){const V=FOG.v[t],X=FOG.ex[t];for(let i=0;i<n;i++)if(V[i])X[i]=1}
  // VERTX finds the hive heart (the VERTX player gets told once)

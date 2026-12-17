@@ -76,13 +76,15 @@ const CTREE={0:[
  {k:'bays',t:2,nm:'DROP BAYS',ds:'+1 DROPSHIP IN THE AIR AT ONCE',mx:2,ai:2,sp:'dropship'},
  {k:'survey',t:2,nm:'SURVEY CORPS',ds:'+20% SETTLE RESOURCES',mx:2,ai:2,sp:'engineer'},
  {k:'turret',t:2,a:1,nm:'TURRET SCHEMATICS II',ds:'UNLOCKS TURRET MK III IN BATTLE',mx:1,ai:2,sp:'turret'},
+ {k:'fwdop',t:2,nm:'FORWARD OUTPOSTS',ds:'OUTPOSTS GO UP ON ANY CLEARED GROUND',mx:1,ai:1,sp:'outpost'},
  {k:'fleet',t:3,nm:'RESERVE FLEET',ds:'+1 MOTHERSHIP FOR THE WAR',mx:1,ai:4,sp:'#fleet'},
  {k:'blacks',t:3,nm:'BLACK SITES',ds:'+1 BLACK WORLD LIMIT',mx:2,ai:2,sp:'#black'},
- {k:'succ',t:3,nm:'SUCCESSION',ds:'IF THE COMMANDER DIES, CROWN ANOTHER BLACK WORLD',mx:1,ai:2,sp:'#skull'}]};
+ {k:'succ',t:3,nm:'SUCCESSION',ds:'IF THE COMMANDER DIES, CROWN ANOTHER BLACK WORLD',mx:1,ai:2,sp:'#skull'},
+ {k:'watch',t:3,nm:'WATCH NETWORK',ds:'+1 WATCH TOWER MK II IN BATTLE',mx:1,ai:1,sp:'watch'}]};
 const CMP_NP=[[5,12],[8,20],[12,30],[12,30]],CMP_LK=['rock','ice','jungle','desert','ash','ocean'];
 const CMP_PR={small:4,medium:5,big:7};
 // rough fighting value of a unit (AI carry choice)
-const CMP_VAL={drone:.5,skitter:1,spitter:2,brute:4,borer:3,reaver:3,lancer:4,larva:.3,marine:1,raider:1,medic:1.5,engineer:.8,flamer:2,sniper:2,arc:2,mech:6,gunship:5};
+const CMP_VAL={drone:.5,skitter:1,spitter:2,brute:4,borer:3,reaver:3,lancer:4,larva:.3,marine:1,raider:1,medic:1.5,engineer:.8,flamer:2,sniper:2,arc:2,mech:6,gunship:5,jeep:1.5};
 // never stored in a planet base or carried to another world (they come with every battle, or are one-offs)
 const CMP_NOBASE={larva:1,queen:1,royal:1,egg:1,cocoon:1,ucocoon:1,ultra:1,dropship:1,probe:1,mother:1,aegis:1,warhawk:1,hiveling:1,empress:2,commander:2,citadel:2};
 // AI turn pacing (s): thinking, then showing its choice on the map
