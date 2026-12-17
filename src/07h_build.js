@@ -20,9 +20,9 @@
 //   vxCPUpOK(e)->''|reason  vxCPUpgrade(e)->bool   CP MK II: ship level IV, 250 CR, 25 s. Range x1.25, health x1.5,
 //                                 twin gun (damage x1.75, faster, longer range), more sight, new look.
 //   bldTurretUpOK(e)->''|reason  bldTurretUp(e)->bool  the next level of a VERTX turret or a brood spore tower:
-//                                 TURRET MK II (perk G.perks[1].turret>=1, 80 CR, 12 s), MK III (perk >=2, ship level III,
-//                                 140 CR, 16 s); SPORE TOWER II (perk G.perks[0].tower>=1, 70 BIO, 10 s), III (perk >=2,
-//                                 queen level 4, 120 BIO, 14 s). Without the perk the button is hidden.
+//                                 TURRET MK II (perk G.perks[1].turret>=1, 65 CR, 12 s), MK III (perk >=2, ship level III,
+//                                 120 CR, 16 s); SPORE TOWER II (perk G.perks[0].tower>=1, 70 BIO, 10 s), III (perk >=2,
+//                                 queen level 4, 95 BIO, 14 s). Without the perk the button is hidden.
 //   bldUpOK(e) / bldUp(e)         any of the above (dispatch by type).  bldLevel(e)->1..3  bldUpNext(e)->level|0
 // Entity fields (saved): lvl (structure level, absent = 1), bu (level being refitted), buT/buM (refit time left/total),
 //   buC (price of the refit in progress), upc (price of the finished upgrades), paid (optional, what the site cost).
@@ -32,8 +32,8 @@
 const BLDC={sell:.5,site:.75,lock:2.5,arm:3,
  cp:{cost:250,t:25,tech:4,rm:1.25,hm:1.5,dm:1.75,cd:.75,rng:10,ar:1,sight:14},
  // turret / tower levels: [cost, refit s, needed perk level, needed ship level (VERTX) / queen level (brood)] + stat changes
- tur:[null,null,{cost:80,t:12,pk:1,req:1,dm:1.45,hm:1.4,rng:4,ar:0,cd:1},{cost:140,t:16,pk:2,req:3,dm:1.9,hm:2,rng:8,ar:1,cd:.9}],
- tow:[null,null,{cost:70,t:10,pk:1,req:1,dm:1.55,hm:1.5,rng:6,ar:0,cd:.9},{cost:120,t:14,pk:2,req:4,dm:2.2,hm:2,rng:10,ar:1,cd:.8}]};
+ tur:[null,null,{cost:65,t:12,pk:1,req:1,dm:1.45,hm:1.4,rng:4,ar:0,cd:1},{cost:120,t:16,pk:2,req:3,dm:1.9,hm:2,rng:8,ar:1,cd:.9}],
+ tow:[null,null,{cost:70,t:10,pk:1,req:1,dm:1.55,hm:1.5,rng:6,ar:0,cd:.9},{cost:95,t:14,pk:2,req:4,dm:2.2,hm:2,rng:10,ar:1,cd:.8}]};
 const BLDNOSELL={heart:1,queen:1,empress:1,citadel:1,mother:1,aegis:1};
 const BLDNM={hq:['','COMMAND POST','CP MK II'],turret:['','AUTOTURRET','TURRET MK II','TURRET MK III'],tower:['','SPORE TOWER','SPORE TOWER II','SPORE TOWER III']};
 
