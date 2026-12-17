@@ -541,12 +541,11 @@ function terSfx(name,wx,wy){try{if(G&&(G.pre||G.bot))return;if(!AU.ok||auLv('sfx
  case'sprout':osc('triangle',400,900,t,.16,.05*v);osc('sine',800,1200,t+.08,.12,.04*v);break}}catch(e){}}
 
 // ---- player UI ----
-// actions, keys and hints are added once (the registries live in later files)
+// actions and hints are added once (the registries live in later files); the keys (OVERGROW, DEMOLISH) are in 09f_keys
 function terReg(){if(TER.reg)return;TER.reg=1;
  ACTS.tovg=function(){if(!G||G.pt!==0)return false;terAim('tovg');return true};
  ACTS.tdem=function(){if(!G||G.pt!==1)return false;terAim('tdem');return true};
  ACTS.tnop=function(){return true};
- if(!BKEYS.KeyO)BKEYS.KeyO='tovg';if(!HKEYS.KeyD)HKEYS.KeyD='tdem';
  try{HINTS.push('DRONES CAN OVERGROW ROCKS AND TREES INTO HIVE BLISTERS: THE BROOD WALKS OVER THEM, SKITTERS WAIT INSIDE.');if(typeof HHINTS!=='undefined')HHINTS.push('ENGINEERS CAN BLOW UP ROCKS, TREES, BLISTERS AND FUNGUS (DEMOL). BLISTERS HIDE SKITTERS.')}catch(e){}}
 function terAim(m){const t=m==='tovg'?0:1;if(UI.menu===m){UI.menu='';sfx('ui2');return}
  if(!terWorkers(SEL,t).length){toast(t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST',UIC.wa);sfx('err');return}

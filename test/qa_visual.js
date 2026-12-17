@@ -94,7 +94,12 @@ const FONT = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ.,:!?-+/%()\"<>=#*_[]^{}|~";
     const ulN = await R(() => UL_LOG.length);
     for (let i = 0; i < ulN; i++) { await R(i => { UL.pg = i; UI.sy = 0 }, i); await shot('ulog_auto_p' + i) }
     await R(() => { ulClose(); UL.pg = 0 }); await shot('title');
-    await act('opts'); await shot('options'); await act('back');
+    await act('opts'); await shot('options');
+    // KEYBINDS (v4.1): every tab, waiting for a key, a swap message, a changed key (gold cap)
+    await act('kbopen'); for (let t = 0; t < 3; t++) { await R(t => { KBS.tab = t; KBS.cur = -1; UI.sy = 0 }, t); await shot('keys_tab' + t) }
+    await R(() => { KBS.tab = 1; KBS.wait = 'ship'; UI.sy = 0 }); await shot('keys_wait', { noBottom: 1 });
+    await R(() => { KBS.wait = ''; kbBind('ship', 'KeyE'); kbMsg('SHIP NOW ON E. SWAPPED: ENGINEERS NOW ON T', UIC.wa) }); await shot('keys_swap', { noBottom: 1 });
+    await R(() => { kbReset(); KBS.msgT = 0 }); await act('back'); await act('back');
     await act('new'); await R(() => { UI.newMode = 'vertx' }); await shot('new_vertx');
     await R(() => { UI.newMode = 'brood' }); await shot('new_brood'); await act('back');
     await act('load'); await shot('load_empty'); await act('back');
@@ -127,7 +132,7 @@ const FONT = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ.,:!?-+/%()\"<>=#*_[]^{}|~";
     await R(() => { selectOnly([]); zoomStep(1); zoomStep(1) }); await p.waitForTimeout(500); await shot('vx_zoom', { ms: 400 });
     await R(() => { zoomReset() });
     await act('ship'); await shot('vx_ship'); await R(() => { UI.shipTab = 'tech' }); await shot('vx_ship_tech'); await R(() => { UI.shipTab = 'fleet' }); await shot('vx_ship_fleet'); await act('back');
-    await act('menu'); await shot('vx_pause'); await act('resume');
+    await act('menu'); await shot('vx_pause'); await act('kbopen'); await shot('vx_keys', { noBottom: 1 }); await act('back'); await act('resume');
     await R(() => { SCR = 'sky' }); await shot('vx_sky'); await R(() => { SCR = '' });
     await R(() => { selectOnly([]); zoomReset(); UI.toasts.length = 0 });
 

@@ -202,10 +202,9 @@ function elCmdAI(m,Q){let th=null,ts=1e18;for(const o of ENTS){if(o.dead||o.t!==
  if(m.ord==='amove'||m.ord==='attack'){m.ord='hold';m.tgt=null}
  if(!th&&home&&m.ord!=='move'&&dd(m.x,m.y,home[0],home[1])>36*36){m.ord='move';m.tx=home[0];m.ty=home[1];m.gx=home[0];m.gy=home[1];m.ptx=NaN}}
 
-// ---------------- UI: DOMINION button (+ key G, controller RS) ----------------
+// ---------------- UI: DOMINION button (+ key G unless rebound in 09f_keys, controller RS) ----------------
 function elReg(){if(EL.reg||typeof ACTS==='undefined')return;EL.reg=1;
- ACTS.dominion=()=>{if(!G||MODE!=='game'||G.pt||!G.el||!eliteEmpress())return false;const w=eliteDominionWhy();if(w){toast(w,UIC.wa);sfx('err');return}eliteDominion()};
- if(typeof BKEYS!=='undefined'&&!BKEYS.KeyG)BKEYS.KeyG='dominion'}
+ ACTS.dominion=()=>{if(!G||MODE!=='game'||G.pt||!G.el||!eliteEmpress())return false;const w=eliteDominionWhy();if(w){toast(w,UIC.wa);sfx('err');return}eliteDominion()}}
 function elPanel(lists,hm){if(hm||!G.el||!EL.emp)return;elReg();const r2=lists[1];if(UI.place||UI.rally||UI.menu||!r2||r2.length>=7)return;const sk=selKind();if(sk==='larva'||sk==='drone'||sk==='bld')return;
  const cd=G.el.dcd,T=cd>0?null:eliteDominionTargets(),b=['DOMIN','dominion',0,cd>0?1:T.n?4:0,cd>0?Math.ceil(cd)+'S':T.n?T.n+' NEAR':'READY',cd>0?UIC.dim:T.n?'#ff5fae':UIC.mg,cd/ELC.domCd];
  let i=r2.findIndex(x=>x&&x[1]==='scream');i=i<0?r2.length:i+1;r2.splice(i,0,b)}

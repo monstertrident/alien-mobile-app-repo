@@ -18,7 +18,8 @@ window.__xbBridge={
 function storageLabel(){return NATIVE?'SAVES: IPHONE FILES (SCRIPTABLE)':LS_OK?'SAVES: THIS BROWSER':'SAVES: THIS SESSION ONLY - USE EXPORT'}
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:''};
+// kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 

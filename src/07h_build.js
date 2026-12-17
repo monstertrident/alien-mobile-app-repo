@@ -228,7 +228,7 @@ function bldSellAct(src,lng){const l=bldSelList();if(!l.length){toast('SELECT ON
  if(lng||bldArmed(l)){UI.bsA=null;let got=0,n=0;const nm=ok[0].d.nm;for(const e of ok){const r=bldSell(e);if(r){got+=r;n++}}
   if(n>1)toast('SOLD '+n+' STRUCTURES +'+got+(G.pt?' CREDITS':' BIOMASS'),G.pt?UIC.cy:UIC.ac);else if(!n){sfx('err');return}sfx('ui2');return}
  UI.bsA={t:NOW,k:bldKey(l)};const what=ok.length>1?ok.length+' STRUCTURES':ok[0].d.nm,cur=G.pt?' CREDITS':' BIOMASS';
- toast((src==='key'?'PRESS DELETE AGAIN':src==='pad'?'PRESS LT+X AGAIN':'TAP SURE?')+' TO SELL '+what+' FOR '+v+cur,UIC.wa);sfx('warn')}
+ toast((src==='key'?'PRESS '+kbPressed('sell')+' AGAIN':src==='pad'?'PRESS LT+X AGAIN':'TAP SURE?')+' TO SELL '+what+' FOR '+v+cur,UIC.wa);sfx('warn')}
 function bldUpAct(){const l=bldSelList().filter(e=>bldUpNext(e)&&bldUpShown(e));if(!l.length){toast('SELECT A COMMAND POST, TURRET OR SPORE TOWER TO UPGRADE',UIC.wa);sfx('err');return}
  const e=l.find(o=>!bldUpOK(o))||l[0],w=bldUpOK(e);if(w){toast(w,UIC.wa);sfx('err');return}
  const n=bldUpNext(e),L=bldLv(e.type,n);bldUp(e);toast((e.t?'REFITTING TO ':'EVOLVING TO ')+BLDNM[e.type][n]+' - '+L.t+'S',e.t?UIC.cy:UIC.ac)}
@@ -240,7 +240,7 @@ function bldPadSell(){if(!bldSelList().length)return false;doAct('bsell','pad');
 let BLDREG=0;
 function bldReg(){if(BLDREG||typeof ACTS==='undefined')return;BLDREG=1;const inG=()=>G&&MODE==='game';
  ACTS.bsell=(arg,lng)=>{if(!inG())return false;bldSellAct(arg,lng)};
- // key Y upgrades the selected structure; with none selected it calls reinforcements (07u rfcall) in the campaign
+ // UPGRADE / REINFORCE (key Y unless rebound, 09f_keys) upgrades the selected structure; with none selected it calls
+ // reinforcements (07u rfcall) in the campaign. SELL is key BACKSPACE (the Mac DELETE key) or DELETE, press twice
  ACTS.bup=()=>{if(!inG())return false;if(G.cmp&&!bldSelList().some(bldUpShown)){doAct('rfcall');return}bldUpAct()};
- ACTS.bfix=()=>{if(!inG()||!G.pt)return false;bldFixAct()};
- for(const M of[HKEYS,BKEYS]){M.Delete='bsell:key';M.Backspace='bsell:key';if(!M.KeyY||M.KeyY==='rfcall')M.KeyY='bup'}}
+ ACTS.bfix=()=>{if(!inG()||!G.pt)return false;bldFixAct()}}

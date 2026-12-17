@@ -46,18 +46,31 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   await R(() => { OPT.seenV = UL_VERSION; Math.random = mulberry32(5); XBT.start(1, 5, 0); G.vxHold = 1; G.tp = 1; SCR = '' }); await wait(200);
   await R(() => { Math.random = mulberry32(6); XBT.startH(1, 6, 0); G.vxHold = 1; G.tp = 1; SCR = '' }); await wait(200);
   // DOMINION (07i) and the settling keys (07v) register when an Empress or a settling screen first shows up
-  let r = await R(() => { if (typeof elReg === 'function') elReg(); if (typeof frActs === 'function') frActs(); return { b: Object.assign({}, BKEYS), h: Object.assign({}, HKEYS) } });
+  // the keys (v4.1: the keybinds table, 09f_keys; W A S D pan for both sides) as onKey resolves them, per side and context:
+  // '' battle, 'wall' while a fence is placed, 'phase' in a campaign build phase
+  let r = await R(() => { if (typeof elReg === 'function') elReg(); if (typeof frActs === 'function') frActs();
+    const res = c => { const o = kbFind(c); return o ? (o.pan ? 'pan' : o.act + (o.arg !== undefined ? ':' + o.arg : '')) : undefined };
+    const at = (pt, cx, l) => { const g = G.pt, pl = UI.place, fr = G.fr; G.pt = pt; UI.place = cx === 'wall' ? 'fence' : ''; G.fr = cx === 'phase' ? { ph: 'settle' } : null;
+      const o = {}; for (const c of l) o[c] = res(c); G.pt = g; UI.place = pl; G.fr = fr; return o };
+    const L = ['KeyO', 'KeyG', 'KeyU', 'KeyT', 'KeyK', 'KeyY', 'KeyI', 'KeyA', 'KeyC', 'KeyD', 'KeyW', 'KeyS', 'KeyL', 'KeyJ', 'Backspace', 'Delete', 'KeyB', 'KeyV', 'KeyE', 'KeyN', 'Enter'];
+    return { b: at(0, '', L), h: at(1, '', L), hw: at(1, 'wall', L), ph: at(0, 'phase', L) } });
   const WANT = {
-    b: { KeyO: 'tovg', KeyG: 'dominion', KeyU: 'ugview', KeyT: 'ugguard', KeyK: 'sky', KeyY: 'bup', KeyA: 'autolay', Delete: 'bsell:key', KeyN: 'frauto', Enter: 'frok', KeyB: 'build', KeyV: 'evolve', KeyE: 'egg' },
-    h: { KeyD: 'tdem', KeyL: 'jload', KeyJ: 'junload', KeyI: 'wgate', KeyK: 'sky', KeyY: 'bup', Delete: 'bsell:key', KeyO: 'wrot', KeyU: 'vclear', KeyN: 'frauto', Enter: 'frok', KeyB: 'build', KeyT: 'ship' } };
-  for (const side of ['b', 'h']) { const bad = Object.keys(WANT[side]).filter(k => r[side][k] !== WANT[side][k]).map(k => k + '=' + r[side][k]);
-    ok(!bad.length, (side === 'b' ? 'brood' : 'VERTX') + ' key map has every v4 action' + (bad.length ? ': ' + bad.join(' ') : '')) }
+    b: { KeyO: 'tovg', KeyG: 'dominion', KeyU: 'ugview', KeyT: 'ugguard', KeyK: 'sky', KeyY: 'bup', KeyI: 'autolay', KeyC: 'drone', Backspace: 'bsell:key', Delete: 'bsell:key', KeyB: 'build', KeyV: 'evolve', KeyE: 'egg',
+      KeyW: 'pan', KeyA: 'pan', KeyS: 'pan', KeyD: 'pan', KeyN: undefined, Enter: undefined },
+    h: { KeyO: 'tdem', KeyL: 'jload', KeyJ: 'junload', KeyI: 'ugview', KeyK: 'sky', KeyY: 'bup', Backspace: 'bsell:key', Delete: 'bsell:key', KeyU: 'vclear', KeyB: 'build', KeyT: 'ship',
+      KeyW: 'pan', KeyA: 'pan', KeyS: 'pan', KeyD: 'pan' },
+    hw: { KeyO: 'wrot', KeyI: 'wgate', Enter: 'bok', KeyW: 'pan', KeyD: 'pan' },
+    ph: { KeyN: 'frauto', Enter: 'frok', KeyW: 'pan' } };
+  for (const side of ['b', 'h', 'hw', 'ph']) { const bad = Object.keys(WANT[side]).filter(k => r[side][k] !== WANT[side][k]).map(k => k + '=' + r[side][k]);
+    ok(!bad.length, { b: 'brood', h: 'VERTX', hw: 'VERTX placing a wall', ph: 'campaign build phase' }[side] + ' keys run every v4 action, W A S D pan' + (bad.length ? ': ' + bad.join(' ') : '')) }
+  r = await R(() => KBA.filter(o => !o.pan && /^Key[WASD]$/.test(KB.k[o.id])).map(o => o.id));
+  ok(!r.length, 'no action is on W, A, S or D by default (' + r + ')');
   r = await R(() => Object.keys(ACTS).filter(a => ['tovg', 'tdem', 'dominion', 'ugview', 'ugguard', 'jload', 'junload', 'wgate', 'bup', 'bsell', 'sky', 'frauto', 'frok'].includes(a)).length);
   ok(r === 13, 'every keyed v4 action has a handler (' + r + '/13)');
   // HOW TO PLAY lists them (KEYBOARD and CONTROLLER pages of BOTH SIDES)
-  r = await R(() => { const S = HELPS.find(s => s.nm === 'BOTH SIDES'), pg = t => S.p.find(o => o.t === t).l.map(l => l[1]).join(' '); return { k: pg('KEYBOARD'), c: pg('CONTROLLER') } });
-  const KDOC = ['D DEMOLISH', 'I GATE (OR THE UNDERHIVE VIEW)', 'L LOAD AND J UNLOAD A JEEP', 'O OVERGROW', 'U UNDERHIVE VIEW', 'T ROYAL GUARD MODE', 'G DOMINION', 'A AUTO-LAY',
-    'Y UPGRADES', 'DELETE SELLS', '1-9 PICK A BUILDING', 'H HOLDS', 'C CLAIMS', 'U UPGRADE TREE', 'V VIEWS A WORLD', 'N AUTO', 'K SKY', 'Y CALLS REINFORCEMENTS'];
+  r = await R(() => { const S = HELPS.find(s => s.nm === 'BOTH SIDES'), pg = t => S.p.find(o => o.t === t).l.map(l => kbFmt(l[1])).join(' '); return { k: pg('KEYBOARD'), c: pg('CONTROLLER'), sell: keyName('sell') } });
+  const KDOC = ['O DEMOLISH', 'I UNDERHIVE VIEW', 'O ROTATES IT', 'I MAKES IT A GATE', 'L LOAD AND J UNLOAD A JEEP', 'O OVERGROW', 'U UNDERHIVE VIEW', 'T ROYAL GUARD MODE', 'G DOMINION', 'I AUTO-LAY', 'C DRONES',
+    'ARROWS OR W A S D PAN', 'Y UPGRADES', r.sell + ' SELLS', '1-9 PICK A BUILDING', 'H HOLDS', 'C CLAIMS', 'U UPGRADE TREE', 'V VIEWS A WORLD', 'N AUTO', 'K SKY', 'Y CALLS REINFORCEMENTS', 'OPTIONS > KEYBINDS'];
   const CDOC = ['R3 SHIP (VERTX) OR DOMINION (BROOD)', 'X TWICE TO SELL', 'Y TO LOAD OR UNLOAD A JEEP', 'RB FOR THE UNDERHIVE VIEW', 'LB FOR THE ROYAL GUARD MODE', 'X VIEWS THE PICKED WORLD', 'D-PAD MOVES A FOCUS RING', 'RIGHT STICK SCROLLS'];
   let miss = KDOC.filter(s => !r.k.includes(s)); ok(!miss.length, 'the KEYBOARD page lists the v4 keys' + (miss.length ? ' (missing: ' + miss.join(', ') + ')' : ''));
   miss = CDOC.filter(s => !r.c.includes(s)); ok(!miss.length, 'the CONTROLLER page lists the v4 buttons' + (miss.length ? ' (missing: ' + miss.join(', ') + ')' : ''));
@@ -99,7 +112,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
     const hs = G.h, lz = hs.lz || { x: WW / 2, y: 60 }, a = hFindSpot('hq', lz.x, lz.y + 30, 1) || [lz.x, lz.y + 30];
     hs.zones.push({ id: ++hs.zid, x: a[0], y: a[1], r: VXZR, p: 1, s: 4, n: 0, nb: 0, t: G.t }); const c = spawn('hq', a[0], a[1]); c.prog = 1; G.blkDirty = 1; vxCPCache(); vxHQ();
     const t = spawn('turret', c.x + 30, c.y); t.prog = 1; completeBld(t);
-    const o = { key: HKEYS.KeyY };
+    const fy = kbFind('KeyY'), o = { key: fy && fy.act };
     G.cmp = { uid: -1 }; selectOnly([]); ev('KeyY'); up('KeyY'); o.none = log.slice();
     log.length = 0; selectOnly([t]); ev('KeyY'); up('KeyY'); o.sel = log.slice(); o.bu = t.bu | 0; o.toast = UI.toasts.map(x => x.s).slice(-1)[0] || '';
     G.cmp = null; ACTS.rfcall = rf; return o });
