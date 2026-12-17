@@ -204,6 +204,19 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) fails++
     if (d.a !== 'hold' && !(d.pi >= 0)) r.bad++; if (d.a === 'claim' && !(d.min >= 1 && d.min <= 30 && cmpSideOf(u.planets[d.pi]) < 0)) r.bad++; if (d.a === 'attack' && cmpSideOf(u.planets[d.pi]) !== 1) r.bad++;
     if (d.a === 'attack' && !(cmpSideOf(u.planets[d.src]) === 0)) r.bad++; } return r; });
   ok(aiD.bad === 0 && aiD.attack + aiD.claim > 0, 'AI decisions are legal moves ' + JSON.stringify(aiD));
+  // v4.1 the campaign AI weighs its moves (HARD: no noise): it claims the winning world, attacks to stop a VERTX win, raids a
+  // weakly held world (both sides; the brood from its best world), keeps the war record, settles short for a black world
+  const cai = await R(() => { const mk = () => { const u = cmpNewUniverse(1, 2, 3, 4242); u.turn = 1; u.tn = 5; return u };
+    const set = (u, i, o, tier, tm) => { const p = u.planets[i]; p.owner = o; p.tier = o === 'none' ? null : tier; p.tm = tm | 0; p.gm = 0; p.cq = o === 'none' ? 0 : 1 };
+    const clr = u => { for (let i = 0; i < u.planets.length; i++) set(u, i, 'none') };
+    const r = {}; let u = mk(); const need = cmpVxNeed(u); clr(u); for (let i = 0; i < need - 1; i++) set(u, i, 'vertx', 'g', 4); set(u, need - 1, 'brood', 'r', 30); set(u, need, 'brood', 'r', 30);
+    let d = cmpAIDecide(u, 1); r.win = d.a === 'claim' ? 1 : 0; d = cmpAIDecide(u, 0); r.block = d.a === 'attack' && cmpSideOf(u.planets[d.pi]) === 1 && d.why === 'TO STOP YOUR WIN' ? 1 : 0;
+    u = mk(); clr(u); set(u, 0, 'brood', 'o', 30); set(u, 1, 'brood', 'g', 0); set(u, 2, 'vertx', 'r', 25); set(u, 3, 'vertx', 'g', 30); d = cmpAIDecide(u, 1); r.vxRaid = d.a === 'attack' && d.pi === 1 ? 1 : 0;
+    u = mk(); clr(u); set(u, 0, 'brood', 'o', 30); set(u, 1, 'brood', 'r', 30); set(u, 2, 'vertx', 'g', 0); set(u, 3, 'vertx', 'r', 40); d = cmpAIDecide(u, 0); r.brRaid = d.a === 'attack' && d.pi === 2 && d.src === 1 ? 1 : 0;
+    cmpAIBattle(u, 1, 0, true, -1); r.rec = u.aiR && u.aiR[1].n === 1 && u.aiR[1].w === 1 && u.aiL && u.aiL.t === 0 && u.aiL.pi === 0 ? 1 : 0;
+    u = mk(); clr(u); set(u, 0, 'brood', 'r', 20); set(u, 1, 'brood', 'r', 20); set(u, 2, 'brood', 'r', 20); set(u, 3, 'vertx', 'g', 10); const s0 = cmpAISettle(u, 1);
+    for (let i = 4; i < 4 + cmpBlackLim(u, 1); i++) set(u, i, 'vertx', 'b', 30); const s1 = cmpAISettle(u, 1); r.settle = s0 <= 8 && s1 > s0 ? 1 : 0; r.s = [s0, s1]; return r; });
+  ok(cai.win && cai.block && cai.vxRaid && cai.brRaid && cai.rec && cai.settle, 'campaign AI: claims the win, attacks to stop a VERTX win, raids weak worlds, war record, short black settle ' + JSON.stringify(cai));
 
   // ===== 8. SAVE + LOAD mid-turn through the title buttons =====
   await R(() => { const u = CMP.u; if (u.turn !== u.side) { u.turn = u.side; } cmpGo('sysmap'); });
