@@ -593,7 +593,10 @@ function cmpDrawSys(g,o){o=o||{};const u=CMP.u,t=NOW,lb=[];
   if(!ok&&q.k>=4)txt(q.s,q.x,q.y-q.r-(q.dc?13:8),q.c,1,1,UIC.sh)}
  return ps}
 // header: system name, turn chip, the VERTX fleet, worlds per side
-function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1)/2),nm=u.sys+' SYSTEM',sc=tw(nm,2)<=(x1-x0)?2:1,y=L.top+3,me=u.side;
+function cmpSysHdr(g){const u=CMP.u,x0=g.x0+4,x1=g.x1-4,cx=Math.round((g.x0+g.x1)/2),nm=u.sys+' SYSTEM',y=L.top+3,me=u.side,lw=tw('LOG')+10;
+ // the update log (also in OPTIONS and the pause menu): a small LOG button left of the system name, with a wider touch area
+ let sc=tw(nm,2)<=(x1-x0)-(lw+6)*2?2:1;if(sc===1&&tw(nm)>(x1-x0)-(lw+6)*2)sc=0;
+ if(sc){button(x0-4,y-4,lw+8,19,'','ulog',0,256);button(x0,y-2,lw,13,'LOG','ulog',0,0)}else sc=1;
  txt(nm,cx,y,UIC.wa,sc,1,UIC.sh);const y2=y+(sc===2?13:8);
  txt(u.turn<0?'OPENER':'TURN '+u.tn,x0,y2+2,UIC.dim);
  const my=u.turn===me,s=u.turn<0?'FIRST BATTLE':my?'YOUR TURN':CSIDE[u.turn]+' TURN',cw=tw(s)+8,bx=Math.round(cx-cw/2),bl=((NOW*2)|0)%2;
