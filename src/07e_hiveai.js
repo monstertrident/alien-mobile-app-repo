@@ -487,9 +487,9 @@ function hvIntel(){const A=G.hv||{},iv=A.iv||{u:{},b:{},z:{},pg:[]},F=HVA;let u=
 //  metSac: extra brood sacs it plans for in a meteor invasion (it attacks a developed world from nothing).
 const HVQ4=[
  {fillN:0,fillE:10,blN:0,blX:0,blT:999,blB:250,sell:0,twU:.35,twB:200,domW:3,domV:4,domM:0,metHold:45,metTw:1,metK:.6,metSac:1},
- {fillN:8,fillE:14,blN:3,blX:2000,blT:75,blB:150,sell:1,twU:.8,twB:100,domW:4,domV:5,domM:1,metHold:180,metTw:2,metK:1,metSac:3},
- {fillN:12,fillE:16,blN:5,blX:1500,blT:45,blB:110,sell:1,twU:1,twB:60,domW:5,domV:6.5,domM:1,metHold:150,metTw:2,metK:1.2,metSac:4},
- {fillN:14,fillE:18,blN:7,blX:1200,blT:30,blB:90,sell:1,twU:1,twB:50,domW:5,domV:6.5,domM:2,metHold:120,metTw:3,metK:1.2,metSac:4}];
+ {fillN:8,fillE:14,blN:3,blX:2000,blT:75,blB:150,sell:1,twU:.8,twB:100,domW:4,domV:5,domM:1,metHold:180,metTw:2,metK:1,metSac:6},
+ {fillN:12,fillE:16,blN:5,blX:1500,blT:45,blB:110,sell:1,twU:1,twB:60,domW:5,domV:6.5,domM:1,metHold:120,metTw:2,metK:1.2,metSac:4},
+ {fillN:14,fillE:18,blN:7,blX:1200,blT:30,blB:90,sell:1,twU:1,twB:50,domW:5,domV:6.5,domM:2,metHold:60,metTw:3,metK:1.2,metSac:4}];
 function hvQ4(){return HVQ4[Math.min(hvD(),3)]}
 // watch tower (2 garrison snipers, MK II 4) and jeep (no gun, up to 6 infantry inside, unseen) in the strength estimates
 HVPOW.watch=4.5;HVPOW.jeep=2.5;
