@@ -1743,8 +1743,8 @@ G.bio-=10;let ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clY(q.y+rr(-2,4)+i
 for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
 if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
 function scream(){const q=G.queen;if(!q||q.dead)return;if(G.scrCd>0){sfx('err');return}
-G.scrCd=30;const ug=q.y>UGB,R=(42+8*G.lv)*(ug?.6:1),dmg=10+6*G.lv;let hits=0;// underground the earth swallows most of it (07k_under)
-for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.y>UGB)!==(q.y>UGB))continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);o.scrT=G.t;if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,ug?1.4:2.4);fxStun(o)}hits++}
+G.scrCd=30;const ug=q.y>UGB,R=(42+8*G.lv)*(ug?.75:1),dmg=10+6*G.lv;let hits=0;// underground the earth swallows most of it (07k_under)
+for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.y>UGB)!==(q.y>UGB))continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);o.scrT=G.t;if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,ug?1.8:2.4);fxStun(o)}hits++}
 fxRing(q.x,q.y-q.r,4,R,.6,'#ff5fae');fxRing(q.x,q.y-q.r,2,R*.7,.45,'#ffb3dc');shake(4);sfx('scream');G.stats.screams=(G.stats.screams||0)+1}
 function frenzy(){if(G.lv<3){toast('FRENZY UNLOCKS AT QUEEN LEVEL 3',UIC.wa);sfx('err');return}if(G.frzCd>0){sfx('err');return}
 G.frz=8;G.frzCd=50;sfx('frenzy');for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='egg'&&e.type!=='larva'&&e.type!=='cocoon')fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a');toast('FRENZY! THE BROOD RAGES',UIC.dn)}
@@ -3422,7 +3422,7 @@ if(myP<pk*g+2)continue;const s=t[2]/(1+g/(myP+1))/(1+dist/350);if(s>bs){bs=s;b=t
 if(!b&&tr&&A.iv.pg.length){const p=A.iv.pg[A.iv.pg.length-1];return[p[0],p[1],1,'p',A.iv.pg.length-1]}
 return b?b.slice():null}
 function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G.lv,S=HVA.seen,h=F.heart;
-const R=(42+8*lv)*(q.y>UGB?.6:1);let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
+const R=(42+8*lv)*(q.y>UGB?.75:1);let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
 for(const o of S){if(o.dead||o.d.bld&&!o.s.dmg)continue;const s=dd(o.x,o.y,q.x,q.y);if(s<R*R*.7){n+=o.type==='mech'?3:1;if(!o.d.bld)nb++}if(s<ns){ns=s;nf=o}if(s<70*70){fx+=o.x;fy+=o.y}}
 if(!Q.micro&&A.c%4)return;// a careless player looks at the queen now and then
 if(n>=(Q.micro>1?3:Q.micro?4:7)&&G.scrCd<=0&&hvAct(A,1)){scream();return}
@@ -3430,7 +3430,7 @@ if(lv>=3&&G.frzCd<=0){let eng=0;for(const e of F.army)if(e.tgt&&!e.tgt.dead&&e.t
 if(Q.micro>=1){for(const s of G.dir.strikes)if(dd(s.x,s.y,q.x,q.y)<(s.r+q.r+6)*(s.r+q.r+6)){const dx=q.x-s.x,dy=q.y-s.y,dl=Math.hypot(dx,dy)||1;hvQMove(A,q,q.x+dx/dl*(s.r+14),q.y+dy/dl*(s.r+14));return}}
 if(nf&&q.hp<q.mhp*(Q.micro?.45:.3)&&ns<60*60){let tx,ty;const dx=q.x-nf.x,dy=q.y-nf.y,dl=Math.hypot(dx,dy)||1;
 if(h&&q.y<UGB&&dd(nf.x,nf.y,h.x,h.y)>dd(q.x,q.y,h.x,h.y)+400){tx=h.x;ty=h.y+12}else{tx=q.x+dx/dl*45;ty=q.y+dy/dl*45}hvQMove(A,q,tx,ty);return}
-const hm=typeof ugQueenHome==='function'?ugQueenHome(1):null,hx=hm?hm[0]:h?h.x:q.x,hy=hm?hm[1]:h?h.y+14:q.y;if((h||hm)&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
+const hm=typeof ugQueenHome==='function'?ugQueenHome(A):null,hx=hm?hm[0]:h?h.x:q.x,hy=hm?hm[1]:h?h.y+14:q.y;if((h||hm)&&dd(q.x,q.y,hx,hy)>30*30&&(!nf||ns>50*50)&&q.ord!=='move')hvQMove(A,q,hx,hy)}
 function hvQMove(A,q,x,y){if(!hvAct(A,.5))return;q.ord='move';q.tx=clamp(x,8,WW-8);q.ty=clY(y,8);q.gx=q.tx;q.gy=q.ty;q.tgt=null;q.ptx=NaN}
 function hvSpace(A,Q){const F=HVA,m=G.ms,now=G.t;if(!G.vxOn||!m||m.dead||brCanAscend())return;const T=spThreat(),up=F.up.length;
 const rd=F.flock.filter(e=>spCanAscend(e));let rp=0;for(const e of rd)rp+=e.type==='ultra'?8:e.type==='lancer'?1.6:1;
@@ -4462,7 +4462,10 @@ function ugCanRegrow(){const u=G&&G.ug,q=G.queen;if(!u||!u.on||!q)return'';const
 return dd(q.x,q.y,U[0],U[1])<30*30||dd(q.x,q.y,u.sx,u.sy)<40*40?'':'THE QUEEN MUST STAND UNDER THE MOUND'}
 function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0)return false;
 for(const o of HVA.seen)if(!o.dead&&o.t===1&&!o.d.fly&&dd(o.x,o.y,u.sx,u.sy)<110*110)return false;return true}
-function ugQueenHome(ai){const u=G&&G.ug;if(!u||!u.on)return null;if(ai&&ugRegrowGo()){const U=ugHall();return[U[0],U[1]+4]}const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
+function ugQueenHome(ai){const u=G&&G.ug;if(!u||!u.on)return null;if(ai&&ugRegrowGo()){const U=ugHall();return[U[0],U[1]+4]}
+if(ai&&typeof ai==='object'){const q=G.queen,h=G.heart,T=ai.thr,up=!!(h&&!h.dead&&h.prog>=1&&T&&T.on&&T.home&&T.y<UGB&&dd(T.x,T.y,h.x,h.y)<130*130);
+const ok=up&&q&&T.p<(hvPow(HVA.army.filter(e=>!e.dead&&e.y<UGB&&dd(e.x,e.y,h.x,h.y)<110*110))+4+1.5*G.lv)*1.1;
+if(q){if(ok&&q.hp>q.mhp*.75)q.ugUp=1;else if(!up||q.hp<q.mhp*.5)q.ugUp=0;if(q.ugUp)return[h.x,h.y+14]}}const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
 function ugQueenSpot(){return ugQueenHome()}
 function ugRegrowSpot(){const u=G&&G.ug;return u&&u.on?[u.hx,u.hy]:null}
 function ugNextTo(i){const cx=i%UG.cw,cy=(i/UG.cw)|0,M=G.ug.mk;for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=UG.cw||ny>=UG.ch)continue;const j=ny*UG.cw+nx;if(UG.D[j]===1||M[j])return true}return false}

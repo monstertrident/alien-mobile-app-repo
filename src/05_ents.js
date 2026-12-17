@@ -343,8 +343,8 @@ function layEgg(){const q=G.queen;if(!q||q.dead)return;
   for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
  if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
 function scream(){const q=G.queen;if(!q||q.dead)return;if(G.scrCd>0){sfx('err');return}
- G.scrCd=30;const ug=q.y>UGB,R=(42+8*G.lv)*(ug?.6:1),dmg=10+6*G.lv;let hits=0;// underground the earth swallows most of it (07k_under)
- for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.y>UGB)!==(q.y>UGB))continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);o.scrT=G.t;if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,ug?1.4:2.4);fxStun(o)}hits++}
+ G.scrCd=30;const ug=q.y>UGB,R=(42+8*G.lv)*(ug?.75:1),dmg=10+6*G.lv;let hits=0;// underground the earth swallows most of it (07k_under)
+ for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.y>UGB)!==(q.y>UGB))continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);o.scrT=G.t;if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,ug?1.8:2.4);fxStun(o)}hits++}
  fxRing(q.x,q.y-q.r,4,R,.6,'#ff5fae');fxRing(q.x,q.y-q.r,2,R*.7,.45,'#ffb3dc');shake(4);sfx('scream');G.stats.screams=(G.stats.screams||0)+1}
 function frenzy(){if(G.lv<3){toast('FRENZY UNLOCKS AT QUEEN LEVEL 3',UIC.wa);sfx('err');return}if(G.frzCd>0){sfx('err');return}
  G.frz=8;G.frzCd=50;sfx('frenzy');for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='egg'&&e.type!=='larva'&&e.type!=='cocoon')fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a');toast('FRENZY! THE BROOD RAGES',UIC.dn)}

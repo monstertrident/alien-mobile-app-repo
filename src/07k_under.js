@@ -165,7 +165,13 @@ function ugCanRegrow(){const u=G&&G.ug,q=G.queen;if(!u||!u.on||!q)return'';const
 // the hive AI walks the queen under the mound to regrow it when no VERTX are there (ai=1)
 function ugRegrowGo(){const u=G.ug,q=G.queen;if(G.heart&&!G.heart.dead||!q||q.dead||q.sp||G.bio<BRC.regrow.bio||UG.raid>0)return false;
  for(const o of HVA.seen)if(!o.dead&&o.t===1&&!o.d.fly&&dd(o.x,o.y,u.sx,u.sy)<110*110)return false;return true}
-function ugQueenHome(ai){const u=G&&G.ug;if(!u||!u.on)return null;if(ai&&ugRegrowGo()){const U=ugHall();return[U[0],U[1]+4]}const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
+// the hive AI (ai = its state): the queen climbs up to fight by the mound while it is under siege and she is healthy, and
+// goes back down to heal (x1.5) when hurt or when the siege is over; with the mound down she walks under it to regrow it
+function ugQueenHome(ai){const u=G&&G.ug;if(!u||!u.on)return null;if(ai&&ugRegrowGo()){const U=ugHall();return[U[0],U[1]+4]}
+ if(ai&&typeof ai==='object'){const q=G.queen,h=G.heart,T=ai.thr,up=!!(h&&!h.dead&&h.prog>=1&&T&&T.on&&T.home&&T.y<UGB&&dd(T.x,T.y,h.x,h.y)<130*130);
+  // she goes only when her claws can tip the fight there (the brood by the mound plus her is a match for the attack)
+  const ok=up&&q&&T.p<(hvPow(HVA.army.filter(e=>!e.dead&&e.y<UGB&&dd(e.x,e.y,h.x,h.y)<110*110))+4+1.5*G.lv)*1.1;
+  if(q){if(ok&&q.hp>q.mhp*.75)q.ugUp=1;else if(!up||q.hp<q.mhp*.5)q.ugUp=0;if(q.ugUp)return[h.x,h.y+14]}}const r=UG.hall;if(r&&!r.dead&&r.prog>=1)return[r.x,r.y+r.r+3];const U=ugHall();return[U[0],U[1]+18]}
 function ugQueenSpot(){return ugQueenHome()}
 function ugRegrowSpot(){const u=G&&G.ug;return u&&u.on?[u.hx,u.hy]:null}
 
