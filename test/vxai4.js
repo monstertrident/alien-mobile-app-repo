@@ -6,7 +6,7 @@
 const ROOT=require('path').resolve(__dirname,'..');const {chromium}=require('playwright');
 const mode=process.argv[2]||'scen',seeds=(process.argv[3]||(mode==='census'?'11':'12,13')).split(',').map(Number),vxd=+(process.argv[4]||1),bd=+(process.argv[5]||1),mins=+(process.argv[6]||30);
 // shared page helpers (prepended to every scenario)
-const H=`const N=()=>(G.vai&&G.vai.v4&&G.vai.v4.n)||{sell:0,cpu:0,tup:0,dem:0,burn:0,blis:0,metG:0,dodge:0,punish:0,strike:0,cp4:0,guard:0};
+const H=`const N=()=>Object.assign({sell:0,cpu:0,tup:0,dem:0,burn:0,blis:0,metG:0,dodge:0,punish:0,strike:0,cp4:0,guard:0,wt:0,fop:0,ferry:0},(G.vai&&G.vai.v4&&G.vai.v4.n)||{});
 const calm=()=>{for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='queen'&&e.type!=='drone')hurt(e,1e6,null,1)};
 const post=()=>{let c=VXA.front||VXA.cps[0];if(c)return c;const m=G.ms;const p=hFindSpot('hq',m.x,m.y+70);c=spawn('hq',p[0],p[1]);c.prog=1;G.blkDirty=1;XBT.sim(1);return c};
 const ring=(c,n)=>{let k=vxaCount(c,'turret');for(let a=0;a<6.3&&k<n;a+=.35){const x=Math.round(c.x+Math.cos(a)*48),y=Math.round(c.y+Math.sin(a)*48);if(!vxPlaceWhy('turret',x,y,1)){const t=spawn('turret',x,y);t.prog=1;G.blkDirty=1;k++}}XBT.sim(1);return k};
@@ -42,6 +42,22 @@ const SC={
  met:`(s)=>{XBT.startH(2,s,2,{front:{hold:1,tier:'r',tmin:12,inv:'meteor',stier:'o'}});G.vxd=2;
   for(let i=0;i<50;i++){XBT.sim(5);if(G.over)break;const n=N();if(n.metG&&(n.punish||n.strike)&&G.fr.met&&G.fr.met.ph==='done')break}
   const n=N();return{ok:n.metG>=1&&(n.punish+n.strike)>=1?1:0,metG:n.metG,dodge:n.dodge,strike:n.strike,punish:n.punish}}`,
+ // ship level IV, two posts, money: a zone is cleared for a WATCH TOWER and the tower goes up in it
+ wt:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();if(VXA.cpa.length<2){let p=null;for(let a=0;a<6.3&&!p;a+=.4){const x=Math.round(c.x+Math.cos(a)*150),y=Math.round(c.y+Math.sin(a)*150);if(!vxPlaceWhy('hq',x,y,1))p=[x,y]}
+  if(!p)return{ok:0,why:'no spot'};const c2=spawn('hq',p[0],p[1]);c2.prog=1;G.blkDirty=1}G.h.tech=Math.max(G.h.tech,4);
+  for(const e of[G.heart,G.queen])if(e&&!e.dead){e.mhp=e.hp=1e6}// the match must not end before the check
+  for(let i=0;i<24&&!N().wt&&!G.over;i++){G.h.cr=Math.max(G.h.cr,700);XBT.sim(10)}if(G.over&&!N().wt)return{ok:0,why:'match over'};return{ok:N().wt>=1&&countType('watch',1)>=1?1:0,wt:N().wt,zones:G.h.zones.length}}`,
+ // the FORWARD OUTPOSTS perk: an outpost on cleared ground away from the posts (here the zone cleared for a watch tower)
+ fop:`(s)=>{XBT.startH(1,s,2,{perks:{1:{fwdop:1}}});G.vxd=1;XBT.sim(250);calm();const c=post();if(VXA.cpa.length<2){let p=null;for(let a=0;a<6.3&&!p;a+=.4){const x=Math.round(c.x+Math.cos(a)*150),y=Math.round(c.y+Math.sin(a)*150);if(!vxPlaceWhy('hq',x,y,1))p=[x,y]}
+  if(!p)return{ok:0,why:'no spot'};const c2=spawn('hq',p[0],p[1]);c2.prog=1;G.blkDirty=1}G.h.tech=Math.max(G.h.tech,4);for(const e of[G.heart,G.queen])if(e&&!e.dead){e.mhp=e.hp=1e6}
+  for(let i=0;i<30&&!N().fop&&!G.over;i++){G.h.cr=Math.max(G.h.cr,700);XBT.sim(10)}const far=ENTS.filter(e=>!e.dead&&e.t===1&&e.type==='outpost'&&!vxInCPRange(e.x,e.y)).length;
+  return{ok:N().fop>=1&&far>=1?1:0,fop:N().fop,far:far}}`,
+ // a jeep by the post, engineers on their way to a far site: the jeep carries them
+ jeep:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(250);calm();const c=post();const E=VXA.eng.slice(0,2);if(!E.length)return{ok:0,why:'no engineer'};
+  let p=null;for(let a=0;a<6.3&&!p;a+=.3){const x=Math.round(E[0].x+Math.cos(a)*260),y=Math.round(E[0].y+Math.sin(a)*260);if(!vxPlaceWhy('turret',x,y,1)&&x>20&&y>20&&x<WW-20&&y<WH-20)p=[x,y]}if(!p)return{ok:0,why:'no spot'};
+  const b=spawn('turret',p[0],p[1]);b.prog=.02;b.hp=Math.max(1,b.mhp*.02);G.blkDirty=1;const j=spawn('jeep',E[0].x+10,E[0].y+8);for(const e of E){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}
+  let mx=0;for(let i=0;i<50;i++){calm();XBT.sim(1);mx=Math.max(mx,jeepPass(j).length);if(N().ferry)break}
+  return{ok:mx>=1&&N().ferry>=1?1:0,ferry:N().ferry,aboard:mx,d:Math.round(Math.sqrt(dd(j.x,j.y,b.x,b.y)))}}`,
  // Dreadcrown: the citadel stands, command posts go up without clearing
  cit:`(s)=>{elTestStart({side:1,diff:1,seed:s,emp:0,cit:1,citNow:1,bot:2});G.vxd=1;
   for(let i=0;i<20&&!N().cp4;i++)XBT.sim(15);return{ok:N().cp4>=1?1:0,cp4:N().cp4,cp:countType('hq',1)}}`,

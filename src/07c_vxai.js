@@ -129,7 +129,7 @@ function vxaFrame(A){const army=VXA.army,med=VXA.med,eng=VXA.eng,cps=VXA.cps,cpa
  for(const e of ENTS){if(e.dead||e.t!==1||e.sp)continue;const ty=e.type;
   if(ty==='dropship'){if(e.cargo)for(const c of e.cargo)have[c]=(have[c]||0)+1;continue}
   if(e.d.bld){if(ty==='hq'){cpa.push(e);if(e.prog>=1)cps.push(e)}if(e.prog<1)sites.push(e);continue}
-  if(e.asc||ty==='probe')continue;have[ty]=(have[ty]||0)+1;
+  if(e.asc||ty==='probe')continue;have[ty]=(have[ty]||0)+1;if(vxa4Veh(e))continue;// jeeps and their passengers: v4 section
   if(ty==='engineer')eng.push(e);else if(ty==='medic')med.push(e);else if(ty==='warhawk')hk.push(e);else army.push(e)}
  for(const u of G.h.man)have[u]=(have[u]||0)+1;
  for(const e of army)if(e.vq==='w'&&(e.hp>e.mhp*.75||!med.length))e.vq='';
@@ -142,7 +142,7 @@ function vxaZone(A){return A.zid?G.h.zones.find(z=>z.id===A.zid)||null:null}
 function vxaRally(A){const i=A.inc;if(i&&G.t-i.t<12){const c=VXA.cps.find(o=>o.id===i.id);if(c){const dx=i.x-c.x,dy=i.y-c.y,d=Math.hypot(dx,dy)||1;return[c.x+dx/d*20,c.y+dy/d*20]}}
  const c=VXA.front;if(c){const d=vxaHiveDir(A,c.x,c.y);return[c.x+d[0]*22,c.y+d[1]*22]}const hm=vxa4Home();if(hm)return hm;const z=vxaZone(A);if(z)return[z.x,z.y];const l=G.h.lz;return l?[l.x,l.y+10]:[WW/2,60]}
 function vxaNear(l,x,y,f){let b=null,bs=1e18;for(const e of l){if(e.dead||(f&&!f(e)))continue;const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;b=e}}return b}
-function vxaBusy(e){const s=e.site;return(!!s&&!s.dead&&(s.prog<1||s.hp<s.mhp*.97))||(!!e.tj&&e.ord==='terra')}
+function vxaBusy(e){const s=e.site;return(!!s&&!s.dead&&(s.prog<1||s.hp<s.mhp*.97))||(!!e.tj&&e.ord==='terra')||!!e.jb}
 
 // ---------------- the minimap: early warning ----------------
 // A player sees a swarm of red dots leave the creep and head for a post on the minimap long before it is in sight.
@@ -223,7 +223,7 @@ function vxaSite(A){const C=VXA.C,first=!VXA.cpa.length;C.length=0;
  else{for(const f of MAP.fields)C.push([f.x,f.y]);for(const c of VXA.cpa)for(let k=0;k<10;k++){const a=k*TAU/10;C.push([c.x+Math.cos(a)*150,c.y+Math.sin(a)*150])}const l=G.h.lz;if(l)C.push([l.x,l.y])}
  let best=null,bs=-1e9;for(const p0 of C){const p=vxaZoneSpot(A,p0[0],p0[1]);if(!p)continue;const s=vxaSiteScore(A,p[0],p[1],first);if(s>bs){bs=s;best=p}}return best}
 // a cleared zone that has no command post (or post site) on it yet
-function vxaFreeZone(){for(const z of G.h.zones)if(z.p>=1&&!VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r))return z;return null}
+function vxaFreeZone(){for(const z of G.h.zones)if(z.p>=1&&!VXA.cpa.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r)&&!vxa4WtZ(z))return z;return null}
 // run the clearing: pick a site when another post is wanted, send a squad with the CLEAR order, keep it in the zone,
 // give up on zones lost to creep or held by the brood too long
 function vxaClear(A){if(vxa4NoClear(A))return;const now=G.t,Q=vxaQ();let z=vxaZone(A);const armed=VXA.army.filter(e=>vxArmed(e)&&e.vq!=='s'&&e.vq!=='w'&&e.vq!=='p'&&e.vq!=='g');
@@ -233,7 +233,7 @@ function vxaClear(A){if(vxa4NoClear(A))return;const now=G.t,Q=vxaQ();let z=vxaZo
   const sq=armed.filter(e=>e.vq==='c'),need=VXA.cpa.length?5:Math.max(4,armed.length);
   if(sq.length<Math.min(need,armed.length)){const add=armed.filter(e=>e.vq!=='c').sort((a,b)=>dd(a.x,a.y,z.x,z.y)-dd(b.x,b.y,z.x,z.y));for(const e of add){if(sq.length>=need)break;e.vq='c';sq.push(e)}}
   if(A.c%6===0&&sq.some(e=>dd(e.x,e.y,z.x,z.y)>(z.r-8)*(z.r-8))&&vxaAct(A,.5))vxClearStart(sq,z.x,z.y);return}
- if(VXA.cpa.length>=vxaWantCP(A)||vxaFreeZone()||now-A.siteT<6)return;
+ if((VXA.cpa.length>=vxaWantCP(A)&&!vxa4WtWant(A))||vxaFreeZone()||now-A.siteT<6)return;
  if(VXA.cpa.length&&(armed.length<8||A.weak||A.inc||A.st==='siege'||A.st==='stage'||A.st==='retreat'||(A.thr&&now-A.thS>=Q.react)))return;
  if(!VXA.cpa.length&&armed.length<2)return;
  A.siteT=now;const p=vxaSite(A);if(!p)return;
@@ -504,20 +504,26 @@ function vxaIntel(){const A=G.vai;if(!A||A.v!==3)return null;const iv=A.iv;let n
 //    while they fall troops step out of the target rings; after the big impact it strikes the seed and pushes the fresh
 //    hive before it grows. DREADCROWN: while the COMMAND CITADEL stands it builds command posts without clearing and forward
 //    turrets at the siege staging point; the citadel and the COMMANDER are defended first, a bodyguard stays with him.
+//  - WATCH TOWERS (ship level IV): once the posts it wants stand, one more zone is cleared for a tower toward the hive
+//    (vision, searchlight, snipers); HARD also refits one to MK II. FORWARD OUTPOSTS (perk): an outpost on cleared ground
+//    away from the posts. The JEEP: one, to ferry engineers to far build sites (it waits behind the front post); HARD
+//    refits it to MK II. Jeeps and passengers are not army (vxaFrame hook vxa4Veh); the tower zone is kept from posts
+//    (vxaFreeZone hook vxa4WtZ) and its clearing asked for in vxaClear (vxa4WtWant).
 // State: G.vai.v4 (plain data, saved with the match). Entity role vq 'g' = the Commander's bodyguard.
 // Knobs per difficulty (decision quality only): cp1 keeps the price of the first command post while clearing; cpu s after arrival before the first CP refit (cpu2: refit a second post
 // too), tup: diligence for turret upgrades, sell: 0 never, 1 doomed sites and cut-off structures when short, 2 also to fund a
 // push, dem: engineer demolitions at once, route: route demolitions per battle, burn: fungus burn jobs at once (0 never),
 // blis: chance to clear a blister by a post, met: 0 ignores the meteor warning, 1 gathers and punishes, 2 also strikes the
 // seed; dodge: steps out of target rings; pun: strength share that is enough to punish a fresh landing; fwd: forward turrets
-// (citadel); guard: bodyguards for the Commander; cmdK: extra strength wanted before pushing while the Commander is out.
+// (citadel); guard: bodyguards for the Commander; cmdK: extra strength wanted before pushing while the Commander is out;
+// wt / wtu: watch towers / MK II refits, fop: forward outposts (perk), jeep / jeepU: jeeps / MK II refit.
 const VXQ4=[
- {cp1:0,cpu:1500,cpu2:0,tup:.35,sell:0,dem:1,route:0,burn:0,blis:.4,met:0,dodge:0,pun:9,fwd:0,guard:2,cmdK:.35},
- {cp1:1,cpu:600,cpu2:0,tup:.8,sell:1,dem:1,route:1,burn:1,blis:1,met:1,dodge:1,pun:.75,fwd:2,guard:3,cmdK:.25},
- {cp1:1,cpu:420,cpu2:1,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15}];
-const VXA4K={cpu:1,tup:1,dem:1,save:1,cp4:1,fwd:1};
+ {cp1:0,cpu:1500,cpu2:0,tup:.35,sell:0,dem:1,route:0,burn:0,blis:.4,met:0,dodge:0,pun:9,fwd:0,guard:2,cmdK:.35,wt:0,wtu:0,fop:0,jeep:0,jeepU:0},
+ {cp1:1,cpu:600,cpu2:0,tup:.8,sell:1,dem:1,route:1,burn:1,blis:1,met:1,dodge:1,pun:.75,fwd:2,guard:3,cmdK:.25,wt:1,wtu:0,fop:1,jeep:1,jeepU:0},
+ {cp1:1,cpu:420,cpu2:1,tup:1,sell:2,dem:2,route:3,burn:2,blis:1,met:2,dodge:1,pun:.6,fwd:4,guard:4,cmdK:.15,wt:2,wtu:1,fop:2,jeep:1,jeepU:1}];
+const VXA4K={cpu:1,tup:1,dem:1,save:1,cp4:1,fwd:1,wt:1,wtu:1,fop:1,jup:1};
 function vxaQ4(){return VXQ4[Math.min(vxaD(),2)]}
-function vxa4S(A){let S=A.v4;if(!S||!S.n)S=A.v4={n:{sell:0,sellCr:0,dem:0,burn:0,cpu:0,tup:0,blis:0,fwd:0,cp4:0,dodge:0,strike:0,punish:0,guard:0,route:0,metG:0},
+function vxa4S(A){let S=A.v4;if(!S||!S.n)S=A.v4={n:{sell:0,sellCr:0,dem:0,burn:0,cpu:0,tup:0,blis:0,fwd:0,cp4:0,dodge:0,strike:0,punish:0,guard:0,route:0,metG:0,wt:0,wtu:0,fop:0,ferry:0,jup:0},
   sT:0,bT:0,rT:-99,rN:0,rO:-1,mT:-99,mx:-1,my:-1,pT:-999,stT:-99,gT:0};return S}
 // a move / attack order for one unit with the fields cmdMove / cmdAttack leave (no stale breach, flow field or group state)
 function vxaMv1(e,x,y,mode){e.ord=mode||'move';e.tx=x;e.ty=y;e.gx=x;e.gy=y;e.tgt=null;e.otg=null;e.brk=null;e.eng=null;e.fk=0;e.grp=0;e.garr=0;e.aim=0;e.ptx=NaN}
@@ -535,7 +541,7 @@ function vxa4MetPh(){const F=G.fr,M=F&&F.met;return M&&M.ph!=='done'?M.ph:''}
 
 // ---- per think (after the economy) ----
 function vxa4(A){const S=vxa4S(A),Q4=vxaQ4();
- vxa4Guard(A,S,Q4);vxa4Sell(A,S,Q4);vxa4Blister(A,S,Q4);vxa4Meteor(A,S,Q4);vxa4Route(A,S,Q4)}
+ vxa4Guard(A,S,Q4);vxa4Sell(A,S,Q4);vxa4Blister(A,S,Q4);vxa4Meteor(A,S,Q4);vxa4Route(A,S,Q4);vxa4WtTick(A,S);vxa4Jeep(A,S,Q4)}
 
 // ---- wants (pushed into the economy list; the same priority / saving rules as every other want) ----
 function vxa4Wants(A,W){const S=vxa4S(A),Q4=vxaQ4(),hs=G.h,at=A.at;
@@ -548,7 +554,7 @@ function vxa4Wants(A,W){const S=vxa4S(A),Q4=vxaQ4(),hs=G.h,at=A.at;
   if(n2<1+(Q4.cpu2&&VXA.cps.length>=3?1:0)){const c=vxa4CPPick(A);if(c){const hit=A.thr&&A.thr.id===c.id||c.hp<c.mhp*.85,f=c===VXA.front;
    // a front post with its turret ring full (or no room left) gains the most from MK II: more range (room), health and gun;
    // with the army at its floor the refit goes before more troops
-   const full=f&&(vxaCount(c,'turret')>=3||G.t-(A.ns[c.id+'turret']||-99)<90),apop=VXA.army.length+(VXA.have.mech|0)*2,ok=apop>=Math.min(hCap()-3,8+at/40)*.8;
+   const full=f&&(vxaCount(c,'turret')>=3||G.t-(A.ns[c.id+'turret']||-99)<90),ok=vxa4ArmyOK(A);
    W.push([full&&ok&&!A.weak?74:f&&(hit||A.behind)?66:full?63:f?54:48,BLDC.cp.cost,'cpu',c])}}}
  // TURRET MK II / III (needs the campaign perk)
  if(typeof bldTurretUpOK==='function'&&bldPerk(1,'turret')>=1&&Math.random()<Q4.tup){const t=vxa4TurPick(A);if(t)W.push([t[0],bldUpCost(t[1]),'tup',t[1]])}
@@ -559,12 +565,14 @@ function vxa4Wants(A,W){const S=vxa4S(A),Q4=vxaQ4(),hs=G.h,at=A.at;
   if(jobs<Q4.dem){const o=vxa4RoomPick(A);if(o)W.push([60,terCost(o,'dem'),'dem',o]);
    else if(S.rO>=0){const r=terObj(S.rO);if(r&&terCanDemolish(1,r))W.push([47,terCost(r,'dem'),'dem',r]);else S.rO=-1}}
   // starve the hive: burn fungus the brood mines where VERTX holds the ground
-  let bj=0;for(const j of terJobs(1))if(j.o<0)bj++;if(Q4.burn&&bj<Q4.burn&&at>200){const n=vxa4BurnPick(A);if(n)W.push([n[0],TERC.burn,'dem',n[1]])}}}
+  let bj=0;for(const j of terJobs(1))if(j.o<0)bj++;if(Q4.burn&&bj<Q4.burn&&at>200){const n=vxa4BurnPick(A);if(n)W.push([n[0],TERC.burn,'dem',n[1]])}}
+ vxa4WtWants(A,W,S,Q4)}
 // carry out a v4 want (vxaBuild dispatch). 1 = done
 function vxa4Do(A,w){const k=w[2],S=vxa4S(A);
  if(k==='save')return 0;
  if(k==='cp4'||k==='fwd'){const w2=w.slice();w2[2]='b';const ok=vxaBuild(A,w2);if(ok){S.n[k]++;if(k==='cp4')S.cpX=null}return ok}
  if(k==='cpu'){const c=w[3];if(vxCPUpOK(c)||!vxaAct(A,1))return 0;if(!vxCPUpgrade(c))return 0;S.n.cpu++;return 1}
+ if(k==='wt'||k==='wtu'||k==='fop'||k==='jup')return vxa4WtDo(A,w,S);
  if(k==='tup'){const t=w[3];if(bldTurretUpOK(t)||!vxaAct(A,1))return 0;if(!bldTurretUp(t))return 0;S.n.tup++;return 1}
  if(k==='dem'){const o=w[3],nd=terIsNode(o);if(terWhy(1,o,'dem'))return 0;
   // a free engineer; for an important job (room for a post, a held fungus field) one may leave a build while all is quiet
@@ -673,3 +681,59 @@ function vxa4Route(A,S,Q4){const now=G.t;if(!Q4.route||S.rN>=Q4.route||S.rO>=0||
  const b0=NV.bud,fl=navField(h[0],h[1],1,0),w=fl.d[navCell(rp[0],rp[1])]*PG;NV.bud=b0;if(!(w<1e8)||w<st*1.3+40)return;
  const L=terOnLine(rp[0],rp[1],h[0],h[1],5,1).filter(o=>!o.ovg&&!terJobAt(o,'dem',1)).sort((a,b)=>dd(a.x,a.y,rp[0],rp[1])-dd(b.x,b.y,rp[0],rp[1]));
  for(const o of L){if(dd(o.x,o.y,h[0],h[1])<210*210)break;let safe=false;for(const c of VXA.cps)if(dd(o.x,o.y,c.x,c.y)<190*190){safe=true;break}if(!safe)break;S.rO=o.i;return}}
+
+// ---- WATCH TOWERS, FORWARD OUTPOSTS, THE JEEP (07j helpers, same rules as the player) ----
+// A watch tower needs cleared ground outside every command post ring, so once the posts it wants stand the AI clears one
+// more zone for it (vxaClear hook vxa4WtWant; vxaFreeZone skips that zone, vxa4WtZ, so no post takes it) and builds the
+// tower there, toward the hive: the sweeping light and the snipers show what comes, and the intel feeds every push.
+// With the perk FORWARD OUTPOSTS an outpost goes on cleared ground away from the posts. The JEEP ferries engineers to far
+// build sites and parks behind the front post; it and its passengers are left out of the army lists (vxaFrame hook vxa4Veh).
+const VX4J={t:-1,l:[]};
+function vxa4Veh(e){if(VX4J.t!==G.t){VX4J.t=G.t;VX4J.l.length=0}if(e.type==='jeep'){VX4J.l.push(e);return true}return e.hidT>1e8}
+function vxa4WtN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='watch')n++;return n}
+function vxa4WtOK(A){const Q4=vxaQ4();return Q4.wt>0&&typeof watchBuild==='function'&&G.h.tech>=HBLD.watch.lv&&VXA.cps.length>=2&&!A.weak&&vxa4WtN()<Q4.wt}
+// the zones cleared for towers (S.wzL, at most VXQ4.wt per battle) are never used for a command post
+function vxa4WtZ(z){const A=G.vai,S=A&&A.v4;return!!(S&&S.wzL&&S.wzL.indexOf(z.id)>=0)}
+// clear a zone for a tower now? (only asked when the posts it wants stand)
+function vxa4WtWant(A){const S=vxa4S(A),L=S.wzL||[];if(!vxa4WtOK(A))return false;let n=0;
+ // one at a time: a tower zone without its tower (still clearing, or waiting) holds the next one back; given-up clearings do not count
+ for(const id of L){const z=G.h.zones.find(q=>q.id===id);if(!z||(z.p<1&&A.zid!==id))continue;n++;if(!ENTS.some(e=>!e.dead&&e.t===1&&e.type==='watch'&&dd(e.x,e.y,z.x,z.y)<(z.r+10)*(z.r+10)))return false}
+ if(n>=vxaQ4().wt)return false;
+ if(vxa4WtSpot(A))return false;S.wzP=G.t;return true}
+// the army is near the floor the economy keeps (so a one-off buy may go before more troops)
+function vxa4ArmyOK(A){const apop=VXA.army.length+(VXA.have.mech|0)*2;return!A.weak&&apop>=Math.min(hCap()-3,8+A.at/40)*.8}
+function vxa4WtSpot(A){if(typeof watchSpots!=='function')return null;for(const p of watchSpots(3))if(vxa4Foe(p[0],p[1],110)<=0)return p;return null}
+// mark the tower zone, send its clearing squad home once it is clear
+function vxa4WtTick(A,S){const L=S.wzL||(S.wzL=[]);if(A.zid&&L.indexOf(A.zid)<0&&G.t-(S.wzP||-99)<3)L.push(A.zid);
+ if(A.zid&&L.indexOf(A.zid)>=0){const z=vxaZone(A);if(z&&z.p>=1){for(const e of VXA.army)if(e.vq==='c')e.vq='';A.zid=0}}}
+function vxa4WtWants(A,W,S,Q4){const hs=G.h;if(typeof watchBuild!=='function')return;
+ const aok=vxa4ArmyOK(A);if(vxa4WtOK(A)){const p=vxa4WtSpot(A);if(p)W.push([aok?73:56,HBLD.watch.cost,'wt',p[0],p[1]])}
+ if(Q4.wtu){let n2=0,t=null;for(const e of ENTS){if(e.dead||e.t!==1||e.type!=='watch')continue;if((e.wlv|0)>=2||e.wbu>0){n2++;continue}const why=watchUpWhy(e);if(!why||why.indexOf('NEED ')===0)t=t||e}
+  if(t&&n2<Q4.wtu)W.push([45,WTC.tw2.cost,'wtu',t])}
+ // forward outposts (campaign perk): on cleared ground outside the command post rings
+ if(Q4.fop&&bldPerk(1,'fwdop')>=1&&VXA.cps.length){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='outpost'&&!vxInCPRange(e.x,e.y))n++;
+  if(n<Q4.fop)for(const z of hs.zones){if(z.p<1||vxInCPRange(z.x,z.y))continue;const sp=hFindSpot('outpost',z.x+16,z.y+12);if(sp&&fwdOK(sp[0],sp[1])&&vxa4Foe(sp[0],sp[1],110)<=0){W.push([aok?60:52,HBLD.outpost.cost,'fop',sp[0],sp[1]]);break}}}
+ // one jeep once the base is spread out; MK II (HARD) while it waits in a post ring
+ if(Q4.jeep&&hs.tech>=HUTECH.jeep&&VXA.cpa.length>=2&&!A.weak&&(VXA.have.jeep|0)<Q4.jeep)W.push([aok?(VXA.cpa.length>=3?72:66):50,HCOST.jeep,'u','jeep']);
+ if(Q4.jeepU)for(const j of VX4J.l){const why=jeepUpWhy(j);if(!why||why.indexOf('NEED ')===0){W.push([44,WTC.jeep2.cost,'jup',j]);break}}}
+function vxa4WtDo(A,w,S){const k=w[2],n=S.n;
+ if(k==='wt'||k==='fop'){const x=w[3],y=w[4];let e=vxaNear(VXA.eng,x,y,q=>!vxaBusy(q));if(!e&&w[0]>=58&&!A.thr&&!A.inc)e=vxaNear(VXA.eng,x,y,q=>!q.tj&&q.ord!=='terra'&&!q.jb);if(!e||!vxaAct(A,1))return 0;
+  const b=k==='wt'?watchBuild(x,y,[e]):vxBuildAt('outpost',x,y,[e]);if(!b)return 0;n[k]=(n[k]|0)+1;return 1}
+ if(k==='wtu'){if(!vxaAct(A,1)||!watchUp(w[3]))return 0;n.wtu=(n.wtu|0)+1;return 1}
+ if(k==='jup'){if(!vxaAct(A,1)||!jeepUp(w[3]))return 0;n.jup=(n.jup|0)+1;return 1}
+ return 0}
+// the jeep: ferry engineers to far build sites, else wait behind the front post (S.jt = the ferry under way)
+function vxa4Jeep(A,S,Q4){const L=VX4J.l;if(VX4J.t!==G.t||!L.length||typeof jeepLoad!=='function')return;const now=G.t;if(now-(S.jT||0)<1)return;S.jT=now;
+ for(const j of L){if(j.dead||j.jbu>0)continue;const T=S.jt&&S.jt.id===j.id?S.jt:null,pas=jeepPass(j);
+  if(T){if(T.ph==='load'){const go=T.u.filter(id=>{const e=vxaById(id);return e&&(e.jb===j||e.jp===j)}).length;
+    if(pas.length&&(pas.length>=go||now-T.t>14)){T.ph='go';T.t=now}else if(!go||now-T.t>14){S.jt=null;continue}}
+   if(T.ph==='go'){if(dd(j.x,j.y,T.x,T.y)<26*26||now-T.t>40||A.thr&&dd(A.thr.x,A.thr.y,T.x,T.y)<90*90){jeepUnload(j);S.jt=null;S.n.ferry=(S.n.ferry|0)+1;continue}
+    if(now-(T.m||0)>3&&vxaAct(A,.3)){T.m=now;vxaMv1(j,T.x,T.y)}}continue}
+  if(pas.length){if(!j.ul)jeepUnload(j);continue}
+  // a ferry: engineers far from the site they work on, near the jeep, the site not under attack
+  if(!S.jt&&!A.thr){let best=null,bs=0;for(const e of VXA.eng){const s=e.site;if(!s||s.dead||s.prog>=1||e.jb)continue;const d=Math.sqrt(dd(e.x,e.y,s.x,s.y));
+    if(d<200||dd(e.x,e.y,j.x,j.y)>130*130||vxa4Foe(s.x,s.y,110)>0)continue;if(d>bs){bs=d;best=e}}
+   if(best&&vxaAct(A,.5)){const s=best.site,us=VXA.eng.filter(e=>e.site===s&&!e.jb&&dd(e.x,e.y,j.x,j.y)<130*130).slice(0,3);
+    const dx=j.x-s.x,dy=j.y-s.y,dl=Math.hypot(dx,dy)||1;if(jeepLoad(j,us)){S.jt={id:j.id,u:us.map(e=>e.id),x:s.x+dx/dl*(s.r+10),y:s.y+dy/dl*(s.r+10),ph:'load',t:now};continue}}}
+  // wait behind the front post
+  const c=VXA.front||VXA.cps[0];if(c&&now-(j.pkT||0)>5){j.pkT=now;const d=vxaHiveDir(A,c.x,c.y),px=c.x-d[0]*26,py=c.y-d[1]*26;if(dd(j.x,j.y,px,py)>40*40&&vxaAct(A,.2))vxaMv1(j,px,py)}}}
