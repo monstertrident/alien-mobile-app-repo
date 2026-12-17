@@ -352,12 +352,13 @@ function artDisc(r,col){r=Math.max(0,Math.round(r));const k=r+col;let c=ART_DISC
  for(let y=0;y<w;y++)for(let i=0;i<w;i++){const dx=i-r,dy=y-r;if(dx*dx+dy*dy<=r*r+r*.8)x.fillRect(i,y,1,1)}return ART_DISC[k]=c}
 function artSeedstone(c,x,y,sc,t,heat,ang){const s=SPR.seedstone;if(!s)return;sc=Math.max(1,Math.round(sc||1));t=t||0;heat=clamp(heat||0,0,1);ang=ang===undefined?Math.PI/2:ang;
  const ga=c.globalAlpha,sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;const fx=Math.cos(ang),fy=Math.sin(ang),R0=(s.w-2)*.5;
- const disc=(px,py,r,col,a)=>{const d=artDisc(r,col),w=d.width;c.globalAlpha=ga*a;c.drawImage(d,Math.round(px/sc-w/2)*sc,Math.round(py/sc-w/2)*sc,w*sc,w*sc)};
+ const hw=c===ctx&&typeof hwDiscSpr==='function'&&hwOn();// hi-bit: the heat discs painted at the screen's own resolution (01g)
+ const disc=(px,py,r,col,a)=>{c.globalAlpha=ga*a;if(hw){const d=hwDiscSpr(r*sc,col);c.drawImage(d,hiR(px-d.lw/2),hiR(py-d.lh/2),d.lw,d.lh);return}const d=artDisc(r,col),w=d.width;c.drawImage(d,Math.round(px/sc-w/2)*sc,Math.round(py/sc-w/2)*sc,w*sc,w*sc)};
  if(heat>0){const n=12,len=R0*(2.5+heat*4.5),hot=['#fff1cc','#ffe14d','#ffc23d','#ff7a1a','#a33a10'];
   for(let pass=0;pass<2;pass++)for(let i=n;i>=0;i--){const f=i/n,wob=Math.sin(t*19+i*1.7)*f*1.2,d=R0*.3+f*len,px=x-fx*d*sc-fy*wob*sc,py=y-fy*d*sc+fx*wob*sc;
    const r=R0*(pass?.75:1.05)*(1-f*.72),col=pass?hot[Math.min(4,Math.floor(f*4.2))]:hot[Math.min(4,3+Math.floor(f*2))];disc(px,py,r,col,heat*(pass?1-f*.7:.75*(1-f*.5)))}
   disc(x+fx*sc,y+fy*sc,R0+1,'#ffc23d',heat*.7)}
- c.globalAlpha=ga;const fr=((t*3)|0)%s.f.length,hd=c===ctx&&hdOn();c.drawImage(hd?hdS(s,fr,false,false):s.f[fr],hd?x-s.w*sc/2:Math.round(x/sc-s.w/2)*sc,hd?y-s.h*sc/2:Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);
+ c.globalAlpha=ga;const fr=((t*3)|0)%s.f.length,hd=c===ctx&&hdOn();if(c===ctx&&typeof hiOn==='function'&&hiOn(s))c.drawImage(hiS(s,fr,false,false),hiR(x-s.w*sc/2),hiR(y-s.h*sc/2),s.w*sc,s.h*sc);else c.drawImage(hd?hdS(s,fr,false,false):s.f[fr],hd?x-s.w*sc/2:Math.round(x/sc-s.w/2)*sc,hd?y-s.h*sc/2:Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);
  if(heat>.25){c.globalAlpha=ga*(heat-.25)*.55;c.globalCompositeOperation='lighter';const hc=s.hot||(s.hot=tintC(s.f[0],'#ff7a1a'));
   c.save();c.beginPath();c.arc(x+fx*R0*sc*.9,y+fy*R0*sc*.9,R0*sc*1.15,0,TAU);c.clip();c.drawImage(hc,Math.round(x/sc-s.w/2)*sc,Math.round(y/sc-s.h/2)*sc,s.w*sc,s.h*sc);c.restore();c.globalCompositeOperation='source-over'}
  c.globalAlpha=ga;c.imageSmoothingEnabled=sm}

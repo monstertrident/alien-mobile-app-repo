@@ -64,19 +64,17 @@ function genMap(seed){const R=mulberry32(seed);const m={seed:seed,rocks:[],pools
 
 function inPool(x,y){for(const p of MAP.pools){const nx=(x-p.x)/p.rx,ny=(y-p.y)/p.ry;if(nx*nx+ny*ny<1)return true}return false}
 
+// the 1x map (minimap, zoomed far out, the first frames) and the per-map art data; the hi-bit ground (01g_hi_world.js)
+// paints both this map and the HD one
 function renderTerrain(){
- NOISE=makeNoise(MAP.seed^0x9e3779b9);
- terrCv=mkCv(WW,WH);const x=cx2d(terrCv),img=x.createImageData(WW,WH),D=img.data;
- const GP=terGP();
- for(let y=0;y<WH;y++)for(let i=0;i<WW;i++){const j=y*WW+i,n=NOISE[j],h=hsh(i,y);let k=Math.floor((n-.18)*6.2+(h-.5)*.9);k=clamp(k,0,4);
-  if(h>.993)k=5;const c=GP[k];D[j*4]=c[0];D[j*4+1]=c[1];D[j*4+2]=c[2];D[j*4+3]=255}
- x.putImageData(img,0,0);terrainFeatures(x,1);hdReset();
+ NOISE=makeNoise(MAP.seed^0x9e3779b9);hwPrep();
+ terrCv=mkCv(WW,WH);const x=cx2d(terrCv),img=x.createImageData(WW,WH);hwGround(hwRB(img.data,WW,WH,0,0,1));x.putImageData(img,0,0);hdReset();
  creepCv=mkCv(WW,WH);creepX=cx2d(creepCv);CREEP=new Uint8Array(WW*WH);
  terBlkAll();terReset()}
 const CRC=['#2a0a2e','#3a0d3c','#4a1449','#561a57','#7a2a72','#a8408f','#ff5fae'].map(hex2rgb);
 function creepMark(x0,y0,x1,y1){if(!CD.on){CD.on=true;CD.x0=x0;CD.y0=y0;CD.x1=x1;CD.y1=y1}else{CD.x0=Math.min(CD.x0,x0);CD.y0=Math.min(CD.y0,y0);CD.x1=Math.max(CD.x1,x1);CD.y1=Math.max(CD.y1,y1)}}
 function creepMarkE(e,r){r=(r||e.d.creep||0)+8;creepMark(e.x-r,e.y-r,e.x+r,e.y+r)}
-function creepFlush(){if(!CD.on)return;CD.on=false;if(HDC.done)hdCreepMark(CD.x0,CD.y0,CD.x1,CD.y1);
+function creepFlush(){if(!CD.on)return;CD.on=false;if(HDC.done)hwCreepMark(CD.x0,CD.y0,CD.x1,CD.y1);
  const x0=clamp(Math.floor(CD.x0),0,WW-1),y0=clamp(Math.floor(CD.y0),0,WH-1),x1=clamp(Math.ceil(CD.x1),0,WW-1),y1=clamp(Math.ceil(CD.y1),0,WH-1);
  const w=x1-x0+1,h=y1-y0+1;if(w<1||h<1)return;const src=[],EC=typeof elCreepB==='function'?elCreepB():null;// EC: the Empress creep (07i_elite.js)
  for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.bld&&e.cr>0&&e.x+e.cr+8>=x0&&e.x-e.cr-8<=x1&&e.y+e.cr+8>=y0&&e.y-e.cr-8<=y1)src.push(e);
@@ -84,51 +82,25 @@ function creepFlush(){if(!CD.on)return;CD.on=false;if(HDC.done)hdCreepMark(CD.x0
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){const px=x0+i,py=y0+y,j=py*WW+px,n=NOISE[j];let best=-99;
   for(let s=0;s<src.length;s++){const e=src[s],dx=px-e.x,dy=(py-e.y)*1.15,v=e.cr+(n-.5)*9-Math.sqrt(dx*dx+dy*dy);if(v>best)best=v}
   let hc=1;if(EC&&best<0){best=EC.f(px,py,n);hc=2}
-  const o=(y*w+i)*4;if(best<0){CREEP[j]=0;continue}CREEP[j]=hc;
+  const o=(y*w+i)*4;HW.cb[j]=best;if(best<0){CREEP[j]=0;continue}CREEP[j]=hc;
   let k;if(best<1.2)k=4;else if(best<2.4)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=vein<.05?4:(n+hsh(px,py)*.25>.62?2:1);if(hsh(py,px)>.996)k=6;else if(vein<.02)k=5}
   const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
  creepX.putImageData(img,x0,y0)}
-// ---- HD terrain + creep (3x detail), built in slices across frames the first time the player zooms in ----
+// ---- HD terrain + creep (q = 3 canvas pixels per world pixel: the hi-bit world at the default zoom, 01g_hi_world.js) ----
+// The HD ground is painted in bands across frames (or at once as a game starts: uxHdWarm); the HD creep follows creep
+// changes a slice per frame (hwCreepStep), the view first.
 const HDT={q:3,cv:null,done:0,row:0,img:null,seed:-1},HDC={q:3,cv:null,x:null,done:0,dirty:null};
-function hdReset(){HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null}
+function hdReset(){HDT.cv=null;HDT.done=0;HDT.row=0;HDT.img=null;HDT.seed=-1;HDC.cv=null;HDC.done=0;HDC.dirty=null;HW.cd.length=0;hwTileClear()}
 function noiseAt(x,y){x=clamp(x,0,WW-1.001);y=clamp(y,0,WH-1.001);const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,i=iy*WW+ix,i2=Math.min(ix+1,WW-1)-ix;
  const a=NOISE[i],b=NOISE[i+i2],c=iy<WH-1?NOISE[i+WW]:a,d=iy<WH-1?NOISE[i+WW+i2]:b;return lerp(lerp(a,b,fx),lerp(c,d,fx),fy)}
 function hdJob(){if(HDT.done)return;const q=HDT.q,w=WW*q,h=WH*q;
- if(!HDT.cv||HDT.seed!==MAP.seed){HDT.cv=mkCv(w,h);HDT.img=cx2d(HDT.cv).createImageData(w,h);HDT.row=0;HDT.seed=MAP.seed}
- const D=HDT.img.data,GP=terGP(),t0=performance.now();
- while(HDT.row<h&&performance.now()-t0<7){const y=HDT.row++,wy=(y+.5)/q;for(let x=0;x<w;x++){const wx=(x+.5)/q,n=noiseAt(wx,wy)+(hsh(x*3+1,y*5+7)-.5)*.05,hc=hsh(wx|0,wy|0),hf=hsh(x,y);
-  let k=(n-.18)*6.2+(hc*.6+hf*.4-.5)*.9;let ki=clamp(Math.floor(k),0,4);if(hc>.993&&hf>.3)ki=5;const fr=k-Math.floor(k),c=GP[ki],c2=GP[Math.min(5,ki+1)],m=ki<4&&fr>.82?.5:0,j=(y*w+x)*4;
-  D[j]=c[0]+(c2[0]-c[0])*m;D[j+1]=c[1]+(c2[1]-c[1])*m;D[j+2]=c[2]+(c2[2]-c[2])*m;D[j+3]=255}}
- if(HDT.row>=h){const x=cx2d(HDT.cv);x.putImageData(HDT.img,0,0);HDT.img=null;terrainFeatures(x,q);HDT.done=1;hdCreepAll()}}
-// pools, craters, bones and crystals, drawn at any detail level q (1 = the classic map). Rocks, trees and plants are
-// sprites drawn over the creep (07g_terra), so they can be overgrown, blown up and regrow.
-function terrainFeatures(x,q){const TP=terPal(),R=mulberry32(MAP.seed^0x1234),P=(px,py,w,h)=>{const ww=Math.round((w===undefined?1:w)*q)||1,hh=Math.round((h===undefined?1:h)*q)||1;x.fillRect(Math.round(px*q),Math.round(py*q),ww,hh)};
- const f=1/q;
- for(let i=0,ns=Math.round(60*WW*WH/290304);i<ns;i++){const c1=R()<.5;let cx=R()*WW,cy=R()*WH;const n=6+R()*10;for(let k=0;k<n;k++){x.fillStyle=c1?TP.sp[0]:TP.sp[1];if(q>1){x.globalAlpha=.85;P(cx+.15,cy+.15,.7,.7);x.globalAlpha=1}else P(cx|0,cy|0);cx+=R()<.5?1:-1;cy+=R()<.6?1:0}}
- for(const c of MAP.craters){for(let a=0;a<TAU;a+=.12*f){const px=c.x+Math.cos(a)*c.r,py=c.y+Math.sin(a)*c.r*.6;x.fillStyle=Math.sin(a)<0?TP.cr[0]:TP.cr[1];if(q>1)P(px,py,f*1.6,f*1.6);else P(px|0,py|0)}
-  x.fillStyle=TP.cr[2];x.globalAlpha=.6;for(let k=0;k<c.r*1.5;k++)P(q>1?c.x+(R()-.5)*c.r*1.3:c.x+(R()-.5)*c.r*1.3|0,q>1?c.y+(R()-.5)*c.r*.7:c.y+(R()-.5)*c.r*.7|0,q>1?.8:1,q>1?.6:1);x.globalAlpha=1}
- for(const b of MAP.bones){x.fillStyle='#8a7a5a';for(let k=0;k<5;k++){const bx=b.x+k*4*b.s;for(let t=0;t<7*q;t++){const tt=t/q;P(q>1?bx+Math.sin(tt*.45)*3*b.s:bx+Math.sin(t*.45)*3*b.s|0,b.y-6+tt*2,q>1?f*1.5:1,q>1?f*1.5:1)}}
-  x.fillStyle='#d8c9a0';P(b.x-2,b.y-7,14*b.s||1,q>1?.7:1);for(let k=0;k<5;k++)P(b.x+k*4*b.s,b.y-6,1,1)}
- for(const p of MAP.pools){for(let y=(-p.ry-1)*q;y<=(p.ry+1)*q;y++)for(let i=(-p.rx-1)*q;i<=(p.rx+1)*q;i++){const nx=i/q/p.rx,ny=y/q/p.ry,d=nx*nx+ny*ny;if(d>1.15)continue;
-   x.fillStyle=d>1?'#0c2a1a':d>.7?'#1f5e2e':d>.35?'#2a8a40':'#37b24a';if(d<.12&&hsh((i/q)|0,(y/q)|0)>.5)x.fillStyle='#7cff4f';
-   if(q>1){if(d<=1&&d>.6&&hsh(i,y)>.9)x.fillStyle='#4fc864';if(d<.55&&(nx-ny*.6)<-.35&&d>.2)x.fillStyle='#5ad46a'}
-   x.fillRect((p.x*q+i)|0,(p.y*q+y)|0,1,1)}}
- for(const c of MAP.cry){const col=c.c?['#ff5fae','#ffb3dc','#6b1f5e']:['#4fe3ff','#c9f8ff','#1a6f8a'];for(let n=0;n<c.n;n++){const cx=(c.x+n*3)|0,h=c.h-n;
-  x.fillStyle='#0b0410';P(cx-1,c.y-h-1,3,h+2);if(q>1){x.fillStyle=col[2];P(cx-.3,c.y-h,1.6,h);x.fillStyle=col[0];P(cx,c.y-h+.4,1,h-1);x.fillStyle=col[1];P(cx+.1,c.y-h,.5,h*.6)}else{x.fillStyle=col[2];P(cx,c.y-h,1,h);x.fillStyle=col[0];P(cx,c.y-h,1,h-1);x.fillStyle=col[1];P(cx,c.y-h,1,1)}}}}
-// HD creep: same veins and edges as the classic creep, sampled at 3x so edges and veins come out fine and smooth
-function hdCreepAll(){const q=HDC.q;if(!HDC.cv){HDC.cv=mkCv(WW*q,WH*q);HDC.x=cx2d(HDC.cv)}HDC.done=1;HDC.dirty=[0,0,WW-1,WH-1];hdCreepFlush()}
-function hdCreepMark(x0,y0,x1,y1){const d=HDC.dirty;if(!d)HDC.dirty=[x0,y0,x1,y1];else{d[0]=Math.min(d[0],x0);d[1]=Math.min(d[1],y0);d[2]=Math.max(d[2],x1);d[3]=Math.max(d[3],y1)}}
-function hdCreepFlush(){const d=HDC.dirty;if(!d||!HDC.cv)return;HDC.dirty=null;const q=HDC.q,x0=clamp(Math.floor(d[0]),0,WW-1),y0=clamp(Math.floor(d[1]),0,WH-1),x1=clamp(Math.ceil(d[2]),0,WW-1),y1=clamp(Math.ceil(d[3]),0,WH-1);
- const w=(x1-x0+1)*q,h=(y1-y0+1)*q;if(w<1||h<1)return;const src=[],EC=typeof elCreepB==='function'?elCreepB():null;
- for(const e of ENTS)if(!e.dead&&e.t===0&&e.d.bld&&e.cr>0&&e.x+e.cr+8>=x0&&e.x-e.cr-8<=x1&&e.y+e.cr+8>=y0&&e.y-e.cr-8<=y1)src.push(e);
- const img=HDC.x.createImageData(w,h),D=img.data;
- if(src.length||EC)for(let y=0;y<h;y++){const py=y0+(y+.5)/q;for(let i=0;i<w;i++){const px=x0+(i+.5)/q,n=noiseAt(px,py);let best=-99;
-  for(let s=0;s<src.length;s++){const e=src[s],dx=px-e.x,dy=(py-e.y)*1.15,v=e.cr+(n-.5)*9-Math.sqrt(dx*dx+dy*dy);if(v>best)best=v}
-  let hc=1;if(EC&&best<0){best=EC.f(px,py,n);hc=2}
-  if(best<0)continue;const o=(y*w+i)*4;let k;
-  if(best<.45)k=4;else if(best<1.3)k=3;else{const vein=Math.abs(((n*9)%1)-.5);k=vein<.035?4:(n+hsh(px|0,py|0)*.15+hsh(i+x0*q,y+y0*q)*.1>.62?2:1);if(hsh(y+y0*q,i+x0*q)>.9985)k=6;else if(vein<.014)k=5}
-  const c=(EC?hc===2?EC.b:EC.p:CRC)[k];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
- HDC.x.putImageData(img,x0*q,y0*q)}
+ if(!HDT.cv||HDT.seed!==MAP.seed||!HDT.img){HDT.cv=mkCv(w,h);HDT.img=cx2d(HDT.cv).createImageData(w,h);HDT.row=0;HDT.seed=MAP.seed}
+ const D=HDT.img.data,t0=performance.now();
+ while(HDT.row<h&&performance.now()-t0<5){const r0=HDT.row,r1=Math.min(h,r0+8*q);hwGround(hwRB(D.subarray(r0*w*4,r1*w*4),w,r1-r0,0,r0,q));HDT.row=r1}
+ if(HDT.row>=h){const x=cx2d(HDT.cv);x.putImageData(HDT.img,0,0);HDT.img=null;HDT.done=1;hdCreepAll()}}
+function hdCreepAll(){const q=HDC.q;if(!HDC.cv){HDC.cv=mkCv(WW*q,WH*q);HDC.x=cx2d(HDC.cv)}HDC.done=1;HDC.dirty=null;hwCreepMark(0,0,WW,WH)}
+function hdCreepMark(x0,y0,x1,y1){hwCreepMark(x0,y0,x1,y1)}
+function hdCreepFlush(){HDC.dirty=null;hwCreepStep(1e9,ZM.cx||0,ZM.cy||0)}
 
 function onCreep(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<WW&&y<WH&&CREEP[y*WW+x]>0}
 

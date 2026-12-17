@@ -376,7 +376,8 @@ function frCrater(x,y,r){const F=G.fr;if(!F.cr)F.cr=[];const c={x:Math.round(x),
 function frCraterSync(){const F=G.fr;if(!F||!F.cr)return;
  if(terrCv&&FRCR.lo!==terrCv){FRCR.lo=terrCv;const x=cx2d(terrCv);for(const c of F.cr)frCraterPaint(x,1,c)}
  if(HDT.done&&HDT.cv&&FRCR.hd!==HDT.cv){FRCR.hd=HDT.cv;const x=cx2d(HDT.cv);for(const c of F.cr)frCraterPaint(x,HDT.q,c)}}
-function frCraterPaint(x,q,c){const r=c.r,ry=r*.6,R=Math.ceil((r+3)*q),RY=Math.ceil((ry+3)*q);
+function frCraterPaint(x,q,c){if(q>1&&typeof hwCraterPaint==='function'){hwCraterPaint(x,q,c);return}// hi-bit crater (01g)
+ const r=c.r,ry=r*.6,R=Math.ceil((r+3)*q),RY=Math.ceil((ry+3)*q);
  for(let j=-RY;j<=RY;j++)for(let i=-R;i<=R;i++){const wx=i/q,wy=j/q,nx=wx/r,ny=wy/ry,d=nx*nx+ny*ny;let col=null;
   if(d<=1){const n=hsh(c.x+Math.floor(wx),c.y+Math.floor(wy));col=d>.72?'#1a0f16':d>.4?(n>.8?'#24141c':'#100810'):(n>.85?'#3a1a12':'#0a0508')}
   else if(d<=1.45){const up=wy<0,n=hsh(c.x*3+Math.floor(wx*2),c.y*5+Math.floor(wy*2));if(n>.35)col=up?(d<1.2?'#4a3446':'#3a2a3e'):(d<1.2?'#120a10':null)}
@@ -425,12 +426,15 @@ function frontDrawWorld(cx,cy){const F=G&&G.fr;if(!F)return;frCraterSync();const
  for(const f of FRFX){const x=f.x-cx,y=f.y-cy,p=1-f.t/f.m;ctx.globalAlpha=(1-p)*.8;ctx.fillStyle=p<.3?'#fff1cc':'#ffc23d';circDraw(x,y,Math.round((f.big?FRMET.rB:FRMET.rS+6)*(.3+.7*p)),.6);ctx.globalAlpha=1}}
 function frDrawMet(m,ft,cx,cy){const fd=m.big?FRMET.fb:FRMET.fs,s=m.at-fd;if(ft<s)return;const f=clamp((ft-s)/fd,0,1),H0=m.big?220:150,hgt=(1-f)*(1-f*.2)*H0,dx=Math.sin(m.a)*hgt*.9,
   gx=m.x-cx,gy=m.y-cy,x=gx-dx,y=gy-hgt-(m.big?8:4);if(gx<VX0-260||gx>VX1+260||gy<VY0-40||gy>VY1+260)return;
- const sr=Math.round((m.big?6:3)+f*(m.big?16:6)),sy=Math.round((m.big?2:1)+f*(m.big?6:3));ctx.globalAlpha=.2+.5*f;dImg(ellSpr(sr,sy,'#000000',false,.5),rnd(gx-sr),rnd(gy-sy));ctx.globalAlpha=1;
+ const sr=Math.round((m.big?6:3)+f*(m.big?16:6)),sy=Math.round((m.big?2:1)+f*(m.big?6:3));
+ if(typeof hwMetDraw==='function'&&hwMetDraw(m,f,gx,gy,x,y,sr,sy)){}else{// hi-bit shadow, target rings, fire and smoke trail (01g)
+ ctx.globalAlpha=.2+.5*f;dImg(ellSpr(sr,sy,'#000000',false,.5),rnd(gx-sr),rnd(gy-sy));ctx.globalAlpha=1;
  if(f>.25){ctx.fillStyle=((NOW*8)|0)%2?'#ff3b4a':'#ffc23d';ctx.globalAlpha=Math.min(1,(f-.25)*1.4);circDraw(gx,gy,m.big?FRMET.rB:FRMET.rS+4,.6);if(m.big)circDraw(gx,gy,Math.round(FRMET.rB*.5),.6);ctx.globalAlpha=1}
- ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45+.45*f;const g=glowSpr(m.big?16:7,'#ff7a1a'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(y-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45+.45*f;const g=glowSpr(m.big?16:7,'#ff7a1a'),gw=g.lw||g.width;dImg(g,rnd(x-gw/2),rnd(y-gw/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
  artSeedstone(ctx,x,y,m.big?3:1,NOW,.45+.55*f,Math.atan2(1,Math.sin(m.a)*.9))}
 // distant meteors streaking across the sky in the last seconds of the warning (screen space, no state)
-function frShower(n){const w=Math.max(1,VX1-VX0),h=Math.max(1,VY1-VY0);
+function frShower(n){if(typeof hwShower==='function'&&hwShower(n))return;// hi-bit streaks (01g)
+ const w=Math.max(1,VX1-VX0),h=Math.max(1,VY1-VY0);
  for(let i=0;i<n;i++){const T=NOW*.7+i*.31,k=Math.floor(T),p=T-k,sx=VX0+hsh(k*7+i,3)*w,sy=VY0+hsh(k*13+i,5)*h*.45,hx=sx+p*70,hy=sy+p*46;
   for(let j=0;j<9;j++){ctx.globalAlpha=(1-j/9)*(1-p)*.9;ctx.fillStyle=j<2?'#fff1cc':j<5?'#ffc23d':'#ff7a1a';ctx.fillRect(Math.round(hx-j*3),Math.round(hy-j*2),j<2?2:1,j<2?2:1)}}
  ctx.globalAlpha=1}

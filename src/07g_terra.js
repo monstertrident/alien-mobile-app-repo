@@ -104,7 +104,7 @@ function terBlkArea(x0,y0,x1,y1){const cx0=Math.max(0,(x0/PG)|0),cx1=Math.min(PG
 // a fresh match: called by renderTerrain (newG); a loaded battle replaces G.ter and calls terLoad
 // the blister entity (a brood building without a sprite of its own: the terrain draws it)
 DEF.blister={t:0,nm:'HIVE BLISTER',bld:1,ovl:1,hp:200,ar:1,r:6,cost:0,spr:'blister'};HBOUNTY.blister=5;
-function terReset(){TER.spr.clear();TER.look=MAP.look||'rock';TER.L=terL();TER.acc=0;TER.info=null;TER.beep={};TER.vis.length=0;TER.fires=[];TER.cp={};TER.wi=0;TER.wq=0;TER.bl=new Map();TER.splits=[];
+function terReset(){TER.spr.clear();TER.sb=0;TER.look=MAP.look||'rock';TER.L=terL();TER.acc=0;TER.info=null;TER.beep={};TER.vis.length=0;TER.fires=[];TER.cp={};TER.wi=0;TER.wq=0;TER.bl=new Map();TER.splits=[];
  TER.ord=MAP.obj.slice().sort((a,b)=>a.ky-b.ky);if(G)G.ter={look:TER.look,o:[],j:[],fb:{},n:1,st:{dem:0,ovg:0,burn:0,rg:0}};terReg()}
 // after a battle save is restored (08_save deserialize): put the saved obstacle states back on the map
 function terLoad(){const T=G.ter;if(!T||!Array.isArray(T.o)){terReset();return}
@@ -137,7 +137,11 @@ function tRamp(a){return a.map(terRGB)}
 function tBlob(S,cx,cy,rx,ry,ramp,o){o=o||{};const q=S.q,nz=o.nz===undefined?.22:o.nz,sd=o.sd|0,cut=o.cut===undefined?1e9:o.cut,n=ramp.length,lit=o.lit||0;
  tEach(S,cx-rx,cy-ry,cx+rx,Math.min(cy+ry,cut),(px,py,wx,wy)=>{if(wy>cut)return;const nx=(wx-cx)/rx,ny=(wy-cy)/ry;
   const d=nx*nx+ny*ny+(hsh(Math.floor(wx*1.5)+sd,Math.floor(wy*1.5)+sd*3)-.5)*nz+(q>1?(hsh(px+sd*7,py+sd)-.5)*.05:0);if(d>1)return;
-  const s=-nx*.5-ny*.75+(1-d)*.25+lit+(hsh(px*3+sd,py*7)-.5)*(q>1?.16:.1);tSet(S,px,py,ramp[clamp(Math.floor((s+.75)/1.6*n),0,n-1)])})}
+  let s=-nx*.5-ny*.75+(1-d)*.25+lit+(hsh(px*3+sd,py*7)-.5)*(q>1?.16:.1);
+  // leafy clumps (q > 1): round bumps on a jittered grid, each lit on its upper left, dark gaps between them
+  if(q>1&&o.lf){const cs=o.lf,gy=wy/cs,iy=Math.floor(gy),ox=hsh(iy+sd,7)*.5,gx=wx/cs+ox,ix=Math.floor(gx),fx=gx-ix-.5,fy=gy-iy-.5,b=fx*fx+fy*fy;
+   s+=b<.2?(-fx*.7-fy*.9)*.9+.05:-.32;if(d>.8&&b>.2)return}
+  tSet(S,px,py,ramp[clamp(Math.floor((s+.75)/1.6*n),0,n-1)])})}
 // tapered segment with round ends (trunks, branches, fronds), lit on its left
 function tSeg(S,x0,y0,x1,y1,w0,w1,ramp,sd){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1e-4,L=Math.sqrt(L2),mw=Math.max(w0,w1)/2+.6,n=ramp.length;sd=sd|0;
  tEach(S,Math.min(x0,x1)-mw,Math.min(y0,y1)-mw,Math.max(x0,x1)+mw,Math.max(y0,y1)+mw,(px,py,wx,wy)=>{const t=clamp(((wx-x0)*dx+(wy-y0)*dy)/L2,0,1),
@@ -159,7 +163,7 @@ function terExt(o,sc){const r=o.r*(sc||1);switch(o.k){case'tree':return[Math.flo
  default:return[Math.floor(-r-2),Math.floor(-r-2),Math.ceil(r+3),Math.ceil(.6*r+2)]}}
 
 // ROCK: the classic boulder (same pixels as the v3 terrain for the 'rock' look), tinted and dressed per look
-function tpRock(S,o,L,R){const r=o.r,q=S.q,rk=tRamp(L.rk),ol=terRGB(L.ro),e0=terRGB(L.re[0]),e1=terRGB(L.re[1]),ox=Math.round(o.x),oy=Math.round(o.y);
+function tpRock(S,o,L,R){if(S.q>1){tpRockHi(S,o,L,R);return}const r=o.r,q=S.q,rk=tRamp(L.rk),ol=terRGB(L.ro),e0=terRGB(L.re[0]),e1=terRGB(L.re[1]),ox=Math.round(o.x),oy=Math.round(o.y);
  tEach(S,-r,-r,r,r*.6,(px,py,wx,wy)=>{const ii=q>1?wx:Math.floor(wx),yy=q>1?wy:Math.floor(wy),nx=ii/r,ny=yy/(r*.8);
   const d=nx*nx+ny*ny+(hsh((ii|0)+ox,yy|0)-.5)*.25+(q>1?(hsh(px+ox*q,py)-.5)*.06:0);if(d>1)return;
   const s=-nx*.5-ny*.8+(q>1?(hsh(px*3,py*7+oy)-.5)*.18:0);let c=d>(q>1?.9:.82)?ol:s>.5?rk[3]:s>.1?rk[2]:s>-.4?rk[1]:rk[0];
@@ -171,6 +175,37 @@ function tpRock(S,o,L,R){const r=o.r,q=S.q,rk=tRamp(L.rk),ol=terRGB(L.ro),e0=ter
   else if(L.rx==='barn'&&d<.85&&ny>.05&&hsh(wx*2|0,wy*2|0)>.86)c=terRGB('#c8d8c0');
   tSet(S,px,py,c)});
  tDot(S,Math.floor(-r*.4)+.5,Math.floor(-r*.55)+.5,terRGB(L.rt),q>1?.8:1)}
+// ROCK at q > 1: a dome cut by 4-6 flat faces (a chiselled boulder): each face lit by its own slope, bright creases where
+// faces meet, speckles, cracks, a lit rim on the upper left, a dark selective outline below, contact shade at the ground;
+// per look: moss and snow on the faces turned up, sandstone strata, glowing lava seams, barnacles near the ground
+function tpRockHi(S,o,L,R){const r=o.r,q=S.q,rk=tRamp(L.rk),ol=terRGB(L.ro),K=4+((R()*3)|0),P=[],sd=o.v|0;
+ for(let i=0;i<K;i++){const a=(i+R()*.7)/K*TAU,t=.5+R()*.7,h=.62+R()*.32;P.push([Math.cos(a)*t,Math.sin(a)*t*.9-.12,h])}
+ const T=[rk[0],rk[1],rk[2],rk[3],rk[4],hpMix(rk[4],[255,250,236],.45)],ow=2.4/(q*r),lx=-.48,ly=-.66,lz=.58,
+  moss=tRamp(['#123a20','#1f5e2e','#2f7a32','#5ab04a','#9ad872']),snow=tRamp(['#7a96b8','#b8d4ec','#e4f2fc','#ffffff']),lava=[terRGB('#ff7a1a'),terRGB('#ffc23d'),terRGB('#fff0a0')];
+ tEach(S,-r,-r,r,r*.6,(px,py,wx,wy)=>{const nx=wx/r,ny=wy/(r*.8),d=nx*nx+ny*ny+(hsh(Math.floor(wx*1.1)+sd,Math.floor(wy*1.1)-sd)-.5)*.22;if(d>1)return;
+  let z=Math.sqrt(Math.max(0,1-d))*1.12,f=-1,z2=9;for(let i=0;i<K;i++){const p=P[i],zz=p[2]-(p[0]*nx+p[1]*ny);if(zz<z){z2=z;z=zz;f=i}else if(zz<z2)z2=zz}
+  let Nx,Ny,Nz;if(f<0){Nx=nx;Ny=ny;Nz=Math.sqrt(Math.max(.08,1-d))}else{Nx=P[f][0];Ny=P[f][1];Nz=1}
+  const nl=Math.sqrt(Nx*Nx+Ny*Ny+Nz*Nz),sh=(Nx*lx+Ny*ly+Nz*lz)/nl,up=-Ny/nl,g=hsh(px*7+sd,py*3-sd),dth=ART_BAYER[(py&3)*4+(px&3)];
+  let k=(sh+.3)*3.3+dth*.9+(g-.5)*.5;if(ny>.4)k-=(ny-.4)*3;// contact shade near the ground
+  if(z2-z<.8/(q*r)&&f>=0)k+=sh>.1?1.3:-1;// creases: lit ridges, shaded grooves
+  if(g>.955)k-=1.2;else if(g<.025)k+=1;// speckles
+  let c=T[clamp(Math.floor(k),0,4)];if(k>=4.6&&up>.2&&d<.5)c=T[5];
+  if(d>1-ow){if(nx+ny*.8>-.35){tSet(S,px,py,ol);return}c=T[Math.min(5,clamp(Math.floor(k),0,4)+1)]}// dark outline below, lit rim on the upper left
+  else if(d>1-ow*2.2&&nx+ny*.8>.2)c=T[Math.max(0,clamp(Math.floor(k),0,4)-1)];
+  const n2=hsh(Math.floor(wx*.9)+o.v,Math.floor(wy*.9));
+  if(L.rx==='moss'&&up>.05&&n2>.38&&d<.9)c=moss[clamp(Math.floor(k*.9+(n2>.7?.6:0)),0,4)];
+  else if(L.rx==='snow'&&(up>.28||ny<-.42)&&d<.94&&n2>.2)c=snow[clamp(Math.floor(k*.8)-(up<.4?1:0),0,3)];
+  else if(L.rx==='strata'){const b=(wy+r)*1.25+Math.sin(wx*.55+sd)*.7,bi=Math.floor(b);if((bi&1)===0&&d<.92)c=T[clamp(Math.floor(k)-1,0,4)];if(b-bi<1/(q*.8)&&d<.92)c=T[clamp(Math.floor(k)+1,0,5)]}
+  else if(L.rx==='lava'&&d<.72&&Math.sin(wy*.7+wx*.2+o.v*3)>.1){const v=Math.abs(Math.sin(wx*.8+Math.sin(wy*1.1+o.v)*1.7+wy*.25));if(v<.07)c=lava[d<.3?2:1];else if(v<.13)c=lava[0];else if(v<.2)c=hpMix(c,[255,90,20],.25)}
+  else if(L.rx==='barn'&&d<.9&&ny>.1&&n2>.55){const b=hsh(Math.floor(wx*2.4),Math.floor(wy*2.4));if(b>.8)c=terRGB(b>.93?'#f4fff0':'#a8c0b0');else if(b>.74)c=terRGB('#2a3a3a')}
+  tSet(S,px,py,c)});
+ // cracks: a dark line with a lit lower lip, only on the body
+ for(let i=0;i<1+(r>6?1:0)+(R()<.4?1:0);i++){let x=(R()-.5)*r*.9,y=(R()-.6)*r*.6,a=R()*TAU;const n=3+((R()*3)|0);
+  for(let k=0;k<n;k++){const st=r*(.15+R()*.12),x2=x+Math.cos(a)*st,y2=y+Math.sin(a)*st*.8;
+   tEach(S,Math.min(x,x2)-.2,Math.min(y,y2)-.2,Math.max(x,x2)+.2,Math.max(y,y2)+.2,(px,py,wx,wy)=>{const dx=x2-x,dy=y2-y,L2=dx*dx+dy*dy||1,t=clamp(((wx-x)*dx+(wy-y)*dy)/L2,0,1),ex=wx-x-dx*t,ey=wy-y-dy*t;
+    if(ex*ex+ey*ey>(.55/q)*(.55/q)||S.m[py*S.w+px]!==1)return;tSet(S,px,py,rk[0]);if(py+1<S.h&&S.m[(py+1)*S.w+px]===1)tSet(S,px,py+1,rk[3])});x=x2;y=y2;a+=(R()-.5)*1.2}}
+ // glints on the brightest face
+ for(let i=0;i<2;i++){const gx=-r*(.25+R()*.3),gy=-r*(.35+R()*.25),px=Math.floor((gx-S.x0)*q),py=Math.floor((gy-S.y0)*q);if(px>=0&&py>=0&&px<S.w&&py<S.h&&S.m[py*S.w+px]===1)tSet(S,px,py,[255,252,240])}}
 // ICE SPIRE (rock class): 2-4 crystal shards
 function tpSpire(S,o,L,R){const r=o.r,ramp=tRamp(['#14243c','#24446a','#3a6a98','#5e9ac6','#9ad0ee','#e6f8ff']),n=2+((R()*3)|0),hi=terRGB('#ffffff');
  const sh=[];for(let i=0;i<n;i++){const bx=(i-(n-1)/2)*r*.62+(R()-.5)*r*.3,w=r*(.36+R()*.2)*(i===((n/2)|0)?1.2:1),h=r*(1.5+R()*1.2)*(i===((n/2)|0)?1.15:.85),tilt=(bx/r)*.45+(R()-.5)*.3;sh.push([bx,w,h,tilt])}
@@ -188,12 +223,16 @@ function tpTree(S,o,L,R,sc){const r=o.r*(sc||1),k=L.tree;
  else if(k==='canopy'){const tr=tRamp(['#160f0a','#2e2014','#4a3420','#664a2e']),lf=tRamp(['#08241a','#0f3a26','#185632','#247a40','#3aa452','#6ad070']);
   tSeg(S,0,r*.4,0,-r*1.1,r*.62,r*.34,tr,o.v);tSeg(S,-r*.1,r*.3,-r*.6,r*.5,r*.3,r*.12,tr,o.v+1);tSeg(S,r*.1,r*.3,r*.6,r*.45,r*.3,r*.12,tr,o.v+2);
   const bl=[];for(let i=0;i<6;i++){const a=i/6*TAU+R()*.6;bl.push([Math.cos(a)*r*.72,-r*1.75+Math.sin(a)*r*.42,r*(.55+R()*.22)])}bl.push([0,-r*1.95,r*.7]);
-  bl.sort((a,b)=>a[1]-b[1]);for(const b of bl)tBlob(S,b[0],b[1],b[2],b[2]*.85,lf,{sd:o.v+((b[0]*7)|0),lit:-.05});
+  bl.sort((a,b)=>a[1]-b[1]);for(const b of bl)tBlob(S,b[0],b[1],b[2],b[2]*.85,lf,{sd:o.v+((b[0]*7)|0),lit:-.05,lf:.95});
   for(let i=0;i<3;i++)tDot(S,(R()-.5)*r*1.6,-r*(1.4+R()*.8),terRGB(R()<.5?'#4fe3ff':'#ff8fd0'),S.q>1?.8:1)}
  else if(k==='pine'){const tr=tRamp(['#141820','#262c38','#3a4252']),ice=tRamp(['#1a3a54','#2a5a7a','#4a86a8','#86c0dc','#d8f4ff']),snow=terRGB('#ffffff');
-  tSeg(S,0,r*.35,0,-r*.5,r*.42,r*.3,tr,o.v);
+  tSeg(S,0,r*.35,0,-r*.5,r*.42,r*.3,tr,o.v);const hq=S.q>1;
   for(let t=0;t<3;t++){const by=-r*.2-t*r*.78,hw=r*(1.25-t*.3),ty=by-r*1.15;
-   tTri(S,-hw,by,hw,by,0,ty,ice,(wx,wy,px,py)=>(wx<0?.45:-.4)+(wy-ty)/(by-ty)*-.25+(hsh(px*5,py)-.5)*.25);
+   // hi: the tier above casts a dithered shadow band onto the tier below, then needle striations and drooping branch tips
+   if(hq&&t)tEach(S,-hw,by-.1,hw,by+1.2,(px,py,wx,wy)=>{if(S.m[py*S.w+px]!==1||Math.abs(wx)>hw*.95-(wy-by)*.7)return;tSet(S,px,py,ice[HWB[(py&3)*4+(px&3)]>(wy-by)/1.2?0:1])});
+   tTri(S,-hw,by,hw,by,0,ty,ice,(wx,wy,px,py)=>(wx<0?.45:-.4)+(wy-ty)/(by-ty)*-.25+(hsh(px*5,py)-.5)*.25+(hq&&((wy-ty)*.85+Math.abs(wx)*.55)%1<.26?-.32:0));
+   if(hq){const nT=Math.max(3,Math.round(hw*1.5)),d=hw/nT*.95;for(let i=0;i<nT;i++){const x=-hw+(i+.5)*2*hw/nT;
+    tTri(S,x-d,by-.25,x+d,by-.25,x+(x<0?-.3:.3),by+.5+((i*7+o.v)%3)*.18,ice,(wx)=>wx<0?.15:-.6)}}
    tSeg(S,-hw*.9,by-.3,-.2,ty+.5,.55,.3,[snow],0)}}
  else if(k==='cactus'){const gr=tRamp(['#1a2410','#2c3c18','#425a22','#5e7c30','#86a44a']),sp=terRGB('#e8deb0');
   tSeg(S,0,r*.35,0,-r*2,r*.82,r*.72,gr,o.v);const sd=o.v%2?1:-1;
@@ -239,7 +278,7 @@ function tpRubble(S,o,L,R){const r=o.r,q=S.q,sc=terRGB('#08040a');
  tOutline(S,terRGB('#060308'))}
 // HIVE BLISTER: the obstacle's own shape covered in hive membrane (creep colours by brightness, veins, glowing pores),
 // sitting in a puddle of creep
-function tMound(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
+function tMound(S,o,R){if(S.q>1&&typeof HW!=='undefined'&&HW.CP){tMoundHi(S,o,R);return}const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
  for(let j=0;j<w*h;j++)if(M[j]===1){const l=D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15;if(l<lo)lo=l;if(l>hi)hi=l}const span=Math.max(1,hi-lo),q=S.q;
  for(let py=0;py<h;py++)for(let px=0;px<w;px++){const j=py*w+px;if(!M[j])continue;if(M[j]===2){tSet(S,px,py,[22,4,26],2);continue}
   const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,g=clamp(.95-(py+.5)/h*.8-(wx/(o.r*1.4))*.18,0,1),l=(D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15-lo)/span*.55+g*.45;let k=clamp(Math.floor(l*5.6),0,5);
@@ -249,26 +288,52 @@ function tMound(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m;let lo=1e9,hi=-1e9;
   tBlob(S,wx,wy,pr+.4,pr+.3,[CRC[1],CRC[1]],{nz:0});tBlob(S,wx,wy,pr,pr*.85,[CRC[5],CRC[6],terRGB('#ffd0ec')],{nz:0});break}}
  const r=o.r;tEach(S,-r*1.3,-r*.2,r*1.3,r*.75,(px,py,wx,wy)=>{const j=py*w+px;if(M[j])return;const nx=wx/(r*1.25),ny=(wy-r*.28)/(r*.42),d=nx*nx+ny*ny+(hsh(wx*1.5|0,wy*1.5|0)-.5)*.35;if(d>1)return;
   tSet(S,px,py,CRC[d>.8?2:hsh(px,py*3)>.8?3:1],3)})}
+// HIVE BLISTER at q > 1: the membrane in the 12-tone creep ramp (01g), a soft dome light over the obstacle's own shading,
+// embossed veins (bright core, shadowed side), glossy pores, wet highlights, a pooled skirt with a raised lip
+function tMoundHi(S,o,R){const w=S.w,h=S.h,D=S.d,M=S.m,q=S.q,CP=HW.CB||(HW.CB=hwRamp(CRC,12,.4,.14)),r=o.r;let lo=1e9,hi=-1e9;const c12=(k)=>{k=clamp(k|0,0,11)*3;return[CP[k],CP[k+1],CP[k+2]]};
+ for(let j=0;j<w*h;j++)if(M[j]===1){const l=D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15;if(l<lo)lo=l;if(l>hi)hi=l}const span=Math.max(1,hi-lo);
+ const L=new Float32Array(w*h);for(let j=0;j<w*h;j++)if(M[j]===1)L[j]=(D[j*4]*.3+D[j*4+1]*.55+D[j*4+2]*.15-lo)/span;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){const j=py*w+px;if(!M[j])continue;if(M[j]===2){tSet(S,px,py,[22,4,26],2);continue}
+  // smooth the source light over a small cross so facets and speckles do not show through the skin
+  let sl=L[j],n=1;for(const d of[-1,1,-w,w,-2,2,-2*w,2*w]){const jj=j+d;if(jj>=0&&jj<w*h&&M[jj]===1){sl+=L[jj];n++}}sl/=n;
+  const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,g=clamp(1.05-(py+.5)/h*1.1-(wx/(r*1.4))*.25,0,1),l=sl*.25+g*.75,dth=HWB[(py&3)*4+(px&3)]-.5;
+  let k=1.2+l*10+dth*.55;const vs=o.v*17,vv=hwVN(wx*.42,wy*.55,vs)+hwVN(wx*.95,wy*1.15,vs+5)*.5-.75,v=Math.abs(vv);
+  if(v<.035)k=Math.max(k+3,9);else if(v<.075)k=vv>0?k+1.2:k-2.2;
+  if(l>.72&&hsh(px*7+o.v,py*3)>.93)k=11;tSet(S,px,py,c12(k))}
+ // pores: a dark hole, a lit lower rim, a glint
+ for(let i=0;i<3+((r/2.5)|0);i++){for(let t=0;t<24;t++){const px=(R()*w)|0,py=(R()*h)|0;if(M[py*w+px]!==1)continue;const wx=S.x0+(px+.5)/q,wy=S.y0+(py+.5)/q,pr=.45+R()*.55;
+  tEach(S,wx-pr-.5,wy-pr-.5,wx+pr+.5,wy+pr+.5,(xx,yy,ax,ay)=>{if(M[yy*w+xx]!==1)return;const dx=(ax-wx)/pr,dy=(ay-wy)/(pr*.8),d=dx*dx+dy*dy;if(d>1.5)return;
+   tSet(S,xx,yy,d<.55?c12(0):d<1?(dy>0?c12(9):c12(1)):c12(dy<0?2:7))});const gx=Math.floor((wx-S.x0-pr*.3)*q),gy=Math.floor((wy-S.y0+pr*.2)*q);if(gx>=0&&gy>=0&&gx<w&&gy<h&&M[gy*w+gx]===1)tSet(S,gx,gy,[255,208,236]);break}}
+ // the skirt of membrane pooled around the base: a lit lip, a groove inside it, wet glints
+ tEach(S,-r*1.3,-r*.2,r*1.3,r*.75,(px,py,wx,wy)=>{const j=py*w+px;if(M[j])return;const nx=wx/(r*1.25),ny=(wy-r*.28)/(r*.42),d=nx*nx+ny*ny+(hsh(wx*1.5|0,wy*1.5|0)-.5)*.3;if(d>1)return;
+  const lip=d>.8,up=ny<0;tSet(S,px,py,lip?c12(up?9:5):d>.62?c12(2):c12(4+(hsh(px,py*3)>.85?3:0)+(HWB[(py&3)*4+(px&3)]>.5?1:0)),3)})}
 // cached sprite of obstacle o in state st ('n' standing, 'm' hive blister, 'r' rubble, 's0'-'s2' sapling) at detail q
 const TSPS=[.32,.55,.8];
 function terSpr(o,st,q){const key=o.i+st+q;let c=TER.spr.get(key);if(c)return c;
- if(q>1&&TER.bms>3)return terSpr(o,st,1);// HD sprites: a few per frame (the classic one fills in meanwhile)
+ if(q>1&&TER.bms>3){// hi sprites: a few per frame (the nearest scale already painted, or the classic one, fills in meanwhile)
+  for(let d=1;d<6;d++){c=TER.spr.get(o.i+st+(q+d))||(q-d>1?TER.spr.get(o.i+st+(q-d)):null);if(c)return c}return terSpr(o,st,1)}
  const t0=performance.now(),R=mulberry32((o.v*7+13)>>>0),L=TER.L||terL();let S;
  if(st==='r'){S=tRas(Math.floor(-o.r-3),Math.floor(-o.r*.8-2),Math.ceil(o.r+3),Math.ceil(o.r*.8+2),q);tpRubble(S,o,L,R)}
  else{const sc=st[0]==='s'?TSPS[+st[1]]:1,e=terExt(o,sc);if(st==='m'){e[0]=Math.min(e[0],Math.floor(-o.r*1.35));e[2]=Math.max(e[2],Math.ceil(o.r*1.35));e[3]=Math.max(e[3],Math.ceil(o.r*.8+1))}
   S=tRas(e[0],e[1],e[2],e[3],q);
   if(o.k==='rock')tpRock(S,o,L,R);else if(o.k==='spire')tpSpire(S,o,L,R);else if(o.k==='tree')tpTree(S,o,L,R,sc);else tpPlant(S,o,L,R,sc);
   if(o.k!=='rock')tOutline(S,terRGB(L.ro));if(st==='m')tMound(S,o,R)}
- c=tCanvas(S);TER.spr.set(key,c);TER.bms+=performance.now()-t0;return c}
+ c=tCanvas(S);c.q=q;TER.spr.set(key,c);TER.sb=(TER.sb||0)+S.w*S.h*4;TER.bms+=performance.now()-t0;
+ // memory: past TERSB bytes, drop the sprites of other hi scales (they repaint if that zoom comes back)
+ if(TER.sb>TERSB)for(const[k,v]of TER.spr)if(v.q>1&&v.q!==q){TER.spr.delete(k);TER.sb-=v.width*v.height*4}
+ return c}
+const TERSB=14e6;
 // spare time in a frame: draw the sprites of obstacles not yet seen, so panning finds them ready
 function terWarm(q){const O=TER.ord,vt=fogView();let n=0;while(TER.bms<1.2&&n<O.length){if(TER.wq!==q){TER.wq=q;TER.wi=0}if(TER.wi>=O.length)return;const o=O[TER.wi++],s=terShow(o,vt);n++;
  if(s===0)terSpr(o,'n',q);else if(s===1)terSpr(o,'m',q);else{terSpr(o,'r',q);if(s>2)terSpr(o,'s'+(s-3),q)}}}
-function terBlit(c,x,y){ctx.drawImage(c,x+c.ox,y+c.oy,c.lw,c.lh)}
+function terBlit(c,x,y){if(c.q>1)ctx.drawImage(c,hiR(x+c.ox),hiR(y+c.oy),c.lw,c.lh);else ctx.drawImage(c,x+c.ox,y+c.oy,c.lw,c.lh)}
 function terShadow(o,x,y){const r=o.r,t=o.k==='tree'?[r*.5,r*.25,r*1.4,r*.55]:o.k==='plant'?[r*.3,r*.25,r*1.2,r*.5]:o.k==='spire'?[r*.6,r*.3,r*1.3,r*.45]:[2,r*.35,r,r*.5];
- const rx=Math.max(1,Math.round(t[2])),ry=Math.max(1,Math.round(t[3]));dImg(ellSpr(rx,ry,'#08030c',false,.5),rnd(x+t[0]-rx),rnd(y+t[1]-ry))}
+ const rx=Math.max(1,Math.round(t[2])),ry=Math.max(1,Math.round(t[3]));
+ if(TER.q>1&&typeof hwShadowSpr==='function'){const c=hwShadowSpr(rx,ry,TER.q);ctx.drawImage(c,x+t[0]-c.lw/2,y+t[1]-c.lh/2,c.lw,c.lh);return}// soft, dithered (01g)
+ dImg(ellSpr(rx,ry,'#08030c',false,.5),rnd(x+t[0]-rx),rnd(y+t[1]-ry))}
 // ground pass (before decals and units): obstacle shadows, hive blisters, rubble, saplings, burnt fungus; collects the
 // standing obstacles in view (sorted) for terDrawTo
-function terDrawGround(cx,cy){const V=TER.vis;V.length=0;if(!G||!G.ter||!MAP||!MAP.obj)return;TER.bms=0;const hd=hdOn(),q=hd?3:1,vt=fogView(),T=G.ter;
+function terDrawGround(cx,cy){const V=TER.vis;V.length=0;if(!G||!G.ter||!MAP||!MAP.obj)return;TER.bms=0;const hd=hdOn(),q=typeof hwOn==='function'&&hwOn()&&ctx===wctx?hiQ():hd?3:1,vt=fogView(),T=G.ter;TER.q=q;
  TER.jo={};for(const j of T.j){const k=j.o<0?'n'+j.nd:j.o;(TER.jo[k]||(TER.jo[k]=[])).push(j)}
  for(const k in T.fb){const n=G.fungus[k],b=T.fb[k];if(!n)continue;const x=n.x-cx,y=n.y-cy;if(x<VX0-12||x>VX1+12||y<VY0-12||y>VY1+12)continue;
   dImg(ellSpr(7,4,'#050203',false,.7),rnd(x-7),rnd(y-2));if(b.t>0&&(vt<0||fogSees(vt,n.x,n.y))){ctx.globalCompositeOperation='lighter';
