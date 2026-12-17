@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
 
   // ---------- 1. an AI-vs-AI match (HARD, VENOM STRAINS II): blisters, tower levels, auto-lay, sales by the rules ----------
   {
-    await p.evaluate(() => XBT.startH(2, 11, 2, { perks: { 0: { tower: 2 } } })); await R(() => { G.vxd = 2; return 1 }); await spy();
+    await spy(); await p.evaluate(() => XBT.startH(2, 11, 2, { perks: { 0: { tower: 2 } } })); await R(() => { G.vxd = 2; return 1 });// spy first: the head start counts too
     let ovgSt = 0;
     for (let i = 0; i < 30; i++) { const s = await R(() => { XBT.sim(30, 1 / 30); return { o: G.ter.st.ovg, over: G.over } }); ovgSt = s.o; if (s.over) break }
     const r = await R(() => ({ S: __S, i: hv4Intel(), bl: countType('blister', 0) }));
@@ -71,7 +71,8 @@ let fails = 0; const ok = (c, m, x) => { console.log((c ? 'ok: ' : 'FAIL: ') + m
     const r = await R(() => { const h = G.heart, q = G.queen; G.bio = Math.max(G.bio, 1500);
       while (supCap() - supUsed() > 2) { const u = spawn('skitter', clamp(h.x + rr(-30, 30), 8, WW - 8), clamp(h.y + 30 + rr(-8, 8), 8, WH - 8)); u.gx = u.x; u.gy = u.y }
       while (brLarvaCount() < brLarvaMax()) { const l = spawn('larva', clamp(q.x + rr(-14, 14), 8, WW - 8), clamp(q.y + rr(4, 14), 8, WH - 8)); l.gx = l.x; l.gy = l.y }
-      const a = Math.atan2(HVA.front[1], HVA.front[0]); for (let i = 0; i < 10; i++) { const u = spawn('marine', clamp(h.x + Math.cos(a) * 60 + rr(-10, 10), 8, WW - 8), clamp(h.y + Math.sin(a) * 60 + rr(-10, 10), 8, WH - 8)); u.ord = 'amove'; u.tx = u.gx = h.x; u.ty = u.gy = h.y; u.ptx = NaN }
+      const a = Math.atan2(HVA.front[1], HVA.front[0]); for (let i = 0; i < 10; i++) { const u = spawn('marine', clamp(h.x + Math.cos(a) * 60 + rr(-10, 10), 8, WW - 8), clamp(h.y + Math.sin(a) * 60 + rr(-10, 10), 8, WH - 8)); u.ord = 'amove'; u.tx = u.gx = h.x; u.ty = u.gy = h.y; u.ptx = NaN; u.hp = u.mhp = 3000 }
+      for (const e of ENTS) if (!e.dead && e.t === 0 && !e.d.bld) e.hp = e.mhp = Math.max(e.mhp, 3000);// a long fight that frees no supply
       let fill = 0, wait = 0; for (let i = 0; i < 30 * 25; i++) { update(1 / 30); if (G.brAuto === 2) fill = 1; const c = brCounts(); if (c.wt > 0) wait = Math.max(wait, c.wt) }
       return { fill: fill, wait: wait, i: hv4Intel() } });
     ok(r.fill === 1 && r.i.fill >= 1, 'FILL: the hive switches auto-lay to FILL for a fight with full supply and larva slots', r);
