@@ -406,7 +406,7 @@ function hvPick(A,Q,myP,from,range){const tr=hvTrade(Q);if(myP<Q.minP*(tr?.5:1))
 
 // ---------------- the queen ----------------
 function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G.lv,S=HVA.seen,h=F.heart;
- const R=42+8*lv;let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
+ const R=(42+8*lv)*(q.y>UGB?.6:1);let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
  for(const o of S){if(o.dead||o.d.bld&&!o.s.dmg)continue;const s=dd(o.x,o.y,q.x,q.y);if(s<R*R*.7){n+=o.type==='mech'?3:1;if(!o.d.bld)nb++}if(s<ns){ns=s;nf=o}if(s<70*70){fx+=o.x;fy+=o.y}}
  // PSYCHIC SCREAM at a crowd; FRENZY when the army is in a big fight
  if(!Q.micro&&A.c%4)return;// a careless player looks at the queen now and then

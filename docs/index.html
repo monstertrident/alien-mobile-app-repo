@@ -1635,7 +1635,7 @@ case'probe':updProbe(e,dt);return;
 case'medic':updMedic(e,dt);return;
 case'engineer':if(updEngineer(e,dt))return;break;
 }
-if(e.type==='queen'||e.t===0){if(e.hp<e.mhp){const reg=e.type==='queen'?(1.2+.5*G.lv)*(G.lv>=5?2:1):1,cm=e.y>UGB?1.5:onCreep(e.x,e.y)?1:0;if(cm||e.type==='queen')e.hp=Math.min(e.mhp,e.hp+reg*dt*(cm||.25))}}
+if(e.type==='queen'||e.t===0){if(e.hp<e.mhp){const reg=e.type==='queen'?(1.2+.5*G.lv)*(G.lv>=5?2:1):1,cm=e.y>UGB?(G.heart&&!G.heart.dead&&!G.heart.rg?1.5:1):onCreep(e.x,e.y)?1:0;if(cm||e.type==='queen')e.hp=Math.min(e.mhp,e.hp+reg*dt*(cm||.25))}}
 if(e.s.heal&&e.t===0){e.heal-=dt;if(e.heal<=0){e.heal=.5;healAround(e,e.s.heal*.5,14)}}
 updCombat(e,dt)}
 function updCombat(e,dt){const s=e.s;let t=e.tgt;
@@ -1677,7 +1677,7 @@ else if(G.rally&&!G.pt){const k=(Math.random()*20)|0;e.ord='amove';e.tx=G.rally.
 else{e.ord='idle';e.gx=e.x;e.gy=e.y}
 if(G.tutHatch!==undefined)G.tutHatch++}
 function updDrone(e,dt){const s=e.s;
-if(e.hp<e.mhp&&(e.y>UGB||onCreep(e.x,e.y)))e.hp=Math.min(e.mhp,e.hp+dt*(e.y>UGB?1.5:1));
+if(e.hp<e.mhp&&(e.y>UGB||onCreep(e.x,e.y)))e.hp=Math.min(e.mhp,e.hp+dt*(e.y>UGB&&G.heart&&!G.heart.dead&&!G.heart.rg?1.5:1));
 if(s.heal){e.heal-=dt;if(e.heal<=0){e.heal=.5;healAround(e,s.heal*.5,14)}}
 switch(e.st){
 case'gather':{let n=e.node;
@@ -1750,8 +1750,8 @@ G.bio-=10;let ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clY(q.y+rr(-2,4)+i
 for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
 if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
 function scream(){const q=G.queen;if(!q||q.dead)return;if(G.scrCd>0){sfx('err');return}
-G.scrCd=30;const R=42+8*G.lv,dmg=10+6*G.lv;let hits=0;
-for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp)continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,2.4);fxStun(o)}hits++}
+G.scrCd=30;const ug=q.y>UGB,R=(42+8*G.lv)*(ug?.6:1),dmg=10+6*G.lv;let hits=0;// underground the earth swallows most of it (07k_under)
+for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp||(o.y>UGB)!==(q.y>UGB))continue;const lim=R+o.r;if(dd(o.x,o.y,q.x,q.y)>lim*lim)continue;hurt(o,dmg,q);o.scrT=G.t;if(!o.d.bld&&o.type!=='dropship'){o.stun=Math.max(o.stun,ug?1.4:2.4);fxStun(o)}hits++}
 fxRing(q.x,q.y-q.r,4,R,.6,'#ff5fae');fxRing(q.x,q.y-q.r,2,R*.7,.45,'#ffb3dc');shake(4);sfx('scream');G.stats.screams=(G.stats.screams||0)+1}
 function frenzy(){if(G.lv<3){toast('FRENZY UNLOCKS AT QUEEN LEVEL 3',UIC.wa);sfx('err');return}if(G.frzCd>0){sfx('err');return}
 G.frz=8;G.frzCd=50;sfx('frenzy');for(const e of ENTS)if(!e.dead&&e.t===0&&!e.d.bld&&e.type!=='egg'&&e.type!=='larva'&&e.type!=='cocoon')fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a');toast('FRENZY! THE BROOD RAGES',UIC.dn)}
@@ -3429,7 +3429,7 @@ if(myP<pk*g+2)continue;const s=t[2]/(1+g/(myP+1))/(1+dist/350);if(s>bs){bs=s;b=t
 if(!b&&tr&&A.iv.pg.length){const p=A.iv.pg[A.iv.pg.length-1];return[p[0],p[1],1,'p',A.iv.pg.length-1]}
 return b?b.slice():null}
 function hvQueen(A,Q){const F=HVA,q=F.queen;if(!q||q.sp||q.asc)return;const lv=G.lv,S=HVA.seen,h=F.heart;
-const R=42+8*lv;let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
+const R=(42+8*lv)*(q.y>UGB?.6:1);let n=0,nb=0,fx=0,fy=0,nf=null,ns=1e18;
 for(const o of S){if(o.dead||o.d.bld&&!o.s.dmg)continue;const s=dd(o.x,o.y,q.x,q.y);if(s<R*R*.7){n+=o.type==='mech'?3:1;if(!o.d.bld)nb++}if(s<ns){ns=s;nf=o}if(s<70*70){fx+=o.x;fy+=o.y}}
 if(!Q.micro&&A.c%4)return;// a careless player looks at the queen now and then
 if(n>=(Q.micro>1?3:Q.micro?4:7)&&G.scrCd<=0&&hvAct(A,1)){scream();return}
@@ -4354,7 +4354,7 @@ burT:2.5,mndT:.45,gateT:.9,vxT:.6,
 nurs:3,gard:.5,sump:{r:16,dps:6},hall:{r:24,lay:.25},
 up:{hp:{nm:'HP',cost:[100,180],t:[20,30]},ar:{nm:'ARMOR',cost:[120,200],t:[20,30]},sp:{nm:'SPACE',cost:[80,140,220],t:[20,30,40]}},
 gateRe:60};
-const UGLK={def:[14,48,.45],flamer:[20,54,.55],arc:[18,52,.5],mech:[16,60,.38],engineer:[14,44,.48],sniper:[12,58,.3]};
+const UGLK={def:[16,54,.45],flamer:[20,58,.55],arc:[18,56,.5],mech:[16,62,.38],engineer:[14,48,.48],sniper:[12,66,.3]};
 DEF.hiveling={t:0,nm:'HIVELING',hp:20,dmg:3,rng:3,cd:.8,spd:26,r:2,sight:40,sup:0,melee:1,swarm:1,mt:20};
 DEF.nursery={t:0,nm:'NURSERY',bld:1,ug:1,anyw:1,hp:300,ar:1,r:7,cost:70,bt:26,max:3};
 DEF.rhall={t:0,nm:'ROYAL HALL',bld:1,ug:1,anyw:1,hp:520,ar:2,r:9,cost:120,bt:38,max:1};
@@ -4376,7 +4376,7 @@ function ugOn(){const u=G&&G.ug;return!!(u&&u.on)}
 function ugSync(){if(UG.G===G&&UG.W===WW)return;UG.G=G;UG.W=WW;UG.cw=(WW/16)|0;UG.ch=(UGH/16)|0;UG.n=UG.cw*UG.ch;
 UG.D=new Uint8Array(UG.n);UG.M=new Uint8Array(UG.n);UG.X=new Uint8Array(UG.n);UG.LW=(WW/4)|0;UG.LH=(UGH/4)|0;UG.L=new Float32Array(UG.LW*UG.LH);
 UG.lT=0;UG.nd=0;UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;UG.dk=null;UG.slK='';UG.m='';UG.drag=null;UG.raid=0;UG.gate=null;UG.bur=[];UG.nurs=0;UG.gard=0;
-UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;UG.plan=null;
+UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;UG.vxB=0;UG.scrT=-99;UG.plan=null;
 const u=G&&G.ug;if(!u)return;UG.sd=u.sd|0;
 for(let i=0;i<UG.n;i++){UG.D[i]=u.dg&&u.dg.charCodeAt(i)===49?1:0;if(UG.D[i])UG.nd++;UG.M[i]=ugMatOf(i%UG.cw,(i/UG.cw)|0)}
 if(u.vx)fogUnpack(UG.X,u.vx);if(!u.mk||typeof u.mk!=='object')u.mk={};if(!u.up)u.up={hp:0,ar:0,sp:0};if(!Array.isArray(u.ac))u.ac=[]}
@@ -4422,7 +4422,7 @@ function ugPass(e,P,down){const u=G.ug;e.ugP=null;
 if(down&&P[2]==='m'&&e.t===1&&!ugGateShut()&&ugVxAI()&&ugVxHold(e)){stopMove(e);return}
 if(down&&P[2]==='m'&&e.t===1&&ugGateShut()){const g=UG.gate;if(e.tgt!==g&&canHit(e,g)){e.tgt=g;e.otg=null}stopMove(e);if(!u.vk)u.vk=1;return}
 let x,y,dl;const U=ugHall();
-if(down){x=U[0]+rr(-5,5);y=U[1]+rr(2,7);dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
+if(down){x=U[0]+rr(-5,5);y=U[1]+rr(2,7);if(e.t===1){x=U[0]+rr(-12,12);y=U[1]+rr(2,20)}dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
 else if(P[2]==='b'&&P[4]&&!P[4].dead){const b=P[4];x=b.x+rr(-3,3);y=b.y+b.r+4;dl=UGC.burT}
 else{x=u.sx+rr(-5,5);y=u.sy+rr(1,5);dl=e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
 if(e.t===0&&ugGateShut()&&P[2]==='m'){const g=UG.gate;g.op=.8}
@@ -4609,15 +4609,16 @@ if(q&&!q.dead&&rh&&!rh.dead&&rh.prog>=1&&G.layCd>0&&dd(q.x,q.y,rh.x,rh.y)<UGC.ha
 if(u.er)for(const e of ENTS)if(e.type==='egg'&&!e.dead&&e.es>=0&&e.y>UGB&&!e.ca&&e.tm>0&&ugEggPlaced(e))e.tm-=dt*UGC.egg;
 UG.aT-=dt;if(UG.aT<=0){UG.aT=UGC.acid.tick;const A=u.ac;
 for(let i=A.length-1;i>=0;i--){const c=A[i];c[2]-=UGC.acid.tick;if(c[2]<=0){A.splice(i,1);continue}ugAcidHit(c[0],c[1],UGC.acid.r,UGC.acid.dmg,0)}
-for(const s of UG.sumps)if(!s.dead&&s.prog>=1)ugAcidHit(s.x,s.y,UGC.sump.r,UGC.sump.dps*UGC.acid.tick,s)}
+if(ugFed())for(const s of UG.sumps)if(!s.dead&&s.prog>=1)ugAcidHit(s.x,s.y,UGC.sump.r,UGC.sump.dps*UGC.acid.tick,s)}
 UG.lT-=dt;if(UG.lT<=0){UG.lT=.2;ugLight()}}
+function ugFed(){const h=G.heart;return!!(h&&!h.dead&&!h.rg)}
 function ugAcidHit(x,y,r,dmg,src){for(const o of ENTS){if(o.dead||o.t!==1||o.hid||o.d.bld||o.d.fly||o.y<UGB)continue;const lim=r+o.r;if(dd(o.x,o.y,x,y)>lim*lim)continue;hurt(o,dmg,src||null,1);o.slow=Math.max(o.slow||0,.6);if(RUN&&Math.random()<.5)part(o.x,o.y-2,0,-10,.4,'#7cff4f',1,1,0)}}
 function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard=0;UG.hall=null;UG.sumps.length=0;let raid=0,nb=0;
 for(const e of ENTS){if(e.dead)continue;
 if(e.t===1){if(e.y>UGB&&!e.d.bld&&!e.hid)raid++;continue}
 if(!e.d.bld)continue;
 switch(e.type){case'mgate':UG.gate=e;break;case'burrow':if(e.prog>=1)UG.bur.push(e);break;
-case'nursery':if(e.prog>=1)UG.nurs++;break;case'garden':if(e.prog>=1)UG.gard++;break;case'rhall':UG.hall=e;break;case'sump':UG.sumps.push(e);break;
+case'nursery':if(e.prog>=1)UG.nurs++;break;case'garden':if(e.prog>=1)UG.gard++;break;case'rhall':UG.hall=e;break;case'sump':UG.sumps.push(e);break;case'svent':if(!ugFed())e.cd=Math.max(e.cd,.8);break;
 case'vine':if(e.prog>=1&&!e.nv){e.nv=1;navInvalidate(e.x-12,e.y-12,e.x+12,e.y+12)}break}
 if(e.y>UGB)nb++}
 UG.nb=nb;
@@ -4626,7 +4627,7 @@ const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if
 if(u.er)ugHelpers();
 UG.xT-=.5;if(UG.xT<=0){UG.xT=4;u.vx=fogPack(UG.X)}}
 function ugLight(){const L=UG.L,u=G.ug;L.fill(0);let n=0,any=0;
-for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB)continue;if(n++>=64)break;any=1;const k=UGLK[e.type]||UGLK.def,t=e.tgt;let a=e.la;
+for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB)continue;if(e.scrT>G.t-.5)UG.scrT=e.scrT;if(n++>=64)break;any=1;const k=UGLK[e.type]||UGLK.def,t=e.tgt;let a=e.la;
 if(t&&!t.dead)a=Math.atan2(t.y-e.y,t.x-e.x);else if(Math.abs(e.vx)+Math.abs(e.vy)>3)a=Math.atan2(e.vy,e.vx);else if(a===undefined)a=e.face<0?Math.PI:0;e.la=a;
 for(let i=0;i<16;i++)ugCast(e.x,e.y,i/16*TAU,k[0]);
 const fire=t&&!t.dead&&(e.s.flame||e.s.chain)&&dd(e.x,e.y,t.x,t.y)<(e.s.rng+12)*(e.s.rng+12),c=fire?k[1]+10:k[1];
@@ -4728,6 +4729,8 @@ function ugVxKnown(A){const u=G.ug;return!!(u&&u.on&&A.ug&&A.ug.e)}
 function ugVxTurn(A){const u=G.ug;if(!u||!u.on)return;if(!A.ug)A.ug={e:0,t:0};
 if(!A.ug.e){const h=G.heart;if(u.vk||(h&&!h.dead&&h.gm&&fogVisE(1,h))||fogSees(1,u.sx,u.sy))A.ug.e=1;return}
 const q=G.queen;if(!q||q.dead||q.y<UGB||G.t-(A.ug.t||0)<1)return;A.ug.t=G.t;const L=[];
+const hd=!G.heart||G.heart.dead;if(A.st!=='siege'||!hd){A.ug.qh=2;A.ug.qT=G.t}else{if(!q.hid&&fogVisE(1,q)&&q.hp/q.mhp<A.ug.qh-.04){A.ug.qh=q.hp/q.mhp;A.ug.qT=G.t}
+if(G.t-A.ug.qT>80&&G.t-A.sT>80){A.st='retreat';A.sT=G.t;A.ordT=-99;A.pCd=G.t+35;A.ug.qh=2;A.ug.qT=G.t}}
 for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.y>UGB&&!e.hid&&e.type!=='medic'&&!e.d.fly)L.push(e);if(!L.length)return;
 const iv=A.iv,seen=!q.hid&&fogVisE(1,q);let t=null;if(seen)t=[q.x,q.y];else if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)t=[iv.q[0],iv.q[1]];else t=ugVxFront()||ugHall();
 if(seen&&vxaQ().micro){const F=L.filter(e=>dd(e.x,e.y,q.x,q.y)<(e.s.rng+q.r+30)*(e.s.rng+q.r+30));if(F.length)vxaAtkL(A,F,q)}
@@ -4739,8 +4742,14 @@ if(!q.hid&&fogVisE(1,q))return[q.x|0,q.y|0,'q'];
 if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)return[iv.q[0],iv.q[1],'q'];
 const f=ugVxFront();if(f)return[f[0],f[1],'u'];const U=ugHall();return[U[0],U[1],'u']}
 function ugVxAI(){return G.pt===0||(G.pt===1&&G.bot===2)}
-function ugVxHold(e){const u=G.ug;let n=0,m=0;for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<34*34)n++}
-if(!UG.vxW||G.t-UG.vxW>20)UG.vxW=G.t;if(n>=Math.min(20,Math.max(4,Math.ceil(m*.75)))||G.t-UG.vxW>15){UG.vxGo=G.t+3;return false}return!(G.t<UG.vxGo)}
+function ugVxHold(e){const u=G.ug;if(G.t<UG.vxGo)return false;const bait=UG.vxB&&G.t-UG.vxB<16;let n=0,m=0;
+for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<50*50)n++}
+if(!bait){if(!UG.vxW||G.t-UG.vxW>30)UG.vxW=G.t;if(!(n>=Math.min(24,Math.max(6,Math.ceil(m*.8)))||G.t-UG.vxW>20&&n>=6))return true}
+if(vxaQ().micro&&(bait||n>=10&&G.t-(UG.scrT||-99)>28)){if(!bait){UG.vxB=G.t;const L=[];
+for(const o of ENTS)if(!o.dead&&o.t===1&&!o.d.bld&&!o.d.fly&&!o.hid&&o.y<UGB&&dd(o.x,o.y,u.sx,u.sy)<50*50)L.push(o);
+L.sort((a,b)=>(VXPOW[a.type]||1)-(VXPOW[b.type]||1));for(const o of L.slice(0,Math.max(4,Math.round(L.length*.25))))o.ugB=UG.vxB}
+if(e.ugB===UG.vxB)return false;if(!(UG.scrT>UG.vxB)&&G.t-UG.vxB<10)return true}
+UG.vxGo=G.t+3;UG.vxB=0;return false}
 function ugVxFront(){if(UG.front&&G.t<UG.frT)return UG.front;UG.frT=G.t+2;const X=UG.X,D=UG.D,cw=UG.cw;let cx=0,cy=0,n=0;
 for(const e of ENTS)if(!e.dead&&e.t===1&&e.y>UGB&&!e.d.bld){cx+=e.x;cy+=e.y;n++}const U=ugHall();if(!n){cx=U[0];cy=U[1]}else{cx/=n;cy/=n}
 let b=null,bs=1e18;for(let i=0;i<UG.n;i++){if(D[i]!==1||!X[i])continue;const x=i%cw,y=(i/cw)|0;let edge=0;
@@ -4895,7 +4904,7 @@ defS('nursery',A,[ugNurseryRows(0),ugNurseryRows(1)]);defS('rhall',A,[ugHallRows
 defS('svent',A,[ugVentRows(0),ugVentRows(1)]);defS('vine',A,[ugVineRows(0),ugVineRows(1)]);defS('sump',A,[ugSumpRows(0),ugSumpRows(1)]);
 defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugReg();ugHelp()}
 const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, TAP UNDER (150 BIOMASS, 30 S). THE HEART BECOMES THE GREAT MOUND, THE QUEEN MOVES DOWN AND 3 HIVELINGS LATCH OFF HER.'],
-['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE. VIEW (KEY U, PAD LT+Y) SWITCHES.'],
+['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+Y) SWITCHES.'],
 ['burrow','SMALL BROOD (DRONE, SKITTER, SPITTER, BORER) CAN USE ANY BURROW AS A TUNNEL EXIT AFTER A SHORT WAIT.'],
 ['hiveling','HIVELINGS DIG, CARRY EGGS, BUILD AND GUARD THE QUEEN. NO SUPPLY, MAX 5 (+1 PERMANENT UPGRADE, +1 QUEEN LV8). THEY NEVER LEAVE, AND BURST INTO ACID WHEN KILLED. MORE: COCOON A DRONE BELOW (HIVEL, 60).'],
 ['','DIG: TAP OR DRAG EARTH BY THE TUNNELS. DIRT LV2, CLAY LV3, STONE LV5, DEEP STONE LV7. MORE DUG, MORE COST. SPACE IS LIMITED: GROW THE MOUND (SPACE).',UIC.dim]]},
@@ -4903,11 +4912,11 @@ const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, T
 ['vine','VINE BARRIER: THE BROOD WALKS THROUGH, VERTX MUST CUT IT (FLAMERS BURN IT FAST). SPORE VENT SHOOTS, ACID SUMP BURNS AND SLOWS.'],
 ['egg','EGGRM: DRAG OVER DUG SPACE. EGGS ARE CARRIED THERE IN ROWS AND HATCH 10% FASTER. IDLE BROOD HELPS CARRY.'],
 ['mgate','THE GREAT MOUND GROWS: HP, ARMOR, SPACE AND A GATE THAT SEALS THE WAY DOWN. ROYAL GUARD (KEY T, PAD LT+LB): GUARD THE QUEEN OR HOLD THE GATE.'],
-['i_skull','VERTX MUST COME DOWN THROUGH THE MOUND TO KILL THE QUEEN, AND IT IS DARK FOR THEM.']]}],
+['i_skull','VERTX MUST COME DOWN THROUGH THE MOUND TO KILL THE QUEEN, AND IT IS DARK FOR THEM. THE MOUND FEEDS THE UNDERHIVE: WHILE IT IS DOWN, VENTS AND SUMPS SLEEP AND HEALING IS NORMAL. IT REGROWS ONLY WHILE THE QUEEN STANDS UNDER IT.']]}],
 h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE HEART BECOMES A GREAT MOUND AND SHE HIDES BELOW.'],
 ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
 ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
-['i_skull','NO ORBITAL STRIKES BELOW. HUNT THE QUEEN IN HER HALL. DYING HIVELINGS BURST INTO ACID.']]}],
+['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}],
 log:['THE UNDERHIVE: FOUND A SECOND LAYER UNDER THE HEART, DIG TUNNELS AND CHAMBERS, HIDE THE QUEEN BELOW',
 'HIVELINGS DIG, CARRY EGGS AND BURST INTO ACID. VERTX FIGHT DOWN THERE IN THE DARK BY FLASHLIGHT']};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;

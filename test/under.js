@@ -173,6 +173,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   await sim(4);
   r2 = await R(() => { const [a, b] = window.__hl; return [a.hp - 5, b.hp - 5] });
   ok(r && Math.abs(r2[1] / r2[0] - 1.5) < .08, 'a skitter heals ' + r2[0].toFixed(1) + ' on creep, ' + r2[1].toFixed(1) + ' below (x' + (r2[1] / r2[0]).toFixed(2) + ')');
+  // the mound feeds the underhive: with it dead, healing below is normal and vents and sumps sleep
+  r = await R(() => { const U = ugHall(), b = window.__hl[1]; b.hp = 5; const v = ugPlace('svent', ...ugSpot('svent', U[0] + 20, U[1] + 20)); v.prog = 1; completeBld(v);
+    const m = spawn('marine', v.x + 10, v.y); m.hp = m.mhp = 1e5; m.ord = 'hold'; m.stun = 99; G.heart.hp = 0; G.heart.dead = 1; window.__vm = m; window.__vd = 0; window.__vv = v; const oh = hurt; window.__oh = oh; hurt = function (t, a, src) { if (src === window.__vv) window.__vd += a; return oh.apply(this, arguments) }; return 1 });
+  await sim(4);
+  r2 = await R(() => { const b = window.__hl[1], m = window.__vm; const o = { heal: b.hp - 5, hit: window.__vd }; hurt = window.__oh; m.dead = 1; return o });
+  ok(Math.abs(r2.heal / 4 - 1) < .1 && r2.hit === 0, 'mound dead: healing below drops to x1 (' + r2.heal.toFixed(1) + ' in 4 s) and the spore vent sleeps (' + r2.hit + ' dmg)');
 
   // ================= 7. royal guard modes: button, key T, controller LT+LB =================
   await founded(107, {}, 3);

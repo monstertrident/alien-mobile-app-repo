@@ -16,6 +16,8 @@
 // the brood sees everything below. One 4 px light grid, recomputed 5 times a second, answers the fog and the darkness.
 // The view (surface / underhive) is where the camera is: VIEW button, U (brood) / I (VERTX), controller LT+Y.
 // Royal guard: GUARD QUEEN / GUARD GATE (button, T, LT+LB); G.ugRm. Saves: everything lives in G.ug (plain data).
+// Win: VERTX need the mound AND the queen below dead (12_main matchCheck); a fallen mound regrows only while the queen stands
+// under it (ugCanRegrow, checked by brCanRegrow for the player and the hive AI alike).
 //
 // G.ug: on, f (founding s left), c0/r0 (hall cell), hx/hy (mound centre), sx/sy (mound mouth), dg (dig string), mk {cell:[paid,
 // progress]}, up {hp,ar,sp}, uk/ut (upgrade running), er [cx0,cy0,cx1,cy1] egg room, ac [[x,y,t]] acid clouds, vx (VERTX
@@ -31,7 +33,7 @@ const UGC={cell:16,row0:3,
  up:{hp:{nm:'HP',cost:[100,180],t:[20,30]},ar:{nm:'ARMOR',cost:[120,200],t:[20,30]},sp:{nm:'SPACE',cost:[80,140,220],t:[20,30,40]}},
  gateRe:60};
 // light per VERTX unit type underground: [radius around it, flashlight length, half-angle]
-const UGLK={def:[14,48,.45],flamer:[20,54,.55],arc:[18,52,.5],mech:[16,60,.38],engineer:[14,44,.48],sniper:[12,58,.3]};
+const UGLK={def:[16,54,.45],flamer:[20,58,.55],arc:[18,56,.5],mech:[16,62,.38],engineer:[14,48,.48],sniper:[12,66,.3]};
 DEF.hiveling={t:0,nm:'HIVELING',hp:20,dmg:3,rng:3,cd:.8,spd:26,r:2,sight:40,sup:0,melee:1,swarm:1,mt:20};
 DEF.nursery={t:0,nm:'NURSERY',bld:1,ug:1,anyw:1,hp:300,ar:1,r:7,cost:70,bt:26,max:3};
 DEF.rhall={t:0,nm:'ROYAL HALL',bld:1,ug:1,anyw:1,hp:520,ar:2,r:9,cost:120,bt:38,max:1};
@@ -56,7 +58,7 @@ function ugOn(){const u=G&&G.ug;return!!(u&&u.on)}
 function ugSync(){if(UG.G===G&&UG.W===WW)return;UG.G=G;UG.W=WW;UG.cw=(WW/16)|0;UG.ch=(UGH/16)|0;UG.n=UG.cw*UG.ch;
  UG.D=new Uint8Array(UG.n);UG.M=new Uint8Array(UG.n);UG.X=new Uint8Array(UG.n);UG.LW=(WW/4)|0;UG.LH=(UGH/4)|0;UG.L=new Float32Array(UG.LW*UG.LH);
  UG.lT=0;UG.nd=0;UG.ver++;UG.cv=null;UG.hd=null;UG.hdOK=0;UG.dk=null;UG.slK='';UG.m='';UG.drag=null;UG.raid=0;UG.gate=null;UG.bur=[];UG.nurs=0;UG.gard=0;
- UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;UG.plan=null;
+ UG.hall=null;UG.sumps=[];UG.cT=0;UG.sc=null;UG.uc=null;UG.front=null;UG.dirty.length=0;UG.vxW=0;UG.vxGo=0;UG.vxB=0;UG.scrT=-99;UG.plan=null;
  const u=G&&G.ug;if(!u)return;UG.sd=u.sd|0;
  for(let i=0;i<UG.n;i++){UG.D[i]=u.dg&&u.dg.charCodeAt(i)===49?1:0;if(UG.D[i])UG.nd++;UG.M[i]=ugMatOf(i%UG.cw,(i/UG.cw)|0)}
  if(u.vx)fogUnpack(UG.X,u.vx);if(!u.mk||typeof u.mk!=='object')u.mk={};if(!u.up)u.up={hp:0,ar:0,sp:0};if(!Array.isArray(u.ac))u.ac=[]}
@@ -110,7 +112,7 @@ function ugPass(e,P,down){const u=G.ug;e.ugP=null;
  if(down&&P[2]==='m'&&e.t===1&&!ugGateShut()&&ugVxAI()&&ugVxHold(e)){stopMove(e);return}
  if(down&&P[2]==='m'&&e.t===1&&ugGateShut()){const g=UG.gate;if(e.tgt!==g&&canHit(e,g)){e.tgt=g;e.otg=null}stopMove(e);if(!u.vk)u.vk=1;return}
  let x,y,dl;const U=ugHall();
- if(down){x=U[0]+rr(-5,5);y=U[1]+rr(2,7);dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
+ if(down){x=U[0]+rr(-5,5);y=U[1]+rr(2,7);if(e.t===1){x=U[0]+rr(-12,12);y=U[1]+rr(2,20)}dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
  else if(P[2]==='b'&&P[4]&&!P[4].dead){const b=P[4];x=b.x+rr(-3,3);y=b.y+b.r+4;dl=UGC.burT}
  else{x=u.sx+rr(-5,5);y=u.sy+rr(1,5);dl=e.t===1?UGC.vxT:ugGateShut()?UGC.gateT:UGC.mndT}
  if(e.t===0&&ugGateShut()&&P[2]==='m'){const g=UG.gate;g.op=.8}
@@ -329,8 +331,10 @@ function ugUpdate(dt){ugSync();const u=G.ug;if(!u)return;
  // acid: hiveling bursts and sumps hurt VERTX on foot only
  UG.aT-=dt;if(UG.aT<=0){UG.aT=UGC.acid.tick;const A=u.ac;
   for(let i=A.length-1;i>=0;i--){const c=A[i];c[2]-=UGC.acid.tick;if(c[2]<=0){A.splice(i,1);continue}ugAcidHit(c[0],c[1],UGC.acid.r,UGC.acid.dmg,0)}
-  for(const s of UG.sumps)if(!s.dead&&s.prog>=1)ugAcidHit(s.x,s.y,UGC.sump.r,UGC.sump.dps*UGC.acid.tick,s)}
+  if(ugFed())for(const s of UG.sumps)if(!s.dead&&s.prog>=1)ugAcidHit(s.x,s.y,UGC.sump.r,UGC.sump.dps*UGC.acid.tick,s)}
  UG.lT-=dt;if(UG.lT<=0){UG.lT=.2;ugLight()}}
+// the great mound feeds the underhive: while it is dead or regrowing, vents and sumps go quiet and the x1.5 healing stops
+function ugFed(){const h=G.heart;return!!(h&&!h.dead&&!h.rg)}
 function ugAcidHit(x,y,r,dmg,src){for(const o of ENTS){if(o.dead||o.t!==1||o.hid||o.d.bld||o.d.fly||o.y<UGB)continue;const lim=r+o.r;if(dd(o.x,o.y,x,y)>lim*lim)continue;hurt(o,dmg,src||null,1);o.slow=Math.max(o.slow||0,.6);if(RUN&&Math.random()<.5)part(o.x,o.y-2,0,-10,.4,'#7cff4f',1,1,0)}}
 // twice a second: the gate, burrows, chambers, raid count, egg helpers, the mound look, finished vines
 function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard=0;UG.hall=null;UG.sumps.length=0;let raid=0,nb=0;
@@ -338,7 +342,7 @@ function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard
   if(e.t===1){if(e.y>UGB&&!e.d.bld&&!e.hid)raid++;continue}
   if(!e.d.bld)continue;
   switch(e.type){case'mgate':UG.gate=e;break;case'burrow':if(e.prog>=1)UG.bur.push(e);break;
-   case'nursery':if(e.prog>=1)UG.nurs++;break;case'garden':if(e.prog>=1)UG.gard++;break;case'rhall':UG.hall=e;break;case'sump':UG.sumps.push(e);break;
+   case'nursery':if(e.prog>=1)UG.nurs++;break;case'garden':if(e.prog>=1)UG.gard++;break;case'rhall':UG.hall=e;break;case'sump':UG.sumps.push(e);break;case'svent':if(!ugFed())e.cd=Math.max(e.cd,.8);break;
    case'vine':if(e.prog>=1&&!e.nv){e.nv=1;navInvalidate(e.x-12,e.y-12,e.x+12,e.y+12)}break}
   if(e.y>UGB)nb++}
  UG.nb=nb;
@@ -349,7 +353,7 @@ function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard
 
 // ---------------- light and darkness (VERTX) ----------------
 function ugLight(){const L=UG.L,u=G.ug;L.fill(0);let n=0,any=0;
- for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB)continue;if(n++>=64)break;any=1;const k=UGLK[e.type]||UGLK.def,t=e.tgt;let a=e.la;
+ for(const e of ENTS){if(e.dead||e.t!==1||e.hid||e.d.bld||e.y<UGB)continue;if(e.scrT>G.t-.5)UG.scrT=e.scrT;if(n++>=64)break;any=1;const k=UGLK[e.type]||UGLK.def,t=e.tgt;let a=e.la;
   if(t&&!t.dead)a=Math.atan2(t.y-e.y,t.x-e.x);else if(Math.abs(e.vx)+Math.abs(e.vy)>3)a=Math.atan2(e.vy,e.vx);else if(a===undefined)a=e.face<0?Math.PI:0;e.la=a;
   for(let i=0;i<16;i++)ugCast(e.x,e.y,i/16*TAU,k[0]);
   const fire=t&&!t.dead&&(e.s.flame||e.s.chain)&&dd(e.x,e.y,t.x,t.y)<(e.s.rng+12)*(e.s.rng+12),c=fire?k[1]+10:k[1];
@@ -462,6 +466,10 @@ function ugVxTurn(A){const u=G.ug;if(!u||!u.on)return;if(!A.ug)A.ug={e:0,t:0};
  if(!A.ug.e){const h=G.heart;if(u.vk||(h&&!h.dead&&h.gm&&fogVisE(1,h))||fogSees(1,u.sx,u.sy))A.ug.e=1;return}
  // troops already below keep hunting the queen (the army's target may be a heart regrowing up top)
  const q=G.queen;if(!q||q.dead||q.y<UGB||G.t-(A.ug.t||0)<1)return;A.ug.t=G.t;const L=[];
+ // a stalled siege of the underhive (the mound is down, the queen is not getting weaker as far as the troops can see): pull
+ // back and rebuild, the same rule as a stalled siege of the heart (07c)
+ const hd=!G.heart||G.heart.dead;if(A.st!=='siege'||!hd){A.ug.qh=2;A.ug.qT=G.t}else{if(!q.hid&&fogVisE(1,q)&&q.hp/q.mhp<A.ug.qh-.04){A.ug.qh=q.hp/q.mhp;A.ug.qT=G.t}
+  if(G.t-A.ug.qT>80&&G.t-A.sT>80){A.st='retreat';A.sT=G.t;A.ordT=-99;A.pCd=G.t+35;A.ug.qh=2;A.ug.qT=G.t}}
  for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&e.y>UGB&&!e.hid&&e.type!=='medic'&&!e.d.fly)L.push(e);if(!L.length)return;
  const iv=A.iv,seen=!q.hid&&fogVisE(1,q);let t=null;if(seen)t=[q.x,q.y];else if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)t=[iv.q[0],iv.q[1]];else t=ugVxFront()||ugHall();
  // a commander with micro focuses every gun in reach on the queen (the same as tapping her)
@@ -478,8 +486,16 @@ function ugVxTarget(A){const u=G.ug;if(!u||!u.on||!A.ug||!A.ug.e)return null;con
 // the VERTX AI runs the VERTX side (brood player, or the AI-vs-AI test mode)
 function ugVxAI(){return G.pt===0||(G.pt===1&&G.bot===2)}
 // the AI goes down as a group: a unit at the mouth waits until enough of the troops heading down stand by it (or 8 s pass)
-function ugVxHold(e){const u=G.ug;let n=0,m=0;for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<34*34)n++}
- if(!UG.vxW||G.t-UG.vxW>20)UG.vxW=G.t;if(n>=Math.min(20,Math.max(4,Math.ceil(m*.75)))||G.t-UG.vxW>15){UG.vxGo=G.t+3;return false}return!(G.t<UG.vxGo)}
+function ugVxHold(e){const u=G.ug;if(G.t<UG.vxGo)return false;const bait=UG.vxB&&G.t-UG.vxB<16;let n=0,m=0;
+ for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<50*50)n++}
+ // the group goes when most of the troops heading down stand at the mouth; stragglers wait there (no lone trickle)
+ if(!bait){if(!UG.vxW||G.t-UG.vxW>30)UG.vxW=G.t;if(!(n>=Math.min(24,Math.max(6,Math.ceil(m*.8)))||G.t-UG.vxW>20&&n>=6))return true}
+ // a commander with micro baits the psychic scream (30 s cooldown) with a few cheap troops, then sends the rest while it recharges
+ if(vxaQ().micro&&(bait||n>=10&&G.t-(UG.scrT||-99)>28)){if(!bait){UG.vxB=G.t;const L=[];
+   for(const o of ENTS)if(!o.dead&&o.t===1&&!o.d.bld&&!o.d.fly&&!o.hid&&o.y<UGB&&dd(o.x,o.y,u.sx,u.sy)<50*50)L.push(o);
+   L.sort((a,b)=>(VXPOW[a.type]||1)-(VXPOW[b.type]||1));for(const o of L.slice(0,Math.max(4,Math.round(L.length*.25))))o.ugB=UG.vxB}
+  if(e.ugB===UG.vxB)return false;if(!(UG.scrT>UG.vxB)&&G.t-UG.vxB<10)return true}
+ UG.vxGo=G.t+3;UG.vxB=0;return false}
 function ugVxFront(){if(UG.front&&G.t<UG.frT)return UG.front;UG.frT=G.t+2;const X=UG.X,D=UG.D,cw=UG.cw;let cx=0,cy=0,n=0;
  for(const e of ENTS)if(!e.dead&&e.t===1&&e.y>UGB&&!e.d.bld){cx+=e.x;cy+=e.y;n++}const U=ugHall();if(!n){cx=U[0];cy=U[1]}else{cx/=n;cy/=n}
  let b=null,bs=1e18;for(let i=0;i<UG.n;i++){if(D[i]!==1||!X[i])continue;const x=i%cw,y=(i/cw)|0;let edge=0;
@@ -666,7 +682,7 @@ function ugArt(){const A=OUT_A;
  defS('mgate',A,[ugGateRows(0),ugGateRows(1)]);defS('mgate_o',A,[ugGateRows(2)]);ugReg();ugHelp()}
 // HOW TO PLAY pages and the v4.0 update log lines (added at boot, so 11_screens and 09c_ux stay untouched)
 const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, TAP UNDER (150 BIOMASS, 30 S). THE HEART BECOMES THE GREAT MOUND, THE QUEEN MOVES DOWN AND 3 HIVELINGS LATCH OFF HER.'],
-  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE. VIEW (KEY U, PAD LT+Y) SWITCHES.'],
+  ['queen3','A SECOND LAYER BELOW THE MAP. WALK INTO THE MOUND TO GO DOWN, OUT OF IT TO COME UP. EGGS AND LARVAE LIVE BELOW. THE BROOD HEALS 50% FASTER THERE, BUT THE EARTH SWALLOWS MOST OF THE SCREAM. VIEW (KEY U, PAD LT+Y) SWITCHES.'],
   ['burrow','SMALL BROOD (DRONE, SKITTER, SPITTER, BORER) CAN USE ANY BURROW AS A TUNNEL EXIT AFTER A SHORT WAIT.'],
   ['hiveling','HIVELINGS DIG, CARRY EGGS, BUILD AND GUARD THE QUEEN. NO SUPPLY, MAX 5 (+1 PERMANENT UPGRADE, +1 QUEEN LV8). THEY NEVER LEAVE, AND BURST INTO ACID WHEN KILLED. MORE: COCOON A DRONE BELOW (HIVEL, 60).'],
   ['','DIG: TAP OR DRAG EARTH BY THE TUNNELS. DIRT LV2, CLAY LV3, STONE LV5, DEEP STONE LV7. MORE DUG, MORE COST. SPACE IS LIMITED: GROW THE MOUND (SPACE).',UIC.dim]]},
@@ -674,11 +690,11 @@ const UGHELP={b:[{t:'THE UNDERHIVE',l:[['gmound','QUEEN LV2: SELECT THE HEART, T
   ['vine','VINE BARRIER: THE BROOD WALKS THROUGH, VERTX MUST CUT IT (FLAMERS BURN IT FAST). SPORE VENT SHOOTS, ACID SUMP BURNS AND SLOWS.'],
   ['egg','EGGRM: DRAG OVER DUG SPACE. EGGS ARE CARRIED THERE IN ROWS AND HATCH 10% FASTER. IDLE BROOD HELPS CARRY.'],
   ['mgate','THE GREAT MOUND GROWS: HP, ARMOR, SPACE AND A GATE THAT SEALS THE WAY DOWN. ROYAL GUARD (KEY T, PAD LT+LB): GUARD THE QUEEN OR HOLD THE GATE.'],
-  ['i_skull','VERTX MUST COME DOWN THROUGH THE MOUND TO KILL THE QUEEN, AND IT IS DARK FOR THEM.']]}],
+  ['i_skull','VERTX MUST COME DOWN THROUGH THE MOUND TO KILL THE QUEEN, AND IT IS DARK FOR THEM. THE MOUND FEEDS THE UNDERHIVE: WHILE IT IS DOWN, VENTS AND SUMPS SLEEP AND HEALING IS NORMAL. IT REGROWS ONLY WHILE THE QUEEN STANDS UNDER IT.']]}],
  h:[{t:'THE UNDERHIVE',l:[['gmound','A QUEEN OF LEVEL 2 CAN DIG AN UNDERHIVE: THE HEART BECOMES A GREAT MOUND AND SHE HIDES BELOW.'],
   ['marine','WALK INTO THE MOUND TO GO DOWN (BREAK ITS GATE FIRST). VIEW (KEY I) SHOWS THE UNDERHIVE ONCE YOU FOUND THE WAY.'],
   ['flamer','IT IS DARK BELOW: TROOPS SEE ONLY WHAT THEIR LIGHTS SHOW. FLAMERS AND ARC TROOPERS LIGHT MORE AND BURN VINE BARRIERS FAST.'],
-  ['i_skull','NO ORBITAL STRIKES BELOW. HUNT THE QUEEN IN HER HALL. DYING HIVELINGS BURST INTO ACID.']]}],
+  ['i_skull','NO ORBITAL STRIKES BELOW. KILL THE MOUND FIRST: VENTS AND SUMPS SLEEP WHILE IT IS DOWN. DYING HIVELINGS BURST INTO ACID. HER SCREAM IS SHORTER BELOW BUT STILL HITS A CROWD: SEND A FEW FIRST.']]}],
  log:['THE UNDERHIVE: FOUND A SECOND LAYER UNDER THE HEART, DIG TUNNELS AND CHAMBERS, HIDE THE QUEEN BELOW',
   'HIVELINGS DIG, CARRY EGGS AND BURST INTO ACID. VERTX FIGHT DOWN THERE IN THE DARK BY FLASHLIGHT']};
 function ugHelp(){if(UG.hlp)return;UG.hlp=1;
