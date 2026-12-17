@@ -768,8 +768,8 @@ function vxa4Jeep(A,S,Q4){const L=VX4J.l;if(VX4J.t!==G.t||!L.length||typeof jeep
 // the bile rings in sight (07d brBombDraw draws them under the fog), and its memory of earlier sightings.
 //  - SIEGE WATCH: a brood army (VXQ5.sgP) or titans in sight near ANY of its guns count as a threat (vxaThreat hook
 //    vxa5Pts, vxa5Mass, radius VXQ5.sg), not only within 95 of a command post: a titan shells from 92 and a siege masses
-//    just outside the turrets' reach. A weaker mass is charged, a stronger one is met at the post (the 'def' rules). It
-//    does not call off a push of its own.
+//    just outside the turrets' reach. A mass its army beats in the open (VXQ5.chK) is charged; a stronger one is left
+//    to the guns, the strikes and the hunt (going out to it lost the army). It does not call off a push of its own.
 //  - HUNT (army state 'ti'): titans cannot shoot troops. A titan (or a swelling brute) within its reach of a building, with
 //    the army strong enough against the brood around it (VXQ5.tiK), and the army goes for it: every gun in reach fires at
 //    the nearest one, the rest attack-move there; swelling brutes first. It falls back like a lost push (VXQ.retK).
@@ -790,12 +790,13 @@ function vxa4Jeep(A,S,Q4){const L=VX4J.l;if(VX4J.t!==G.t||!L.length||typeof jeep
 //   which is at least estK of its estimate of the hive army (a careless commander underrates the unseen); ring: chance
 //   to see a ring in time; lead: 1 leads strikes; tiS: 1 strikes titans first; wtX: watch towers more once titans were
 //   seen; tiR: how far past a building's reach it chases a titan; sky: 1 reads the ascension intel (super broods are
-//   coming); slow: how much a clump strike counts on the fast brood walking out of the marker (0..1).
+//   coming); slow: how much a clump strike counts on the fast brood walking out of the marker (0..1); chK: how much
+//   stronger than a siege mass its army must be before it goes out to meet it.
 const VXQ5=[
- {sg:0,sgP:0,ti:1,tiK:1.6,estK:.3,ring:.35,lead:0,tiS:0,wtX:0,tiR:20,sky:0,slow:0},
- {sg:130,sgP:7,ti:1,tiK:1.15,estK:.55,ring:.8,lead:1,tiS:1,wtX:1,tiR:40,sky:1,slow:.5},
- {sg:160,sgP:6,ti:1,tiK:1,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1},
- {sg:160,sgP:6,ti:1,tiK:.95,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1}];
+ {sg:0,sgP:0,ti:1,tiK:1.6,estK:.3,ring:.35,lead:0,tiS:0,wtX:0,tiR:20,sky:0,slow:0,chK:2},
+ {sg:130,sgP:7,ti:1,tiK:1.15,estK:.55,ring:.8,lead:1,tiS:1,wtX:1,tiR:40,sky:1,slow:.5,chK:1.4},
+ {sg:160,sgP:6,ti:1,tiK:1,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5},
+ {sg:160,sgP:6,ti:1,tiK:.95,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5}];
 function vxaQ5(){return VXQ5[Math.min(vxaD(),VXQ5.length-1)]}
 function vxa5S(A){let S=A.v5;if(!S||S.v!==1)S=A.v5={v:1,n:{hunt:0,ring:0,tstrike:0,lead:0,back:0,sgw:0},tiT:-99,sgT:-99,hT:-99,tid:0,sg:null};return S}
 // module cache: VERTX buildings, titans in sight, bombs already judged (not saved)
@@ -810,16 +811,18 @@ function vxa5(A){const S=vxa5S(A),Q5=vxaQ5(),now=G.t,B=VX5.B,T=VX5.T;VX5.t=now;B
   const s=d-(o.type==='tswell'?1e5:0);if(s<bs){bs=s;sg=o}}
  if(sg){S.sg={id:sg.id,x:sg.x|0,y:sg.y|0,t:now};S.sgT=now}else if(S.sg&&now-S.sgT>6)S.sg=null;
  vxa5Mass(A,S,Q5);vxa5Rings(A,S,Q5)}
-// threat point (vxaThreat hook): the gun with the siege mass by it (vxa5Mass), weight 1.9 (below 2: it never calls off a
-// push of its own)
-function vxa5Pts(A,P){const S=vxa5S(A),m=S.ms;if(m&&G.t-m.t<4){const b=vxaById(m.id);if(b)P.push([b.x,b.y,vxaQ5().sg,1.9,b])}}
+// threat point (vxaThreat hook): the gun with the siege mass by it (vxa5Mass). Its weight is tiny: any attack on a post,
+// the zone or an engineer comes first, and it never calls off a push of its own. Only a mass the army can beat in the
+// open (VXQ5.chK): a siege masses out of the guns' reach, and an army that goes out to a stronger one is lost there;
+// that one is left to the guns, the strikes and the hunt.
+function vxa5Pts(A,P){const S=vxa5S(A),m=S.ms,Q5=vxaQ5();if(m&&G.t-m.t<4&&m.p>=Q5.sgP&&m.p*vxa4K(0)*Q5.chK<=(A.myP||0)){const b=vxaById(m.id);if(b)P.push([b.x,b.y,Q5.sg,.05,b])}}
 // the siege mass (every 2 s): the gun (or outpost by a post) with the most brood fighting value in sight within VXQ5.sg,
 // when that is a real army (VXQ5.sgP) or titans are there; stragglers and scouts are left to the guns
-function vxa5Mass(A,S,Q5){if(!Q5.sg||G.t-(S.mT||0)<2)return;S.mT=G.t;let best=null,bp=0;const r2=Q5.sg*Q5.sg;
+function vxa5Mass(A,S,Q5){if(!Q5.sg||G.t-(S.mT||0)<2)return;S.mT=G.t;let best=null,bp=0,bq=0;const r2=Q5.sg*Q5.sg;
  for(const b of VX5.B){const ty=b.type;if(ty==='hq')continue;if(ty!=='turret'&&ty!=='pylon'&&ty!=='watch'&&!(ty==='outpost'&&VXA.cps.some(c=>dd(c.x,c.y,b.x,b.y)<110*110)))continue;
   let p=0,ti=0;for(const o of VXA.seen){if(o.dead||o.hid||o.sp||o.d.bld||dd(o.x,o.y,b.x,b.y)>r2)continue;if(vxa5Ti(o)){ti++;continue}if(o.s.noatk)continue;p+=VXPOW[o.type]||1}
-  if(!ti&&p<Q5.sgP)continue;const v=p+ti*6;if(v>bp){bp=v;best=b}}
- if(best){if(!S.ms||S.ms.id!==best.id)S.n.sgw++;S.ms={id:best.id,t:G.t}}}
+  if(!ti&&p<Q5.sgP)continue;const v=p+ti*6;if(v>bp){bp=v;best=b;bq=p}}
+ if(best){if(!S.ms||S.ms.id!==best.id)S.n.sgw++;S.ms={id:best.id,t:G.t,p:bq}}}
 // is a building being shelled (a ring in sight on it in the last 8 s)
 function vxa5Shelled(o){const t=VX5.sh.get(o.id);return t!==undefined&&G.t-t<8}
 // ---- the rings: step out, engineers come back after ----

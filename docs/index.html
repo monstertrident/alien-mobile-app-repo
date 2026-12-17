@@ -4744,10 +4744,10 @@ if(best&&vxaAct(A,.5)){const s=best.site,us=VXA.eng.filter(e=>e.site===s&&!e.jb&
 const dx=j.x-s.x,dy=j.y-s.y,dl=Math.hypot(dx,dy)||1;if(jeepLoad(j,us)){S.jt={id:j.id,u:us.map(e=>e.id),x:s.x+dx/dl*(s.r+10),y:s.y+dy/dl*(s.r+10),ph:'load',t:now};continue}}}
 const c=VXA.front||VXA.cps[0];if(c&&now-(j.pkT||0)>5){j.pkT=now;const d=vxaHiveDir(A,c.x,c.y),px=c.x-d[0]*26,py=c.y-d[1]*26;if(dd(j.x,j.y,px,py)>40*40&&vxaAct(A,.2))vxaMv1(j,px,py)}}}
 const VXQ5=[
-{sg:0,sgP:0,ti:1,tiK:1.6,estK:.3,ring:.35,lead:0,tiS:0,wtX:0,tiR:20,sky:0,slow:0},
-{sg:130,sgP:7,ti:1,tiK:1.15,estK:.55,ring:.8,lead:1,tiS:1,wtX:1,tiR:40,sky:1,slow:.5},
-{sg:160,sgP:6,ti:1,tiK:1,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1},
-{sg:160,sgP:6,ti:1,tiK:.95,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1}];
+{sg:0,sgP:0,ti:1,tiK:1.6,estK:.3,ring:.35,lead:0,tiS:0,wtX:0,tiR:20,sky:0,slow:0,chK:2},
+{sg:130,sgP:7,ti:1,tiK:1.15,estK:.55,ring:.8,lead:1,tiS:1,wtX:1,tiR:40,sky:1,slow:.5,chK:1.4},
+{sg:160,sgP:6,ti:1,tiK:1,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5},
+{sg:160,sgP:6,ti:1,tiK:.95,estK:.6,ring:1,lead:1,tiS:1,wtX:1,tiR:60,sky:1,slow:1,chK:1.5}];
 function vxaQ5(){return VXQ5[Math.min(vxaD(),VXQ5.length-1)]}
 function vxa5S(A){let S=A.v5;if(!S||S.v!==1)S=A.v5={v:1,n:{hunt:0,ring:0,tstrike:0,lead:0,back:0,sgw:0},tiT:-99,sgT:-99,hT:-99,tid:0,sg:null};return S}
 const VX5={t:-1,B:[],T:[],bj:new WeakSet(),sh:new Map()};
@@ -4759,12 +4759,12 @@ let sg=null,bs=1e18;for(const o of T){const R=(o.type==='titan'?o.s.rng+o.r:70)+
 const s=d-(o.type==='tswell'?1e5:0);if(s<bs){bs=s;sg=o}}
 if(sg){S.sg={id:sg.id,x:sg.x|0,y:sg.y|0,t:now};S.sgT=now}else if(S.sg&&now-S.sgT>6)S.sg=null;
 vxa5Mass(A,S,Q5);vxa5Rings(A,S,Q5)}
-function vxa5Pts(A,P){const S=vxa5S(A),m=S.ms;if(m&&G.t-m.t<4){const b=vxaById(m.id);if(b)P.push([b.x,b.y,vxaQ5().sg,1.9,b])}}
-function vxa5Mass(A,S,Q5){if(!Q5.sg||G.t-(S.mT||0)<2)return;S.mT=G.t;let best=null,bp=0;const r2=Q5.sg*Q5.sg;
+function vxa5Pts(A,P){const S=vxa5S(A),m=S.ms,Q5=vxaQ5();if(m&&G.t-m.t<4&&m.p>=Q5.sgP&&m.p*vxa4K(0)*Q5.chK<=(A.myP||0)){const b=vxaById(m.id);if(b)P.push([b.x,b.y,Q5.sg,.05,b])}}
+function vxa5Mass(A,S,Q5){if(!Q5.sg||G.t-(S.mT||0)<2)return;S.mT=G.t;let best=null,bp=0,bq=0;const r2=Q5.sg*Q5.sg;
 for(const b of VX5.B){const ty=b.type;if(ty==='hq')continue;if(ty!=='turret'&&ty!=='pylon'&&ty!=='watch'&&!(ty==='outpost'&&VXA.cps.some(c=>dd(c.x,c.y,b.x,b.y)<110*110)))continue;
 let p=0,ti=0;for(const o of VXA.seen){if(o.dead||o.hid||o.sp||o.d.bld||dd(o.x,o.y,b.x,b.y)>r2)continue;if(vxa5Ti(o)){ti++;continue}if(o.s.noatk)continue;p+=VXPOW[o.type]||1}
-if(!ti&&p<Q5.sgP)continue;const v=p+ti*6;if(v>bp){bp=v;best=b}}
-if(best){if(!S.ms||S.ms.id!==best.id)S.n.sgw++;S.ms={id:best.id,t:G.t}}}
+if(!ti&&p<Q5.sgP)continue;const v=p+ti*6;if(v>bp){bp=v;best=b;bq=p}}
+if(best){if(!S.ms||S.ms.id!==best.id)S.n.sgw++;S.ms={id:best.id,t:G.t,p:bq}}}
 function vxa5Shelled(o){const t=VX5.sh.get(o.id);return t!==undefined&&G.t-t<8}
 function vxa5Rings(A,S,Q5){const BB=G.brBomb,now=G.t;
 if(BB&&BB.length)for(const b of BB){if(b.y>UGB||!fogSees(1,b.x,b.y))continue;
@@ -5744,7 +5744,7 @@ return{bl:V.bl|0,blNow:bl,sell:V.sell|0,sv:V.sv|0,twu:V.twu|0,tw:tw,dom:V.dom|0,
 const HVQ5=[
 {sg:1,minB:9,full:.65,massT:70,heal:.6,bombT:0,flank:0,dodge:0,fwd:0,fwT:0,tiN:1,tiB:300,tiK:0,twK:0,twX:0,sacK:0,sacX:0,fire:0,win:0},
 {sg:1,minB:7,full:.85,massT:150,heal:.8,bombT:70,flank:1,dodge:1,fwd:1,fwT:2,tiN:3,tiB:150,tiK:4000,twK:1200,twX:4,sacK:2000,sacX:2,fire:1.5,win:1},
-{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:80,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:100,tiK:5000,twK:1000,twX:6,sacK:2500,sacX:1,fire:1,win:1},
+{sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:1,fire:.6,win:1},
 {sg:1,minB:6,full:.9,massT:170,heal:.85,bombT:90,flank:1,dodge:1,fwd:1,fwT:3,tiN:2,tiB:80,tiK:5000,twK:900,twX:6,sacK:2500,sacX:1,fire:.6,win:1}];
 function hvQ5(){return HVQ5[Math.min(hvD(),3)]}
 function hv5S(A){const S=A.v5;if(S&&S.v===1)return S;return A.v5={v:1,ph:'',t0:0,bx:0,by:0,sx:0,sy:0,ux:0,uy:1,w:0,p0:0,tg:0,fp:0,win:-99,dfP:0,dfT:-99,bT:-99,pT:-99,sT:-99,oT:-99,oB:null,est:0,
