@@ -73,10 +73,10 @@ function ulDraw(){if(MODE!=='title')dimBg(.9);const n=UL_LOG.length,e=UL_LOG[UL.
  txt(UL.pg===0?'WHAT IS NEW':'UPDATE LOG',cx,y,UL.pg===0?UIC.mg:UIC.dim,1,1,UIC.sh);y+=9;
  txt('V'+e.v,cx,y,col,2,1,UIC.sh);y+=14;txt(e.t,cx,y,UIC.wa,tsc,1,UIC.sh);y+=tsc*5+5;
  panel(x,y,w,bh,'#140a1f',UIC.bd);ctx.fillStyle=col;ctx.fillRect(x+1,y+1,w-2,1);let by=y+5;
- for(const ls of rows){ctx.fillStyle=col;ctx.fillRect(x+6,by+1,3,3);ctx.fillStyle=UIC.sh;ctx.fillRect(x+7,by+4,3,1);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
+ for(const ls of rows){uiBullet(x+6,by+1,col);ls.forEach((l,i)=>txt(l,x+13,by+i*7,UIC.tx));by+=ls.length*7+3}
  y+=bh+6;
  // page dots
- if(n>1){const dx=cx-((n*6-2)>>1);for(let i=0;i<n;i++){ctx.fillStyle=i===UL.pg?col:UIC.bd;ctx.fillRect(dx+i*6,y,4,2)}}y+=8;
+ if(n>1)uiDots(cx-((n*6-2)>>1),y,n,UL.pg,col);y+=8;
  y=Math.max(y,H-SAFE.b-bH()-10);const pw=Math.min(44,(w>>2)),mw=w-pw*2-8,nw=UL.pg>0,ol=UL.pg<n-1;
  button(x,y,pw,bH(),'<','ulpg',-1,nw?0:1,nw?'V'+UL_LOG[UL.pg-1].v:'',UIC.dim);
  button(x+pw+4,y,mw,bH(),UL.auto?'GOT IT':'CLOSE','ulclose',0,32);

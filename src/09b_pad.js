@@ -31,5 +31,5 @@ function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur(
  let best=null,bs=1e9;for(let i=0;i<nB;i++){const b=BTN[i];if(b.fl&256||b===cur)continue;const dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy,al=dx*d[0]+dy*d[1];if(al<=2)continue;
   const sc=al+Math.abs(dx*d[1]-dy*d[0])*2.4;if(sc<bs){bs=sc;best=b}}
  if(best){PAD.fk=best.act+'|'+best.arg;sfx('ui');if(UI.smax>0){if(best.y<L.top+10)UI.sy=clamp(UI.sy-(L.top+10-best.y),0,UI.smax);else if(best.y+best.h>H-10)UI.sy=clamp(UI.sy+(best.y+best.h-H+10),0,UI.smax)}}}
-function drawPadFocus(){const b=PAD.fk?padBtn(PAD.fk):null;if(!b)return;const c=((NOW*4)|0)%2?UIC.wa:'#fff1cc';rectO(b.x-2,b.y-2,b.w+4,b.h+3,c);rectO(b.x-3,b.y-3,b.w+6,b.h+5,UIC.sh)}
+function drawPadFocus(){const b=PAD.fk?padBtn(PAD.fk):null;if(!b)return;uiFocus(b)}// animated corner brackets (09d_uiart.js)
 function drawPadCursor(){const c=padCur(),x=c[0]|0,y=c[1]|0;ctx.fillStyle=UIC.sh;ctx.fillRect(x-6,y-1,13,3);ctx.fillRect(x-1,y-6,3,13);ctx.fillStyle=PAD.fk?UIC.dim:'#fff1cc';ctx.fillRect(x-5,y,4,1);ctx.fillRect(x+2,y,4,1);ctx.fillRect(x,y-5,1,4);ctx.fillRect(x,y+2,1,4)}

@@ -92,6 +92,8 @@ function buildSprites(){
  defS('i_sup',A,[['.BB.','BwBB','BBGB','BGaB','.BB.']]);
  defS('i_skull',Hh,[['.uuu.','uWWWu','WsWsW','.WWW.','.W.W.']]);
  defS('i_crown',A,[['y.y.y','yyyyy','yfyfy']]);
+ // the brood crest (queen level): two hooked horns closing on a magenta eye; the aliens wear no crowns
+ defS('i_crest',A,[['q...q','P...P','Pq.qP','.qhq.','..P..']]);
  defS('i_lock',A,[['.bbb.','b...b','BBBBB','BBoBB','BBBBB']]);
  defS('carry',A,[['.a.','aAa']]);
  defS('flag',A,[['aaa.','aAaa','aaa.','b...','b...','b...']]);

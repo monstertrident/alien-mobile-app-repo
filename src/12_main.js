@@ -6,14 +6,16 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
  const dw=Math.round(iw*DPR),dh=Math.round(ih*DPR),land=iw>ih*1.15;
  if(land){S=Math.max(1,Math.floor(Math.min(dw/300,dh/215)));H=Math.max(160,Math.floor(dh/S));W=Math.max(240,Math.min(Math.floor(dw/S),Math.floor(H*2.4)))}
  else{S=Math.max(1,Math.floor(Math.min(dw/180,dh/320)));H=Math.max(200,Math.floor(dh/S));W=Math.max(150,Math.min(Math.floor(dw/S),Math.floor(H*.75)))}
- cv.width=W;cv.height=H;ctx=cx2d(cv);const cw=W*S/DPR,ch=H*S/DPR,l=(iw-cw)/2,t=Math.max(0,(ih-ch)/2);CVR={l:l,t:t,w:cw,h:ch};
+ const cw=W*S/DPR,ch=H*S/DPR,l=(iw-cw)/2,t=Math.max(0,(ih-ch)/2);CVR={l:l,t:t,w:cw,h:ch};
  for(const el of[cv,crtEl,vigEl]){el.style.left=l+'px';el.style.top=t+'px';el.style.width=cw+'px';el.style.height=ch+'px'}
  let st=0,sr=0,sb=0,sl=0;try{const c=getComputedStyle(saEl);st=parseFloat(c.paddingTop)||0;sr=parseFloat(c.paddingRight)||0;sb=parseFloat(c.paddingBottom)||0;sl=parseFloat(c.paddingLeft)||0}catch(e){}
  const k=DPR/S;SAFE.t=Math.max(0,Math.ceil((st-t)*k));SAFE.b=Math.max(0,Math.ceil((sb-(ih-t-ch))*k));SAFE.l=Math.max(0,Math.ceil((sl-l)*k));SAFE.r=Math.max(0,Math.ceil((sr-(iw-l-cw))*k));
  // world layer: the whole screen at device pixels / m (m keeps it under a pixel budget), so zoomed-in art stays sharp
  const bud=OPT.hq?1.7e6:5.5e5;let m=1;while(dw*dh/(m*m)>bud&&m<8)m++;
  wcv.width=Math.ceil(dw/m);wcv.height=Math.ceil(dh/m);wcv.style.width=(wcv.width*m/DPR)+'px';wcv.style.height=(wcv.height*m/DPR)+'px';
- wctx=wcv.getContext('2d',{alpha:false});wctx.imageSmoothingEnabled=false;ZM.R=S/m;ZM.ox=Math.round(l*DPR/m);ZM.oy=Math.round(t*DPR/m);UI.wclr=0;
+ wctx=wcv.getContext('2d',{alpha:false});wctx.imageSmoothingEnabled=false;ZM.R=S/m;
+ // UI canvas: W x H UI pixels, each UIQ x UIQ real pixels (09d_uiart.js); ctx keeps the scale(UIQ) base transform
+ UIQ=uiQPick(S,m);cv.width=W*UIQ;cv.height=H*UIQ;ctx=cx2d(cv);uiBase();uiFlush();ZM.ox=Math.round(l*DPR/m);ZM.oy=Math.round(t*DPR/m);UI.wclr=0;
  layout();uxZoomFit();if(G)clampCam();applyCRT()}
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
 function fxReset(){PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
@@ -64,7 +66,7 @@ function drawLoad(dt){const P=G.pre;ctx.fillStyle='#03040c';ctx.fillRect(0,0,W,H
  for(let i=0;i<50;i++){const sx=((i*97.31+NOW*(2+(i%4)*3))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
  const f=P?clamp(1-G.vxT/P.t0,0,1):1,cy=H>>1,w=Math.min(W-40,160),x=(W-w)>>1;
  txt('SCANNING '+((G.cmp&&G.cmp.pnm)||'O-187')+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
- panel(x,cy-4,w,7,'#0a1a2a',UIC.bd);ctx.fillStyle='#4fe3ff';ctx.fillRect(x+1,cy-3,Math.round((w-2)*f),5);
+ panel(x,cy-4,w,7,'#0a1a2a',UIC.bd);uiBar(x+1,cy-3,w-2,5,f,'#4fe3ff','#0a1a2a',8);
  txt(Math.floor(f*100)+'%',x+w,cy+8,UIC.dim,1,2);txt('THE HIVE HAD A HEAD START',W>>1,cy+20,UIC.dim,1,1)}
 // one simulation step. Both sides run the same systems every tick; then the AI plays the side the player does not command.
 function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;

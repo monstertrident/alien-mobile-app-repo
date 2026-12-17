@@ -488,7 +488,7 @@ function brDrawUI(cx,cy,z){for(const e of BRLAB){if(e.dead||e.fh)continue;const 
 // ===================== EVOLVE screen (tabs: CASTES / GENES / ASCEND; portrait: list then details; landscape: side by side) =====================
 function brEvoScreen(){brReg();dimBg(.9);const pad=4+SAFE.l,w=W-pad*2-SAFE.r+SAFE.l,land=L.land,tab=UI.evoTab|0,hasPool=liveBlds('pool').length>0;let y=L.top+5;
  txt('EVOLUTION',pad,y,UIC.ac,2,0,UIC.sh);
- {let rx=W-SAFE.r-5;const ds=''+Math.floor(G.dna),bs=''+Math.floor(G.bio);txt(ds,rx,y+2,'#ff8fd0',1,2);rx-=tw(ds)+9;ctx.drawImage(SPR.i_dna.f[0],rx,y);rx-=5;txt(bs,rx,y+2,'#7cff4f',1,2);rx-=tw(bs)+10;ctx.drawImage(SPR.i_bio.f[0],rx,y+1)}
+ {let rx=W-SAFE.r-5;const ds=''+Math.floor(G.dna),bs=''+Math.floor(G.bio);txt(ds,rx,y+2,'#ff8fd0',1,2);rx-=tw(ds)+9;uiIcon('i_dna',rx,y);rx-=5;txt(bs,rx,y+2,'#7cff4f',1,2);rx-=tw(bs)+10;uiIcon('i_bio',rx,y+1)}
  y+=14;const g=3,tbw=Math.floor((w-g*2)/3),th=L.btnH;['CASTES','GENES','ASCEND'].forEach((s,i)=>button(pad+i*(tbw+g),y,tbw,th,s,'evtab',i,tab===i?4:0));y+=th+5;
  const lw=land?Math.min(Math.floor(w*.58),320):w,top=y;
  if(!hasPool){const l=wrap('BUILD A GENE POOL TO EVOLVE: SELECT A DRONE, TAP BUILD, THEN POOL.',lw);l.forEach((s,i)=>txt(s,pad,y+i*7,UIC.wa));y+=l.length*7+3}

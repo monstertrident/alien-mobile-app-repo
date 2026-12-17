@@ -467,7 +467,7 @@ function cmpSnd(n){try{if(!AU.ok||auLv('sfx')<=0||!AU.ctx||AU.ctx.state!=='runni
 // ---------------- small pixel art for the campaign screens ----------------
 const CSKULL=['0111110','1111111','1001001','1001001','1110111','0111110','0101010'];
 // the Dreadcrown skull (7x7 at scale sc), eyes and nose dark so it reads on any background
-function cmpSkull(x,y,col,sc){sc=sc||1;x=Math.round(x);y=Math.round(y);ctx.fillStyle=UIC.sh;
+function cmpSkull(x,y,col,sc){sc=sc||1;if(uiSkull(x,y,col,sc))return;x=Math.round(x);y=Math.round(y);ctx.fillStyle=UIC.sh;
  for(let j=0;j<7;j++)for(let i=0;i<7;i++)if(CSKULL[j][i]==='1'){ctx.fillRect(x+i*sc-sc,y+j*sc,sc,sc);ctx.fillRect(x+i*sc+sc,y+j*sc,sc,sc);ctx.fillRect(x+i*sc,y+j*sc+sc,sc,sc)}
  for(let j=0;j<7;j++)for(let i=0;i<7;i++){if(CSKULL[j][i]==='1'){ctx.fillStyle=j<2&&i<3?'#ffffff':col;ctx.fillRect(x+i*sc,y+j*sc,sc,sc)}else if(j>=2&&j<=4&&i>0&&i<6){ctx.fillStyle=j<4&&((NOW*2)|0)%2?'#ff5fae':'#14051f';ctx.fillRect(x+i*sc,y+j*sc,sc,sc)}}}
 function cmpLock(x,y,col){x=Math.round(x);y=Math.round(y);ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,7,8);ctx.fillStyle=col;ctx.fillRect(x+1,y,3,1);ctx.fillRect(x,y+1,1,2);ctx.fillRect(x+4,y+1,1,2);ctx.fillRect(x,y+3,5,3);ctx.fillStyle=UIC.sh;ctx.fillRect(x+2,y+4,1,1)}
@@ -483,17 +483,17 @@ function cmpChip(x,y,s,t,al){const T=CTIER[t]||CTIER.g,w=tw(s)+6;if(al===1)x-=w>
  ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,w+2,11);ctx.fillStyle=T.c;ctx.fillRect(x,y,w,9);rectO(x,y,w,9,t==='b'?'#9a90b0':T.c2);
  txt(s,x+3,y+2,t==='b'?T.c2:t==='r'?'#fff1f2':'#0c0612');return w}
 // a small tier bar under a planet on the map
-function cmpTierMark(x,y,t){const T=CTIER[t]||CTIER.g;x=Math.round(x);y=Math.round(y);ctx.fillStyle=UIC.sh;ctx.fillRect(x-5,y-1,11,5);
+function cmpTierMark(x,y,t){if(uiTierMark(x,y,t))return;const T=CTIER[t]||CTIER.g;x=Math.round(x);y=Math.round(y);ctx.fillStyle=UIC.sh;ctx.fillRect(x-5,y-1,11,5);
  ctx.fillStyle=t==='b'?'#b8aed0':T.c2;ctx.fillRect(x-4,y,9,3);ctx.fillStyle=T.c;ctx.fillRect(x-3,y+1,7,1)}
 function cmpTierBn(t,team){return t==='o'?'+10% HEALTH AND DAMAGE':t==='r'?'+15% HEALTH AND DAMAGE, +25 CAPACITY':t==='b'?'+25% HEALTH AND DAMAGE, +50 CAPACITY, '+(team?'ARMOR BAR':'+50% REGEN, +20% SPEED'):'NO BONUS'}
 const CMETN={g:2,o:3,r:4,b:6};
 const CMP_TC={};
 // a planet; a Dreadcrown gets a purple tint and a pulsing purple aura
-function cmpPlanet(x,y,r,p,t,dc){if(!dc){artDrawPlanet(ctx,x,y,r,p.look,p.seed,p.owner,t);return}
- const sz=r*2+9;let c=CMP_TC[r];if(!c){c=CMP_TC[r]=mkCv(sz,sz);c.k2=cx2d(c)}const k=c.k2;k.globalCompositeOperation='source-over';k.clearRect(0,0,sz,sz);
- artDrawPlanet(k,r+4,r+4,r,p.look,p.seed,p.owner,t);k.globalCompositeOperation='source-atop';k.globalAlpha=.42;k.fillStyle=CDC;k.fillRect(0,0,sz,sz);k.globalAlpha=1;k.globalCompositeOperation='source-over';
+function cmpPlanet(x,y,r,p,t,dc){if(!dc){artDrawPlanet(ctx,x,y,r,p.look,p.seed,p.owner,t);uiPlHalo(x,y,r,ART_OWN[p.owner]?ART_OWN[p.owner][0]:ART_ATM[p.look]||'#b0a0a0',.8);return}
+ const sz=r*2+9,q=UIQ;let c=CMP_TC[r+'@'+q];if(!c){c=CMP_TC[r+'@'+q]=mkCv(sz*q,sz*q);c.k2=cx2d(c)}const k=c.k2;k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation='source-over';k.clearRect(0,0,sz*q,sz*q);k.setTransform(q,0,0,q,0,0);
+ artDrawPlanet(k,r+4,r+4,r,p.look,p.seed,p.owner,t,q);k.globalCompositeOperation='source-atop';k.globalAlpha=.42;k.fillStyle=CDC;k.fillRect(0,0,sz,sz);k.globalAlpha=1;k.globalCompositeOperation='source-over';
  const gr=Math.round(r*1.9);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.32+.14*Math.sin(NOW*2.4);ctx.drawImage(glowSpr(gr,CDC),Math.round(x-gr),Math.round(y-gr));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
- ctx.drawImage(c,Math.round(x-r-4),Math.round(y-r-4))}
+ ctx.drawImage(c,Math.round(x-r-4),Math.round(y-r-4),sz,sz);uiPlHalo(x,y,r,CDC2,.9)}
 // a line of 1 px dots from a to b (dash: gap between dots, off: animation offset)
 function cmpDots(ax,ay,bx,by,col,dash,off,a0,b0){const d=Math.hypot(bx-ax,by-ay)||1;ctx.fillStyle=col;for(let s=(a0||0)+(off||0)%dash;s<d-(b0||0);s+=dash)ctx.fillRect(Math.round(ax+(bx-ax)*s/d),Math.round(ay+(by-ay)*s/d),1,1)}
 function cmpLine(ax,ay,bx,by,col){const n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))|0;ctx.fillStyle=col;for(let i=0;i<=n;i++){const f=n?i/n:0;ctx.fillRect(Math.round(ax+(bx-ax)*f),Math.round(ay+(by-ay)*f),1,1)}}
@@ -518,17 +518,17 @@ function cmpGeo(full){const u=CMP.u,g={},hh=37;
 function cmpRing(g,i){const s=.24+.76*(i+1)/g.nR;return[g.rx*s,g.ry*s]}
 function cmpPPos(g,p,t){const r=cmpRing(g,p.orb),a=p.ang+t*.04/(1+p.orb*.5);return[g.cx+Math.cos(a)*r[0],g.cy+Math.sin(a)*r[1],Math.max(3,Math.round((CMP_PR[p.size]||5)*g.sc))]}
 function cmpBg(){artSpaceBg(ctx,0,0,W,H,NOW*.8)}
-function cmpSun(x,y,r){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.08*Math.sin(NOW*2);ctx.drawImage(glowSpr(r*3,'#ffc23d'),Math.round(x-r*3),Math.round(y-r*3));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+function cmpSun(x,y,r){if(uiSun(x,y,r))return;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35+.08*Math.sin(NOW*2);ctx.drawImage(glowSpr(r*3,'#ffc23d'),Math.round(x-r*3),Math.round(y-r*3));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  const d=artDisc(r,'#ff7a1a');ctx.drawImage(d,Math.round(x-r),Math.round(y-r));const d2=artDisc(Math.max(1,r-1),'#ffc23d');ctx.drawImage(d2,Math.round(x-r+1),Math.round(y-r+1));
  const d3=artDisc(Math.max(1,r-3),'#fff1cc');ctx.drawImage(d3,Math.round(x-r+2),Math.round(y-r+2))}
-function cmpCirc(x,y,r,col,sq){ctx.fillStyle=col;const n=Math.max(12,Math.round(r*6));for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*(sq||1)),1,1)}}
+function cmpCirc(x,y,r,col,sq){ctx.fillStyle=col;const q=UIQ,n=Math.max(12,Math.round(r*6*q));for(let i=0;i<n;i++){const a=i/n*TAU;ctx.fillRect(Math.round((x+Math.cos(a)*r)*q)/q,Math.round((y+Math.sin(a)*r*(sq||1))*q)/q,1,1)}}
 // the orbit diagram. o: {btn: register planet tap targets, hi: function(i)->highlight colour or '', dim: function(i)->bool,
 // lbl: function(i)->bool (show name)}. Owned worlds show their tier bar; the Dreadcrowns glow purple with a skull.
 function cmpDrawSys(g,o){o=o||{};const u=CMP.u,t=NOW,lb=[];
- for(let i=0;i<g.nR;i++){const r=cmpRing(g,i),n=Math.max(24,Math.round((r[0]+r[1])*1.6));ctx.fillStyle='#9a88e0';for(let k=0;k<n;k+=2){const a=k/n*TAU;ctx.globalAlpha=.5+.25*Math.sin(a);ctx.fillRect(Math.round(g.cx+Math.cos(a)*r[0]),Math.round(g.cy+Math.sin(a)*r[1]),1,1)}}ctx.globalAlpha=1;
+ const oq=UIQ>1?UIQ:1,od=UIQ>1?2/UIQ:1;for(let i=0;i<g.nR;i++){const r=cmpRing(g,i),n=Math.max(24,Math.round((r[0]+r[1])*1.6));ctx.fillStyle='#9a88e0';for(let k=0;k<n;k+=2){const a=k/n*TAU;ctx.globalAlpha=.5+.25*Math.sin(a);ctx.fillRect(Math.round((g.cx+Math.cos(a)*r[0])*oq)/oq,Math.round((g.cy+Math.sin(a)*r[1])*oq)/oq,od,od)}}ctx.globalAlpha=1;
  const ps=u.planets.map((p,i)=>{const q=cmpPPos(g,p,t);return{i:i,p:p,x:q[0],y:q[1],r:q[2]}});ps.sort((a,b)=>a.y-b.y);let sun=0;
  for(const s of ps){if(!sun&&s.y>g.cy){sun=1;cmpSun(g.cx,g.cy,Math.round(5*g.sc+1))}const p=s.p,x=Math.round(s.x),y=Math.round(s.y),r=s.r,sd=cmpSideOf(p),dim=o.dim&&o.dim(s.i),dc=sd>=0&&u.dc[sd]===s.i;
-  ctx.globalAlpha=dim?.35:sd<0?.8:1;cmpPlanet(x,y,r,p,t,dc);if(sd>=0)cmpTierMark(x,y+r+3,cmpTierOf(p));ctx.globalAlpha=1;
+  ctx.globalAlpha=dim?.35:sd<0?.8:1;if(sd>=0)uiTierGlow(x,y,r,cmpTierOf(p));cmpPlanet(x,y,r,p,t,dc);if(sd>=0)cmpTierMark(x,y+r+3,cmpTierOf(p));ctx.globalAlpha=1;
   if(dc)cmpSkull(x+r-2,y-r-5,CDC2,1);
   const hc=o.hi?o.hi(s.i):'';if(hc)cmpCirc(x,y,r+3+(((NOW*3)|0)%2),hc,1);
   if(o.lbl&&o.lbl(s.i))lb.push({x:x,y:y,r:r,s:dc?'DREADCROWN':p.nm,c:dc?CDC2:sd>=0?CCOL2[sd]:UIC.dim,dc:dc,k:(hc?4:0)+(dc?2:0)+(sd===u.side?1:0)});

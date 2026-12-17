@@ -4,24 +4,20 @@ const UI={press:null,place:'',px:0,py:0,pok:false,rally:0,menu:'',info:null,info
 let NOW=0,SCR='main';
 const BTN=[];let nB=0,BOY=0;
 function rectO(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,1);ctx.fillRect(x,y+h-1,w,1);ctx.fillRect(x,y,1,h);ctx.fillRect(x+w-1,y,1,h)}
-function panel(x,y,w,h,bg,bd){x|=0;y|=0;w|=0;h|=0;ctx.fillStyle=UIC.sh;ctx.fillRect(x-1,y-1,w+2,h+3);ctx.fillStyle=bg||UIC.pn;ctx.fillRect(x,y,w,h);rectO(x,y,w,h,bd||UIC.bd)}
+function panel(x,y,w,h,bg,bd){x|=0;y|=0;w|=0;h|=0;uiPanel(x,y,w,h,bg,bd)}// beveled, with ornaments (09d_uiart.js)
 // flags: 1 disabled look, 2 tutorial highlight, 4 toggled on, 8 long-press, 16 danger, 32 primary, 64 auto badge, 256 invisible
 function button(x,y,w,h,label,act,arg,fl,sub,subc,cdf){fl=fl||0;
  if(G&&MODE==='game'&&G.tut>=0&&!G.pre&&tutHL(act,arg))fl|=2;
  const b=BTN[nB]||(BTN[nB]={});nB++;b.x=x|0;b.y=(y|0)+BOY;b.w=w|0;b.h=h|0;b.act=act;b.arg=arg;b.fl=fl;if(UI.mTrack)UI.mY=Math.max(UI.mY,(y|0)+b.h);if(fl&256)return b;
  const P=UI.press,pr=P&&P.act===act&&P.arg===arg&&P.inside,dis=fl&1,X=b.x,Y=(y|0)+(pr?1:0),bw=b.w,bh=b.h-1;
- ctx.fillStyle=UIC.sh;ctx.fillRect(X-1,(y|0)-1,bw+2,b.h+2);
- ctx.fillStyle=dis?'#150b20':(fl&32)?'#1d4a24':(fl&16)?'#4a1020':pr?UIC.pn3:UIC.pn2;ctx.fillRect(X,Y,bw,bh);
- ctx.fillStyle=dis?'#1d1129':(fl&32)?'#2f7a36':(fl&16)?'#7a1a30':'#40265e';ctx.fillRect(X+1,Y+1,bw-2,1);
- if(cdf>0){ctx.fillStyle='rgba(5,2,9,.6)';const ch=Math.ceil((bh-2)*Math.min(1,cdf));ctx.fillRect(X+1,Y+bh-1-ch,bw-2,ch)}
- let bc=dis?UIC.bd:(fl&4)?UIC.ac:(fl&32)?UIC.ac:(fl&16)?UIC.dn:UIC.bd2;if((fl&2)&&((NOW*4)|0)%2===0)bc=UIC.wa;rectO(X,Y,bw,bh,bc);
- if(fl&2){ctx.fillStyle=((NOW*4)|0)%2?UIC.wa:UIC.ac;ctx.fillRect(X-1,Y-1,bw+2,1);ctx.fillRect(X-1,Y+bh,bw+2,1)}
+ uiBtn(X,y|0,bw,b.h,fl,pr,cdf);// the body, states, cooldown and hover (09d_uiart.js)
+ if(fl&2){const bl=((NOW*4)|0)%2;if(!bl)rectO(X,Y,bw,bh,UIC.wa);ctx.fillStyle=bl?UIC.wa:UIC.ac;ctx.fillRect(X-1,Y-1,bw+2,1);ctx.fillRect(X-1,Y+bh,bw+2,1)}
  const tc=dis?UIC.dk:(fl&32)?'#d4ff9a':(fl&16)?'#ffd0d8':UIC.tx;
  let ty=Y+((bh-5)>>1);if(sub)ty=Y+((bh-12)>>1);if(label)txt(label,X+(bw>>1),ty,tc,1,1);if(sub)txt(sub,X+(bw>>1),ty+7,subc||UIC.dim,1,1);
- if(fl&512){ctx.fillStyle=tc;const cx=X+(bw>>1),cy=Y+(bh>>1);for(let i=-1;i<=1;i++)ctx.fillRect(cx-4,cy+i*3-1,9,1)}
- if(fl&1024){ctx.fillStyle=UIC.ac;const cx=X+(bw>>1)-2,cy=Y+(bh>>1);for(let i=0;i<5;i++)ctx.fillRect(cx+i,cy-4+i,1,9-i*2)}
- if(fl&2048){ctx.fillStyle=tc;const cx=X+(bw>>1),cy=Y+(bh>>1);ctx.fillRect(cx-3,cy-3,2,7);ctx.fillRect(cx+2,cy-3,2,7)}
- if(fl&64){ctx.fillStyle=UIC.ac;ctx.fillRect(X+bw-6,Y+1,5,7);txt('A',X+bw-5,Y+2,UIC.sh)}
+ if(fl&512){const cx=X+(bw>>1),cy=Y+(bh>>1);uiGlyphAt('menu',tc,cx-4,cy-4,9,8)}
+ if(fl&1024){const cx=X+(bw>>1)-2,cy=Y+(bh>>1);uiGlyphAt('play',UIC.ac,cx,cy-4,6,9)}
+ if(fl&2048){const cx=X+(bw>>1),cy=Y+(bh>>1);uiGlyphAt('pause',tc,cx-3,cy-3,7,8)}
+ if(fl&64){uiGlyphAt('auto',UIC.ac,X+bw-6,Y+1,5,7);txt('A',X+bw-5,Y+2,UIC.sh)}
  return b}
 function hitBtn(x,y){for(let i=nB-1;i>=0;i--){const b=BTN[i];if(x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h)return b}return null}
 function toast(s,c){if(G&&(G.bot||G.aiq||G.pre))return;UI.lt={s:s,c:c||UIC.tx,t:NOW};for(const t of UI.toasts)if(t.s===s&&t.t>1){t.t=2.6;return}UI.toasts.push({s:s,c:c||UIC.tx,t:2.6});if(UI.toasts.length>4)UI.toasts.shift()}
@@ -156,7 +152,7 @@ function onDown(ev){if(DLG.open)return;ev.preventDefault();auUnlock();const p=ev
   PT.add=!!ev.shiftKey;PT.mode=ev.button===2?'rc':ev.shiftKey?'box':'pend';CAM.vx=CAM.vy=0;return}
  if(MODE==='game'&&SCR==='sky'&&skyIn(p[0],p[1])){PT.mode='skypan';return}
  PT.mode=inMenu()&&UI.smax>0?'mscroll':'none'}
-function onMove(ev){if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
+function onMove(ev){if(ev.pointerType==='mouse'){const q=evPos(ev);UI.hx=q[0];UI.hy=q[1];UI.hT=NOW}if(!PTRS.has(ev.pointerId))return;const p=evPos(ev);PTRS.set(ev.pointerId,{x:p[0],y:p[1]});
  if(PT.mode==='pan2'){uxPinchMove();return}
  if(PT.mode==='skypinch'){skySetZ(SKYC.pz*ptrDist()/SKYC.pd);return}
  if(ev.pointerId!==PT.id)return;PT.x=p[0];PT.y=p[1];const dx=p[0]-PT.sx,dy=p[1]-PT.sy;if(dx*dx+dy*dy>16)PT.moved=1;
@@ -312,7 +308,7 @@ function drawTutorial(){if(!G||G.tut<0||G.pre)return;if(SCR){if(SCR!=='ship')TUT
  tutBox(4+lx,(L.land?H-SAFE.b-12:L.panelY)-4,L.viewR-8-lx,s,0);tutPad()}
 // on the SHIP screen the guide sits at the top of its left column (over the space view), fixed while the screen scrolls
 function tutShip(){if(!G||G.tut<0||G.pre||!G.pt||UI.hInfoU)return;tutTick();const s=tutCur();if(!s||SCR!=='ship')return;let bk=null;for(let i=0;i<nB;i++)if(BTN[i].act==='back'){bk=BTN[i];break}if(!bk)return;
- const by=BOY,mt=UI.mTrack;ctx.save();ctx.setTransform(1,0,0,1,0,0);BOY=0;UI.mTrack=0;try{const h=tutBox(bk.x,L.top+3,bk.w,s,1);TUTH.box=[bk.x,L.top+3,bk.w,h]}finally{ctx.restore();BOY=by;UI.mTrack=mt}tutPad()}
+ const by=BOY,mt=UI.mTrack;ctx.save();uiBase();BOY=0;UI.mTrack=0;try{const h=tutBox(bk.x,L.top+3,bk.w,s,1);TUTH.box=[bk.x,L.top+3,bk.w,h]}finally{ctx.restore();BOY=by;UI.mTrack=mt}tutPad()}
 // ---------- HUD ----------
 // menu, tactical pause and speed buttons at the top right; returns the x where other buttons can go
 function hudRight(y,bh){const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(rx-bh,y,bh,bh,'','menu',0,512);button(rx-bh*2-3,y,bh,bh,'','tpause',0,tp?(1024|(bl?4:0)):2048);
@@ -323,9 +319,9 @@ function drawZoomBtns(){const b=L.zb,x=L.zx;let y=L.zy;const kd=Math.max(1,Math.
 function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
  hudBar();
  const x0=3+SAFE.l,ty=y+3;let x=x0;
- ctx.drawImage(SPR.i_bio.f[0],x,ty-1);x+=9;const bs=''+Math.floor(G.bio);txt(bs,x,ty,'#7cff4f');x+=tw(bs)+5;
- ctx.drawImage(SPR.i_dna.f[0],x,ty-2);x+=8;const ds=''+Math.floor(G.dna);txt(ds,x,ty,'#ff8fd0');x+=tw(ds)+5;
- ctx.drawImage(SPR.i_sup.f[0],x,ty-1);x+=7;const cap=supCap(),us=G.sup,ss=us+'/'+cap;txt(ss,x,ty,us>=cap?(((NOW*3)|0)%2?UIC.dn:UIC.wa):'#e8d7a8');
+ uiIcon('i_bio',x,ty-1);x+=9;const bs=''+Math.floor(G.bio);txt(bs,x,ty,'#7cff4f');x+=tw(bs)+5;
+ uiIcon('i_dna',x,ty-2);x+=8;const ds=''+Math.floor(G.dna);txt(ds,x,ty,'#ff8fd0');x+=tw(ds)+5;
+ uiIcon('i_sup',x,ty-1);x+=7;const cap=supCap(),us=G.sup,ss=us+'/'+cap;txt(ss,x,ty,us>=cap?(((NOW*3)|0)%2?UIC.dn:UIC.wa):'#e8d7a8');
  const rx=hudRight(y,bh);
  // line 2: the head-start countdown until VERTX arrives, then the match clock + the mothership hp bar (and the SKY button, 07s)
  if(!G.vxOn){const ws='VERTX IN '+fmtT(Math.max(0,G.vxT)),warn=G.vxT<=60&&!G.vxHold;txt(ws,x0,ty+8,warn?(((NOW*3)|0)%2?UIC.dn:UIC.wa):UIC.wa)}
@@ -333,16 +329,16 @@ function drawHUD(){if(G.mode==='human'){hHUD();return}const y=L.top,bh=L.btnH;
  // queen bar
  const q=G.queen;
  if(!q||q.dead){const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.dn);txt(G.qT>0?'QUEEN '+Math.ceil(G.qT)+'S':'NO QUEEN',qx+3,qy+4,((NOW*2)|0)%2?UIC.dn:UIC.wa);brHUD(qx,qy+16)}
- else{const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);ctx.drawImage(SPR.i_crown.f[0],qx+2,qy+2);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
-  const hp=q.hp/q.mhp;ctx.fillStyle='#2a0a1a';ctx.fillRect(qx+2,qy+8,48,2);ctx.fillStyle=hp>.5?'#ff5fae':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff');ctx.fillRect(qx+2,qy+8,Math.ceil(48*hp),2);
-  const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;ctx.fillStyle='#2a2208';ctx.fillRect(qx+2,qy+11,48,1);ctx.fillStyle='#ffe14d';ctx.fillRect(qx+2,qy+11,Math.ceil(48*clamp(xn,0,1)),1);
+ else{const qy=L.hudB+3,qx=3+SAFE.l;panel(qx,qy,52,13,'rgba(12,6,20,.82)',UIC.bd);uiIcon('i_crest',qx+2,qy+1);txt('LV'+G.lv,qx+10,qy+2,UIC.wa);
+  const hp=q.hp/q.mhp;uiBar(qx+2,qy+8,48,2,Math.ceil(48*hp)/48,hp>.5?'#ff5fae':hp>.25?'#ffc23d':(((NOW*4)|0)%2?'#ff3b4a':'#fff'),'#2a0a1a',6);
+  const xn=G.lv<QMAX?(G.xp-QXP[G.lv-1])/(QXP[G.lv]-QXP[G.lv-1]):1;uiBar(qx+2,qy+11,48,1,Math.ceil(48*clamp(xn,0,1))/48,'#ffe14d','#2a2208',0);
   txt(G.lv<QMAX?Math.floor(clamp(xn,0,1)*100)+'%':'MAX',qx+50,qy+2,UIC.dim,1,2);button(qx,qy,52,13,'','queen',0,256);
   const fy=brHUD(qx,qy+16);if(G.frz>0)txt('FRENZY '+Math.ceil(G.frz),qx,fy,UIC.dn)}
  drawMinimap();drawZoomBtns()}
-function hudBar(){ctx.fillStyle='rgba(12,6,20,.9)';ctx.fillRect(0,0,W,L.hudB);ctx.fillStyle=UIC.bd;ctx.fillRect(0,L.hudB-1,W,1)}
+function hudBar(){uiHudBar()}
 let miniCv=null;
 function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv||miniCv.width!==w||miniCv.height!==h){miniCv=mkCv(w,h);const m=cx2d(miniCv);m.imageSmoothingEnabled=true;m.drawImage(terrCv,0,0,WW,WH,0,0,w,h);terMini(m,w,h)}
- ctx.fillStyle=UIC.sh;ctx.fillRect(x-2,y-2,w+4,h+4);ctx.globalAlpha=.85;ctx.drawImage(miniCv,x,y);ctx.drawImage(creepCv,0,0,WW,WH,x,y,w,h);ctx.globalAlpha=1;
+ ctx.fillStyle=UIC.sh;ctx.fillRect(x,y,w,h);ctx.globalAlpha=.85;ctx.drawImage(miniCv,x,y);ctx.drawImage(creepCv,0,0,WW,WH,x,y,w,h);ctx.globalAlpha=1;
  for(const n of G.fungus)if(n.amt>5){ctx.fillStyle='#2fa83f';ctx.fillRect(x+(n.x/M|0),y+(n.y/M|0),1,1)}
  if(G.vxOn)vxMini(x,y,M);
  const pt=G.pt||0,bl=((NOW*4)|0)%2;
@@ -353,7 +349,7 @@ function drawMinimap(){const x=L.x0m=L.mx,y=L.my,w=L.mw,h=L.mh,M=L.ms;if(!miniCv
  fogMini(x,y,w,h);
  for(const p of PING)if(p.t>0){ctx.fillStyle=((NOW*6)|0)%2?'#ffe14d':'#ff3b4a';circDraw(x+p.x/M,y+p.y/M,2+(3-p.t)*1.5,1)}
  const z=ZM.z,rx=Math.round(CAM.x/M),ry=Math.round((CAM.y+L.viewT/z)/M),rw=Math.round(L.viewR/z/M),rh=Math.round((L.viewB-L.viewT)/z/M);
- ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();rectO(x+rx,y+ry,Math.max(2,rw),Math.max(2,rh),'rgba(255,255,255,.7)');ctx.restore();rectO(x-1,y-1,w+2,h+2,UIC.bd2)}
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();rectO(x+rx,y+ry,Math.max(2,rw),Math.max(2,rh),'rgba(255,255,255,.7)');ctx.restore();uiMiniFrame(x,y,w,h)}
 function selSummary(){if(UI.selT>0)return UI.selStr;UI.selT=.4;const c={};let n=0;for(const e of SEL)if(!e.dead){const k=nameOf(e);c[k]=(c[k]||0)+1;n++}
  if(n===1){const e=SEL.find(o=>!o.dead);let s=nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);const bi=brSelInfo(e)||(typeof watchSelInfo==='function'&&watchSelInfo(e));if(bi)return UI.selStr=bi;
   if(e.type==='cocoon')s='COCOON: '+DEF[e.into].nm+' IN '+Math.ceil(e.tm)+'S';else if(e.type==='egg')s='EGG: HATCHES IN '+Math.ceil(e.tm)+'S';
@@ -364,7 +360,7 @@ function selSummary(){if(UI.selT>0)return UI.selStr;UI.selT=.4;const c={};let n=
 // the info line text, with a small health bar in front of it when hr (0-1) is given
 function infoTxt(s,cx,y,c,hr){const hs=UI.hintS;if(hs&&hs[0]===s){UI.hintS=null;const x=Math.round(cx-hs[1]/2);ctx.save();ctx.beginPath();ctx.rect(x,y-2,hs[1],10);ctx.clip();txt(s,x-Math.round(hs[2]),y,c,1,0);ctx.restore();return}
  if(!(hr>=0)||!s){txt(s,cx,y,c,1,1);return}const bw=20,x=Math.round(cx-(tw(s)+bw+4)/2),f=clamp(hr,0,1);
- ctx.fillStyle='#000';ctx.fillRect(x-1,y,bw+2,5);ctx.fillStyle='#3a2347';ctx.fillRect(x,y+1,bw,3);ctx.fillStyle=f>.6?'#7cff4f':f>.3?'#ffe14d':'#ff3b4a';ctx.fillRect(x,y+1,Math.max(1,Math.round(bw*f)),3);
+ ctx.fillStyle='#000';ctx.fillRect(x-1,y,bw+2,5);uiBar(x,y+1,bw,3,Math.max(1,Math.round(bw*f))/bw,f>.6?'#7cff4f':f>.3?'#ffe14d':'#ff3b4a','#3a2347',4);
  txt(s,x+bw+4,y,c,1,0)}
 function infoW(){return(L.land?L.viewR-SAFE.l:W)-8}
 const HINTS=['GUT PITS GROW ANYWHERE: EXPAND TO FAR FUNGUS.','SPREAD THE CREEP TO SEE FARTHER: THE HIVE SEES ALL OVER IT.','DRAG TO PAN. HOLD + DRAG TO BOX-SELECT.','HOLD A UNIT TO ADD IT TO OR DROP IT FROM A GROUP.','DOUBLE-TAP A UNIT TO SELECT ITS WHOLE CASTE.','HOLD A CASTE BUTTON TO AUTO-MORPH LARVAE.','TAP THE MINIMAP TO JUMP THE CAMERA.','BUILD 2 BURROWS: ARMIES TUNNEL BETWEEN THEM.','SHOOT DOWN SCOUT PROBES TO HIDE YOUR BROOD.','VERTX TROOPS IN ACID POOLS SLOWLY MELT.','THE BROOD HEALS ON CREEP. FIGHT AT HOME.','OUTPOSTS AND COMMAND POSTS GIVE DNA. RAZE THEM.','DROPSHIPS ARE EXPOSED WHILE UNLOADING.'];
@@ -382,13 +378,13 @@ function drawPanel(){const hm=G.mode==='human';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
-  ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(x0,L.hudB,W-x0,H-L.hudB);ctx.fillStyle=UIC.bd2;ctx.fillRect(x0,L.hudB,1,H-L.hudB);
-  if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;ctx.fillStyle='rgba(12,6,20,.78)';ctx.fillRect(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9);infoTxt(info,cx,iy,ic,hr)}
+  uiSidePanel(x0);
+  if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;uiPill(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9,null,.92);infoTxt(info,cx,iy,ic,hr)}
   const r1=lists[0],r2=lists[1];let s2=Math.ceil(r1.length/cols)*cols;if(s2+r2.length>rows*cols)s2=r1.length;
   const slot=(i,t)=>{const c=i%cols,r=(i/cols)|0,x=x0+4+c*(bw+3),y=L.hudB+4+r*(bh+3);if(t)button(x,y,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])};
   r1.forEach((t,i)=>slot(i,t));r2.forEach((t,i)=>slot(s2+i,t));return}
  const y=L.panelY,bh=L.btnH;
- ctx.fillStyle='rgba(12,6,20,.94)';ctx.fillRect(0,y,W,H-y);ctx.fillStyle=UIC.bd2;ctx.fillRect(0,y,W,1);ctx.fillStyle=UIC.sh;ctx.fillRect(0,y-1,W,1);
+ uiBotPanel(y);
  infoTxt(info,W>>1,y+3,ic,hr);
  const r1y=y+L.infoH,r2y=r1y+bh+3,pad=3+SAFE.l,row=(list,ry)=>{const n=list.length;if(!n)return;const g=n===2?4:2,bw=Math.floor((W-pad*2-SAFE.r-g*(n-1))/n);list.forEach((t,i)=>{if(t)button(pad+i*(bw+g),ry,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])})};
  row(lists[0],r1y);row(lists[1],r2y)}
@@ -407,7 +403,8 @@ function eggT(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',
 function screamT(){return['SCREAM','scream',0,G.scrCd>0?1:0,G.scrCd>0?Math.ceil(G.scrCd)+'S':'READY',G.scrCd>0?UIC.dim:UIC.mg,G.scrCd/30]}
 function drawToasts(dt){let y=L.hudB+20;const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}
  for(let i=Math.max(0,UI.toasts.length-3);i<UI.toasts.length;i++){const t=UI.toasts[i],lines=wrap(t.s,Math.min(VW-70,240));ctx.globalAlpha=Math.min(1,t.t*2);
-  for(const l of lines){const w=tw(l)+6;ctx.fillStyle='rgba(8,3,13,.8)';ctx.fillRect(cx-(w>>1),y-2,w,9);txt(l,cx,y,t.c,1,1);y+=9}ctx.globalAlpha=1;y+=1}
+  let mw=0;for(const l of lines)mw=Math.max(mw,tw(l)+8);uiPill(cx-(mw>>1),y-2,mw,lines.length*9,t.c);
+  for(const l of lines){txt(l,cx,y,t.c,1,1);y+=9}ctx.globalAlpha=1;y+=1}
  const b=UI.banner;if(b){b.t-=dt;if(b.t<=0)UI.banner=null;else{const by=Math.round(L.viewT+(L.viewB-L.viewT)*.32),sl=Math.min(1,(3.4-b.t)*5),a=Math.min(1,b.t*2);ctx.globalAlpha=a;
-  const lines=wrap(b.b,VW-20);const bh=20+lines.length*7;ctx.fillStyle='rgba(8,3,13,.85)';ctx.fillRect(0,by-4,VW,bh);ctx.fillStyle=b.c;ctx.fillRect(0,by-4,Math.round(VW*sl),1);ctx.fillRect(VW-Math.round(VW*sl),by+bh-5,Math.round(VW*sl),1);
+  const lines=wrap(b.b,VW-20);const bh=20+lines.length*7;uiBanner(by-4,VW,bh,b.c,sl);
   const sc=tw(b.a,2)>VW-8?1:2;txt(b.a,cx,by,b.c,sc,1,UIC.sh);lines.forEach((l,i)=>txt(l,cx,by+13+i*7,UIC.tx,1,1));ctx.globalAlpha=1}}}
