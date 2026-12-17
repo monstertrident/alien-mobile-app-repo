@@ -262,43 +262,40 @@ function elArt(){const A=OUT_A,Hh=OUT_H;
   ['..ttt..','.tUyUt.','..uCC..','.XWWWss','XXWUW..','.XTT...','..t.t..'],
   ['..ttt..','.tUyUt.','..uCC..','.XWWWss','XXWUW..','.XTT...','.t...t.']]);
  typeof hiVx==='function'&&hiVx()}// HI-BIT Commander (01e_hi_vx.js)
-// the Empress, facing right: a great crimson egg-sac, an armoured thorax, a raised torso with scythe arms, a membrane
-// mantle, and a tall bone-and-gold crown with a glowing jewel. fr 0-3 idle (breathing), 4-5 walking.
+// the Empress, facing right: black-violet chitin barred blood red: a great egg-sac, an armoured thorax, a raised torso with
+// scythe arms, and a vast crest fanned back from her head with a glowing red gland on it. fr 0-3 idle (breathing), 4-5 walking.
 function elEmpRows(fr){const w=56,h=40,P=new Painter(w,h),br=fr<4?Math.sin(fr*Math.PI/2):0,wk=fr>=4?fr-4:-1;
- // mantle (membrane wings) behind the torso
- const wy=fr<4?(fr===1||fr===2?1:0):1;
- artLeaf(P,35,15,11,2+wy,5.6,(x,y)=>(x+y*2)%7===0?'F':(y<7?'O':'N'));
- artLeaf(P,37,14,22,wy,4.6,(x,y)=>(x*2+y)%6===0?'L':(y<5?'Q':'O'));
- P.line(35,15,11,2+wy,'D');P.line(37,14,22,wy,'B');P.px(11,2+wy,'w');P.px(22,wy,'w');
  // legs (back pair, then front pair) under the body, two pixels thick
  const L=[[12,29,8,38],[19,31,17,39],[27,31,28,39],[33,28,38,39]];
  for(let i=0;i<L.length;i++){const l=L[i],o=wk<0?0:((i+wk)%2?1.5:-1.5),kx=(l[0]+l[2])/2+(i<2?-2.5:2.5)+o*.5,ky=l[1]+3;
-  P.line(l[0],l[1],kx,ky,'j');P.line(l[0]+1,l[1],kx+1,ky,'l');P.line(kx,ky,l[2]+o,l[3],'j');P.line(kx+1,ky,l[2]+o+1,l[3],'l');P.px(l[2]+o,l[3],'i');P.px(l[2]+o+1,l[3],'D');P.px(kx,ky,'I')}
+  P.line(l[0],l[1],kx,ky,'i');P.line(l[0]+1,l[1],kx+1,ky,'N');P.line(kx,ky,l[2]+o,l[3],'i');P.line(kx+1,ky,l[2]+o+1,l[3],'N');P.px(l[2]+o,l[3],'I');P.px(l[2]+o+1,l[3],'J');P.px(kx,ky,'I')}
  // abdomen: the egg sac
- const ary=10.5+br*.6;P.ell(17,24,15.5,ary,['j','l','I','J'],.16,7);
- for(const sx of[7,12,17,22,27])for(let y=0;y<h;y++){const g=P.get(sx,y);if(g==='I'||g==='J')P.px(sx,y,'l');else if(g==='l')P.px(sx,y,'j')}
+ const ary=10.5+br*.6;P.ell(17,24,15.5,ary,['i','N','O','Q'],.16,7);
+ for(const sx of[7,12,17,22,27])for(let y=0;y<h;y++){const g=P.get(sx,y);if(g!=='.')P.px(sx,y,g==='i'?'l':y<24?'J':'I')}
  for(let i=0;i<5;i++){const ex=8+i*5,ey=Math.round(27+Math.abs(i-2)*-.6);if(P.get(ex,ey)==='.'||P.get(ex+1,ey+1)==='.')continue;const on=(i+fr)%4===0;P.px(ex,ey,on?'W':'L');P.px(ex+1,ey,'L');P.px(ex,ey+1,'J');P.px(ex+1,ey+1,on?'L':'J');P.px(ex-1,ey,'F');P.px(ex+2,ey+1,'F')}
  for(let x=3;x<32;x++){const y=Math.round(24+Math.sqrt(Math.max(0,1-((x-17)/15.5)**2))*ary)-1;if(P.get(x,y)!=='.')P.px(x,y,'i');if(P.get(x,y-1)!=='.'&&x%2)P.px(x,y-1,'j')}
  for(let i=0;i<5;i++){const x=7+i*5,y=Math.round(24-ary+1.5+Math.abs(i-2)*.6);P.px(x,y-1,'B');P.px(x,y-2,'B');P.px(x,y-3,i%2?'U':'w')}
  P.px(1,26,'D');P.px(0,27,'B');P.px(2,27,'D');
  // thorax with bone plates
- P.ell(33,22,7.2,7,['N','O','Q','L'],.12,3);
- for(let x=28;x<39;x++){const y=17+Math.round(Math.abs(x-33)*.35);if(P.get(x,y)!=='.')P.px(x,y,x%2?'B':'w')}
+ P.ell(33,22,7.2,7,['i','N','O','Q'],.12,3);
+ for(let x=28;x<39;x++){const y=17+Math.round(Math.abs(x-33)*.35);if(P.get(x,y)!=='.')P.px(x,y,x%2?'I':'J')}
  for(let x=28;x<39;x++){const y=21+Math.round(Math.abs(x-33)*.3);if(P.get(x,y)!=='.')P.px(x,y,'D')}
  // raised torso
- P.ell(39,15,4.8,6.8,['j','l','I','J'],.1,5);for(let y=11;y<21;y+=3)for(let x=35;x<44;x++)if(P.get(x,y)==='I'||P.get(x,y)==='J')P.px(x,y,'l');
+ P.ell(39,15,4.8,6.8,['i','N','O','Q'],.1,5);for(let y=11;y<21;y+=3)for(let x=35;x<44;x++)if(P.get(x,y)!=='.')P.px(x,y,y<15?'J':'I');
  // scythe arms: bone blades
  P.line(41,15,46,20,'j');P.line(42,15,47,20,'l');P.line(46,20,50,18,'B');P.line(47,21,51,18,'D');P.line(50,18,53,13,'B');P.line(51,18,54,14,'w');P.px(53,12,'W');
  P.line(39,18,43,23,'j');P.line(40,18,44,23,'l');P.line(43,23,49,25,'B');P.line(44,24,49,26,'D');P.px(50,25,'w');
  // head
- const hx=45,hy=10;P.ell(hx,hy,5.4,4.4,['j','l','I','J'],.08,9);
+ const hx=45,hy=10;
+ // the crest: dark plates fanned back over her body, red ribs
+ for(let i=0;i<7;i++){const a=Math.PI*(1.0+.44*i/6),L=20*(1-.25*i/6)*(i%2?.84:1),ex=hx-3+Math.cos(a)*L,ey=Math.max(0,hy-2+Math.sin(a)*L*.62);
+  for(let k=0;k<3;k++)P.line(hx-3,hy-2+k,ex,ey+k*.8,k?'N':'i');P.line(hx-3,hy-2,ex,ey,'I');P.px(ex,ey,'J')}
+ P.ell(hx,hy,6,4,['i','N','O','Q'],.08,9);for(let x=hx-4;x<=hx+2;x++)P.px(x,hy-3+Math.round((hx-x)*.25),'J');
  for(let x=hx-1;x<=hx+5;x++)P.px(x,hy+2,x%2?'B':'D');
- P.px(hx+2,hy,'Y');P.px(hx+3,hy,'Y');P.px(hx+3,hy-1,'x');P.px(hx-1,hy-1,'Y');P.px(hx,hy-1,'x');
+ P.px(hx+3,hy,'Y');P.px(hx+2,hy,'x');
  P.line(hx+4,hy+3,hx+8,hy+5,'B');P.px(hx+8,hy+6,'w');P.line(hx+3,hy+4,hx+5,hy+7,'w');
- // crown: tall bone spikes tipped with gold, a gold band and a jewel at the front
- const cs=[[-4,4,1],[-2,7,1],[0,9,0],[2,8,0],[4,6,-1],[6,3,-1]];for(const c of cs){const bx=hx+c[0],by=hy-4;P.line(bx,by,bx-c[2],by-c[1],c[1]>6?'w':'B');P.px(bx-c[2],by-c[1],'U');P.px(bx-c[2],by-c[1]-1,c[1]>=8?'y':'U')}
- for(let x=hx-4;x<=hx+6;x++){P.px(x,hy-4,x%2?'U':'y');P.px(x,hy-3,x%3?'f':'U')}
- const jx=hx+1,jy=hy-5;P.px(jx,jy,fr%2?'L':'h');P.px(jx+1,jy,'Y');P.px(jx,jy-1,'Y');ELART.jw=[jx+1,jy];ELART.ey=[hx+3,hy];
+ // the red gland on the crest (07i draws its glow at ELART.jw)
+ const jx=hx+1,jy=hy-5;P.px(jx,jy,fr%2?'L':'J');P.px(jx+1,jy,'Y');P.px(jx,jy-1,'Y');P.px(jx+1,jy-1,'I');ELART.jw=[jx+1,jy];ELART.ey=[hx+3,hy];
  return P.rows()}
 // the Command Citadel: a fortress twice a command post. A plated platform, two cannon towers, a central command spire with
 // a window band, an antenna mast with a radar dish (turns through the 4 frames) and a red beacon.

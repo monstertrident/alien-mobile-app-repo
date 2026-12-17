@@ -486,7 +486,7 @@ function hwFxDraw(cx,cy){const k=ZM.k,u=1/k,sn=v=>Math.round(v*k)/k;
      ctx.globalAlpha=Math.min(1,(1-st)*1.5)*.7;ctx.drawImage(sp,sn(px-sp.lw/2),sn(py-sp.lh/2),sp.lw,sp.lh)}ctx.globalAlpha=1}
    if(tf<1){const f=Math.min(5,Math.floor(tf*6)),fb=hwFireSpr(R,f,6,q);ctx.drawImage(fb,sn(x-fb.lw/2),sn(y-fb.lh/2-tf*R*.3),fb.lw,fb.lh)}
 }
-  else if(o.k===2||o.k===6){// acid splash / goo burst: a crown of droplets thrown out and down, a fading ring
+  else if(o.k===2||o.k===6){// acid splash / goo burst: a ring of droplets thrown out and down, a fading ring
    const C=o.k===2?['#2fa83f','#7cff4f','#d4ff9a']:['#7a2a72','#ff5fae','#ffd0ec'],n=8+Math.min(8,o.r|0);ctx.globalAlpha=1-p*.7;
    for(let i=0;i<n;i++){const a=i/n*TAU+hwHash(o.s,i)*.5,sp=o.r*(.5+hwHash(o.s+i,7)*.8)*(.4+p*1.1),dx=Math.cos(a)*sp,dy=Math.sin(a)*sp*.55-Math.sin(p*Math.PI)*o.r*.35;
     const sx=sn(x+dx),sy=sn(y+dy);ctx.fillStyle=C[1];ctx.fillRect(sx,sy,u*2,u*2);ctx.fillStyle=C[2];ctx.fillRect(sx,sy,u,u);ctx.fillStyle=C[0];ctx.fillRect(sx,sy+u*2,u*2,u)}
@@ -593,14 +593,14 @@ function hwShaft(lx,ly,gx,gy,a,px,py,dark){const c=hwShaftCv(),L=Math.hypot(gx-l
 // a warm-white copy of a soft shadow sprite (its alpha steps make a dithered light pool)
 const HWPT=new WeakMap();function hwPoolTint(c){let t=HWPT.get(c);if(t)return t;t=tintC(c,'#fff1cc');t.lw=c.lw;t.lh=c.lh;HWPT.set(c,t);return t}
 
-// ---- DOMINION (07i): embers circling the feet and a pixel crown at the screen's own resolution (the tint is 01e's) ----
+// ---- DOMINION (07i): embers circling the feet and a sigil at the screen's own resolution (the tint is 01e's) ----
 function hwDomAura(s,x,yy,t,e){if(!hwFxOn())return false;const k=ZM.k,u=1/k;
- // embers circling the feet, a small crown of three pixels above the head
+ // embers circling the feet, a small glowing sigil above the head (no crowns: the brood restyle)
  ctx.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const a=t*1.6+i/6*TAU+e.id,r=e.r+2,ex=x+Math.cos(a)*r,ey=yy+Math.sin(a)*r*.45-1,fl=.5+.5*Math.sin(t*9+i*2);
   ctx.globalAlpha=fl;ctx.fillStyle=i%2?'#ff5fae':'#ffb3dc';ctx.fillRect(Math.round(ex*k)*u,Math.round(ey*k)*u,u*2,u*2)}
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  const sy=yy-s.h-3+Math.sin(t*4),blink=((t*4+e.id)|0)%4,cx=Math.round(x*k)*u,cy=Math.round(sy*k)*u,p=Math.max(1,Math.round(k*.6))*u;ctx.fillStyle=blink?'#ff5fae':'#ffb3dc';
- ctx.fillRect(cx-p*2,cy,p,p*2);ctx.fillRect(cx-p*.5,cy-p,p,p*3);ctx.fillRect(cx+p,cy,p,p*2);ctx.fillRect(cx-p*2,cy+p*2,p*4,p);ctx.fillStyle='#ffffff';ctx.fillRect(cx-p*.5+u*0,cy-p,u,u);return true}
+ ctx.fillRect(cx-p*.5,cy-p,p,p*3);ctx.fillRect(cx-p*1.5,cy,p*3,p);ctx.fillStyle='#ffffff';ctx.fillRect(cx-p*.5,cy,p,p);return true}
 // a filled disc of radius r world pixels at the current hi scale, rim dithered (the seedstone's heat trail, 01b)
 function hwDiscSpr(r,col){const q=hiQ(),rq=Math.max(.5,Math.round(r*2)/2);return hwFsGet('dk'+rq+col+'_'+q,rq*2+1,rq*2+1,q,(D,W,H)=>{const C=hex2rgb(col),cx=W/2,cy=H/2,R=rq*q;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x+.5-cx,y+.5-cy)/R;if(d>1)continue;if(d>.86&&HWB[(y&3)*4+(x&3)]>(1-d)*7)continue;hwPut(D,W,y*W+x,C)}})}
