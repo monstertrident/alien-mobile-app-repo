@@ -77,7 +77,7 @@ function vxTech(){const hs=G.h,n=hs.tech;if(n>=HTECH.length)return false;const c
 function vxArmory(k){const hs=G.h,l=hs.arm[k];if(l>=3)return false;const c=HARM[k].cost[l];if(hs.cr<c)return false;hs.cr-=c;hs.arm[k]++;recalcEff();hApplyHp();return true}
 // orbital support k ('strike'|'pod'|'medevac') at x,y: pays and starts the cooldown. Returns false if not ready,
 // else true (medevac: 1 + the number of troops healed).
-function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
+function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;if(y>UGB)return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
  if(k==='medevac'){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&!e.sp&&e.hp<e.mhp){e.hp=Math.min(e.mhp,e.hp+e.mhp*.6);fxRing(e.x,e.y-2,1,7,.5,'#4fe3ff');n++}return 1+n}
  if(k==='strike'){vxStrike(x,y,hs.tech>=4);fogReveal(1,x,y,hs.tech>=4?44:34,4.5)}
  else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});if(G.pt){toast('TURRET POD INBOUND',UIC.cy);ping(x,y)}}

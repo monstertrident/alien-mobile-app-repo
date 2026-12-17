@@ -61,6 +61,7 @@ function navStatic(cx0,cy0,cx1,cy1){const F=NV.fs,CS=NV.cs;
    if(o.x+R<x0||o.x-R>x1||o.y+R<y0||o.y-R>y1)continue;const b=o.ovg?NF_MOUND:NF_ROCK;
    for(let cy=Math.max(cy0,((o.y-R)/PG)|0);cy<=Math.min(cy1,((o.y+R)/PG)|0);cy++)for(let cx=Math.max(cx0,((o.x-R)/PG)|0);cx<=Math.min(cx1,((o.x+R)/PG)|0);cx++){
     const px=cx*PG+PG/2,py=cy*PG+PG/2;if(dd(px,py,o.x,o.y)<R*R)F[cy*PGW+cx]|=b}}
+  if(typeof ugNavStatic==='function')ugNavStatic(cx0,cy0,cx1,cy1,F);// the underhive band: rock, dug tunnels, vine barriers (07k_under)
   if(MAP.pools)for(const p of MAP.pools){if(p.off)continue;for(let cy=Math.max(cy0,((p.y-p.ry)/PG)|0);cy<=Math.min(cy1,((p.y+p.ry)/PG)|0);cy++)for(let cx=Math.max(cx0,((p.x-p.rx)/PG)|0);cx<=Math.min(cx1,((p.x+p.rx)/PG)|0);cx++){
    const nx=(cx*PG+PG/2-p.x)/p.rx,ny=(cy*PG+PG/2-p.y)/p.ry;if(nx*nx+ny*ny<1)F[cy*PGW+cx]|=NF_POOL}}}
  // room around each cell centre to the nearest round obstacle (px, 31 = open): big units keep out of tight gaps
@@ -308,7 +309,7 @@ function navTick(){if(!G)return;if(NV.ft!==G.t){NV.ft=G.t;NV.bud=Math.min(NAVB,N
 const NOX=[1,-1,0,0,1,1,-1,-1],NOY=[0,0,1,-1,1,-1,1,-1];
 function navSlots(list,x,y){navEnsure();navComps();const out=new Array(list.length);let fi=0;
  const fly=[],gnd=[[],[],[]];for(let i=0;i<list.length;i++){const e=list[i];if(e.d.fly)fly.push(i);else gnd[navMode(e)].push(i)}
- for(const i of fly){out[i]=[clamp(x+(FORM[fi*2]||0),4,WW-4),clamp(y+(FORM[fi*2+1]||0),4,WH-4)];fi++}
+ for(const i of fly){out[i]=[clamp(x+(FORM[fi*2]||0),4,WW-4),clY(y+(FORM[fi*2+1]||0),4)];fi++}
  for(let m=0;m<3;m++){const idx=gnd[m];if(!idx.length)continue;const B=NV.nb[m],N=NV.nn[m];
   // goal cell: the target cell, or the nearest walkable cell to it
   let gc=navCell(x,y);if(B[gc]){const f=navFree(gc,m,8,0);if(f>=0)gc=f}
@@ -328,7 +329,7 @@ function navSlots(list,x,y){navEnsure();navComps();const out=new Array(list.leng
    used[best]=1;if(e.r>=5){const bx=best%PGW,by=(best/PGW)|0;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=bx+ox,ny=by+oy;if(nx>=0&&ny>=0&&nx<PGW&&ny<PGH)used[ny*PGW+nx]=1}}
    // a little jitter inside the cell so groups do not look like a grid
    const j1=((e.id*37)%7-3)*.5,j2=((e.id*53)%7-3)*.4;
-   out[i]=[clamp((best%PGW)*PG+PG/2+j1,4,WW-4),clamp(((best/PGW)|0)*PG+PG/2+j2,4,WH-4)]}}
+   out[i]=[clamp((best%PGW)*PG+PG/2+j1,4,WW-4),clY(((best/PGW)|0)*PG+PG/2+j2,4)]}}
  return out}
 // a group order id: arrival bookkeeping ("the group has mostly arrived")
 function navGroup(list,x,y,mode){const id=NV.gid++;let n=0;for(const e of list)if(!e.d.fly)n++;

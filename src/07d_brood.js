@@ -76,7 +76,7 @@ function brInit(){brReg();BRFE=-9;G.brAuto=0;G.brUp=Object.assign({},BRUP0);G.br
 function brEff(k,e){if(!G)return;const u=G.brUp||BRUP0;
  if(k==='royal'){e.hp=Math.round(e.hp*(1+.2*u.car));e.ar=(e.ar||0)+u.car;e.dmg*=1+.25*u.fang}
  else if(k==='ultra'){e.hp=Math.round(e.hp*(1+.15*u.plat));e.ar=(e.ar||0)+u.plat;e.dmg*=1+.2*u.maw;e.spd*=1+.15*u.wing}
- else if(k==='heart'){e.hp=Math.round(e.hp*(1+.25*brPk('roots'))*(G.brHA?2:1));if(G.brHA){e.dmg=22;e.rng=96;e.cd=1.15;e.pr='spore';e.air=1;e.sight=96}}
+ else if(k==='heart'){e.hp=Math.round(e.hp*(1+.25*brPk('roots'))*(G.brHA?2:1));if(G.brHA){e.dmg=22;e.rng=96;e.cd=1.15;e.pr='spore';e.air=1;e.sight=96}typeof ugHeartEff==='function'&&ugHeartEff(e)}
  else if(k==='borer'&&e.sap)e.sapD=95*(1+.15*((G.up&&G.up.claws)|0))}
 // brUpdate(dt): every battle tick. Auto-lay, early hatching, ascension and regrow timers, royal slots.
 function brUpdate(dt){if(!BRREG)brReg();
@@ -99,7 +99,7 @@ function brUpdate(dt){if(!BRREG)brReg();
  if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM=''}
 // brHurt(t,amt,src): eggs hatch early when VERTX hits them, workers remember who shot them (flee), skyreavers shield
 // void lancers, royal brood and the queen deflect hits while their charges last.
-function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;
+function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;if(t.d.ug&&typeof ugHurt==='function')amt=ugHurt(t,amt,src);
  if(ty==='egg'){if((!src||src.t===1)&&brEarlyHatch(t))return 0;return amt}
  if((ty==='drone'||ty==='larva')&&src&&src.t===1&&!src.dead){t.flS=src;t.flSt=G.t+3;if(!(t.nf>0))t.flT=0}
  if(ty==='lancer'&&amt>0&&!t.sp){const n=brGuards(t);if(n){const sh=amt*.6/n;for(let i=0;i<n;i++)hurt(BRG[i],sh,src,1);BRG.length=0;amt*=.4}}
@@ -107,7 +107,7 @@ function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;
   if(t.dfl>0&&(ty==='royal'||brRoyalNear(t,BRC.guard))){t.dfl--;brDeflectFx(t);return 0}}
  return amt}
 // brOnKill(e,src): every death (both teams)
-function brOnKill(e,src){if(e.t!==0)return;
+function brOnKill(e,src){if(e.t!==0)return;typeof ugOnKill==='function'&&ugOnKill(e,src);
  if(e.type==='heart'){if(G.brHA){G.brHA=0;recalcEff();applyHp()}if(G.queen&&!G.queen.dead&&!G.pt)toast('PLANT A NEW HEART: TAP HEART (250 BIOMASS)',UIC.wa)}
  else if(e.type==='royal'){if(!G.pt)toast('A ROYAL GUARD HAS FALLEN',UIC.dn);else toast('ROYAL BROOD SLAIN',UIC.cy)}
  else if(e.type==='ultra'){fxBoom(e.x,e.y-e.z,14);shake(6);brNote('THE ULTRA BROOD IS DEAD','THE ULTRA BROOD IS DEAD',1)}
@@ -124,7 +124,7 @@ function brHatchRoom(){if(BRRM.t!==G.t||BRRM.g!==G){BRRM.t=G.t;BRRM.g=G;BRRM.n=b
 function brTakeRoom(){if(brHatchRoom()<1)return false;BRRM.n--;return true}
 // LARVA CAP: 10 + 1 per finished brood sac + 2 per NURSERY perk level (campaign). Larvae take no supply.
 const BRLC={base:10,sac:1,nursery:2};
-function brLarvaCap(sacs){return BRLC.base+BRLC.sac*sacs+BRLC.nursery*brPk('nursery')}
+function brLarvaCap(sacs){return BRLC.base+BRLC.sac*sacs+BRLC.nursery*brPk('nursery')+(typeof ugLarvaCap==='function'?ugLarvaCap():0)}
 function brLarvaMax(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='sac'&&e.prog>=1)n++;return brLarvaCap(n)}
 function brLarvaCount(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='larva')n++;return n}
 // eggs, larvae and the larva cap, counted once per tick (HUD, buttons, AUTO-LAY)
@@ -186,7 +186,7 @@ function brThreats(e){BRTH.length=0;const R=e.s.sight||30,h=GHEAD[1],m=Math.max(
 // best spot 20-36 px away: far from every threat, on creep if possible, not blocked; sets e.fpx/e.fpy
 function brFleePt(e){let best=-1e9,bx=0,by=0;const n=BRTH.length;
  for(let k=0;k<12;k++){const a=k*TAU/12+(e.id%3)*.17;for(let r=20;r<=36;r+=16){const px=e.x+Math.cos(a)*r,py=e.y+Math.sin(a)*r*.85;
-  if(px<6||py<6||px>WW-6||py>WH-6||blockedAt(px,py))continue;let mn=1e9,sm=0;
+  if(px<6||px>WW-6||py!==clY(py,6)||blockedAt(px,py))continue;let mn=1e9,sm=0;
   for(let j=0;j<n;j++){const o=BRTH[j],d=Math.sqrt(dd(px,py,o.x,o.y));if(d<mn)mn=d;sm+=Math.min(d,90)}
   let sc=mn+sm*.25/n;if(onCreep(px,py))sc+=16;if(inPool(px,py))sc-=25;if(e.fle&&dd(px,py,e.fpx,e.fpy)<144)sc+=5;
   if(sc>best){best=sc;bx=px;by=py}}}
@@ -199,7 +199,7 @@ function brFlee(e,dt){
   else if(e.fle){e.flq=(e.flq||0)+.33;if(e.flq>=1.1)brFleeEnd(e)}}
  if(!e.fle)return false;
  if(goTo(e,e.fpx,e.fpy,dt,3))e.flT=Math.min(e.flT,.05);
- if(e.hp<e.mhp&&onCreep(e.x,e.y))e.hp=Math.min(e.mhp,e.hp+dt);
+ if(e.hp<e.mhp&&(e.y>UGB||onCreep(e.x,e.y)))e.hp=Math.min(e.mhp,e.hp+dt*(e.y>UGB?1.5:1));
  return true}
 // safe again: larvae settle where they are, drones go back to their job
 function brFleeEnd(e){e.fle=0;e.flq=0;e.ptx=NaN;if(e.type==='larva'){e.st='';e.gx=e.x;e.gy=e.y;e.idleT=0}else if(e.st==='idle'){e.st='gather';e.node=nearestNode(e.x,e.y)}}
@@ -210,8 +210,8 @@ function brGuardFoe(e,A){const r=BRC.guard,h=GHEAD[1],m=r+14,x0=clamp(((A.x-m)/G
  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){let i=h[cy*GCW+cx];while(i!==-1){const o=ENTS[i];i=GNEXT[i];
   if(!canHit(e,o))continue;const lim=r+o.r+(A.d.bld?A.r:0);if(dd(A.x,A.y,o.x,o.y)>lim*lim)continue;const d=dd(e.x,e.y,o.x,o.y)+(o.d.bld?4e3:0);if(d<bs){bs=d;b=o}}}
  return b}
-function brRoyal(e,dt){const s=e.s,A=brAnchor(),q=G.queen;
- if(e.hp<e.mhp){let r=onCreep(e.x,e.y)?1:0;const b=brU().bond;if(b&&q&&!q.dead&&!q.sp&&dd(e.x,e.y,q.x,q.y)<BRC.guard*BRC.guard)r+=BRC.bond[b];if(r)e.hp=Math.min(e.mhp,e.hp+r*dt)}
+function brRoyal(e,dt){const s=e.s,A=(typeof ugAnchor==='function'&&ugAnchor())||brAnchor(),q=G.queen;
+ if(e.hp<e.mhp){let r=e.y>UGB?1.5:onCreep(e.x,e.y)?1:0;const b=brU().bond;if(b&&q&&!q.dead&&!q.sp&&dd(e.x,e.y,q.x,q.y)<BRC.guard*BRC.guard)r+=BRC.bond[b];if(r)e.hp=Math.min(e.mhp,e.hp+r*dt)}
  if(!A){updCombat(e,dt);return true}
  const L=BRC.leash+(A.d.bld?A.r:0);let t=e.tgt;
  if(t&&(!canHit(e,t)||dd(t.x,t.y,A.x,A.y)>L*L||dd(e.x,e.y,A.x,A.y)>(L+24)*(L+24)))t=e.tgt=null;
@@ -219,7 +219,7 @@ function brRoyal(e,dt){const s=e.s,A=brAnchor(),q=G.queen;
  if(t){const dx=t.x-e.x,dy=t.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),reach=(s.rng||0)+e.r+t.r;e.ord='attack';
   if(dist<=reach){stopMove(e);e.face=dx<0?-1:1;if(e.cd<=0){doAttack(e,t);e.cd=s.cd*(G.frz>0?.7:1)}}else goTo(e,t.x,t.y,dt,1);return true}
  e.ord='idle';const n=Math.max(1,BRRN),a=G.t*.32+(e.ri||0)/n*TAU,R=A.d.bld?A.r+e.r+6:Math.max(18,A.r+e.r+5),
-  tx=clamp(A.x+Math.cos(a)*R,4,WW-4),ty=clamp(A.y+Math.sin(a)*R*.8+(A.d.bld?4:0),4,WH-4);e.gx=tx;e.gy=ty;
+  tx=clamp(A.x+Math.cos(a)*R,4,WW-4),ty=clY(A.y+Math.sin(a)*R*.8+(A.d.bld?4:0),4);e.gx=tx;e.gy=ty;
  if(dd(e.x,e.y,tx,ty)>8*8)goTo(e,tx,ty,dt,2);else{steer(e,tx,ty,dt,.6);if(Math.abs(e.vx)<2)e.face=A.x<e.x?-1:1}
  return true}
 function brDeflectFx(t){t.hurt=3;if(t.fl<=-.14)t.fl=.04;const y=t.y-t.r-t.z-2;
@@ -265,7 +265,7 @@ function brSurface(e){if(!e.bur)return;e.bur=0;e.untarg=0;e.ptx=NaN;e.path=null;
   fxRing(e.x,e.y,2,R,.35,'#d8c9a0');shake(1)}}
 // SAPPER: bursts on a structure (x2.5 vs buildings) and splashes the troops around it
 function brSap(e,t){hurt(t,(e.s.sapD||95)*dmgMul(e,t),e,1);if(!e.dead){blast(t.x,t.y,14,22,0,e,false);fxBurst(t.x,t.y);sfx('splat',t.x,t.y);floatT('SAPPED',t.x,t.y-t.r-8,'#7cff4f');killE(e,null,1)}}
-function brBorer(e,dt){const s=e.s;if(e.bcd>0)e.bcd-=dt;let t=e.tgt;if(t&&!canHit(e,t))t=e.tgt=null;
+function brBorer(e,dt){const s=e.s;if(e.bcd>0)e.bcd-=dt;let t=e.tgt;if(t&&!canHit(e,t))t=e.tgt=null;if(e.y>UGB||(e.ty>UGB&&e.ord!=='idle')){if(e.bur)brSurface(e);return false}
  if(e.bur){
   if(e.ord==='idle'&&t&&dd(e.x,e.y,e.gx,e.gy)>90*90){t=e.tgt=null;e.ord='move';e.tx=e.gx;e.ty=e.gy}
   if(e.ord!=='move'&&e.ord!=='hold'&&!t){e.scan-=dt;if(e.scan<=0){e.scan=.3+Math.random()*.1;const n=findTarget(e,s.sight);if(n)t=e.tgt=n}}
@@ -349,12 +349,14 @@ function brSpaceN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&e.sp)n++;re
 
 // ===================== heart regrow =====================
 function brCanRegrow(){const q=G.queen,h=G.heart;if(h&&!h.dead)return h.rg?'A NEW HEART IS GROWING':'THE HEART STILL BEATS';if(!q||q.dead||q.sp)return'NO QUEEN';
+ if(typeof ugCanRegrow==='function'){const w=ugCanRegrow();if(w)return w}
  if(G.bio<BRC.regrow.bio)return'NEED 250 BIOMASS';return''}
 function brHeartOK(x,y){const r=DEF.heart.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4||inPool(x,y))return false;
  for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+r+2)*(k.r+r+2))return false;for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
  for(const e of ENTS)if(!e.dead&&e.d.bld&&!e.sp&&dd(x,y,e.x,e.y)<(e.r+r+3)*(e.r+r+3))return false;return true}
 function brHeartSpot(x,y){if(brHeartOK(x,y))return[x,y];for(let rad=6;rad<96;rad+=5)for(let a=0;a<TAU;a+=.45){const px=Math.round(x+Math.cos(a)*rad),py=Math.round(y+Math.sin(a)*rad);if(brHeartOK(px,py))return[px,py]}return null}
 function brRegrowHeart(x,y,quiet){const w=brCanRegrow();if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}const q=G.queen;
+ const ug=typeof ugRegrowSpot==='function'?ugRegrowSpot():null;if(ug){x=ug[0];y=ug[1]}
  const sp=brHeartSpot(Math.round(x===undefined?q.x:x),Math.round(y===undefined?q.y-16:y));if(!sp){if(!quiet){toast('NO ROOM FOR A HEART HERE',UIC.wa);sfx('err')}return false}
  G.bio-=BRC.regrow.bio;const h=spawn('heart',sp[0],sp[1]);h.prog=.02;h.hp=Math.max(20,h.mhp*.1);h.cr=0;h.rg=1;G.heart=h;G.blkDirty=1;
  fxMorph(h.x,h.y);sfx('build',h.x,h.y);brNote('THE QUEEN PLANTS A NEW HEART - IT GROWS IN 60S','INTEL: THE QUEEN IS GROWING A NEW HEART - KILL IT');if(G.pt)ping(h.x,h.y);return true}

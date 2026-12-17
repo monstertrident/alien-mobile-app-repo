@@ -75,7 +75,7 @@ function update(dt){G.t+=dt;if(!G.pre)G.stats.time+=dt;
  gridBuild();
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(!e.dead)updEnt(e,dt)}
  physics(dt);projUpd(dt);partsUpd(dt);decUpd(dt);fxUpd(dt);fogTick(dt);
- if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);typeof wvSeeTick==='function'&&wvSeeTick(dt);matchCheck()}
+ if(!G.over){typeof elUpdate==='function'&&elUpdate(dt);queenTick(dt);brUpdate(dt);typeof ugUpdate==='function'&&ugUpdate(dt);vxCore(dt);vxUpdate(dt);spUpdate(dt);cmpReinforceTick(dt);aiTurn(dt);typeof frontTick==='function'&&frontTick(dt);typeof wvSeeTick==='function'&&wvSeeTick(dt);matchCheck()}
  AU.battle=G.t-G.fightT<8?1:0;
  terUpdate(dt);// fungus regrowth, overgrow/demolish jobs, tree regrowth (07g_terra)
  G.creepT-=dt;if(G.creepT<=0){G.creepT=.2;creepFlush()}
@@ -93,7 +93,7 @@ function aiTurn(dt){G.aiq=1;try{if(G.pt===1){if(!tutHoldAI())hiveAI(dt)}else if(
   if(G.bot){if(G.pt===1){if(G.bot===2)vxAI(dt);else hBot(dt)}else botTick(dt)}}finally{G.aiq=0}}
 // a dead queen is reborn at the living heart when G.qT runs out (same for both controllers)
 function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=dt;if(G.qT>0)return;G.qT=-1;const h=G.heart;if(!h||h.dead)return;
- const q=spawn('queen',h.x,h.y+17);G.queen=q;fxHatch(q.x,q.y);fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d');ping(q.x,q.y);
+ const qs=typeof ugQueenSpot==='function'?ugQueenSpot():null,q=spawn('queen',qs?qs[0]:h.x,qs?qs[1]:h.y+17);G.queen=q;fxHatch(q.x,q.y);fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d');ping(q.x,q.y);
  if(G.pt)toast('A NEW QUEEN HAS HATCHED IN THE HIVE',UIC.wa);else banner('A NEW QUEEN IS BORN','LONG LIVE THE QUEEN',UIC.ac);sfx('level')}
 // win/lose (DESIGN 1): VERTX wins when the heart and the queen are both dead and no heart is regrowing; the brood wins when the mothership dies
 function matchCheck(){if(G.over)return;if(typeof frontHold==='function'&&frontHold())return;const h=G.heart,q=G.queen;
@@ -144,7 +144,11 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
-function boot(){loadOpts();buildSprites();artBuild();sprFallback();buildDecals();resize();MODE='title';SCR='main';
+function boot(){loadOpts();buildSprites();artBuild();typeof ugArt==='function'&&ugArt();sprFallback();
+ typeof hiBrood==='function'&&hiBrood();
+ typeof hiVx==='function'&&hiVx();// HI-BIT VERTX art (01e_hi_vx.js)
+ typeof hiBld==='function'&&hiBld();
+ buildDecals();resize();MODE='title';SCR='main';
  cv.addEventListener('pointerdown',ev=>{try{cv.setPointerCapture(ev.pointerId)}catch(e){}onDown(ev)});
  cv.addEventListener('pointermove',ev=>onMove(ev));cv.addEventListener('pointerup',ev=>onUp(ev,false));cv.addEventListener('pointercancel',ev=>onUp(ev,true));
  cv.addEventListener('contextmenu',ev=>ev.preventDefault());

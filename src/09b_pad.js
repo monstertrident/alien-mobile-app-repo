@@ -23,7 +23,8 @@ function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.get
  if(MODE==='game'&&SCR==='sky'){if(ry)skySetZ(skyZoom()*Math.exp(-ry*Math.abs(ry)*dt*1.6));if(hit(4))doAct('skyz',-1);if(hit(5))doAct('skyz',1)}
  if(!game)return;
  if(hit(2)){if(now[6]&&typeof bldPadSell==='function'&&bldPadSell())PAD.ltU=1;else doAct(G.mode==='human'?'hsel':'egg')}if(hit(3)){if(now[6]&&typeof watchPadY==='function'&&watchPadY())PAD.ltU=1;else doAct('army')}
- if(hit(4))zoomStep(-1);if(hit(5))zoomStep(1);
+ if(hit(4)){if(now[6]&&typeof ugPad==='function'&&ugPad(4))PAD.ltU=1;else zoomStep(-1)}// LT+LB: royal guard mode (07k_under)
+ if(hit(5)){if(now[6]&&typeof ugPad==='function'&&ugPad(5))PAD.ltU=1;else zoomStep(1)}// LT+RB: surface / underhive view
  if(hit(7)){const c=padCur();rightClick(c[0],c[1])}if(hit(6))PAD.ltU=0;if(prev[6]&&!now[6]&&!PAD.ltU)doAct('clear');
  if(hit(9))doAct('tpause');if(hit(8))doAct('menu');if(hit(10))zoomReset();if(hit(11))doAct(G.mode==='human'?'ship':'dominion')}
 function padMove(d){if(!nB)return;const cur=PAD.fk?padBtn(PAD.fk):null,c=padCur();

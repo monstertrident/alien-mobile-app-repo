@@ -313,8 +313,8 @@ function watchDrawEnt(e,x,y,t,left,wh){if(e.type==='watch'){watchDrawTower(e,x,y
   if(RUN&&Math.random()<.04)part(e.x+rr(-2,2),e.y-2,rr(-3,3),rr(2,8),.5,pick(['#5a4a3a','#6b1f5e']),1,0,30);return true}
  return false}
 function watchDrawTower(e,x,y,t,wh){const lv2=(e.wlv|0)>=2,sn=lv2?'watch2':'watch',s=SPR[sn],A=lv2?WART.watch2:WART.watch,fy=y+Math.round(e.r*.5)+1;if(!s)return;
- if(e.prog<1){ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle='#4fe3ff';for(let i=0;i<5;i++){const a=i*1.3+t,r=s.w*.4;wtRect(x+Math.cos(a)*r,fy-s.h*.5+Math.sin(a)*s.h*.35,1,1)}return}
- dS(sn,((t*2+e.id)|0)%4,x,fy,false,wh);
+ if(e.prog<1){if(typeof hbSite==='function'&&hbSite(e,sn,x,fy,t,wh))return;ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle='#4fe3ff';for(let i=0;i<5;i++){const a=i*1.3+t,r=s.w*.4;wtRect(x+Math.cos(a)*r,fy-s.h*.5+Math.sin(a)*s.h*.35,1,1)}return}
+ dS(sn,((t*2+e.id)|0)%4,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,sn,x,fy,t);
  // the lamp lens faces the beam: bright in front, dim when the beam points away (north)
  const a=watchAng(e,G?G.t:t),lx=wtPX(s,x,A.lx,false)+.5,ly=wtPY(s,fy,A.ly)+.5,ox=Math.cos(a),oy=Math.sin(a),front=oy>-.25;
  ctx.fillStyle=front?'#ffffff':'#c9b88a';wtRect(lx-.5+Math.round(ox*1.2),ly-.5+Math.round(oy*.7),1,1);
@@ -328,10 +328,10 @@ function jeepDraw(e,x,y,t,left,wh){const lv2=(e.wlv|0)>=2,sn=lv2?'jeep2':'jeep',
  if(RUN&&mv&&Math.random()<.45){const d=left?1:-1;part(e.x+d*6+rr(-1,1),e.y+rr(-1,1),d*rr(4,14)-e.vx*.2,rr(-8,-1),rr(.3,.5),pick(['#8a7a5a','#d8c9a0','#463452']),Math.random()<.3?2:1,0,10)}
  dS(sn,((t*8+e.id)|0)%2,x,yy,left,wh);
  // passenger heads in the seats (helmet colour by troop, a dark visor under it), the driver up front
- const L=WU.G===G?WU.pas.get(e):null,hy=wtPY(s,yy,J.hy),dx=wtPX(s,x,J.dx,left);ctx.fillStyle=wh?'#ffffff':'#a9c1d9';wtRect(dx,hy,1,1);ctx.fillStyle=wh?'#ffffff':'#4fe3ff';wtRect(dx,hy+1,1,1);
- if(L)for(let i=0;i<L.length&&i<J.hx.length;i++){const p=L[i],px=wtPX(s,x,J.hx[i],left);ctx.fillStyle=wh?'#ffffff':WHEAD[p.type]||'#a9c1d9';wtRect(px,hy,1,1);ctx.fillStyle=wh?'#ffffff':'#1b2638';wtRect(px,hy+1,1,1)}
+ const L=WU.G===G?WU.pas.get(e):null,hy=wtPY(s,yy,J.hy),dx=wtPX(s,x,J.dx,left);if(!(typeof hvxJeepPas==='function'&&hvxJeepPas(s,x,yy,left,wh,L,J))){ctx.fillStyle=wh?'#ffffff':'#a9c1d9';wtRect(dx,hy,1,1);ctx.fillStyle=wh?'#ffffff':'#4fe3ff';wtRect(dx,hy+1,1,1);
+ if(L)for(let i=0;i<L.length&&i<J.hx.length;i++){const p=L[i],px=wtPX(s,x,J.hx[i],left);ctx.fillStyle=wh?'#ffffff':WHEAD[p.type]||'#a9c1d9';wtRect(px,hy,1,1);ctx.fillStyle=wh?'#ffffff':'#1b2638';wtRect(px,hy+1,1,1)}}// HI-BIT helmets (01e_hi_vx.js)
  // MK II robot turret: a short barrel that turns to its target
- if(lv2){const tx=wtPX(s,x,J.tx,left)+.5,ty=wtPY(s,yy,J.ty)+.5,a=e.ta||(left?Math.PI:0);ctx.fillStyle=wh?'#ffffff':'#a9c1d9';for(let k=1;k<=3;k++)wtRect(tx+Math.cos(a)*k-.5,ty+Math.sin(a)*k*.6-.5,1,1);
+ if(lv2&&!(typeof hvxJeepGun==='function'&&hvxJeepGun(e,s,x,yy,left,wh,J,t))){const tx=wtPX(s,x,J.tx,left)+.5,ty=wtPY(s,yy,J.ty)+.5,a=e.ta||(left?Math.PI:0);ctx.fillStyle=wh?'#ffffff':'#a9c1d9';for(let k=1;k<=3;k++)wtRect(tx+Math.cos(a)*k-.5,ty+Math.sin(a)*k*.6-.5,1,1);
   ctx.fillStyle=e.tt&&!e.tt.dead&&((t*8)|0)%2?'#ff3b4a':'#4fe3ff';wtRect(tx-.5,ty-.5,1,1)}}
 const WHEAD={marine:'#a9c1d9',raider:'#1a6f8a',medic:'#f2f8ff',engineer:'#ffc23d',flamer:'#ff7a1a',arc:'#c9f8ff',sniper:'#5f7d9c'};
 // 10_render hook after the fog: searchlight beams, SPOTTED marks, jeep load counts

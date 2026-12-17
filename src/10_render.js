@@ -15,6 +15,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  const th=hd&&HDT.done;ctx.imageSmoothingEnabled=th&&k%HDT.q!==0;blitWorld(th?HDT.cv:terrCv,cx,cy,th?HDT.q:1);
  const ch=hd&&HDC.done;ctx.imageSmoothingEnabled=ch&&k%HDC.q!==0;blitWorld(ch?HDC.cv:creepCv,cx,cy,ch?HDC.q:1);ctx.imageSmoothingEnabled=hd&&k%4!==0;
  if(hd&&!HDT.done)hdJob();
+ if(typeof ugDrawGround==='function')ugDrawGround(cx,cy,dt);// the underhive band (07k_under)
  ctx.fillStyle='#2a1838';const lw=hd?1/k*2:1;if(cx<0)ctx.fillRect(-cx-lw,VY0,lw,VY1-VY0);if(cx+VX1>WW)ctx.fillRect(WW-cx,VY0,lw,VY1-VY0);if(cy<0)ctx.fillRect(VX0,-cy-lw,VX1-VX0,lw);if(cy+VY1>WH)ctx.fillRect(VX0,WH-cy,VX1-VX0,lw);
  ctx.globalCompositeOperation='lighter';const ps=hd?.6:1;
  for(const s of CSPK){s.t-=dt;if(s.t<=0){s.x=cx+VX0+Math.random()*(VX1-VX0);s.y=cy+VY0+Math.random()*(VY1-VY0);s.m=s.t=rr(.7,1.6);if(!onCreep(s.x,s.y))s.t=-1}if(s.t>0){ctx.globalAlpha=Math.sin(s.t/s.m*Math.PI)*.8;ctx.fillStyle='#ff5fae';ctx.fillRect(hd?s.x-cx:(s.x-cx)|0,hd?s.y-cy:(s.y-cy)|0,ps,ps)}}
@@ -34,7 +35,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  terDrawBegin(cx,cy);for(const e of DRAW){if(e.sk>=TER.vk)terDrawTo(e.sk);drawEnt(e,cx,cy,t)}terDrawTo(1e9);// rocks and trees sorted in with the units
  if(typeof spDrawPods==='function')spDrawPods(cx,cy);// orbital drop pods (07s_space)
  projDraw(cx,cy);partsDraw(cx,cy,false);ctx.globalCompositeOperation='lighter';partsDraw(cx,cy,true);ctx.globalCompositeOperation='source-over';
- fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
+ fxDraw(cx,cy);cmpDrawWorld(cx,cy);fogDraw(cx,cy,dt);if(typeof ugDrawDark==='function')ugDrawDark(cx,cy);if(typeof frontDrawWorld==='function')frontDrawWorld(cx,cy);if(typeof watchDrawWorld==='function')watchDrawWorld(cx,cy);// searchlights, jeep loads (07j)
  for(const e of DRAW)drawBars(e,cx,cy);
  if(typeof vxDrawTop==='function')vxDrawTop(cx,cy);
  if(UI.place&&!DEF[UI.place].wall){const d=DEF[UI.place],x=UI.px-cx,y=UI.py-cy;ctx.globalAlpha=.55+.2*Math.sin(NOW*6);dS(UI.place,0,x,y+Math.round(d.r*.5)+1,false);ctx.globalAlpha=1;ctx.fillStyle=UI.pok?'#7cff4f':'#ff3b4a';circDraw(x,y,d.r+3,.6);
@@ -47,7 +48,7 @@ function renderWorld(dt){const D=G.dir;let sx=0,sy=0;if(SHK.t>0){SHK.t-=dt;sx=(M
  const z=ZM.z;
  const fvt=fogView();for(const f of FT){if(f.t<=0||(fvt>=0&&!fogSees(fvt,f.x,f.y)))continue;ctx.globalAlpha=Math.min(1,f.t*2);txt(f.s,(f.x-cx)*z,(f.y-cy)*z,f.c,1,1,UIC.sh)}ctx.globalAlpha=1;
  if(G.mode!=='human'||G.vxOn)brDrawUI(cx,cy,z);
- terDrawUI(cx,cy,z);
+ terDrawUI(cx,cy,z);typeof ugDrawUI==='function'&&ugDrawUI(cx,cy,z);
  if(PT.mode==='box'&&Math.abs(PT.x-PT.sx)<4&&Math.abs(PT.y-PT.sy)<4&&MODE==='game'&&G){const e=selCand(PT.sx,PT.sy),r=6+((NOW*8)|0)%3,c=e?(e.sel?UIC.wa:'#7cff4f'):UIC.dim;ctx.fillStyle=c;for(let i=0;i<24;i++){const a=i/24*TAU;ctx.fillRect(Math.round(PT.sx+Math.cos(a)*r),Math.round(PT.sy+Math.sin(a)*r),1,1)}
   txt(e?(e.sel?'- REMOVE ':'+ ADD ')+nameOf(e):'DRAG FOR A BOX',PT.sx,PT.sy-r-9,c,1,1,UIC.sh)}
  else if(PT.mode==='box'){const x0=Math.min(PT.sx,PT.x)|0,y0=Math.min(PT.sy,PT.y)|0,w=Math.abs(PT.x-PT.sx)|0,h=Math.abs(PT.y-PT.sy)|0;ctx.globalAlpha=.15;ctx.fillStyle='#7cff4f';ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;rectO(x0,y0,Math.max(1,w),Math.max(1,h),'#7cff4f')}
@@ -74,21 +75,25 @@ function drawEnt(e,cx,cy,t){if(e.hid||e.dead||e.fh)return;const x=e.x-cx,y=e.y-c
  if((e.d.wdraw||e.wth>0)&&typeof watchDrawEnt==='function'&&watchDrawEnt(e,x,y,t,left,wh))return;// watch towers, jeeps, withering skitters (07j)
  switch(e.type){
  case'dropship':{const yy=y-e.z;dS('dropship',e.ph==='unload'?1:0,x,yy+5,left,wh);if(RUN&&e.z>1&&Math.random()<.8){part(e.x-6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0);part(e.x+6,e.y-e.z+5,rr(-5,5),rr(10,25),.2,pick(['#ff7a1a','#ffc23d']),1,1,0)}return}
- case'turret':{if((e.lvl|0)>1&&typeof bldDrawTurret==='function'){bldDrawTurret(e,x,y,t,wh);return}dS('turret',0,x,y+3,false,wh);const tg=e.tgt;let a=e.face<0?Math.PI:0;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y,tg.x-e.x);ctx.fillStyle='#a9c1d9';if(hdOn()){ctx.fillRect(x-.5,y-3.5,1,1);ctx.strokeStyle='#a9c1d9';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+Math.cos(a)*5.5,y-3+Math.sin(a)*3.9);ctx.stroke()}else for(let i=1;i<6;i++)ctx.fillRect((x+Math.cos(a)*i)|0,(y-3+Math.sin(a)*i*.7)|0,1,1);return}
- case'pylon':dS('pylon',((t*5+e.id)|0)%2,x,y+3,false,wh);return;
+ case'turret':{if(typeof hbTurret==='function'&&hbTurret(e,e.lvl,x,y,t,wh))return;// hi-bit turret: base + a turning head (01f_hi_bld.js)
+  if((e.lvl|0)>1&&typeof bldDrawTurret==='function'){bldDrawTurret(e,x,y,t,wh);return}dS('turret',0,x,y+3,false,wh);const tg=e.tgt;let a=e.face<0?Math.PI:0;if(tg&&!tg.dead)a=Math.atan2(tg.y-e.y,tg.x-e.x);ctx.fillStyle='#a9c1d9';if(hdOn()){ctx.fillRect(x-.5,y-3.5,1,1);ctx.strokeStyle='#a9c1d9';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+Math.cos(a)*5.5,y-3+Math.sin(a)*3.9);ctx.stroke()}else for(let i=1;i<6;i++)ctx.fillRect((x+Math.cos(a)*i)|0,(y-3+Math.sin(a)*i*.7)|0,1,1);return}
+ case'pylon':if(e.prog<1&&typeof hbSite==='function'&&hbSite(e,'pylon',x,y+3,t,wh))return;dS('pylon',typeof hbFrS==='function'?hbFrS('pylon',((t*5+e.id)|0)%2,t,e.id):((t*5+e.id)|0)%2,x,y+3,false,wh);typeof hbDmg==='function'&&hbDmg(e,'pylon',x,y+3,t);return;
  }
  if(e.d.wall&&typeof vxDrawWall==='function'){vxDrawWall(e,x,y,t,wh);return}
- if(e.d.bld){const sn=e.spr||e.d.spr||e.type,n=SPR[sn].f.length,fr=e.type==='heart'?((t*2.2)|0)%4:((t*2+e.id)|0)%n,fy=y+Math.round(e.r*.5)+1;
-  if(e.prog<1){ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle=e.t===0?'#d8c9a0':'#4fe3ff';const s=SPR[sn];
+ if(e.d.bld){const sn=e.spr||e.d.spr||e.type,n=SPR[sn].f.length,fr0=e.type==='heart'?((t*2.2)|0)%4:((t*2+e.id)|0)%n,fr=typeof hbFrS==='function'?hbFrS(sn,fr0,t,e.id):fr0,fy=y+Math.round(e.r*.5)+1;
+  if(e.prog<1){if(typeof hbSite==='function'&&hbSite(e,e.type==='hq'?'hq':sn,x,fy,t,wh))return;// hi-bit construction sites (01f_hi_bld.js)
+   ctx.globalAlpha=.35+.45*e.prog;dS(sn,0,x,fy,false,wh);ctx.globalAlpha=1;ctx.fillStyle=e.t===0?'#d8c9a0':'#4fe3ff';const s=SPR[sn];
    for(let i=0;i<5;i++){const a=i*1.3+t,r=s.w*.4;ctx.fillRect((x+Math.cos(a)*r)|0,(fy-s.h*.5+Math.sin(a)*s.h*.35)|0,1,1)}return}
   if(e.type==='tower'||e.type==='heart'||e.type==='pool'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25+.12*Math.sin(t*3+e.id);const g=e.type==='tower'?glowSpr(6,'#7cff4f'):glowSpr(9,'#ff5fae');const gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x-gw/2),rnd(fy-SPR[e.type].h*.6-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
-  if(e.type==='hq')drawHQ(e,x,fy,t,wh);else dS(sn,fr,x,fy,false,wh);return}
+  if(e.type==='hq')drawHQ(e,x,fy,t,wh);else dS(sn,fr,x,fy,false,wh);typeof hbDmg==='function'&&hbDmg(e,typeof hbSprOf==='function'?hbSprOf(e):sn,x,fy,t);return}
  let name=e.t===0?sprName(e):e.type,fr=0;const mv=Math.abs(e.vx)+Math.abs(e.vy)>3;
  if(e.type==='egg')fr=((t*1.6+e.id*.3)|0)%2;else if(e.type==='larva')fr=((t*3+e.id)|0)%2;else if(e.type==='cocoon')fr=((t*2+e.id)|0)%2;
  else if(e.d.fly)fr=((t*9+e.id)|0)%2;else if(mv)fr=((t*7+e.id*.37)|0)%2;
+ if(e.t===1&&typeof hvxFr==='function')fr=hvxFr(e,name,fr,t,mv);// HI-BIT VERTX frames: walk cycle, firing, idle (01e_hi_vx.js)
  const bob=e.d.fly?(hdOn()?Math.sin(t*4+e.id):Math.round(Math.sin(t*4+e.id))):0,yy=y-e.z+bob;
  if(e.type==='queen'){if(G.lv>=6||G.frz>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3+.1*Math.sin(t*4);const g=glowSpr(e.r+6,G.frz>0?'#ff3b4a':'#ffe14d');const gw=g.lw||g.width,gh=g.lh||g.height;dImg(g,rnd(x-gw/2),rnd(yy-e.r-gh/2));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
  else if(RUN&&G.frz>0&&e.t===0&&((t*6+e.id)|0)%5===0)part(e.x+rr(-2,2),e.y-e.r,0,-10,.3,'#ff3b4a',1,1,0);
+ if(e.t===0&&typeof hbFr==='function')fr=hbFr(e,name,fr,t,mv);// hi-bit brood frames: passing poses, breathing, strikes (01d_hi_brood.js)
  if(!(e.t===0&&brDrawEnt(e,x,y,t,left,wh)))dS(name,fr,x,yy+1,left,wh);// special brood looks (07d_brood.js)
  if(e.type==='drone'&&e.carry>0)dSc('carry',0,x+(left?0:-3)+1.5,yy-5.5,false);
  if(e.stun>0&&((t*6)|0)%2){ctx.fillStyle='#ffb3dc';ctx.fillRect((x-2)|0,(yy-e.r*2-4)|0,1,1);ctx.fillRect((x+2)|0,(yy-e.r*2-5)|0,1,1)}

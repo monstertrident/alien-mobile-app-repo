@@ -2,9 +2,14 @@
 // The map size is set per match (newMatch o.size: small|medium|big; O-187 and the default match are big).
 // Sizes are multiples of the 8 px path grid. Saves store the size (g.ww/g.wh) and restore it.
 let WW=544,WH=848;const MAPSZ={small:[384,592],medium:[464,720],big:[544,848]};
+// THE UNDERHIVE (07k_under.js) lives in the same world coordinates, in a band below the surface map: rows UGY..UGY+UGH.
+// UGGAP px of solid rock lie between them (nothing walks, sees, shoots or splashes across); y>UGB = underground.
+const UGGAP=256,UGBH=352;let UGY=WH+UGGAP,UGH=UGBH,UGB=WH+UGGAP/2;
+// clamp a y into its own layer (m: margin)
+function clY(y,m){return y>UGB?clamp(y,UGY+m,UGY+UGH-m):clamp(y,m,WH-m)}
 let MAP=null,terrCv=null,creepCv=null,creepX=null,CREEP=null,NOISE=null;
 const CD={on:false,x0:0,y0:0,x1:0,y1:0,t:0};
-const PG=8;let PGW=WW/PG,PGH=WH/PG,PN=PGW*PGH;
+const PG=8;let PGW=WW/PG,PGH=(UGY+UGH)/PG,PN=PGW*PGH;
 let BLK=new Uint8Array(PN),BLKS=new Uint8Array(PN),BLKW=new Uint8Array(PN);const OBS=[];
 // BLKW: VERTX wall cells, bit 1 = fence (blocks everyone), bit 2 = gate (blocks the brood only). Path queries take a team:
 // tm 1 (VERTX) walks through gates, tm 2 (a burrowed borer) ignores walls, anything else (brood, default) is blocked by both.
@@ -12,7 +17,7 @@ function wallMask(tm){return tm===1?1:tm===2?0:3}
 // BLK (terrain, 07g_terra): bit 1 = solid obstacle (rock, tree, plant), bit 2 = hive blister (an overgrown obstacle: open to the
 // brood, tm 0, and to a burrowed borer, tm 2; it blocks VERTX and callers that give no team)
 function blkMask(tm){return tm===0||tm===2?1:3}
-function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;PGW=WW/PG;PGH=WH/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);BLKW=new Uint8Array(PN);
+function setWorld(w,h){if(w===WW&&h===WH)return;WW=w;WH=h;UGY=WH+UGGAP;UGB=WH+UGGAP/2;PGW=WW/PG;PGH=(UGY+UGH)/PG;PN=PGW*PGH;BLK=new Uint8Array(PN);BLKS=new Uint8Array(PN);BLKW=new Uint8Array(PN);
  AG=new Float32Array(PN);AF=new Float32Array(PN);AC=new Int32Array(PN);AS=new Int32Array(PN);ACL=new Int32Array(PN);AH=new Int32Array(PN*8);AST=0;gridAlloc();miniCv=null;
  if(typeof layout==='function')layout()}
 
@@ -144,7 +149,7 @@ function findPath(sx,sy,tx,ty,force,tm){const o={x:sx,y:sy,t:tm===1?1:0,type:'',
 
 function nearestNode(x,y,avoid){let best=null,bs=1e18;for(const n of G.fungus){if(n.amt<3)continue;const s=dd(x,y,n.x,n.y)+n.n*n.n*90+(avoid&&n===avoid?400:0);if(s<bs){bs=s;best=n}}return best}
 function nearestDrop(x,y){let best=null,bs=1e18;for(const e of ENTS){if(e.dead||e.t!==0||!e.d.drop||e.prog<1)continue;const s=dd(x,y,e.x,e.y);if(s<bs){bs=s;best=e}}return best}
-function canBuildAt(type,x,y){const d=DEF[type],r=d.r;if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4)return false;
+function canBuildAt(type,x,y){const d=DEF[type],r=d.r;if(d.ug&&typeof ugCanBuild==='function')return ugCanBuild(type,x,y);if(x<r+4||y<r+4||x>WW-r-4||y>WH-r-4)return false;
  if(!d.anyw){for(let a=0;a<8;a++){if(!onCreep(x+Math.cos(a*TAU/8)*r,y+Math.sin(a*TAU/8)*r*.8))return false}if(!onCreep(x,y))return false}else if(inPool(x,y))return false;
  for(const k of MAP.rocks)if(dd(x,y,k.x,k.y)<(k.r+r+2)*(k.r+r+2))return false;
  for(const n of G.fungus)if(dd(x,y,n.x,n.y)<(r+8)*(r+8))return false;
