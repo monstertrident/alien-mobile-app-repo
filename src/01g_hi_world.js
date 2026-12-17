@@ -125,17 +125,17 @@ function hwStampsIn(RB){const q=RB.q,x0=RB.gx0/q,y0=RB.gy0/q,x1=(RB.gx0+RB.w)/q,
  L.sort((A,C)=>A.l-C.l||A.y-C.y);for(const s of L){const f=HWP[s.t];if(f)f(RB,s)}}
 
 // ---- raster helpers for stamp painters (global hi pixel coords) ----
-function rbI(RB,gx,gy){const x=gx-RB.gx0,y=gy-RB.gy0;return x<0||y<0||x>=RB.w||y>=RB.h?-1:(y*RB.w+x)*4}
-function rbSet(RB,gx,gy,c){const i=rbI(RB,gx,gy);if(i<0)return;RB.D[i]=c[0];RB.D[i+1]=c[1];RB.D[i+2]=c[2];RB.D[i+3]=255}
-function rbMix(RB,gx,gy,c,a){const i=rbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]+=(c[0]-D[i])*a;D[i+1]+=(c[1]-D[i+1])*a;D[i+2]+=(c[2]-D[i+2])*a}
-function rbMul(RB,gx,gy,f){const i=rbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]*=f;D[i+1]*=f;D[i+2]*=f}
-function rbLit(RB,gx,gy,f){const i=rbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]+=(255-D[i])*f;D[i+1]+=(250-D[i+1])*f;D[i+2]+=(235-D[i+2])*f}
-function rbAdd(RB,gx,gy,c,a){const i=rbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]=Math.min(255,D[i]+c[0]*a);D[i+1]=Math.min(255,D[i+1]+c[1]*a);D[i+2]=Math.min(255,D[i+2]+c[2]*a)}
+function hwRbI(RB,gx,gy){const x=gx-RB.gx0,y=gy-RB.gy0;return x<0||y<0||x>=RB.w||y>=RB.h?-1:(y*RB.w+x)*4}
+function hwRbSet(RB,gx,gy,c){const i=hwRbI(RB,gx,gy);if(i<0)return;RB.D[i]=c[0];RB.D[i+1]=c[1];RB.D[i+2]=c[2];RB.D[i+3]=255}
+function hwRbMix(RB,gx,gy,c,a){const i=hwRbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]+=(c[0]-D[i])*a;D[i+1]+=(c[1]-D[i+1])*a;D[i+2]+=(c[2]-D[i+2])*a}
+function hwRbMul(RB,gx,gy,f){const i=hwRbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]*=f;D[i+1]*=f;D[i+2]*=f}
+function hwRbLit(RB,gx,gy,f){const i=hwRbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]+=(255-D[i])*f;D[i+1]+=(250-D[i+1])*f;D[i+2]+=(235-D[i+2])*f}
+function hwRbAdd(RB,gx,gy,c,a){const i=hwRbI(RB,gx,gy);if(i<0)return;const D=RB.D;D[i]=Math.min(255,D[i]+c[0]*a);D[i+1]=Math.min(255,D[i+1]+c[1]*a);D[i+2]=Math.min(255,D[i+2]+c[2]*a)}
 // fn(gx,gy,wx,wy) for every hi pixel of RB inside the world rectangle
-function rbEach(RB,ax,ay,bx,by,fn){const q=RB.q,X0=Math.max(RB.gx0,Math.floor(ax*q)),X1=Math.min(RB.gx0+RB.w-1,Math.ceil(bx*q)),Y0=Math.max(RB.gy0,Math.floor(ay*q)),Y1=Math.min(RB.gy0+RB.h-1,Math.ceil(by*q));
+function hwRbEach(RB,ax,ay,bx,by,fn){const q=RB.q,X0=Math.max(RB.gx0,Math.floor(ax*q)),X1=Math.min(RB.gx0+RB.w-1,Math.ceil(bx*q)),Y0=Math.max(RB.gy0,Math.floor(ay*q)),Y1=Math.min(RB.gy0+RB.h-1,Math.ceil(by*q));
  for(let gy=Y0;gy<=Y1;gy++){const wy=(gy+.5)/q;for(let gx=X0;gx<=X1;gx++)fn(gx,gy,(gx+.5)/q,wy)}}
 // a line in hi pixels between world points (Bresenham), fn(gx,gy,t)
-function rbLine(RB,ax,ay,bx,by,fn){const q=RB.q;let x0=Math.floor(ax*q),y0=Math.floor(ay*q);const x1=Math.floor(bx*q),y1=Math.floor(by*q),dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,n=Math.max(dx,-dy)||1;let e=dx+dy;
+function hwRbLine(RB,ax,ay,bx,by,fn){const q=RB.q;let x0=Math.floor(ax*q),y0=Math.floor(ay*q);const x1=Math.floor(bx*q),y1=Math.floor(by*q),dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,n=Math.max(dx,-dy)||1;let e=dx+dy;
  for(let i=0;i<=n+1;i++){fn(x0,y0,i/n);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
 const HWC={};function hwC(h){return HWC[h]||(HWC[h]=hex2rgb(h))}
 function hwRampC(a){return a.map(hwC)}
@@ -144,92 +144,92 @@ function hwRampC(a){return a.map(hwC)}
 const HWP={
  // pebble: lit from the upper left, a dark rim below, a soft cast shadow to the lower right, a 1-pixel glint
  peb(RB,s){const L=terL(),rk=hwRampC(L.rk),ol=hwC(L.ro),q=RB.q,rx=s.rx,ry=s.ry,sx=rx*.45,sy=ry*.6;
-  rbEach(RB,s.x-rx+sx-1,s.y-ry+sy-1,s.x+rx+sx+1,s.y+ry+sy+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x-sx)/(rx*1.05),ny=(wy-s.y-sy)/(ry*1.1);if(nx*nx+ny*ny<1){const ax=(wx-s.x)/rx,ay=(wy-s.y)/ry;if(ax*ax+ay*ay>1)rbMul(RB,gx,gy,.62)}});
-  rbEach(RB,s.x-rx-1,s.y-ry-1,s.x+rx+1,s.y+ry+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/rx,ny=(wy-s.y)/ry,d=nx*nx+ny*ny+(hwHash(gx+s.v,gy)-.5)*(q>2?.12:.05);if(d>1)return;
-   const sh=-nx*.55-ny*.85+(1-d)*.35+(hwHash(gx*3,gy*7+s.v)-.5)*.25;let c=sh>.62?rk[4]:sh>.25?rk[3]:sh>-.15?rk[2]:sh>-.55?rk[1]:rk[0];if(d>.78&&sh<-.1)c=ol;rbSet(RB,gx,gy,c)});
-  if(q>=3&&rx>.7)rbSet(RB,Math.floor((s.x-rx*.42)*q),Math.floor((s.y-ry*.5)*q),[255,250,236])},
+  hwRbEach(RB,s.x-rx+sx-1,s.y-ry+sy-1,s.x+rx+sx+1,s.y+ry+sy+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x-sx)/(rx*1.05),ny=(wy-s.y-sy)/(ry*1.1);if(nx*nx+ny*ny<1){const ax=(wx-s.x)/rx,ay=(wy-s.y)/ry;if(ax*ax+ay*ay>1)hwRbMul(RB,gx,gy,.62)}});
+  hwRbEach(RB,s.x-rx-1,s.y-ry-1,s.x+rx+1,s.y+ry+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/rx,ny=(wy-s.y)/ry,d=nx*nx+ny*ny+(hwHash(gx+s.v,gy)-.5)*(q>2?.12:.05);if(d>1)return;
+   const sh=-nx*.55-ny*.85+(1-d)*.35+(hwHash(gx*3,gy*7+s.v)-.5)*.25;let c=sh>.62?rk[4]:sh>.25?rk[3]:sh>-.15?rk[2]:sh>-.55?rk[1]:rk[0];if(d>.78&&sh<-.1)c=ol;hwRbSet(RB,gx,gy,c)});
+  if(q>=3&&rx>.7)hwRbSet(RB,Math.floor((s.x-rx*.42)*q),Math.floor((s.y-ry*.5)*q),[255,250,236])},
  // crack: a dark seam with a lit lip on its lower side; w 2: wider at the start
  crack(RB,s){const p=s.p,dk=[8,4,10],q=RB.q;for(let i=2;i+1<p.length;i+=2){if(p[i]!==p[i]||p[i-2]!==p[i-2])continue;const ax=p[i-2],ay=p[i-1],bx=p[i],by=p[i+1],wd=q>=3&&(s.w===2||i<p.length/2);
-  rbLine(RB,ax,ay,bx,by,(gx,gy)=>{rbLit(RB,gx,gy+1,.16);rbMul(RB,gx+1,gy,.8)});rbLine(RB,ax,ay,bx,by,(gx,gy)=>{rbMix(RB,gx,gy,dk,.85);if(wd)rbMix(RB,gx,gy-1,dk,.6)})}},
+  hwRbLine(RB,ax,ay,bx,by,(gx,gy)=>{hwRbLit(RB,gx,gy+1,.16);hwRbMul(RB,gx+1,gy,.8)});hwRbLine(RB,ax,ay,bx,by,(gx,gy)=>{hwRbMix(RB,gx,gy,dk,.85);if(wd)hwRbMix(RB,gx,gy-1,dk,.6)})}},
  // lava seam (ash): a dark crust, a glowing core, warm light on the ground around it
  lava(RB,s){const p=s.p,q=RB.q,o=[255,122,26],y=[255,214,90];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<p.length;i+=2){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1])}
-  rbEach(RB,x0-2.5,y0-2.5,x1+2.5,y1+2.5,(gx,gy,wx,wy)=>{let d=9;for(let i=2;i<p.length;i+=2){const ax=p[i-2],ay=p[i-1],dx=p[i]-ax,dy=p[i+1]-ay,L2=dx*dx+dy*dy||1,t=clamp(((wx-ax)*dx+(wy-ay)*dy)/L2,0,1),ex=wx-ax-dx*t,ey=wy-ay-dy*t,e=ex*ex+ey*ey;if(e<d)d=e}
-   d=Math.sqrt(d);if(d<2.4)rbAdd(RB,gx,gy,o,(1-d/2.4)*(1-d/2.4)*.35)});
-  for(let i=2;i<p.length;i+=2){rbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy)=>{rbMix(RB,gx-1,gy,[14,6,4],.8);rbMix(RB,gx+1,gy,[20,8,6],.7);rbMix(RB,gx,gy+1,[30,12,6],.6)});
-   rbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy,t)=>rbSet(RB,gx,gy,hwHash(gx,gy)>.7?y:o))}},
+  hwRbEach(RB,x0-2.5,y0-2.5,x1+2.5,y1+2.5,(gx,gy,wx,wy)=>{let d=9;for(let i=2;i<p.length;i+=2){const ax=p[i-2],ay=p[i-1],dx=p[i]-ax,dy=p[i+1]-ay,L2=dx*dx+dy*dy||1,t=clamp(((wx-ax)*dx+(wy-ay)*dy)/L2,0,1),ex=wx-ax-dx*t,ey=wy-ay-dy*t,e=ex*ex+ey*ey;if(e<d)d=e}
+   d=Math.sqrt(d);if(d<2.4)hwRbAdd(RB,gx,gy,o,(1-d/2.4)*(1-d/2.4)*.35)});
+  for(let i=2;i<p.length;i+=2){hwRbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy)=>{hwRbMix(RB,gx-1,gy,[14,6,4],.8);hwRbMix(RB,gx+1,gy,[20,8,6],.7);hwRbMix(RB,gx,gy+1,[30,12,6],.6)});
+   hwRbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy,t)=>hwRbSet(RB,gx,gy,hwHash(gx,gy)>.7?y:o))}},
  // root (jungle): a surface root, lit on top
  root(RB,s){const p=s.p,c=hwRampC(['#160f0a','#2e2014','#4a3420','#5e442a']);for(let i=2;i<p.length;i+=2){const w=i<p.length/2?1:0;
-  rbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy)=>{rbMul(RB,gx+1,gy+2,.7);rbSet(RB,gx,gy+1,c[0]);rbSet(RB,gx,gy,c[1]);if(w)rbSet(RB,gx,gy-1,c[2]);if(hwHash(gx,gy)>.8)rbSet(RB,gx,gy-w,c[3])})}},
+  hwRbLine(RB,p[i-2],p[i-1],p[i],p[i+1],(gx,gy)=>{hwRbMul(RB,gx+1,gy+2,.7);hwRbSet(RB,gx,gy+1,c[0]);hwRbSet(RB,gx,gy,c[1]);if(w)hwRbSet(RB,gx,gy-1,c[2]);if(hwHash(gx,gy)>.8)hwRbSet(RB,gx,gy-w,c[3])})}},
  // kelp (ocean): wavy strands, dark below, light edge
  kelp(RB,s){const c=hwRampC(['#0c2a22','#174a36','#24704a','#4aa070']);for(let k=0;k<s.n;k++){const a=s.a+(k-(s.n-1)/2)*.45;let px=s.x,py=s.y;
   for(let i=0;i<10;i++){const t=i/9,nx=s.x+Math.cos(a)*s.len*t+Math.sin(t*7+k)*.5,ny=s.y+Math.sin(a)*s.len*t*.6+Math.cos(t*6+k)*.3;
-   rbLine(RB,px,py,nx,ny,(gx,gy)=>{rbMul(RB,gx+1,gy+1,.75);rbSet(RB,gx,gy,c[1+(i>6?1:0)]);if(hwHash(gx+k,gy)>.75)rbSet(RB,gx,gy-1,c[3])});px=nx;py=ny}}},
+   hwRbLine(RB,px,py,nx,ny,(gx,gy)=>{hwRbMul(RB,gx+1,gy+1,.75);hwRbSet(RB,gx,gy,c[1+(i>6?1:0)]);if(hwHash(gx+k,gy)>.75)hwRbSet(RB,gx,gy-1,c[3])});px=nx;py=ny}}},
  // tidal puddle (ocean): still water with a sky glint
- pud(RB,s){const w=hwC('#16303e'),d=hwC('#0c1c26'),hi=hwC('#8ad0e0'),q=RB.q;rbEach(RB,s.x-s.rx-1,s.y-s.ry-1,s.x+s.rx+1,s.y+s.ry+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/s.rx,ny=(wy-s.y)/s.ry,e=nx*nx+ny*ny+(hwHash(gx>>1,gy>>1)-.5)*.15;
-  if(e>1.25)return;if(e>1){rbMul(RB,gx,gy,.8);return}rbSet(RB,gx,gy,e>.8?d:w);if(ny<-.2&&ny>-.55&&nx<.3&&nx>-.6&&hwHash(gx,gy*3)>.45)rbMix(RB,gx,gy,hi,.6)})},
+ pud(RB,s){const w=hwC('#16303e'),d=hwC('#0c1c26'),hi=hwC('#8ad0e0'),q=RB.q;hwRbEach(RB,s.x-s.rx-1,s.y-s.ry-1,s.x+s.rx+1,s.y+s.ry+1,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/s.rx,ny=(wy-s.y)/s.ry,e=nx*nx+ny*ny+(hwHash(gx>>1,gy>>1)-.5)*.15;
+  if(e>1.25)return;if(e>1){hwRbMul(RB,gx,gy,.8);return}hwRbSet(RB,gx,gy,e>.8?d:w);if(ny<-.2&&ny>-.55&&nx<.3&&nx>-.6&&hwHash(gx,gy*3)>.45)hwRbMix(RB,gx,gy,hi,.6)})},
  // lichen / flowers / specks
  dot(RB,s){const lk=HW.look,q=RB.q,P=lk==='jungle'?['#ff8fd0','#ffd25a','#c9f8ff']:lk==='rock'?['#7a3a6a','#3a7a7a','#a8508f']:lk==='ice'?['#c9f8ff','#ffffff']:lk==='desert'?['#8a6a48','#b08a5a']:lk==='ash'?['#ff5a1a','#6a5a58']:['#e8d8c0','#7ad0c0'];
   const R=mulberry32(s.v>>>0);for(let i=0;i<s.n;i++){const a=R()*TAU,d=R()*s.r,x=s.x+Math.cos(a)*d,y=s.y+Math.sin(a)*d*.7,c=hwC(P[(R()*P.length)|0]),gx=Math.floor(x*q),gy=Math.floor(y*q);
-   if(lk==='jungle'&&q>=3&&R()<.5){rbSet(RB,gx,gy,c);rbSet(RB,gx+1,gy,c);rbSet(RB,gx,gy+1,c);rbSet(RB,gx+1,gy+1,[255,240,200]);rbMul(RB,gx+1,gy+2,.6)}
-   else{rbMix(RB,gx,gy,c,lk==='rock'?.55:.85);if(q>=4)rbMix(RB,gx+1,gy,c,.4)}}},
+   if(lk==='jungle'&&q>=3&&R()<.5){hwRbSet(RB,gx,gy,c);hwRbSet(RB,gx+1,gy,c);hwRbSet(RB,gx,gy+1,c);hwRbSet(RB,gx+1,gy+1,[255,240,200]);hwRbMul(RB,gx+1,gy+2,.6)}
+   else{hwRbMix(RB,gx,gy,c,lk==='rock'?.55:.85);if(q>=4)hwRbMix(RB,gx+1,gy,c,.4)}}},
  // frost flake (ice)
  frost(RB,s){const q=RB.q,c=[220,240,255],cx=Math.floor(s.x*q),cy=Math.floor(s.y*q),r=Math.max(1,Math.round(s.r*q*.7));
-  for(let i=-r;i<=r;i++){rbMix(RB,cx+i,cy,c,.5*(1-Math.abs(i)/(r+1)));rbMix(RB,cx,cy+i,c,.5*(1-Math.abs(i)/(r+1)));if(Math.abs(i)<r*.7){rbMix(RB,cx+i,cy+i,c,.3);rbMix(RB,cx+i,cy-i,c,.3)}}rbSet(RB,cx,cy,[255,255,255])},
+  for(let i=-r;i<=r;i++){hwRbMix(RB,cx+i,cy,c,.5*(1-Math.abs(i)/(r+1)));hwRbMix(RB,cx,cy+i,c,.5*(1-Math.abs(i)/(r+1)));if(Math.abs(i)<r*.7){hwRbMix(RB,cx+i,cy+i,c,.3);hwRbMix(RB,cx+i,cy-i,c,.3)}}hwRbSet(RB,cx,cy,[255,255,255])},
  // leaf litter (jungle)
  leaf(RB,s){const R=mulberry32(s.v>>>0),c=hwRampC(R()<.5?['#2a2010','#4a3a1a','#6a5a2a']:['#14301a','#1f5e2e','#2f7a3a']),ca=Math.cos(s.a),sa=Math.sin(s.a),L=1.1*s.s,W=.5*s.s;
-  rbEach(RB,s.x-L-1,s.y-L-1,s.x+L+1,s.y+L+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,dy=(wy-s.y)/.7,u=(dx*ca+dy*sa)/L,v=(-dx*sa+dy*ca)/W;if(u*u+v*v>1)return;rbSet(RB,gx,gy,Math.abs(v)<.18?c[2]:v<0?c[1]:c[0])})},
+  hwRbEach(RB,s.x-L-1,s.y-L-1,s.x+L+1,s.y+L+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,dy=(wy-s.y)/.7,u=(dx*ca+dy*sa)/L,v=(-dx*sa+dy*ca)/W;if(u*u+v*v>1)return;hwRbSet(RB,gx,gy,Math.abs(v)<.18?c[2]:v<0?c[1]:c[0])})},
  // crystal chip (rock: cyan/pink; ash: obsidian)
  chip(RB,s){const q=RB.q,P=s.c===2?['#06060c','#1a1a2a','#3a3a5a','#9a9ac8']:s.c?['#4a1040','#a8408f','#ff5fae','#ffd0ec']:['#0e3a4a','#1a6f8a','#4fe3ff','#e0fcff'],c=hwRampC(P),h=s.h,w=.55;
-  rbEach(RB,s.x-w-1,s.y-h-1,s.x+w+1,s.y+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,t=(s.y-wy)/h;if(t<0||t>1)return;const hw=w*(1-t*.85);if(Math.abs(dx)>hw)return;rbSet(RB,gx,gy,dx<-hw*.2?c[2]:dx<hw*.45?c[1]:c[0])});
-  rbEach(RB,s.x-.2,s.y-.3,s.x+1.4,s.y+.5,(gx,gy)=>rbMul(RB,gx,gy,.7));if(q>=3)rbSet(RB,Math.floor((s.x-.25)*q),Math.floor((s.y-h*.7)*q),c[3])},
+  hwRbEach(RB,s.x-w-1,s.y-h-1,s.x+w+1,s.y+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,t=(s.y-wy)/h;if(t<0||t>1)return;const hw=w*(1-t*.85);if(Math.abs(dx)>hw)return;hwRbSet(RB,gx,gy,dx<-hw*.2?c[2]:dx<hw*.45?c[1]:c[0])});
+  hwRbEach(RB,s.x-.2,s.y-.3,s.x+1.4,s.y+.5,(gx,gy)=>hwRbMul(RB,gx,gy,.7));if(q>=3)hwRbSet(RB,Math.floor((s.x-.25)*q),Math.floor((s.y-h*.7)*q),c[3])},
  // shell (ocean): a ribbed fan
  shell(RB,s){const c=hwRampC(s.c?['#6a4a40','#b08070','#e0b8a0','#fff0e0']:['#5a5040','#a89878','#d8c8a8','#fffbe8']),r=s.r;
-  rbEach(RB,s.x-r-1,s.y-r-1,s.x+r+1,s.y+r*.6+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,dy=wy-s.y+r*.25,d=Math.hypot(dx,dy*1.3)/r;if(d>1||dy>r*.3)return;const a=Math.atan2(dy,dx)+s.a,rib=Math.sin(a*7)>.3;
-   rbSet(RB,gx,gy,d>.85?c[0]:rib?c[3-(dx>0?1:0)]:c[1])});rbEach(RB,s.x-r*.4,s.y+r*.35,s.x+r*.7,s.y+r*.7,(gx,gy)=>rbMul(RB,gx,gy,.75))},
+  hwRbEach(RB,s.x-r-1,s.y-r-1,s.x+r+1,s.y+r*.6+1,(gx,gy,wx,wy)=>{const dx=wx-s.x,dy=wy-s.y+r*.25,d=Math.hypot(dx,dy*1.3)/r;if(d>1||dy>r*.3)return;const a=Math.atan2(dy,dx)+s.a,rib=Math.sin(a*7)>.3;
+   hwRbSet(RB,gx,gy,d>.85?c[0]:rib?c[3-(dx>0?1:0)]:c[1])});hwRbEach(RB,s.x-r*.4,s.y+r*.35,s.x+r*.7,s.y+r*.7,(gx,gy)=>hwRbMul(RB,gx,gy,.75))},
  // bone bit (desert)
  bbit(RB,s){const c=hwRampC(['#3a3020','#8a7a5a','#d8c9a0','#f4ecd4']),ca=Math.cos(s.a),sa=Math.sin(s.a)*.7,ax=s.x-ca*s.len/2,ay=s.y-sa*s.len/2,bx=s.x+ca*s.len/2,by=s.y+sa*s.len/2;
-  rbLine(RB,ax,ay,bx,by,(gx,gy)=>{rbMul(RB,gx+1,gy+2,.65);rbSet(RB,gx,gy+1,c[1]);rbSet(RB,gx,gy,c[2])});
-  for(const[x,y]of[[ax,ay],[bx,by]])rbEach(RB,x-.5,y-.5,x+.5,y+.5,(gx,gy,wx,wy)=>rbSet(RB,gx,gy,wy<y?c[3]:c[1]))},
+  hwRbLine(RB,ax,ay,bx,by,(gx,gy)=>{hwRbMul(RB,gx+1,gy+2,.65);hwRbSet(RB,gx,gy+1,c[1]);hwRbSet(RB,gx,gy,c[2])});
+  for(const[x,y]of[[ax,ay],[bx,by]])hwRbEach(RB,x-.5,y-.5,x+.5,y+.5,(gx,gy,wx,wy)=>hwRbSet(RB,gx,gy,wy<y?c[3]:c[1]))},
  // grass / scrub tuft: blades from a shaded base, tips lighter
  tuft(RB,s){const q=RB.q,R=mulberry32(s.v>>>0),lk=HW.look,P=s.c===2?['#2a1c10','#4a3420','#6e5432','#9a7a4a']:s.c===1?['#2a3a10','#4a6a1a','#7aa030','#c8e070']:lk==='jungle'?['#0b2414','#145028','#1f7a36','#5ab04a']:['#20301a','#30482a','#4a6a3a','#7a9a5a'],c=hwRampC(P);
-  rbEach(RB,s.x-1.2,s.y-.3,s.x+1.4,s.y+.6,(gx,gy,wx,wy)=>{const nx=(wx-s.x-.2)/1.3,ny=(wy-s.y-.15)/.45;if(nx*nx+ny*ny<1)rbMul(RB,gx,gy,.6)});
+  hwRbEach(RB,s.x-1.2,s.y-.3,s.x+1.4,s.y+.6,(gx,gy,wx,wy)=>{const nx=(wx-s.x-.2)/1.3,ny=(wy-s.y-.15)/.45;if(nx*nx+ny*ny<1)hwRbMul(RB,gx,gy,.6)});
   for(let i=0;i<s.n;i++){const a=-Math.PI/2+(i/(Math.max(1,s.n-1))-.5)*1.5+(R()-.5)*.4,len=s.h*(.6+R()*.5),bend=(R()-.5)*.8,bx=s.x+(R()-.5)*.8;let px=bx,py=s.y;
-   for(let k=1;k<=4;k++){const t=k/4,nx=bx+Math.cos(a+bend*t)*len*t,ny=s.y+Math.sin(a+bend*t)*len*t;rbLine(RB,px,py,nx,ny,(gx,gy)=>rbSet(RB,gx,gy,c[Math.min(3,k-1+(i%2))]));px=nx;py=ny}
-   if(q>=3)rbSet(RB,Math.floor(px*q),Math.floor(py*q),c[3])}},
+   for(let k=1;k<=4;k++){const t=k/4,nx=bx+Math.cos(a+bend*t)*len*t,ny=s.y+Math.sin(a+bend*t)*len*t;hwRbLine(RB,px,py,nx,ny,(gx,gy)=>hwRbSet(RB,gx,gy,c[Math.min(3,k-1+(i%2))]));px=nx;py=ny}
+   if(q>=3)hwRbSet(RB,Math.floor(px*q),Math.floor(py*q),c[3])}},
  // impact crater: a bowl (floor in shade, far wall lit), a raised broken rim lit on the upper left, scattered ejecta
- crater(RB,s){const r=s.r,ry=r*.6,q=RB.q,fresh=s.fresh,GM=HW.GR,j=(HWNT-2)*3,LC=[GM[j],GM[j+1],GM[j+2]],lt=(gx,gy,f)=>rbMix(RB,gx,gy,LC,Math.min(1,f*2.2));rbEach(RB,s.x-r*1.9,s.y-ry*1.9,s.x+r*1.9,s.y+ry*1.9,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/r,ny=(wy-s.y)/ry,d0=Math.sqrt(nx*nx+ny*ny),
+ crater(RB,s){const r=s.r,ry=r*.6,q=RB.q,fresh=s.fresh,GM=HW.GR,j=(HWNT-2)*3,LC=[GM[j],GM[j+1],GM[j+2]],lt=(gx,gy,f)=>hwRbMix(RB,gx,gy,LC,Math.min(1,f*2.2));hwRbEach(RB,s.x-r*1.9,s.y-ry*1.9,s.x+r*1.9,s.y+ry*1.9,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/r,ny=(wy-s.y)/ry,d0=Math.sqrt(nx*nx+ny*ny),
    d=d0+(hwHash(Math.floor(wx*1.3)+s.v,Math.floor(wy*1.3))-.5)*.12,lit=-(nx*.6+ny*.8)/(d0||1);
-   if(d<.86){const wall=d>.5;if(fresh){rbMul(RB,gx,gy,.35+d*.2);if(d<.45&&hwHash(gx,gy)>.9)rbAdd(RB,gx,gy,[255,110,30],.35)}else rbMul(RB,gx,gy,.62+d*.12);if(wall){if(lit<-.2)lt(gx,gy,.14*(-lit));else if(lit>.3)rbMul(RB,gx,gy,.8)}}
-   else if(d<1.14){if(lit>.1)lt(gx,gy,.2*lit+.04);else rbMul(RB,gx,gy,.72);if(d>1.08&&lit<0)rbMul(RB,gx,gy,.7)}
-   else if(d<1.85){const e=hwHash(gx>>1,gy>>1);if(e>.93-(fresh?.05:0))rbMul(RB,gx,gy,.55);else if(e<.04)lt(gx,gy,.18);else if(fresh&&d<1.4)rbMul(RB,gx,gy,.86)}})},
+   if(d<.86){const wall=d>.5;if(fresh){hwRbMul(RB,gx,gy,.35+d*.2);if(d<.45&&hwHash(gx,gy)>.9)hwRbAdd(RB,gx,gy,[255,110,30],.35)}else hwRbMul(RB,gx,gy,.62+d*.12);if(wall){if(lit<-.2)lt(gx,gy,.14*(-lit));else if(lit>.3)hwRbMul(RB,gx,gy,.8)}}
+   else if(d<1.14){if(lit>.1)lt(gx,gy,.2*lit+.04);else hwRbMul(RB,gx,gy,.72);if(d>1.08&&lit<0)hwRbMul(RB,gx,gy,.7)}
+   else if(d<1.85){const e=hwHash(gx>>1,gy>>1);if(e>.93-(fresh?.05:0))hwRbMul(RB,gx,gy,.55);else if(e<.04)lt(gx,gy,.18);else if(fresh&&d<1.4)hwRbMul(RB,gx,gy,.86)}})},
  // the bones of something huge: a curved spine, rib pairs, a skull; shaded bone with a dark rim and a shadow
  skel(RB,s){const c=hwRampC(['#2a2016','#6a5a40','#a8987a','#d8c9a0','#f6eed6']),q=RB.q,dir=s.s||1,pts=[];
   for(let i=0;i<=8;i++){const t=i/8;pts.push([s.x+(t*18-2)*dir,s.y-6+Math.sin(t*3)*1.6])}
   const bone=(ax,ay,bx,by,w)=>{const L=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/L,ny=(bx-ax)/L;
-   rbEach(RB,Math.min(ax,bx)-w-1,Math.min(ay,by)-w-1,Math.max(ax,bx)+w+1.5,Math.max(ay,by)+w+1.5,(gx,gy,wx,wy)=>{const dx=bx-ax,dy=by-ay,t=clamp(((wx-ax)*dx+(wy-ay)*dy)/(L*L),0,1),ex=wx-ax-dx*t,ey=wy-ay-dy*t,e=Math.hypot(ex,ey);
-    if(e<=w){const sd=(ex*nx+ey*ny)/w;rbSet(RB,gx,gy,e>w*.7?c[1]:sd<-.2?c[4]:sd<.3?c[3]:c[2])}else if(e<=w+.9&&ey>0)rbMul(RB,gx,gy,.6)})};
+   hwRbEach(RB,Math.min(ax,bx)-w-1,Math.min(ay,by)-w-1,Math.max(ax,bx)+w+1.5,Math.max(ay,by)+w+1.5,(gx,gy,wx,wy)=>{const dx=bx-ax,dy=by-ay,t=clamp(((wx-ax)*dx+(wy-ay)*dy)/(L*L),0,1),ex=wx-ax-dx*t,ey=wy-ay-dy*t,e=Math.hypot(ex,ey);
+    if(e<=w){const sd=(ex*nx+ey*ny)/w;hwRbSet(RB,gx,gy,e>w*.7?c[1]:sd<-.2?c[4]:sd<.3?c[3]:c[2])}else if(e<=w+.9&&ey>0)hwRbMul(RB,gx,gy,.6)})};
   for(let i=1;i<pts.length;i+=1){const p=pts[i];if(i<8&&i>1){const len=4.5-Math.abs(i-4.5)*.5;for(const sd of[-1,1]){let px=p[0],py=p[1];for(let k=1;k<=4;k++){const t=k/4,nx=p[0]+Math.sin(t*1.9)*1.6*dir*(sd>0?.3:-.3)+sd*.2,ny=p[1]+sd*len*t*.75+(sd>0?Math.sin(t*2.4)*1.2:-Math.sin(t*2.4)*1.2);bone(px,py,nx,ny,.42-t*.12);px=nx;py=ny}}}}
   for(let i=1;i<pts.length;i++)bone(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1],.6);
-  for(let i=1;i<pts.length;i+=1)rbEach(RB,pts[i][0]-.5,pts[i][1]-.5,pts[i][0]+.5,pts[i][1]+.5,(gx,gy,wx,wy)=>rbSet(RB,gx,gy,wy<pts[i][1]?c[4]:c[2]));
-  const hx=pts[0][0]-2.4*dir,hy=pts[0][1]+.4;rbEach(RB,hx-3,hy-2.5,hx+3,hy+3,(gx,gy,wx,wy)=>{const nx=(wx-hx)/2.6,ny=(wy-hy)/1.9,d=nx*nx+ny*ny;if(d>1){if(d<1.5&&ny>.3)rbMul(RB,gx,gy,.65);return}
-   const eye=Math.hypot(wx-(hx-dir*.6),wy-hy+.2)<.6,jaw=ny>.45&&Math.abs(nx+dir*.5)<.5;rbSet(RB,gx,gy,eye?[10,6,8]:jaw?c[1]:d>.75?c[1]:(-nx*.5-ny*.8)>.2?c[4]:c[3])})},
+  for(let i=1;i<pts.length;i+=1)hwRbEach(RB,pts[i][0]-.5,pts[i][1]-.5,pts[i][0]+.5,pts[i][1]+.5,(gx,gy,wx,wy)=>hwRbSet(RB,gx,gy,wy<pts[i][1]?c[4]:c[2]));
+  const hx=pts[0][0]-2.4*dir,hy=pts[0][1]+.4;hwRbEach(RB,hx-3,hy-2.5,hx+3,hy+3,(gx,gy,wx,wy)=>{const nx=(wx-hx)/2.6,ny=(wy-hy)/1.9,d=nx*nx+ny*ny;if(d>1){if(d<1.5&&ny>.3)hwRbMul(RB,gx,gy,.65);return}
+   const eye=Math.hypot(wx-(hx-dir*.6),wy-hy+.2)<.6,jaw=ny>.45&&Math.abs(nx+dir*.5)<.5;hwRbSet(RB,gx,gy,eye?[10,6,8]:jaw?c[1]:d>.75?c[1]:(-nx*.5-ny*.8)>.2?c[4]:c[3])})},
  // acid pool: a dark wet shore, a crusty rim, glowing depths, a reflection band and bubbles (the shimmer moves on top: hwPoolFx)
  pool(RB,s){const q=RB.q,P=hwRampC(['#071a10','#0c2a1a','#123d1e','#1b5a28','#257a34','#33a042','#46c654','#6ae070','#b4ff96']),crust=hwRampC(['#16301a','#2a5a2a','#4a8a3a','#7ab05a']);
-  rbEach(RB,s.x-s.rx*1.35,s.y-s.ry*1.4,s.x+s.rx*1.35,s.y+s.ry*1.4,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/s.rx,ny=(wy-s.y)/s.ry,e=hwHash(Math.floor(wx*1.2),Math.floor(wy*1.2))-.5,d=nx*nx+ny*ny+e*.1;
-   if(d>1.3)return;if(d>1.05){rbMix(RB,gx,gy,[6,22,12],.45*(1.3-d)/.25);return}
-   if(d>.86){const lt=-nx*.6-ny*.8;rbSet(RB,gx,gy,crust[clamp(Math.floor((lt+1)*1.6+e*2),0,3)]);return}
+  hwRbEach(RB,s.x-s.rx*1.35,s.y-s.ry*1.4,s.x+s.rx*1.35,s.y+s.ry*1.4,(gx,gy,wx,wy)=>{const nx=(wx-s.x)/s.rx,ny=(wy-s.y)/s.ry,e=hwHash(Math.floor(wx*1.2),Math.floor(wy*1.2))-.5,d=nx*nx+ny*ny+e*.1;
+   if(d>1.3)return;if(d>1.05){hwRbMix(RB,gx,gy,[6,22,12],.45*(1.3-d)/.25);return}
+   if(d>.86){const lt=-nx*.6-ny*.8;hwRbSet(RB,gx,gy,crust[clamp(Math.floor((lt+1)*1.6+e*2),0,3)]);return}
    let k=Math.floor((1-d)*7.4+e*.8);if(d<.86&&d>.74)k=1;const refl=nx-ny*.7;if(refl<-.55&&d>.25&&d<.62)k+=2;if(refl>.6&&d>.4)k-=1;
-   rbSet(RB,gx,gy,P[clamp(k,0,8)])});
+   hwRbSet(RB,gx,gy,P[clamp(k,0,8)])});
   const R=mulberry32(s.v>>>0);for(let i=0;i<3+(s.rx/3|0);i++){const a=R()*TAU,d=R()*.6,bx=s.x+Math.cos(a)*s.rx*d,by=s.y+Math.sin(a)*s.ry*d,br=.35+R()*.45;
-   rbEach(RB,bx-br-.5,by-br-.5,bx+br+.5,by+br+.5,(gx,gy,wx,wy)=>{const e=Math.hypot(wx-bx,(wy-by)*1.2)/br;if(e>1)return;rbSet(RB,gx,gy,e>.7?P[8]:wy<by-br*.2&&wx<bx?[240,255,220]:P[5])})}},
+   hwRbEach(RB,bx-br-.5,by-br-.5,bx+br+.5,by+br+.5,(gx,gy,wx,wy)=>{const e=Math.hypot(wx-bx,(wy-by)*1.2)/br;if(e>1)return;hwRbSet(RB,gx,gy,e>.7?P[8]:wy<by-br*.2&&wx<bx?[240,255,220]:P[5])})}},
  // crystal cluster: faceted prisms (lit face, shade face, bright cap, dark rim), a glint, light on the ground around them
  cry(RB,s){const q=RB.q,P=s.c?['#2a0a24','#6b1f5e','#b8337f','#ff5fae','#ffb3dc','#fff0f8']:['#06222c','#1a6f8a','#2ab0d0','#4fe3ff','#c9f8ff','#f4ffff'],c=hwRampC(P),gl=c[3];
-  rbEach(RB,s.x-5,s.y-2.5,s.x+3+s.n*3,s.y+3,(gx,gy,wx,wy)=>{const d=Math.hypot((wx-s.x-s.n)/(3+s.n*1.5),(wy-s.y-.3)/2.2);if(d<1)rbAdd(RB,gx,gy,gl,(1-d)*(1-d)*.32)});
+  hwRbEach(RB,s.x-5,s.y-2.5,s.x+3+s.n*3,s.y+3,(gx,gy,wx,wy)=>{const d=Math.hypot((wx-s.x-s.n)/(3+s.n*1.5),(wy-s.y-.3)/2.2);if(d<1)hwRbAdd(RB,gx,gy,gl,(1-d)*(1-d)*.32)});
   for(let n=0;n<s.n;n++){const bx=s.x+n*3,h=s.h-n,w=1+(n===0?.25:0),tilt=(n-.5)*.25;
-   rbEach(RB,bx-w-1.5,s.y-h-1.5,bx+w+1.5,s.y+1,(gx,gy,wx,wy)=>{const t=(s.y-wy)/h;if(t<-.05||t>1.15)return;const cx=bx+tilt*t*h*.3,hw=w*(t>.8?(1.15-t)/.35:1),dx=wx-cx;
-    if(Math.abs(dx)>hw+.34/q*q*.34){if(Math.abs(dx)<=hw+.5&&t>=0)rbSet(RB,gx,gy,c[0]);return}const cap=t>.78;rbSet(RB,gx,gy,cap?(dx<0?c[5]:c[4]):dx<-hw*.25?c[4]:dx<hw*.3?c[3]:c[2])});
-   rbEach(RB,bx-w,s.y-.2,bx+w+1.6,s.y+.8,(gx,gy)=>rbMul(RB,gx,gy,.72));
-   if(q>=3){const gx=Math.floor((bx-w*.55)*q),gy=Math.floor((s.y-h*.62)*q);rbSet(RB,gx,gy,[255,255,255]);rbSet(RB,gx,gy+1,c[5])}}}};
+   hwRbEach(RB,bx-w-1.5,s.y-h-1.5,bx+w+1.5,s.y+1,(gx,gy,wx,wy)=>{const t=(s.y-wy)/h;if(t<-.05||t>1.15)return;const cx=bx+tilt*t*h*.3,hw=w*(t>.8?(1.15-t)/.35:1),dx=wx-cx;
+    if(Math.abs(dx)>hw+.34/q*q*.34){if(Math.abs(dx)<=hw+.5&&t>=0)hwRbSet(RB,gx,gy,c[0]);return}const cap=t>.78;hwRbSet(RB,gx,gy,cap?(dx<0?c[5]:c[4]):dx<-hw*.25?c[4]:dx<hw*.3?c[3]:c[2])});
+   hwRbEach(RB,bx-w,s.y-.2,bx+w+1.6,s.y+.8,(gx,gy)=>hwRbMul(RB,gx,gy,.72));
+   if(q>=3){const gx=Math.floor((bx-w*.55)*q),gy=Math.floor((s.y-h*.62)*q);hwRbSet(RB,gx,gy,[255,255,255]);hwRbSet(RB,gx,gy+1,c[5])}}}};
 
 // ---- creep palettes: 12-tone ramps from the 7 creep colours (hive, Empress structure creep, Empress ground creep) ----
 function hwCreepPal(){HW.CP=hwRamp(CRC.slice(0,6),12,.45,.05);HW.CH=CRC[6];
