@@ -7,7 +7,7 @@
 
 There are no waves. The other side is a computer opponent that plays by your rules: the same buttons, costs, limits, turns and fog of war.
 
-It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, as a Home Screen web app, and in any desktop or mobile browser. It plays with touch, mouse and keyboard, or a game controller, in portrait or landscape.
+It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, as a Home Screen web app, as a Windows PC app, and in any desktop or mobile browser. It plays with touch, mouse and keyboard, or a game controller, in portrait or landscape.
 
 ## What is new in v4.1: ZERO HOUR
 
@@ -49,6 +49,7 @@ The full list is in the game: **UPDATE LOG** on the title screen, in OPTIONS, in
 | `src/` | Game source. `build.py` joins these files in name order. |
 | `build.py` | Builds `xenobrood.html`, `XENOBROOD.js` and `docs/` from `src/`. |
 | `test/` | Headless Playwright checks (see **Test** below). |
+| `desktop/` | The Windows PC app: an Electron window around `xenobrood.html`, and its installer build (see **Windows PC app** below). |
 
 ## Install
 
@@ -73,6 +74,27 @@ The full list is in the game: **UPDATE LOG** on the title screen, in OPTIONS, in
 3. From then on it runs offline.
 
 Its saves are separate from Scriptable's. To move a universe, use LOAD GAME > EXP for a backup code in one, then IMPORT in the other.
+
+### Windows PC app
+
+`desktop/` wraps the game in its own window with the Empress icon. It opens maximized with no menu bar, and **F11** or **Alt+Enter** switches fullscreen on and off (the choice is remembered). Sound starts without a click. Web links open in your normal browser.
+
+Saves are files in `%APPDATA%\XENOBROOD\saves`, one per slot (`xb1.json`, `xb2.json`, `xb3.json`, the autosave `xbA.json` and the options `xbO.json`). Closing the window during a battle autosaves it. Uninstalling keeps the saves.
+
+To install: run `XENOBROOD-Setup-4.1.0.exe`. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
+
+To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is current):
+
+```sh
+cd desktop
+npm install
+npm start            # play from source
+npm test             # 22 checks: boot, sound, fullscreen keys, links, saves, autosave on close, restart
+npm run dist         # dist/XENOBROOD-Setup-4.1.0.exe
+npm run test:dist    # the same checks against dist/win-unpacked/XENOBROOD.exe
+```
+
+Keep the folder path short: NSIS cannot read files past Windows' 260-character path limit.
 
 ### Desktop or any browser
 

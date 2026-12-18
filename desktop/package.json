@@ -1,0 +1,53 @@
+{
+  "name": "xenobrood",
+  "productName": "XENOBROOD",
+  "version": "4.1.0",
+  "description": "XENOBROOD: a retro pixel-art strategy game. Human or monster?",
+  "author": "monstertrident",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "test": "node test.js",
+    "test:dist": "node test.js --packaged"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.monstertrident.xenobrood",
+    "productName": "XENOBROOD",
+    "copyright": "monstertrident",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      { "from": "..", "to": "game", "filter": ["xenobrood.html"] },
+      { "from": "../icons", "to": "game", "filter": ["xenobrood.ico"] }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "../icons/xenobrood.ico",
+      "artifactName": "XENOBROOD-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "XENOBROOD",
+      "uninstallDisplayName": "XENOBROOD",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "../icons/xenobrood.ico",
+      "uninstallerIcon": "../icons/xenobrood.ico"
+    }
+  }
+}
