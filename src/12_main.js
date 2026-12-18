@@ -171,5 +171,7 @@ function boot(){loadOpts();kbLoad();buildSprites();artBuild();typeof ugArt==='fu
  document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;sizeCheck();try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});
  window.addEventListener('pagehide',bgPause);
  setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>60000)autosave()},15000);
- setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1}
+ setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1;
+ // the PC app lets audio start without a click (desktop/main.js), so the title music plays at once
+ if(PCAPP)auUnlock()}
 boot();
