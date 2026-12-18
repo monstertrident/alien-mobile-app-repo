@@ -6,12 +6,14 @@ const { _electron: electron } = require('playwright-core');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const WebSocket = require('ws');
 
 const PACKAGED = process.argv.includes('--packaged');
 const EXE = process.env.XB_EXE || path.join(__dirname, 'dist', 'win-unpacked', 'XENOBROOD.exe');
 const SHOTS = path.join(__dirname, 'test-shots');
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'xenobrood-test-'));
 const SAVES = path.join(DATA, 'saves');
+const NET_PORT = 20000 + Math.floor(Math.random() * 20000);
 fs.mkdirSync(SHOTS, { recursive: true });
 
 let fails = 0;
@@ -24,7 +26,7 @@ const readSave = k => { try { return fs.readFileSync(path.join(SAVES, k + '.json
 async function until(fn, ms) { const t = Date.now() + (ms || 5000); while (Date.now() < t) { if (await fn()) return true; await sleep(100); } return !!(await fn()); }
 
 async function launch() {
-  const opts = { env: Object.assign({}, process.env, { XB_USER_DATA: DATA, XB_NO_UPDATE: '1' }), timeout: 60000 };
+  const opts = { env: Object.assign({}, process.env, { XB_USER_DATA: DATA, XB_NO_UPDATE: '1', XB_NET_BIND: '127.0.0.1', XB_NET_PORT: String(NET_PORT), XB_NET_UDP: String(NET_PORT) }), timeout: 60000 };
   if (PACKAGED) opts.executablePath = EXE; else opts.args = [__dirname];
   const app = await electron.launch(opts);
   const page = await app.firstWindow();
@@ -93,6 +95,30 @@ async function launch() {
   const saved = await r.game('function(){return XBT.save("xb2")}');
   check('battle saves to slot 2', await until(() => (readSave('xb2') || '').length > 100, 4000), { saved, bytes: (readSave('xb2') || '').length });
   check('save screen label', (await r.game("function(){return savedToDevice()}")) === true);
+
+  // multiplayer pipe: the game page hosts on the network, and a player (here a plain WebSocket) connects
+  const sleeps = () => r.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getBackgroundThrottling());
+  const pipe = await r.page.evaluate(async () => {
+    window.__ev = [];
+    if (!window.__XB_NET) return null;
+    window.__XB_NET.on((type, data) => window.__ev.push([type, data]));
+    return { version: window.__XB_NET.version, host: await window.__XB_NET.hostLan({ name: 'ASH', side: 0, size: 1 }) };
+  });
+  check('the game can host on the network', !!pipe && /^[0-9a-f]{16}$/.test(pipe.version) && pipe.host.ok && pipe.host.addrs[0] === '127.0.0.1:' + NET_PORT, pipe);
+  check('a connected game keeps running while minimized', (await sleeps()) === false);
+  const guest = new WebSocket('ws://127.0.0.1:' + NET_PORT), heard = [];
+  guest.on('error', () => {});
+  guest.on('message', m => heard.push(m.toString()));
+  await until(() => heard.length > 0);
+  guest.send('hello');
+  await until(async () => (await r.page.evaluate(() => window.__ev.length)) >= 2);
+  await r.page.evaluate(() => window.__XB_NET && window.__XB_NET.send('hi yourself'));
+  await until(() => heard.length > 1);
+  guest.close();
+  await until(async () => (await r.page.evaluate(() => window.__ev.length)) >= 3);
+  const ev = await r.page.evaluate(() => window.__ev);
+  check('messages go both ways, and the game hears the player leave', JSON.stringify([ev, heard]) === '[[["peer",null],["msg","hello"],["closed",{"why":"left"}]],["!{\\"k\\":\\"peer\\"}","hi yourself"]]', [ev, heard]);
+  check('a game on its own pauses while minimized, as before', (await sleeps()) === true);
   check('no errors in the first run', r.errs.length === 0, r.errs);
 
   // closing during a battle autosaves it

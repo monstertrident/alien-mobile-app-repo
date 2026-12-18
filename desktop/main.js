@@ -7,6 +7,8 @@
 const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const { createNet } = require('./net.js');
 
 // Tests point the app at a throwaway folder so they never touch real saves.
 if (process.env.XB_USER_DATA) app.setPath('userData', process.env.XB_USER_DATA);
@@ -60,6 +62,39 @@ function writeSave(k, v) {
 }
 
 ipcMain.on('xb:read-saves', e => { e.returnValue = readSaves(); });
+
+// ---------- multiplayer (net.js does the work; the game reaches it through preload.js) ----------
+const env = process.env;
+const net = createNet({
+  relayUrl: env.XB_RELAY_URL, // these four are for tests
+  port: +env.XB_NET_PORT || undefined,
+  udpPort: +env.XB_NET_UDP || undefined,
+  bind: env.XB_NET_BIND || undefined,
+  emit: (type, data) => {
+    if (win && !win.isDestroyed()) win.webContents.send('xb:net-event', type, data);
+    keepAwake();
+  },
+});
+// A connected game must keep running while its window is minimized, or the other player would wait for it. Alone, the
+// game pauses as it always did.
+function keepAwake() {
+  if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(!net.active());
+}
+const ours = e => !!win && !win.isDestroyed() && e.sender === win.webContents;
+const NET_OPS = ['status', 'hostCode', 'hostLan', 'joinCode', 'joinAddr', 'findLan', 'close'];
+ipcMain.handle('xb:net', async (e, op, arg) => {
+  if (!ours(e) || !NET_OPS.includes(op)) return null;
+  const r = net[op](arg);
+  keepAwake();
+  try { return await r; } finally { keepAwake(); }
+});
+ipcMain.on('xb:net-send', (e, text) => { if (ours(e) && typeof text === 'string') net.send(text); });
+
+// Both players must run the same rules: the same game file, in the same JavaScript engine (some maths functions may
+// round differently between engine versions).
+ipcMain.on('xb:game-version', e => {
+  e.returnValue = crypto.createHash('sha256').update(fs.readFileSync(GAME_HTML)).update(process.versions.v8).digest('hex').slice(0, 16);
+});
 
 // ---------- window settings (fullscreen is remembered between runs) ----------
 function readSettings() {
@@ -161,11 +196,17 @@ function createWindow() {
     const timeout = setTimeout(done, 3000);
     js("(function(){try{window.dispatchEvent(new Event('pagehide'))}catch(e){}return 1})()")
       .then(() => pump())
-      .finally(() => { clearTimeout(timeout); done(); });
+      .finally(() => {
+        clearTimeout(timeout);
+        const online = net.active();
+        net.close();
+        setTimeout(done, online ? 200 : 0); // time for the goodbye to reach the other player
+      });
   });
-  win.on('closed', () => { win = null; if (pumpTimer) clearInterval(pumpTimer); });
+  win.on('closed', () => { win = null; net.findLan(false); net.close(); if (pumpTimer) clearInterval(pumpTimer); });
 
   win.webContents.on('render-process-gone', (e, d) => console.error('game process ended: ' + d.reason));
+  win.webContents.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) { net.findLan(false); net.close(); keepAwake(); } }); // a reload leaves the match
   win.loadFile(GAME_HTML);
   pumpTimer = setInterval(pump, 700);
 }
