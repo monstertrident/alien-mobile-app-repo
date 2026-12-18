@@ -19,7 +19,7 @@
 //   go head start   pr {f} its progress   st {e,i,n,t,s} the battle in pieces   rd {e} loaded   run {e,d} begin, order delay
 //   t {e,n,o,c} a turn's orders   c {s} chat         sur surrender     ov {w} over, winner       bye
 const XNET=(function(){try{return window.__XB_NET||null}catch(e){return null}})();
-const MPTL=6,MPMAX=100,MPSUMT=10,MPSYNCS=3,MPLOST=20,MPCUT=60000,MPBIG=256*1024,MPCHAT=80,MPSIZES=['small','medium','big'];
+const MPTL=6,MPMAX=100,MPSUMT=10,MPSYNCS=3,MPLOST=20,MPCUT=60000,MPBIG=256*1024,MPCHAT=80,MPENTS=5000,MPSIZES=['small','medium','big'];
 
 function mpClear(){Object.assign(MP,{on:0,sim:0,mute:0,out:[],gen:(MP.gen|0)+1,st:'',host:0,via:'',side:0,size:'medium',code:'',addrs:[],peer:null,paired:0,
  quiet:0,wait:0,pgT:0,rtt:[],d:2,pr:0,prT:0,ep:0,n:0,s:0,sent:-1,mine:new Map(),theirs:new Map(),sums:new Map(),part:null,hold:0,need:0,bad:0,syncs:0,ov:null,how:'',log:[],inq:[],inT:0,outq:[],outT:0,muteChat:0})}
@@ -94,11 +94,15 @@ function mpScan(dt){if(!MP.host||MP.hold)return;const P=G.pre;
 // the host hands over its battle. Both load the same text, the host too
 function mpHand(){const s=JSON.stringify(mpState()),n=Math.ceil(s.length/MPCUT),t=MP.n;MP.ep++;
  for(let i=0;i<n;i++)mpSend({k:'st',e:MP.ep,i:i,n:n,t:t,s:s.substr(i*MPCUT,MPCUT)});mpTake(JSON.parse(s),t)}
-function mpPiece(m){if(MP.host||(MP.st!=='scan'&&MP.st!=='play')||typeof m.s!=='string'||!mpInt(m.n,1,500)||!mpInt(m.t,0,1e9))return;
+// can this PC load that battle? The other PC may send anything, and a giant map alone would freeze this one
+function mpStateOK(o){const num=v=>typeof v==='number'&&isFinite(v),s=o&&o.state,g=s&&s.g,z=MAPSZ[MP.size];
+ return!!g&&typeof g==='object'&&s.v===SAVEV&&g.ww===z[0]&&g.wh===z[1]&&num(o.rs)&&Array.isArray(o.fog)&&o.fog.length===2&&o.fog.every(x=>typeof x==='string')&&
+  Array.isArray(s.e)&&s.e.length<=MPENTS&&s.e.every(e=>!!e&&num(e.x)&&num(e.y)&&num(e.h)&&num(e.m))}
+function mpPiece(m){if(MP.host||(MP.st!=='scan'&&MP.st!=='play')||typeof m.s!=='string'||m.s.length>MPCUT||!mpInt(m.n,1,200)||!mpInt(m.t,0,1e9))return;
  if(m.i===0&&m.e===MP.ep+1){MP.ep=m.e;MP.part=[];MP.hold=1}
  if(!MP.part||m.e!==MP.ep||m.i!==MP.part.length)return;MP.part.push(m.s);if(MP.part.length<m.n)return;
  const s=MP.part.join('');MP.part=null;
- try{mpTake(JSON.parse(s),m.t)}catch(e){console.warn('battle not readable: '+e.message);mpSend({k:'bye',why:'sync'});mpGone('sync');return}
+ try{const o=JSON.parse(s);if(!mpStateOK(o))throw new Error('not a battle for this match');mpTake(o,m.t)}catch(e){console.warn('battle not readable: '+e.message);mpSend({k:'bye',why:'sync'});mpGone('sync');return}
  if(m.e>1)MP.syncs++;mpSend({k:'rd',e:MP.ep})}
 // load the battle and start counting turns from 0. Orders given but not yet run when it was packed (turn t) are sent again
 function mpTake(o,t){const first=MP.ep<2,again=[];for(const[n,l]of[...MP.mine].sort((a,b)=>a[0]-b[0]))if(n>=t)again.push(...l);
@@ -112,9 +116,9 @@ function mpIntro(){fxReset();UI.toasts.length=0;const lz=G.h.lz,q=G.queen||G.hea
  else{if(q)centerOn(q.x,q.y-8);banner('VERTX FOUND THE HIVE','THE MOTHERSHIP IS IN ORBIT - TROOPS INBOUND',UIC.dn);if(lz)ping(lz.x,lz.y);sfx('alarm')}}
 
 // ---------------- turns ----------------
-// every frame while there is a match: pings, the silence count, and the host's head start
+// every frame while there is a match: pings (few in the battle: the relay lets 22 messages a second through, and the turns are 20), the silence count, and the host's head start
 function mpTick(dt){
- if(MP.paired){MP.pgT-=dt;if(MP.pgT<=0){MP.pgT=1;mpSend({k:'pg',t:Math.round(performance.now())})}
+ if(MP.paired){MP.pgT-=dt;if(MP.pgT<=0){MP.pgT=MP.st==='play'?3:1;mpSend({k:'pg',t:Math.round(performance.now())})}
   MP.quiet+=dt;if(MP.quiet>MPLOST)mpGone('lost')}
  mpChatTick(dt);
  if(MP.st==='scan')mpScan(dt)}

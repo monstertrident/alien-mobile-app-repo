@@ -29,7 +29,10 @@ be cut off.
 
 Cloudflare's free plan allows so much use a day, and then refuses everything until midnight UTC. It never charges.
 The relay stops starting matches a little before that, so a running match is never cut off, and the game tells players
-when codes are back. About 12 matches can run at the same moment.
+when codes are back. About 10 matches can run at the same moment, and about 45 half-hour matches fit in a day.
+
+A room passes on at most 22 messages a second (a match sends about 21) plus 1,500 for handing over the battle. A
+changed copy of the game that sends more only closes its own room. `LIMITS` in `src/core.js` holds these numbers.
 
 To allow more: move the account to Cloudflare's paid plan, raise `REQUESTS_PER_DAY` and `GB_SECONDS_PER_DAY` in
 `wrangler.toml`, and deploy again.

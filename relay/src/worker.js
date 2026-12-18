@@ -1,15 +1,20 @@
 // The relay on Cloudflare: one Durable Object per room, and one meter that counts the day's use for all of them.
 // The rules are in core.js. Nothing is logged and nothing a player sends is stored.
 import { DurableObject } from 'cloudflare:workers';
-import { Meter, Room, cleanCode, makeCode } from './core.js';
+import { LIMITS, Meter, Room, cleanCode, makeCode } from './core.js';
 
 const limitsOf = env => ({
+  ...LIMITS,
   requests: +env.REQUESTS_PER_DAY,
   gbs: +env.GB_SECONDS_PER_DAY,
   share: +env.SHARE,
   roomMs: env.ROOM_MINUTES * 60e3,
   waitMs: env.WAIT_MINUTES * 60e3,
 });
+const STATUS_MS = 60e3; // how long an answer to /status is good for. Hosting and joining always ask the meter itself
+const KEEP = 200; // a room writes down its message count this often
+let status = null; // { at, s }: the last answer to /status
+
 const meterOf = env => env.METER.get(env.METER.idFromName('meter'));
 const roomOf = (env, code) => env.ROOMS.get(env.ROOMS.idFromName(code));
 
@@ -25,7 +30,10 @@ function refuse(bye) {
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
-    if (path === '/status') return Response.json(await meterOf(env).status());
+    if (path === '/status') {
+      if (!status || Date.now() - status.at > STATUS_MS) status = { at: Date.now(), s: await meterOf(env).status() };
+      return Response.json(status.s);
+    }
     const join = path.startsWith('/join/');
     if (path !== '/host' && !join) return new Response(null, { status: 404 });
     if (req.headers.get('upgrade') !== 'websocket') return new Response(null, { status: 426 });
@@ -62,23 +70,27 @@ export class MeterObject extends DurableObject {
 
   reserve(id) { return this.save(this.meter.reserve(id, Date.now())); }
 
+  release(id) { return this.save(this.meter.release(id)); }
+
   settle(id, used) { return this.save(this.meter.settle(id, used, Date.now())); }
 }
 
 // Cloudflare may put a quiet room to sleep and rebuild it when a message comes. The sockets survive that (with their
-// host or guest tag); the code and the start time are in storage.
+// host or guest tag); the code, the start time and the message count are in storage.
 export class RoomObject extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       this.saved = await ctx.storage.get('room') || null; // { code, startedAt }
+      const n = await ctx.storage.get('messages') || 0;
       const live = tag => ctx.getWebSockets(tag).find(ws => ws.readyState === 1) || null;
       this.room = new Room({
         limits: limitsOf(env),
         now: Date.now,
-        saved: this.saved && { host: live('host'), guest: live('guest'), startedAt: this.saved.startedAt },
+        // up to KEEP messages came after the last count
+        saved: this.saved && { host: live('host'), guest: live('guest'), startedAt: this.saved.startedAt, messages: n || this.saved.startedAt ? n + KEEP : 0 },
       });
-      this.woke = !!(this.saved && this.saved.startedAt); // a match was running: its message count is lost
+      this.kept = this.room.messages;
     });
   }
 
@@ -99,7 +111,8 @@ export class RoomObject extends DurableObject {
     if (!this.room.h) return refuse({ why: 'none' });
     if (this.room.g || this.room.joining) return refuse({ why: 'full' });
     this.ctx.acceptWebSocket(server, ['guest']);
-    await this.room.guest(server, () => meterOf(this.env).reserve(code));
+    const meter = meterOf(this.env);
+    await this.room.guest(server, { reserve: () => meter.reserve(code), release: () => meter.release(code) });
     if (this.room.g === server) {
       this.saved = { code, startedAt: this.room.startedAt };
       await this.ctx.storage.put('room', this.saved);
@@ -108,15 +121,22 @@ export class RoomObject extends DurableObject {
     return answer;
   }
 
-  webSocketMessage(ws, data) { this.room.message(ws, data); }
+  async webSocketMessage(ws, data) {
+    this.room.message(ws, data);
+    if (!this.room.h) return this.over(); // a flood
+    if (this.room.messages >= this.kept + KEEP) {
+      this.kept = this.room.messages;
+      this.ctx.storage.put('messages', this.kept, { allowUnconfirmed: true }); // the players' messages do not wait for it
+    }
+  }
 
-  async webSocketClose(ws) {
-    this.room.closed(ws);
+  async webSocketClose(ws, code, reason, clean) {
+    this.room.closed(ws, clean && code !== 1006);
     try { ws.close(); } catch (e) { /* closed both ways already */ }
     if (!this.room.h) await this.over();
   }
 
-  webSocketError(ws) { return this.webSocketClose(ws); }
+  webSocketError(ws) { return this.webSocketClose(ws, 1006, '', false); }
 
   async alarm() {
     this.room.expire();
@@ -129,10 +149,9 @@ export class RoomObject extends DurableObject {
     if (!s) return;
     this.saved = null;
     this.room = new Room({ limits: limitsOf(this.env), now: Date.now });
+    this.kept = 0;
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
-    // without a true message count the full reservation stays until the daily reset: the safe side
-    if (used && !this.woke) await meterOf(this.env).settle(s.code, used);
-    this.woke = false;
+    if (used) await meterOf(this.env).settle(s.code, used);
   }
 }

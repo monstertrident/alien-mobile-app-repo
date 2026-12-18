@@ -22,13 +22,13 @@ test('every started match fits under 90% of the day', () => {
   const m = new Meter(LIMITS);
   let n = 0;
   while (m.reserve('r' + n, EVENING).open) n++;
-  assert.equal(n, 12);
+  assert.equal(n, 11);
   assert.deepEqual(m.status(EVENING), { open: false, why: 'busy', reset: MIDNIGHT });
 });
 
 test('a finished match gives back what it did not use', () => {
   const m = new Meter(LIMITS);
-  for (let i = 0; i < 12; i++) m.reserve('r' + i, EVENING);
+  for (let i = 0; i < 11; i++) m.reserve('r' + i, EVENING);
   m.settle('r0', { requests: 1800, gbs: 230 }, EVENING);
   assert.deepEqual(m.status(EVENING), { open: true, why: '', reset: MIDNIGHT });
 });
@@ -48,11 +48,29 @@ test('run time closes the day as well as requests do', () => {
   assert.equal(m.status(EVENING).why, 'day');
 });
 
-test('a room that vanishes keeps its reservation until the reset', () => {
+test('a room that vanishes without a word holds its place for one match, not all day, and counts as a full match', () => {
+  const m = new Meter(LIMITS), used = () => m.status(EVENING) && m.used.requests;
+  m.reserve('gone', EVENING);
+  assert.equal(m.status(EVENING + LIMITS.roomMs).open && m.held.size, 1);
+  assert.equal(m.status(EVENING + LIMITS.roomMs + 5 * 60e3).open && m.held.size, 0);
+  assert.equal(used(), m.one.requests);
+  assert.equal(m.used.gbs, 900);
+});
+
+test('matches that run across midnight still count until they end', () => {
   const m = new Meter(LIMITS);
-  for (let i = 0; i < 12; i++) m.reserve('r' + i, EVENING);
-  assert.equal(m.status(EVENING + 3 * 3600e3).why, 'busy');
-  assert.equal(m.status(MIDNIGHT).open, true);
+  for (let i = 0; i < 11; i++) m.reserve('r' + i, MIDNIGHT - 60e3);
+  assert.equal(m.status(MIDNIGHT + 1000).why, 'busy');
+  const back = new Meter(LIMITS, JSON.parse(JSON.stringify(m)));
+  assert.equal(back.status(MIDNIGHT + 1000).why, 'busy');
+  m.settle('r0', { requests: 100, gbs: 10 }, MIDNIGHT + 2000);
+  assert.equal(m.status(MIDNIGHT + 3000).open, true);
+});
+
+test('a place given back costs nothing', () => {
+  const m = new Meter(LIMITS);
+  for (let i = 0; i < 100; i++) { assert.equal(m.reserve('r' + i, EVENING).open, true); m.release('r' + i, EVENING); }
+  assert.deepEqual([m.held.size, m.used], [0, { requests: 0, gbs: 0 }]);
 });
 
 test('a match from before midnight settles without harm', () => {
@@ -62,18 +80,14 @@ test('a match from before midnight settles without harm', () => {
   m.settle('never-reserved', { requests: 5, gbs: 1 }, MIDNIGHT + 1000);
   let n = 0;
   while (m.reserve('n' + n, MIDNIGHT + 2000).open) n++;
-  assert.ok(n === 11 || n === 12, 'matches that fit: ' + n);
+  assert.equal(n, 10, 'matches that fit');
 });
 
-test('the meter counts its own run time: up to 10 seconds after each call, never twice', () => {
-  const m = new Meter(LIMITS);
-  for (let i = 0; i < 100; i++) m.count(1, EVENING + i * 1000); // 99 s awake, then 10 more
-  assert.equal(m.used.gbs, 109 * 0.125);
-  m.count(1, EVENING + 3600e3);
-  assert.equal(m.used.gbs, 119 * 0.125);
-  const back = new Meter(LIMITS, JSON.parse(JSON.stringify(m)));
-  back.count(1, EVENING + 3601e3);
-  assert.equal(back.used.gbs, 120 * 0.125);
+test('asking the meter once a minute all day takes 2% of the day, not the day', () => {
+  const m = new Meter(LIMITS), start = Date.UTC(2026, 11, 18);
+  for (let i = 0; i < 1440; i++) m.count(1, start + i * 60e3);
+  assert.equal(m.used.requests, 1440);
+  assert.ok(m.used.gbs > 0 && m.used.gbs < 0.02 * LIMITS.gbs, 'run time ' + m.used.gbs);
 });
 
 test('a saved meter loads the same', () => {
@@ -103,7 +117,9 @@ function sock() {
   return s;
 }
 const ctl = s => s.got.filter(m => m[0] === '!').map(m => JSON.parse(m.slice(1)));
-const OPEN = async () => ({ open: true, why: '', reset: MIDNIGHT });
+const OPEN = { reserve: async () => ({ open: true, why: '', reset: MIDNIGHT }), release: async () => {} };
+/** The meter's answer takes a moment, and something happens meanwhile. back: how often the place was given back. */
+const slowly = meanwhile => { const m = { back: 0, reserve: async () => { meanwhile(); return OPEN.reserve(); }, release: async () => { m.back++; } }; return m; };
 async function pair(now = () => EVENING) {
   const r = new Room({ limits: LIMITS, now }), h = sock(), g = sock();
   assert.equal(r.host(h), true);
@@ -150,7 +166,7 @@ for (const why of ['day', 'busy']) {
   test('codes closed between hosting and joining: both hear "' + why + '"', async () => {
     const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock();
     r.host(h);
-    await r.guest(g, async () => ({ open: false, why, reset: MIDNIGHT }));
+    await r.guest(g, { reserve: async () => ({ open: false, why, reset: MIDNIGHT }), release: async () => assert.fail('nothing was taken') });
     const bye = [{ k: 'bye', why, reset: MIDNIGHT }];
     assert.deepEqual([ctl(h), ctl(g), h.open, g.open], [bye, bye, false, false]);
   });
@@ -159,43 +175,40 @@ for (const why of ['day', 'busy']) {
 test('the host leaves while the guest is being let in', async () => {
   const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock();
   r.host(h);
-  const join = r.guest(g, async () => { h.open = false; r.closed(h); return OPEN(); });
-  await join;
+  const m = slowly(() => { h.open = false; r.closed(h, true); });
+  await r.guest(g, m);
   assert.deepEqual([ctl(g), g.open], [[{ k: 'bye', why: 'left' }], false]);
+  assert.deepEqual([m.back, r.usage()], [1, null], 'the place in the day is given back');
 });
 
 test('a guest who leaves while being let in does not take the place', async () => {
   const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock(), next = sock();
   r.host(h);
-  await r.guest(g, async () => { g.open = false; r.closed(g); return OPEN(); });
+  const m = slowly(() => { g.open = false; r.closed(g, true); });
+  await r.guest(g, m);
   assert.deepEqual([ctl(h), h.open], [[], true]);
+  assert.deepEqual([m.back, r.usage()], [1, null], 'the place in the day is given back');
   await r.guest(next, OPEN);
   assert.deepEqual([ctl(h), ctl(next)], [[{ k: 'peer' }], [{ k: 'peer' }]]);
   r.message(next, 'hi');
   assert.equal(h.got.at(-1), 'hi');
 });
 
-test('a match that was counted but never began is still given back', async () => {
-  const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock();
-  r.host(h);
-  await r.guest(g, async () => { g.open = false; r.closed(g); return OPEN(); });
-  r.closed(h);
-  assert.ok(r.usage(), 'nothing to settle, so the place would stay taken until midnight');
-});
-
-test('when one side goes, the other hears it', async () => {
+test('when one side goes, the other hears whether it left or its line was cut', async () => {
   for (const who of ['h', 'g']) {
-    const p = await pair(), gone = p[who], stays = p[who === 'h' ? 'g' : 'h'];
-    gone.open = false;
-    p.r.closed(gone);
-    assert.deepEqual([ctl(stays).at(-1), stays.open], [{ k: 'bye', why: 'left' }, false]);
+    for (const [clean, why] of [[true, 'left'], [false, 'lost']]) {
+      const p = await pair(), gone = p[who], stays = p[who === 'h' ? 'g' : 'h'];
+      gone.open = false;
+      p.r.closed(gone, clean);
+      assert.deepEqual([ctl(stays).at(-1), stays.open], [{ k: 'bye', why }, false]);
+    }
   }
 });
 
 test('a refused third player leaving does not end the match', async () => {
   const { r, h, g } = await pair(), x = sock();
   await r.guest(x, OPEN);
-  r.closed(x);
+  r.closed(x, true);
   assert.deepEqual([h.open, g.open], [true, true]);
 });
 
@@ -230,6 +243,29 @@ test('usage counts messages at 20 to 1 and time at 128 MB', async () => {
   const u = r.usage();
   assert.ok(u.requests >= 20 && u.requests <= 30, 'requests ' + u.requests);
   assert.equal(u.gbs, 225);
+});
+
+// what a match sends: 10 turns a second from each side, a ping and its answer from each every 3 seconds, some chat
+test('a full match at its normal pace is never cut off, and stays inside what was reserved for it', async () => {
+  let t = EVENING;
+  const { r, h, g } = await pair(() => t), s = LIMITS.roomMs / 1000;
+  for (let i = 0; i < s; i++, t += 1000) for (let k = 0; k < (i % 3 ? 20 : 24) + (i % 4 ? 0 : 1); k++) r.message(k % 2 ? h : g, 'm');
+  assert.deepEqual([h.open, g.open], [true, true]);
+  const u = r.usage(), one = new Meter(LIMITS).one;
+  assert.ok(u.requests <= one.requests && u.gbs <= one.gbs, JSON.stringify([u, one]));
+});
+
+test('a flood closes the room before it uses more than was reserved', async () => {
+  for (const paired of [true, false]) {
+    const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock();
+    r.host(h);
+    if (paired) await r.guest(g, OPEN);
+    let n = 0;
+    while (h.open && n < 1e5) { r.message(h, 'm'); n++; }
+    assert.ok(n > 1000 && n < 2000, 'messages let through: ' + n);
+    assert.deepEqual([ctl(h).at(-1), r.h, r.g], [{ k: 'bye', why: 'flood' }, null, null]);
+    assert.equal(g.open, !paired);
+  }
 });
 
 test('a room that never paired has nothing to settle', () => {

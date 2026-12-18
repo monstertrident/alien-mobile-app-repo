@@ -282,14 +282,17 @@ Past a free daily limit, Cloudflare stops the relay outright, matches in progres
 
 - One more Durable Object, the **meter**, holds today's count (by UTC date) of the relay's Durable Object requests
   and run time, across all rooms. The count is the relay's own estimate, from Cloudflare's billing rules: incoming
-  WebSocket messages / 20, plus connections, plus the meter's own calls; run time is the seconds a room is awake x
-  128 MB. Cloudflare's dashboard stays the true number.
+  WebSocket messages / 20, plus connections, plus the meter's own calls; run time is the seconds a match runs x
+  128 MB (an idle object costs nothing). Cloudflare's dashboard stays the true number.
 - **A started match always gets to finish.** When the guest joins, before the match starts, the room asks the meter
-  to **reserve** what a room costs at its 2-hour maximum (about 7,200 requests and 900 GB-s). The meter agrees only
+  to **reserve** what a room costs at its 2-hour maximum (about 8,000 requests and 900 GB-s). The meter agrees only
   if used + reserved + this reservation stays under **90%** of both daily limits **(call)**. When the room ends it
   reports what it really used, and the rest of its reservation is released. A room that vanishes without reporting
-  keeps its reservation until the reset (the safe side). The guard never stops a running match.
-- On the free plan this allows about 12 matches at the same time and, at about 30 minutes each, about 50 a day.
+  counts as a full 2-hour match (the safe side). The guard never stops a running match.
+- A room passes on at most 22 messages a second, plus 1,500 for handing over the battle; a match sends about 21. A
+  room that gets more closes, so no one player can use up the day.
+- The relay asks the meter for the screen's answer at most once a minute, so open MULTIPLAYER screens cost little.
+- On the free plan this allows about 10 matches at the same time and, at about 30 minutes each, about 45 a day.
 - The MULTIPLAYER screen asks the relay for its state when it opens and before each code host or join. Two closed
   states, both with the code buttons greyed out and the network buttons still working:
   - **Closed for today** (today's real use, not counting reservations, is past 90%):

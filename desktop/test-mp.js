@@ -48,7 +48,7 @@ async function player(name, i, relayUrl) {
   await win('unmaximize'); await win('setBounds', { x: 40 + i * 700, y: 60, width: 900, height: 640 });
   for (let t = 0; t < 200 && !await find(page, 'mp'); t++) { await page.game(() => { OPT.seenV = UL_VERSION; if (SCR === 'ulog') ulClose(); }); await sleep(50); } // no update log in the way
   // what this player sends: how many orders, and the checksum of every tenth turn
-  await page.game(() => { const f = mpSend, w = window.__sent = { orders: 0, sums: {} }; mpSend = m => { if (m.k === 't') { w.orders += m.o.length; if (m.c) w.sums[m.e + ':' + m.c[0]] = m.c[1]; } return f(m); }; });
+  await page.game(() => { const f = mpSend, w = window.__sent = { all: 0, orders: 0, sums: {} }; mpSend = m => { w.all++; if (m.k === 't') { w.orders += m.o.length; if (m.c) w.sums[m.e + ':' + m.c[0]] = m.c[1]; } return f(m); }; });
   return {
     name, page, app, win,
     saved: () => { try { return fs.readdirSync(saves).sort(); } catch (e) { return []; } },
@@ -119,8 +119,8 @@ async function wholeBattle(H, J, { seed, stop, giveUp }) {
 
 const SCENES = {
   async code() {
-    const { startLocalRelay } = await import(pathToFileURL(path.join(__dirname, '..', 'relay', 'local.js')).href);
-    const relay = await startLocalRelay();
+    const load = f => import(pathToFileURL(path.join(__dirname, '..', 'relay', f)).href), { startLocalRelay } = await load('local.js'), { LIMITS } = await load('src/core.js');
+    const relay = await startLocalRelay({ limits: { ...LIMITS, requests: 1e9, perSecond: 1e4 } }); // the bots play far faster than the clock ('window' checks the real pace)
     const [H, J] = await Promise.all([player('Ash', 0, relay.url), player('Queen_1', 1, relay.url)]);
     await toMenu(H); await toMenu(J);
     await click(H.page, 'mpside', 1); await click(H.page, 'mpsize', 'small'); await click(H.page, 'mphost', 'code');
@@ -159,7 +159,9 @@ const SCENES = {
     };
     await sleep(3000); const seen = await speed(10);
     await J.win('minimize'); check('one window is minimized', await J.win('isMinimized')); await sleep(1500);
-    const away = await speed(30);
+    const sent = () => Promise.all([H, J].map(p => p.page.evaluate(() => window.__sent.all))), t = Date.now(), s0 = await sent();
+    const away = await speed(30), s1 = await sent(), rate = (s1[0] + s1[1] - s0[0] - s0[1]) / (Date.now() - t) * 1000;
+    check('both together send less than the 22 messages a second the relay lets through', rate > 1 && rate < 21.9, rate.toFixed(2));
     check('the battle runs on at the same speed for both', away.every((r, i) => r > seen[i] * .75 && r > 1), { turnsPerSecond: { visible: seen, minimized: away }, full: 10 });
     check('and nobody sees a lost connection', await H.page.game(() => MP.st) === 'play' && await J.page.game(() => MP.st) === 'play');
     await J.win('restore');

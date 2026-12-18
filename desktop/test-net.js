@@ -65,6 +65,11 @@ async function passMessages(name, a, b) {
     b.close();
     await until(() => a.saw('closed'));
     check('codes: when one side goes, the other hears it', same(a.saw('closed'), { type: 'closed', data: { why: 'left' } }), a.saw('closed'));
+    const d = player({ relayUrl: relay.url }), dead = new WebSocket(relay.url.replace('http', 'ws') + '/join/' + (await d.hostCode()).code);
+    await until(() => d.saw('peer'));
+    dead.terminate(); // as when the other PC loses its line or the game crashes
+    await until(() => d.saw('closed'));
+    check('codes: a lost line is not "left"', same(d.saw('closed'), { type: 'closed', data: { why: 'lost' } }), d.saw('closed'));
     check('and is no longer connected', a.active() === false && b.active() === false);
     check('the one who left hears nothing', !b.saw('closed'));
   }

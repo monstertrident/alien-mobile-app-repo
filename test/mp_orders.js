@@ -1,7 +1,8 @@
 // Every player action in multiplayer goes through one gate: the press sends an order and changes nothing, the order then
 // runs on both PCs. For each gated action this test compares three battles that start the same:
 //   1. the action pressed in single player   2. the order run on the PC that pressed it   3. the order run on the other PC
-//   node test/mp_orders.js [name,name,...]
+//   node test/mp_orders.js [name,name,...]     hazards and odd are names too
+// odd: the same orders with every argument replaced by something wrong, as a changed copy of the game could send them
 'use strict';
 const { launch, openGame, diff, check, finish, crash } = require('./lib/browser.js');
 const only = process.argv[2] ? process.argv[2].split(',') : null;
@@ -174,6 +175,49 @@ const text = f => { const s = String(f); return /^\w+\(/.test(s) ? 'function ' +
     check(name, !bad.length, bad.length ? '\n     ' + bad.join('\n     ') : null);
   }
   if (!only || only.includes('hazards')) { await open(); await hazards(); }
+  if (!only || only.includes('odd')) { await open(); await odd(); }
+
+  async function odd() {
+    const list = side => Object.entries(S).filter(([, s]) => s.side === side).map(([name, s]) => [name, text(s.setup), '(' + text(s.act) + ')()']);
+    const res = await Promise.all([1, 0].map(side => pages[side].game(async (state, side, list) => {
+      const battle = JSON.parse(state), bad = []; let tried = 0, let_in = 0, warned = [];
+      const warn = console.warn; console.warn = (...a) => warned.push(a.join(' '));
+      const load = setup => { MP.on = 0; mpLoad(JSON.parse(state).state, side, { fog: battle.fog, rs: battle.rs }); G.tp = 1; SCR = ''; lastTs = 0; for (const k of ['place', 'menu', 'strike', 'rally']) UI[k] = k === 'place' || k === 'menu' ? '' : 0; UI.info = null; UG.m = ''; eval('(' + setup + ')')(); MP.out.length = 0; };
+      const OK = ['ptx', 'pty', 'lcT', 'lcV']; // NaN means "no path yet" in these
+      const nan = () => { const out = new Set(), seen = new Set(); (function f(o, at, dep) { if (dep > 4 || !o || typeof o !== 'object' || seen.has(o) || ArrayBuffer.isView(o)) return; seen.add(o); for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (!isFinite(v) && !OK.includes(k)) out.add(at + '.' + k); } else f(v, at + '.' + k, dep + 1); } })(G, 'G', 0); for (const e of ENTS) for (const k in e) if (typeof e[k] === 'number' && e[k] !== e[k] && !OK.includes(k)) out.add(e.type + '.' + k); return out; };
+      for (const [name, setup, act] of list) {
+        load(setup);
+        MP.on = 1; eval(act); MP.on = 0;
+        const orders = JSON.parse(JSON.stringify(MP.out.splice(0)));
+        load(setup);
+        const was = nan(), own = f => { const e = ENTS.find(e => !e.dead && e.t === side && f(e)); return { $e: e ? e.id : -1 }; }, foe = ENTS.find(e => !e.dead && e.t !== side);
+        const wrong = [null, -9999999, 9999999, .5, 1e-9, 2, -1, 'length', 'push', 'abc', '__proto__', 'constructor', true, [], [[1]], { $n: 'length' }, { $n: 'push' }, { $n: 0 }, { $n: -1 }, { $o: 'length' }, { $o: 0 }, { $e: 'x' }, { $e: foe.id }, own(e => !e.d.bld), own(e => e.d.bld), [own(e => !e.d.bld)], [own(e => e.d.bld)], [{ $e: foe.id }]];
+        const shut = own(e => e.d.bld && e.prog >= 1);
+        for (const [cmd, args, sel] of orders) {
+          const tries = [[], args.concat(1), [shut, ...args.slice(1)]];
+          for (let i = 0; i < args.length; i++) for (const v of wrong) { const a = args.slice(); a[i] = v; tries.push(a); }
+          for (const a of tries) {
+            tried++; warned = [];
+            let ran = false, broke = ''; const t = performance.now();
+            MP.on = 1;
+            try { ran = mpRun([cmd, JSON.parse(JSON.stringify(a)), sel], side); } catch (e) { broke = 'threw ' + e.message; }
+            MP.on = 0;
+            if (!ran && !broke && !warned.length) continue;
+            let_in++;
+            for (let i = 0; i < 40 && !broke; i++) try { mpStep(); } catch (e) { broke = 'step ' + i + ': ' + e.message; }
+            const n = [...nan()].filter(k => !was.has(k));
+            if (broke || warned.length || n.length || performance.now() - t > 3000) bad.push(name + ' ' + JSON.stringify(a).slice(0, 90) + ': ' + (broke || warned[0] || n.slice(0, 3).join(' ') || 'takes ' + Math.round(performance.now() - t) + ' ms'));
+            load(setup);
+          }
+        }
+        await new Promise(r => setTimeout(r));
+      }
+      console.warn = warn;
+      return { tried, let_in, bad };
+    }, state, side, list(side))));
+    console.log('  odd orders tried ' + res.map(r => r.tried) + ', let in ' + res.map(r => r.let_in));
+    res.forEach((r, i) => check('odd orders break nothing, side ' + (1 - i), !r.bad.length, r.bad.length ? r.bad.length + '\n     ' + r.bad.slice(0, 40).join('\n     ') : null));
+  }
 
   async function hazards() {
     const fresh = async (side, setup) => { who = side; A.setup = B.setup = String(setup); await Promise.all(pages.map(load)); };

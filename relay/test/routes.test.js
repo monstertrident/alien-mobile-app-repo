@@ -57,14 +57,14 @@ test('anything else is 404, and a room path without a WebSocket is refused', asy
   assert.equal((await fetch(b + '/host')).status, 426);
 });
 
-test('1,000 messages each way arrive complete and in order', async () => {
+test('600 messages each way arrive complete and in order', async () => {
   const { h, g, code } = await match(await base());
   assert.match(code, /^[A-HJKMNP-Z2-9]{6}$/);
-  for (let i = 0; i < 1000; i++) { h.ws.send('h' + i); g.ws.send('g' + i); }
+  for (let i = 0; i < 600; i++) { h.ws.send('h' + i); g.ws.send('g' + i); }
   const plain = c => c.got.filter(m => m[0] !== '!');
-  await Promise.all([h.until(() => plain(h).length >= 1000, '1000 from guest'), g.until(() => plain(g).length >= 1000, '1000 from host')]);
-  assert.deepEqual(plain(h), Array.from({ length: 1000 }, (_, i) => 'g' + i));
-  assert.deepEqual(plain(g), Array.from({ length: 1000 }, (_, i) => 'h' + i));
+  await Promise.all([h.until(() => plain(h).length >= 600, '600 from guest'), g.until(() => plain(g).length >= 600, '600 from host')]);
+  assert.deepEqual(plain(h), Array.from({ length: 600 }, (_, i) => 'g' + i));
+  assert.deepEqual(plain(g), Array.from({ length: 600 }, (_, i) => 'h' + i));
   h.ws.close(); g.ws.close();
 });
 
@@ -100,11 +100,19 @@ test('a code typed untidily still joins', async () => {
   h.ws.close(); g.ws.close();
 });
 
-test('when one side goes, the other hears "left"', async () => {
+for (const [how, cut, why] of [['closes the game', ws => ws.close(1000), 'left'], ['crashes', ws => ws.terminate(), 'lost']]) {
+  test('when one side ' + how + ', the other hears "' + why + '"', async () => {
+    const { h, g } = await match(await base());
+    cut(h.ws);
+    assert.equal((await g.say('bye')).why, why);
+    await g.gone();
+  });
+}
+
+test('a flood closes the room', async () => {
   const { h, g } = await match(await base());
-  h.ws.terminate(); // no goodbye, like a crash
-  assert.equal((await g.say('bye')).why, 'left');
-  await g.gone();
+  for (let i = 0; i < 4000; i++) h.ws.send('x');
+  assert.deepEqual([(await h.say('bye')).why, (await g.say('bye')).why], ['flood', 'flood']);
 });
 
 test('a code stops working when its host leaves', async () => {
@@ -137,6 +145,18 @@ local('one match at a time fits: the second pair hears "busy", the running match
   first.h.ws.close();
   await first.g.gone();
   assert.equal((await st()).open, true);
+});
+
+local('leaving while the other is being let in does not use up the day', async t => {
+  const r = await own(t, { meterMs: 60 });
+  for (let i = 0; i < 4; i++) {
+    const { h, code } = await host(r.url), g = connect(r.url, '/join/' + code);
+    await new Promise(res => g.ws.on('open', res));
+    (i % 2 ? h : g).ws.close();
+    await new Promise(res => setTimeout(res, 150));
+    h.ws.close();
+  }
+  assert.deepEqual([r.meter.held.size, r.meter.status(Date.now()).open], [0, true]);
 });
 
 local('closed for the day says when it opens, and opens then', async t => {

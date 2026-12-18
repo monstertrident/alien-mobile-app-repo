@@ -312,6 +312,10 @@ const SCENES = {
     let g = await pairGames(browser, { tap: w.tap });
     await begin(g, { side: 1, seed: 61 });
     await Promise.all([g.A.game(drive, 1), g.B.game(drive, 2)]);
+    const pings = () => Object.entries(w.kinds).reduce((a, [k, n]) => a + (k === 't' ? 0 : n), 0), p0 = pings(), t0 = Date.now();
+    await sleep(12000);
+    const pace = 20 + (pings() - p0) / (Date.now() - t0) * 1000; // these pages run faster than the clock, so the 20 turns a second are added
+    check('the battle sends fewer messages than the relay lets through, 22 a second', pace > 20 && pace < 21.9, pace.toFixed(2));
     const [ep, n] = await g.A.game(() => [MP.ep, MP.n]);
     const bad = ['', '{', 'null', '5', '"t"', '[]', '{}', '{"k":"nope"}', '{"k":"constructor"}', '{"k":"__proto__"}', '{"k":5}', '{"k":"t"}', '{"k":"t","e":1,"n":"x","o":[]}', '{"k":"t","e":1,"n":-5,"o":[]}',
       `{"k":"t","e":${ep},"n":1e9,"o":[]}`, `{"k":"t","e":${ep - 1},"n":${n + 2},"o":[["cmdStop",[],[1]]]}`, `{"k":"t","e":${ep + 5},"n":${n + 2},"o":[]}`, `{"k":"t","e":${ep},"n":${n + 500},"o":7}`,
@@ -329,6 +333,25 @@ const SCENES = {
     check('the long chat line was cut', (await g.A.game(() => Math.max(0, ...MP.log.map(l => l.s.length)))) <= 80);
     check('no message is bigger than the relay lets through', w.longest < 256 * 1024, w.longest);
     sameSums(w, 10);
+
+    // the battle the guest takes from its host: what a changed copy of the game could put in it
+    const judged = await g.A.game(() => {
+      const good = JSON.stringify(mpState()), out = { good: mpStateOK(JSON.parse(good)), parts: Math.ceil(good.length / MPCUT) };
+      const bad = {
+        nothing: () => null, text: () => 'x', empty: () => ({}), 'no battle': o => { delete o.state.g; }, 'no units': o => { o.state.e = {}; }, 'old save': o => { o.state.v = 1; },
+        'huge map': o => { o.state.g.ww = o.state.g.wh = 100000; }, 'another map size': o => { [o.state.g.ww, o.state.g.wh] = MAPSZ.big; }, 'no map size': o => { delete o.state.g.ww; },
+        'far too many units': o => { o.state.e = Array.from({ length: 50000 }, () => o.state.e[0]); }, 'a unit nowhere': o => { o.state.e[0].x = null; }, 'a unit that is no object': o => { o.state.e[0] = 5; },
+        'a unit with a word for a place': o => { o.state.e[0].y = 'abc'; }, 'units without health': o => { o.state.e[0].h = 'x'; }, 'explored map missing': o => { o.fog = null; }, 'explored map of something else': o => { o.fog = [5, {}]; }, 'random state': o => { o.rs = 'x'; },
+      };
+      for (const k in bad) { const o = JSON.parse(good), r = bad[k](o); let v; try { v = mpStateOK(r === undefined ? o : r); } catch (e) { v = 'threw ' + e.message; } if (v !== false) out[k] = v; }
+      return out;
+    });
+    check('a battle from the host is checked before it is loaded', JSON.stringify(Object.keys(judged)) === '["good","parts"]' && judged.good === true, judged);
+    const huge = await g.A.game(() => { const o = mpState(); o.state.g.ww = o.state.g.wh = 100000; return [MP.ep + 1, JSON.stringify(o)]; });
+    const cut = 60000, parts = Math.ceil(huge[1].length / cut);
+    for (let i = 0; i < parts; i++) g.emit(1, 'msg', JSON.stringify({ k: 'st', e: huge[0], i, n: parts, t: 0, s: huge[1].substr(i * cut, cut) }));
+    await until([g.B], 'the guest to refuse it', () => MP.st === 'lost' && MP.err.why === 'sync', 10000);
+    check('a battle on a giant map is refused, and the game goes on', (await g.B.game(() => { mpKeepAI(); const t = G.t; for (let i = 0; i < 60; i++) update(STEP); return WW < 1000 && G.t > t; })));
     noErrors(g);
     await g.close();
 

@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LIMITS, Meter, Room, cleanCode, makeCode } from './src/core.js';
 
-export async function startLocalRelay({ port = 0, limits = LIMITS, now = Date.now } = {}) {
+/** meterMs: how long the meter takes to answer, as it may on Cloudflare. */
+export async function startLocalRelay({ port = 0, limits = LIMITS, now = Date.now, meterMs = 0 } = {}) {
   const meter = new Meter(limits), rooms = new Map();
 
   const server = http.createServer((req, res) => {
@@ -32,8 +33,8 @@ export async function startLocalRelay({ port = 0, limits = LIMITS, now = Date.no
     if (u) meter.settle(code, u, now());
   }
   function attach(ws, code, r) {
-    ws.on('message', (data, binary) => r.room.message(ws, binary ? data : data.toString()));
-    ws.on('close', () => { r.room.closed(ws); if (!r.room.h) drop(code, r); });
+    ws.on('message', (data, binary) => { r.room.message(ws, binary ? data : data.toString()); if (!r.room.h) drop(code, r); });
+    ws.on('close', how => { r.room.closed(ws, how !== 1006); if (!r.room.h) drop(code, r); });
     ws.on('error', () => { /* close follows */ });
   }
   const timer = (code, r, ms) => {
@@ -58,7 +59,10 @@ export async function startLocalRelay({ port = 0, limits = LIMITS, now = Date.no
     const code = cleanCode(decodeURIComponent(req.url.replace('/join/', ''))), r = rooms.get(code);
     if (!r) return refuse(ws, { why: 'none' });
     attach(ws, code, r);
-    await r.room.guest(ws, async () => meter.reserve(code, now()));
+    await r.room.guest(ws, {
+      async reserve() { if (meterMs) await new Promise(res => setTimeout(res, meterMs)); return meter.reserve(code, now()); },
+      async release() { meter.release(code); },
+    });
     if (r.room.g === ws) timer(code, r, limits.roomMs);
     else if (!r.room.h) drop(code, r);
   });

@@ -12,12 +12,14 @@ export const LIMITS = {
   share: 0.9, // stop starting matches at this share of either limit
   roomMs: 2 * 3600e3, // a match ends after this long
   waitMs: 30 * 60e3, // a room nobody joins closes after this long
+  perSecond: 22, // the messages a room may pass on: 10 turns a second from each player, pings, chat
+  burst: 1500, // and this many on top: handing over the battle, catching up after a bad moment
 };
 
 const MSGS_PER_REQUEST = 20, GB = 0.125; // 128 MB per object
-const MSGS_PER_SECOND = 20; // two players, 10 turns a second each
 const MAX_FRAME = 256 * 1024;
-const AWAKE = 10e3; // the meter object stays in memory about this long after a call
+const CALL = 0.1; // seconds of run time per call of the meter, rounded up. An idle object costs nothing
+const LATE = 60e3; // a match that has not reported this long after its time limit never will
 const DAY = 86400e3;
 
 export function makeCode(rand) {
@@ -39,18 +41,18 @@ export class Meter {
     this.limits = limits;
     this.day = Number.isInteger(was.day) ? was.day : -1;
     this.used = { requests: +used.requests || 0, gbs: +used.gbs || 0 };
-    this.awake = +was.awake || 0; // its run time is counted up to this moment
-    this.held = new Set(was.held || []); // ids of the matches that are running
+    this.held = new Map((was.held || []).filter(Array.isArray)); // the matches that are running: id, when it began
     const s = limits.roomMs / 1000;
-    this.one = { requests: s * MSGS_PER_SECOND / MSGS_PER_REQUEST, gbs: s * GB }; // the most one match can use
+    this.one = { requests: requestsFor(limits.burst + s * limits.perSecond), gbs: s * GB }; // the most one match can use
   }
 
   roll(now) {
     const d = Math.floor(now / DAY);
-    if (d === this.day) return;
-    this.day = d;
-    this.used = { requests: 0, gbs: 0 };
-    this.held.clear();
+    if (d !== this.day) {
+      this.day = d;
+      this.used = { requests: 0, gbs: 0 };
+    }
+    for (const [id, at] of this.held) if (now > at + this.limits.roomMs + LATE) this.settle(id, this.one, now);
   }
 
   fits(matches) {
@@ -67,28 +69,36 @@ export class Meter {
 
   reserve(id, now) {
     const s = this.status(now);
-    if (s.open) this.held.add(id);
+    if (s.open) this.held.set(id, now);
     return s;
   }
 
-  settle(id, used, now) {
-    this.roll(now);
+  /** The match did not begin after all. */
+  release(id) {
     this.held.delete(id);
+  }
+
+  settle(id, used, now) {
+    this.held.delete(id);
+    this.roll(now);
     this.used.requests += used.requests;
     this.used.gbs += used.gbs;
   }
 
-  /** The meter's own use: n calls, and the time it stays in memory after them. */
+  /** The meter's own use: n calls. */
   count(n, now) {
     this.roll(now);
     this.used.requests += n;
-    this.used.gbs += (now + AWAKE - Math.max(now, this.awake)) / 1000 * GB;
-    this.awake = now + AWAKE;
+    this.used.gbs += n * CALL * GB;
   }
 
   toJSON() {
-    return { day: this.day, used: this.used, awake: this.awake, held: [...this.held] };
+    return { day: this.day, used: this.used, held: [...this.held] };
   }
+}
+
+function requestsFor(messages) {
+  return Math.ceil(messages / MSGS_PER_REQUEST) + 4; // + connecting, closing, the timer
 }
 
 const control = o => '!' + JSON.stringify(o);
@@ -109,7 +119,7 @@ export class Room {
     this.h = saved && saved.host || null;
     this.g = saved && saved.guest || null;
     this.joining = null; // the guest being let in
-    this.startedAt = saved && saved.startedAt || 0;
+    this.startedAt = saved && saved.startedAt || 0; // when the match began, 0: it has not
     this.messages = saved && saved.messages || 0;
   }
 
@@ -119,11 +129,12 @@ export class Room {
     return true;
   }
 
-  async guest(sock, reserve) {
+  /** meter.reserve() takes a place in the day for this match, meter.release() gives it back. */
+  async guest(sock, meter) {
     if (!this.h) return end(sock, { why: 'none' });
     if (this.g || this.joining) return end(sock, { why: 'full' });
     this.joining = sock;
-    const s = await reserve();
+    const s = await meter.reserve();
     const here = this.joining === sock;
     this.joining = null;
     if (!s.open) {
@@ -132,42 +143,50 @@ export class Room {
       if (h) end(h, bye);
       return end(sock, bye);
     }
-    this.startedAt = this.startedAt || this.now(); // from here on there is something to settle
-    if (!here) return; // the guest went; the host keeps waiting
-    if (!this.h) return end(sock, { why: 'left' });
+    if (!here || !this.h) { // one of them went in the meantime. Without the guest, the host keeps waiting
+      if (here) end(sock, { why: 'left' });
+      return meter.release();
+    }
+    this.startedAt = this.now();
     this.g = sock;
     this.h.send(control({ k: 'peer' }));
     this.g.send(control({ k: 'peer' }));
   }
 
   message(sock, data) {
+    if (sock !== this.h && sock !== this.g && sock !== this.joining) return;
+    if (++this.messages > this.allowed()) return this.finish('flood');
     const to = sock === this.h ? this.g : sock === this.g ? this.h : null;
-    if (!to) return;
-    this.messages++;
-    if (typeof data !== 'string' || data[0] === '!' || data.length > MAX_FRAME) return;
+    if (!to || typeof data !== 'string' || data[0] === '!' || data.length > MAX_FRAME) return;
     try { to.send(data); } catch (e) { /* it is closing; closed() follows */ }
   }
 
-  closed(sock) {
+  /** The most messages there can be by now. More is no match but a flood, and would use up the day for everyone. */
+  allowed() {
+    const { burst, perSecond } = this.limits;
+    return burst + (this.startedAt ? (this.now() - this.startedAt) / 1000 * perSecond : 0);
+  }
+
+  /** clean: the player closed the connection. Otherwise it was cut, as when the game crashes. */
+  closed(sock, clean) {
     if (sock === this.joining) this.joining = null;
     if (sock !== this.h && sock !== this.g) return;
     const other = sock === this.h ? this.g : this.h;
     this.h = this.g = null;
-    if (other) end(other, { why: 'left' });
+    if (other) end(other, { why: clean ? 'left' : 'lost' });
   }
 
-  expire() {
-    const both = [this.h, this.g];
-    this.h = this.g = null;
-    for (const s of both) if (s) end(s, { why: 'time' });
+  expire() { this.finish('time'); }
+
+  finish(why) {
+    const all = [this.h, this.g, this.joining];
+    this.h = this.g = this.joining = null;
+    for (const s of all) if (s) end(s, { why });
   }
 
   /** What the match used, or null if none was started. */
   usage() {
     if (!this.startedAt) return null;
-    return {
-      requests: Math.ceil(this.messages / MSGS_PER_REQUEST) + 4, // + connecting, closing, the timer
-      gbs: (this.now() - this.startedAt) / 1000 * GB,
-    };
+    return { requests: requestsFor(this.messages), gbs: (this.now() - this.startedAt) / 1000 * GB };
   }
 }
