@@ -65,6 +65,17 @@ test('a match from before midnight settles without harm', () => {
   assert.ok(n === 11 || n === 12, 'matches that fit: ' + n);
 });
 
+test('the meter counts its own run time: up to 10 seconds after each call, never twice', () => {
+  const m = new Meter(LIMITS);
+  for (let i = 0; i < 100; i++) m.count(1, EVENING + i * 1000); // 99 s awake, then 10 more
+  assert.equal(m.used.gbs, 109 * 0.125);
+  m.count(1, EVENING + 3600e3);
+  assert.equal(m.used.gbs, 119 * 0.125);
+  const back = new Meter(LIMITS, JSON.parse(JSON.stringify(m)));
+  back.count(1, EVENING + 3601e3);
+  assert.equal(back.used.gbs, 120 * 0.125);
+});
+
 test('a saved meter loads the same', () => {
   const m = new Meter(LIMITS);
   for (let i = 0; i < 5; i++) m.reserve('r' + i, EVENING);
@@ -75,6 +86,15 @@ test('a saved meter loads the same', () => {
   while (m.reserve('x' + a, EVENING).open) a++;
   while (back.reserve('x' + b, EVENING).open) b++;
   assert.equal(a, b);
+});
+
+test('a meter saved by an earlier version of the relay still opens', () => {
+  const day = Math.floor(EVENING / 86400e3);
+  for (const saved of [{}, { day }, { day, used: { requests: 40 } }, { day, used: { requests: 40, gbs: 2 }, held: [] }, { day, used: { requests: null, gbs: 'x' } }]) {
+    const m = new Meter(LIMITS, saved);
+    m.count(1, EVENING);
+    assert.equal(m.status(EVENING).open, true, JSON.stringify(saved));
+  }
 });
 
 // ---------- a room ----------
@@ -142,6 +162,25 @@ test('the host leaves while the guest is being let in', async () => {
   const join = r.guest(g, async () => { h.open = false; r.closed(h); return OPEN(); });
   await join;
   assert.deepEqual([ctl(g), g.open], [[{ k: 'bye', why: 'left' }], false]);
+});
+
+test('a guest who leaves while being let in does not take the place', async () => {
+  const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock(), next = sock();
+  r.host(h);
+  await r.guest(g, async () => { g.open = false; r.closed(g); return OPEN(); });
+  assert.deepEqual([ctl(h), h.open], [[], true]);
+  await r.guest(next, OPEN);
+  assert.deepEqual([ctl(h), ctl(next)], [[{ k: 'peer' }], [{ k: 'peer' }]]);
+  r.message(next, 'hi');
+  assert.equal(h.got.at(-1), 'hi');
+});
+
+test('a match that was counted but never began is still given back', async () => {
+  const r = new Room({ limits: LIMITS, now: () => EVENING }), h = sock(), g = sock();
+  r.host(h);
+  await r.guest(g, async () => { g.open = false; r.closed(g); return OPEN(); });
+  r.closed(h);
+  assert.ok(r.usage(), 'nothing to settle, so the place would stay taken until midnight');
 });
 
 test('when one side goes, the other hears it', async () => {

@@ -1,0 +1,30 @@
+# XENOBROOD's relay on Cloudflare Workers. Deploy: see README.md.
+name = "xenobrood-relay"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# No request logs are kept: the relay has no reason to remember who played.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[durable_objects.bindings]]
+name = "METER"
+class_name = "MeterObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject", "MeterObject"]
+
+# The relay stops starting matches before Cloudflare's free daily limits run out, so a running match is never cut off.
+# On the $5 plan, raise REQUESTS_PER_DAY and GB_SECONDS_PER_DAY and deploy again.
+[vars]
+REQUESTS_PER_DAY = 100000    # Durable Object requests a day on the free plan
+GB_SECONDS_PER_DAY = 13000   # Durable Object run time a day on the free plan
+SHARE = 0.9                  # close room codes at this share of either limit
+ROOM_MINUTES = 120           # a match ends after this long
+WAIT_MINUTES = 30            # a room nobody joins closes after this long

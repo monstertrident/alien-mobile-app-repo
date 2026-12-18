@@ -2,3 +2,4 @@ test/shots/
 test/_*.js
 __pycache__/
 node_modules/
+.wrangler/

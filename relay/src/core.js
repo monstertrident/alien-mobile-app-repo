@@ -17,6 +17,7 @@ export const LIMITS = {
 const MSGS_PER_REQUEST = 20, GB = 0.125; // 128 MB per object
 const MSGS_PER_SECOND = 20; // two players, 10 turns a second each
 const MAX_FRAME = 256 * 1024;
+const AWAKE = 10e3; // the meter object stays in memory about this long after a call
 const DAY = 86400e3;
 
 export function makeCode(rand) {
@@ -34,10 +35,12 @@ export function cleanCode(s) {
 /** Counts what the relay uses today, and holds back room for every running match to finish. */
 export class Meter {
   constructor(limits, saved) {
+    const was = saved || {}, used = was.used || {}; // an earlier version of the relay may have saved less
     this.limits = limits;
-    this.day = saved ? saved.day : -1;
-    this.used = saved ? { ...saved.used } : { requests: 0, gbs: 0 };
-    this.held = new Set(saved ? saved.held : []); // ids of the matches that are running
+    this.day = Number.isInteger(was.day) ? was.day : -1;
+    this.used = { requests: +used.requests || 0, gbs: +used.gbs || 0 };
+    this.awake = +was.awake || 0; // its run time is counted up to this moment
+    this.held = new Set(was.held || []); // ids of the matches that are running
     const s = limits.roomMs / 1000;
     this.one = { requests: s * MSGS_PER_SECOND / MSGS_PER_REQUEST, gbs: s * GB }; // the most one match can use
   }
@@ -75,13 +78,16 @@ export class Meter {
     this.used.gbs += used.gbs;
   }
 
+  /** The meter's own use: n calls, and the time it stays in memory after them. */
   count(n, now) {
     this.roll(now);
     this.used.requests += n;
+    this.used.gbs += (now + AWAKE - Math.max(now, this.awake)) / 1000 * GB;
+    this.awake = now + AWAKE;
   }
 
   toJSON() {
-    return { day: this.day, used: this.used, held: [...this.held] };
+    return { day: this.day, used: this.used, awake: this.awake, held: [...this.held] };
   }
 }
 
@@ -89,7 +95,7 @@ const control = o => '!' + JSON.stringify(o);
 
 function end(sock, bye) {
   try { sock.send(control({ k: 'bye', ...bye })); } catch (e) { /* already gone */ }
-  try { sock.close(); } catch (e) { /* already gone */ }
+  try { sock.close(1000); } catch (e) { /* already gone */ }
 }
 
 /**
@@ -102,7 +108,7 @@ export class Room {
     this.now = now;
     this.h = saved && saved.host || null;
     this.g = saved && saved.guest || null;
-    this.joining = false;
+    this.joining = null; // the guest being let in
     this.startedAt = saved && saved.startedAt || 0;
     this.messages = saved && saved.messages || 0;
   }
@@ -116,16 +122,18 @@ export class Room {
   async guest(sock, reserve) {
     if (!this.h) return end(sock, { why: 'none' });
     if (this.g || this.joining) return end(sock, { why: 'full' });
-    this.joining = true;
+    this.joining = sock;
     const s = await reserve();
-    this.joining = false;
+    const here = this.joining === sock;
+    this.joining = null;
     if (!s.open) {
       const bye = { why: s.why, reset: s.reset }, h = this.h;
       this.h = null;
       if (h) end(h, bye);
       return end(sock, bye);
     }
-    this.startedAt = this.now();
+    this.startedAt = this.startedAt || this.now(); // from here on there is something to settle
+    if (!here) return; // the guest went; the host keeps waiting
     if (!this.h) return end(sock, { why: 'left' });
     this.g = sock;
     this.h.send(control({ k: 'peer' }));
@@ -141,6 +149,7 @@ export class Room {
   }
 
   closed(sock) {
+    if (sock === this.joining) this.joining = null;
     if (sock !== this.h && sock !== this.g) return;
     const other = sock === this.h ? this.g : this.h;
     this.h = this.g = null;
