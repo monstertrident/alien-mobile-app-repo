@@ -79,7 +79,7 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(typeof pfTap==='function'&&pfTap(wx,wy))return;// aiming the meteors from orbit (07y_planetfall)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
- if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
+ if(UI.rally){cmdRally(G.pt,{x:Math.round(wx),y:Math.round(wy)});UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
  const e=pickAt(wx,wy),hasDr=SEL.some(s=>!s.dead&&s.type===(G.pt?'engineer':'drone')),hasArm=SEL.some(s=>!s.dead&&(isArmy(s)||s.type==='queen'));
  if(e){if(e.t===G.pt){if(typeof watchTapOwn==='function'&&watchTapOwn(e))return;
    if(e.type==='dropship'||!canCmd(e)){UI.info=e;UI.infoT=30;sfx('ui');return}
@@ -112,7 +112,7 @@ function doAct1(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.l
  case'larva':if(tap2&&SEL.length){const c=centroid(SEL);if(c)centerOn(c[0],c[1])}else selLarva();break;
  case'queen':selQueen();break;
  case'rally':UI.rally=UI.rally?0:1;UI.place='';sfx('ui');break;
- case'rallyclr':G.rally=null;UI.rally=0;toast('RALLY POINT CLEARED');sfx('ui2');break;
+ case'rallyclr':cmdRally(G.pt,null);UI.rally=0;toast('RALLY POINT CLEARED');sfx('ui2');break;
  case'egg':layEgg();break;
  case'scream':scream();break;
  case'frenzy':frenzy();break;

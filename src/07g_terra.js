@@ -499,7 +499,7 @@ function terBlisterEnt(o){if(!SPR.blister)defS('blister',null,[['.']]);const e=s
 function terBurst(o){const be=TER.bl.get(o.i);TER.bl.delete(o.i);if(be&&!be.dead){be.dead=1;be.hp=0;be.sel=0;G.blkDirty=1}
  const n=o.bs|0;o.bs=0;terRemove(o);TER.splits.push({o:o,t:0});
  const k=n,out=[];
- for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*1.25+rr(-.3,.3),e=spawn('skitter',o.x+Math.cos(a)*o.r*.35,o.y+Math.sin(a)*o.r*.25);
+ for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*1.25+grr(-.3,.3),e=spawn('skitter',o.x+Math.cos(a)*o.r*.35,o.y+Math.sin(a)*o.r*.25);
   e.vx=Math.cos(a)*70;e.vy=Math.sin(a)*45;e.stun=.25;e.ord='idle';e.gx=e.x+Math.cos(a)*14;e.gy=e.y+Math.sin(a)*10;if(typeof watchFreeSkitter==='function')watchFreeSkitter(e);out.push(e)}
  let f=null,fs=90*90;for(const v of ENTS)if(!v.dead&&v.t===1&&!v.sp&&!v.hid&&v.z<=3){const d=dd(v.x,v.y,o.x,o.y);if(d<fs){fs=d;f=v}}
  if(f)for(const e of out){e.ord='amove';e.tx=f.x;e.ty=f.y;e.gx=f.x;e.gy=f.y;e.ptx=NaN}

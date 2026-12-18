@@ -10,7 +10,7 @@ const NQ=400,QX=new Float32Array(NQ),QY=new Float32Array(NQ),QSX=new Float32Arra
 const QTG=new Array(NQ).fill(null),QSRC=new Array(NQ).fill(null);let qHead=0;
 const PK={acid:[1,95,5],dart:[2,135,0],spore:[3,75,5],glob:[4,72,16],bullet:[5,240,0],shell:[6,110,9]};
 function fireProj(e,t,pr,dmg,spl,pierce){const k=PK[pr]||PK.bullet;let i=-1;for(let n=0;n<NQ;n++){const j=(qHead+n)%NQ;if(!QL[j]){i=j;break}}if(i<0)return;qHead=(i+1)%NQ;
- const sx=e.x+e.face*(e.r*.6),sy=e.y-3-e.z-(e.type==='queen'?e.r*.6:0),tx=t.x+(spl?rr(-2,2):0),ty=t.y-2-t.z,d=Math.sqrt(dd(sx,sy,tx,ty));
+ const sx=e.x+e.face*(e.r*.6),sy=e.y-3-e.z-(e.type==='queen'?e.r*.6:0),tx=t.x+(spl?grr(-2,2):0),ty=t.y-2-t.z,d=Math.sqrt(dd(sx,sy,tx,ty));
  QL[i]=1;QK[i]=k[0];QX[i]=QOX[i]=QSX[i]=sx;QY[i]=QOY[i]=QSY[i]=sy;QTX[i]=tx;QTY[i]=ty;QT[i]=0;QD[i]=Math.max(.06,d/k[1]);QA[i]=k[2]*Math.min(1,d/40);QDM[i]=dmg;QSP[i]=spl;QTM[i]=e.t;QPI[i]=pierce||0;
  QTG[i]=spl?null:t;QSRC[i]=e;if(spl&&t.z>3)QTG[i]=t}
 function projUpd(dt){for(let i=0;i<NQ;i++){if(!QL[i])continue;const t=QTG[i];if(t&&!t.dead&&!t.hid){QTX[i]=t.x;QTY[i]=t.y-2-t.z}

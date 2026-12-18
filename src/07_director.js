@@ -101,13 +101,13 @@ function updDropship(e,dt){
  case'in':if(flyTo(e,e.lx,e.ly,e.s.spd,dt)){e.ph='land';e.tm=1}if(Math.random()<.6)part(e.x-e.face*9,e.y-e.z+2,-e.face*20,rr(-4,4),.25,pick(['#ff7a1a','#ffc23d']),1,1,0);break;
  case'land':e.vx=e.vy=0;e.tm-=dt;e.z=Math.max(0,e.z-dt*28);if(Math.random()<.7)part(e.x+rr(-8,8),e.y,rr(-30,30),rr(-6,0),.4,'#463452',2,0,0);if(e.tm<=0||e.z<=0){e.z=0;e.ph='unload';e.tm=.25;shake(1)}break;
  case'unload':e.tm-=dt;if(e.tm<=0){
-  if(e.cargo&&e.cargo.length){const ty=e.cargo.shift(),u=spawn(ty,e.x+rr(-6,6),e.y+5);u.face=e.face;
+  if(e.cargo&&e.cargo.length){const ty=e.cargo.shift(),u=spawn(ty,e.x+grr(-6,6),e.y+5);u.face=e.face;
    hLanded(u,e);e.tm=.3}else{e.ph='out';e.tm=.8}}break;
  case'out':e.tm-=dt;if(e.tm<=0){e.z=Math.min(26,e.z+dt*22);if(flyTo(e,e.ex,e.ey,e.s.spd,dt)||e.x<-20||e.x>WW+20||e.y<-20||e.y>WH+20){e.dead=1;e.gone=1}}break}}
 // VERTX unit idle behaviour for standing raid/garrison orders (e.raid, e.gar); any controller may give them
 function humanIdle(e){
  if(e.raid){if(e.rtm>0){const t=raidTarget(e);if(t){e.ord='amove';e.tx=t.x;e.ty=t.y;e.ptx=NaN;return}}e.raid=0;return}
- if(e.gar>0){const o=byId(e.gar);if(o){e.ord='amove';e.tx=clamp(o.x+rr(-18,18),4,WW-4);e.ty=clamp(o.y+rr(-12,16),4,WH-4);e.ptx=NaN;return}e.gar=0}}
+ if(e.gar>0){const o=byId(e.gar);if(o){e.ord='amove';e.tx=clamp(o.x+grr(-18,18),4,WW-4);e.ty=clamp(o.y+grr(-12,16),4,WH-4);e.ptx=NaN;return}e.gar=0}}
 // what VERTX ultimately has to kill: the hive heart, else the queen
 function objective(){if(G.heart&&!G.heart.dead)return G.heart;return G.queen&&!G.queen.dead?G.queen:null}
 function raidTarget(e){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'){const s=dd(e.x,e.y,o.x,o.y);if(s<bs){bs=s;b=o}}return b}

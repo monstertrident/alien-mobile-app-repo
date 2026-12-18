@@ -20,7 +20,7 @@ function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.de
 function applyCRT(){const per=S/DPR;crtEl.style.backgroundSize='100% '+(per<1.5?per*2:per)+'px';crtEl.style.display=OPT.crt?'block':'none';vigEl.style.display=OPT.crt?'block':'none'}
 function fxReset(){typeof hwFxReset==='function'&&hwFxReset();PL.fill(0);QL.fill(0);QTG.fill(null);QSRC.fill(null);for(const d of DEC)d.t=0;for(const f of FT)f.t=0;for(const b of BM)b.t=0;for(const g of RG)g.t=0;for(const m of MK)m.t=0;for(const p of PING)p.t=0;SHK.t=0;SHK.m=0;FLASH.t=0}
 function newG(diff,seed,sz){seed=(seed>>>0)||((Math.random()*2147483647)>>>0)||1;sz=sz||MAPSZ.big;setWorld(sz[0],sz[1]);
- G={seed:seed,diff:clamp(diff|0,0,DIFF.length-1),bio:50,dna:0,xp:0,lv:1,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
+ G={seed:seed,diff:clamp(diff|0,0,DIFF.length-1),bio:50,dna:0,xp:0,lv:1,mp:0,rs:(Math.random()*4294967296)|0,mut:{},up:{chitin:0,claws:0,acid:0},layCd:0,scrCd:0,frzCd:0,frz:0,rally:null,autoM:'',tut:-1,
   stats:{time:0,kills:0,lost:0,bio:0,dna:0,hatched:0,screams:0},won:0,slot:1,spd:1,t:0,sup:0,over:0,overT:0,bot:0,queen:null,heart:null,
   fungus:null,dir:null,blkDirty:0,mode:'brood',pt:0,tp:0,tutMoved:0,tutEggs:0,tutHatch:0,qAlertT:0,dAlertT:0,bAlertT:0,autoT:0,paused:0,creepT:0,supT:0,
   vxT:HEADSTART,vxOn:0,vxHold:0,qT:-1,hq:null,ms:null,aeg:[],msDead:0,perks:{0:{},1:{}},carry:[],kind:'',foeG:0,pre:null,fightT:-99,size:'big'};
@@ -90,7 +90,7 @@ function dryCheck(){if(G.pt)return;let a=0,m=0;for(const n of G.fungus)if(MAP.fi
  let b=null,bs=1e18;const h=G.heart||G.queen;if(h)for(const f of MAP.fields)if(!f.near){const s=dd(f.x,f.y,h.x,h.y);if(s<bs){bs=s;b=f}}
  toast('NEAR FUNGUS IS RUNNING DRY! PLANT A GUT PIT BY FAR FUNGUS',UIC.wa);if(b)ping(b.x,b.y);sfx('warn')}}
 // the AI opponent (throttled inside), plus the autoplay test bot for the player's side
-function aiTurn(dt){G.aiq=1;try{if(G.pt===1){if(!tutHoldAI())hiveAI(dt)}else if(G.vxOn)vxAI(dt);
+function aiTurn(dt){G.aiq=1;try{if(!human(0)){if(!tutHoldAI())hiveAI(dt)}if(!human(1)&&G.vxOn)vxAI(dt);
   if(G.bot){if(G.pt===1){if(G.bot===2)vxAI(dt);else hBot(dt)}else botTick(dt)}}finally{G.aiq=0}}
 // a dead queen is reborn at the living heart when G.qT runs out (same for both controllers)
 function queenTick(dt){if(G.queen&&!G.queen.dead)return;if(G.qT<0)return;G.qT-=dt;if(G.qT>0)return;G.qT=-1;const h=G.heart;if(!h||h.dead)return;

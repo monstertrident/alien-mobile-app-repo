@@ -136,7 +136,7 @@ const BRCN={t:-1,f:-1,g:null,egg:0,lar:0,lmax:10,wt:0,cap:0,sup:0};
 function brCounts(){const c=BRCN,f=typeof NOW==='number'?NOW:0;if(c.t===G.t&&c.f===f&&c.g===G)return c;c.t=G.t;c.f=f;c.g=G;let eg=0,la=0,sa=0,wt=0;
  for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type;if(ty==='egg'){eg++;if(e.wt)wt++}else if(ty==='larva')la++;else if(ty==='sac'&&e.prog>=1)sa++}
  c.egg=eg;c.lar=la;c.wt=wt;c.lmax=brLarvaCap(sa);c.cap=supCap();c.sup=supUsed();return c}
-function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*rr(.65,1.5)*m;egg.tm0=t;return t}
+function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*grr(.65,1.5)*m;egg.tm0=t;return t}
 function brOverload(){const n=brEggCount();return n>=10?15*(1+Math.floor((n-10)/5)):0}
 function brOnHatch(egg,larva){BRCN.t=-1;addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
 function brHeartRegrowing(){const h=G.heart;return!!(h&&!h.dead&&h.rg&&h.prog<1)}
@@ -197,7 +197,7 @@ function brFleePt(e){let best=-1e9,bx=0,by=0;const n=BRTH.length;
 function brFlee(e,dt){
  if(e.nf>0){e.nf-=dt;if(e.fle)brFleeEnd(e);return false}
  e.flT=(e.flT||0)-dt;
- if(e.flT<=0){e.flT=.28+Math.random()*.12;
+ if(e.flT<=0){e.flT=.28+gr()*.12;
   if(brThreats(e)){const ox=e.fpx,oy=e.fpy,was=e.fle;if(brFleePt(e)){e.fle=1;e.flq=0;if(!was||Math.abs(e.fpx-ox)+Math.abs(e.fpy-oy)>4)e.ptx=NaN}}
   else if(e.fle){e.flq=(e.flq||0)+.33;if(e.flq>=1.1)brFleeEnd(e)}}
  if(!e.fle)return false;
@@ -218,7 +218,7 @@ function brRoyal(e,dt){const s=e.s,A=(typeof ugAnchor==='function'&&ugAnchor())|
  if(!A){updCombat(e,dt);return true}
  const L=BRC.leash+(A.d.bld?A.r:0);let t=e.tgt;
  if(t&&(!canHit(e,t)||dd(t.x,t.y,A.x,A.y)>L*L||dd(e.x,e.y,A.x,A.y)>(L+24)*(L+24)))t=e.tgt=null;
- e.scan-=dt;if(e.scan<=0){e.scan=.25+Math.random()*.1;const n=brGuardFoe(e,A);if(n&&n!==t&&(!t||dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.6))t=e.tgt=n}
+ e.scan-=dt;if(e.scan<=0){e.scan=.25+gr()*.1;const n=brGuardFoe(e,A);if(n&&n!==t&&(!t||dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.6))t=e.tgt=n}
  if(t){const dx=t.x-e.x,dy=t.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),reach=(s.rng||0)+e.r+t.r;e.ord='attack';
   if(dist<=reach){stopMove(e);e.face=dx<0?-1:1;if(e.cd<=0){doAttack(e,t);e.cd=s.cd*(G.frz>0?.7:1)}}else goTo(e,t.x,t.y,dt,1);return true}
  e.ord='idle';const n=Math.max(1,BRRN),a=G.t*.32+(e.ri||0)/n*TAU,R=A.d.bld?A.r+e.r+6:Math.max(18,A.r+e.r+5),
@@ -271,7 +271,7 @@ function brSap(e,t){hurt(t,(e.s.sapD||95)*dmgMul(e,t),e,1);if(!e.dead){blast(t.x
 function brBorer(e,dt){const s=e.s;if(e.bcd>0)e.bcd-=dt;let t=e.tgt;if(t&&!canHit(e,t))t=e.tgt=null;if(e.y>UGB||(e.ty>UGB&&e.ord!=='idle')){if(e.bur)brSurface(e);return false}
  if(e.bur){
   if(e.ord==='idle'&&t&&dd(e.x,e.y,e.gx,e.gy)>90*90){t=e.tgt=null;e.ord='move';e.tx=e.gx;e.ty=e.gy}
-  if(e.ord!=='move'&&e.ord!=='hold'&&!t){e.scan-=dt;if(e.scan<=0){e.scan=.3+Math.random()*.1;const n=findTarget(e,s.sight);if(n)t=e.tgt=n}}
+  if(e.ord!=='move'&&e.ord!=='hold'&&!t){e.scan-=dt;if(e.scan<=0){e.scan=.3+gr()*.1;const n=findTarget(e,s.sight);if(n)t=e.tgt=n}}
   let tx,ty;const chase=t&&e.ord!=='move';
   if(chase){tx=t.x;ty=t.y}else if(e.ord==='move'||e.ord==='amove'||e.ord==='attack'){tx=e.tx;ty=e.ty}else{brSurface(e);return false}
   if(chase&&Math.sqrt(dd(e.x,e.y,tx,ty))<=(s.rng||0)+e.r+t.r+1.5){brSurface(e);return false}
@@ -341,7 +341,7 @@ function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
  if(e.ord==='move'&&!wall){e.tpl=0;e.ttg=e.tgt=null;return false}
  let t=null,fo=false;
  if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(o.d.bld&&canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
- if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+Math.random()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
+ if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+gr()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
  if(!t){e.tpl=0;return false}
  const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r;
  if(!fo&&e.ord==='idle'&&dd(e.x,e.y,e.gx,e.gy)>90*90){e.ttg=null;e.ord='move';e.tx=e.gx;e.ty=e.gy;e.ptx=NaN;e.tpl=0;return false}
@@ -350,7 +350,7 @@ function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
  e.tpl=0;if(e.ord==='hold'){stopMove(e);e.ttg=null;return true}
  if(fo){goTo(e,t.x,t.y,dt,1);return true}
  e.ttg=null;return false}
-function brLob(e,t){const s=e.s,lx=t.x+rr(-1.5,1.5),ly=t.y+rr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
+function brLob(e,t){const s=e.s,lx=t.x+grr(-1.5,1.5),ly=t.y+grr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
  B.push({x:lx,y:ly,sx:e.x+e.face*3,sy:e.y-12,t:0,T:BRTI.fly*(.75+.25*Math.min(1,d/s.rng)),r:s.spl||14,d:s.dmg*dmgMul(e,BRDUM),vb:s.vsBld||1,sid:e.id});
  e.tfx=BRTI.fx;e.rvT=Math.max(e.rvT||0,G.t+BRTI.rv);G.brTiS=(G.brTiS|0)+1;
  for(let i=0;i<7;i++)part(e.x+e.face*2+rr(-2,2),e.y-12,e.face*rr(4,16)+rr(-6,6),rr(-30,-10),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f']),Math.random()<.4?2:1,0,60);
