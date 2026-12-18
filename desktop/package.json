@@ -13,6 +13,7 @@
     "test": "node test.js",
     "test:dist": "node test.js --packaged",
     "test:net": "node test-net.js",
+    "test:mp": "node test-mp.js",
     "test:update": "node test-update.js"
   },
   "dependencies": {
