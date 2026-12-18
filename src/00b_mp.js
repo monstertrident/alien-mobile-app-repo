@@ -6,16 +6,19 @@
 //  - rules ask human(side), never G.pt, who plays a side. G.pt is only the side on this screen.
 //  - rules never read the screen: camera, menus, options, NOW.
 // test/mp_twin.js plays one battle on two pages and compares them step by step.
-// Public: gr, grr, human(side), cmdRally(side,p), rallyOf(side), mpState(), mpLoad(state,side,opt), mpStep(), mpHash(); mpDump() and
+// Public: gr, grr, human(side), cmdRally(side,x,y), rallyOf(side), mpState(), mpLoad(state,side,opt), mpStep(), mpHash(); mpDump() and
 // mpBot() are for the tests.
 
+// on: a match runs and presses become orders (08a_orders). sim: a step or an order is running. mute: what the running
+// order may not show: 1 the other player's clicks and markers, 2 what this player saw when he pressed. out: orders to send
+const MP={on:0,sim:0,mute:0,out:[]};
 // G.mp: 0 single player, 1 multiplayer, 2 a multiplayer battle continued alone against the computer
 function human(side){return G.mp===1||G.pt===side}
 function gr(){if(!G)return Math.random();let a=G.rs=G.rs+0x6D2B79F5|0;a=Math.imul(a^a>>>15,1|a);a=a+Math.imul(a^a>>>7,61|a)^a;return((a^a>>>14)>>>0)/4294967296}
 function grr(a,b){return a+gr()*(b-a)}
 // the rally point of a side, {x,y} or null
 function rallyOf(side){return side?G.h.rally:G.rally}
-function cmdRally(side,p){if(side)G.h.rally=p;else G.rally=p}
+function cmdRally(side,x,y){const p=x===undefined?null:{x:x,y:y};if(side)G.h.rally=p;else G.rally=p}
 
 // ---------------- hand over a battle ----------------
 // what the other PC needs to continue this battle: the battle itself, the state of its random numbers, and both explored maps
@@ -36,7 +39,7 @@ function mpReset(){NV.ver=1;NV.cver=0;NV.flds.length=0;NV.bud=NAVB;NV.ft=-1;NV.g
  BRT=BRA=BRRN=0;UG.aT=UG.xT=UG.raidT=0;elSync();mpFresh();fogInit()}
 // two counters are remembered until G.t or the picture changes: an order between two steps must count again
 function mpFresh(){BRCN.t=BRRM.t=-1}
-function mpStep(){mpFresh();update(STEP)}
+function mpStep(){mpFresh();MP.sim=1;try{update(STEP)}finally{MP.sim=0}}
 
 // ---------------- compare ----------------
 const MPF=new Float64Array(1),MPU=new Uint32Array(MPF.buffer);

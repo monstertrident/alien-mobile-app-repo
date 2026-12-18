@@ -184,6 +184,10 @@ function ugCanDig(i){const u=G.ug;if(!u||!u.on)return'FOUND THE UNDERHIVE FIRST'
  if(ugUsed()>=ugSpace())return'NO SPACE LEFT - GROW THE MOUND (SPACE)';if(!ugNextTo(i))return'DIG NEXT TO THE TUNNELS';
  const c=ugDigCost(i);if(G.bio<c)return'NEED '+c+' BIOMASS';return''}
 function ugMark(i,quiet){const w=ugCanDig(i);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}const c=ugDigCost(i);G.bio-=c;G.ug.mk[i]=[c,0];if(!quiet)sfx('ui');return true}
+function ugMarkCells(cells,un,quiet){for(const c of cells){const i=c|0;if(un)ugUnmark(i);else ugMark(i,quiet)}}
+function ugClearMarks(){if(!G.ug)return;let n=0;for(const k in G.ug.mk){ugUnmark(+k);n++}if(n)toast(n+' DIG MARKS REMOVED',UIC.ac)}
+function ugClearRoom(){if(!G.ug)return;G.ug.er=null;UG.slK='';for(const e of ENTS)if(e.type==='egg')e.es=-1;toast('EGG ROOM REMOVED',UIC.ac);sfx('ui2')}
+function ugSetJob(j){let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')}
 function ugUnmark(i){const M=G.ug.mk,m=M[i];if(!m)return false;G.bio+=m[1]>0?Math.floor(m[0]/2):m[0];delete M[i];for(const e of ENTS)if(e.type==='hiveling'&&e.hc===i&&e.hj==='dig')e.hj='';sfx('ui2');return true}
 function ugDigDone(i){const u=G.ug;if(UG.D[i]===1)return;UG.D[i]=1;UG.nd++;delete u.mk[i];ugPack();UG.ver++;UG.front=null;
  const x=ugCX(i),y=ugCY(i);navInvalidate(x-12,y-12,x+12,y+12);ugArtDirty(i);
@@ -209,10 +213,7 @@ function ugKeepsWay(x,y,r){navEnsure();const B=NV.nb[0],y0=Math.floor(UGY/PG),y1
  const b=bfs(1);return b>=a-lost}
 function ugPlace(type,x,y){const d=DEF[type];if(G.bio<d.cost||(d.max&&countType(type,0)>=d.max)||!ugCanBuild(type,x,y))return null;
  G.bio-=d.cost;const b=spawn(type,x,y);b.prog=.02;b.hp=Math.max(10,b.mhp*.1);b.cr=0;b.tm=2.5;G.blkDirty=1;UG.cT=0;return b}
-function ugStartBuild(type,x,y){const d=DEF[type];if(G.bio<d.cost){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err');return false}
- if(d.max&&countType(type,0)>=d.max){toast('ONLY '+d.max+' '+d.nm+(d.max>1?'S':'')+' ALLOWED',UIC.wa);sfx('err');return false}
- if(!ugCanBuild(type,x,y)){toast(ugOn()?'NEEDS DUG SPACE - AND KEEP THE TUNNELS OPEN':'FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return false}
- const b=ugPlace(type,x,y);if(b){marker(x,y,3);sfx('cmd')}return!!b}
+function ugStartBuild(type,x,y){return startBuild(type,x,y)}
 // a spot for a chamber near x,y (dug cells by distance; centre and quarter offsets)
 function ugSpot(type,x,y,maxD){ugSync();const C=[];for(let i=0;i<UG.n;i++)if(UG.D[i]===1){const d=dd(ugCX(i),ugCY(i),x,y);if(!maxD||d<maxD*maxD)C.push([d,i])}C.sort((a,b)=>a[0]-b[0]);
  for(const c of C){const cx=ugCX(c[1]),cy=ugCY(c[1]);for(const o of[[0,0],[8,0],[-8,0],[0,8],[0,-8],[8,8],[-8,8],[8,-8],[-8,-8]])if(ugCanBuild(type,cx+o[0],cy+o[1]))return[cx+o[0],cy+o[1]]}return null}
@@ -390,11 +391,13 @@ function ugToggleView(){const w=ugCanView();if(w){toast(w,UIC.wa);sfx('err');ret
 // selecting only units on the other layer takes the camera there
 function ugSelView(){if(!G||G.bot||!SEL.length||!ugOn())return;const v=ugIsView();for(const e of SEL)if(!e.dead&&(e.y>UGB)===v)return;const c=centroid(SEL);if(c)centerOn(c[0],c[1])}
 function ugTap(wx,wy){if(!UG.m||!G||G.pt)return false;if(wy<UGB){UG.m='';return false}ugSync();const i=ugCI(wx,wy);if(i<0)return true;
- if(UG.m==='dig'){UG.lastC=i;if(G.ug.mk[i])ugUnmark(i);else ugMark(i);return true}
+ if(UG.m==='dig'){UG.lastC=i;ugMarkCells([i],G.ug.mk[i]?1:0);return true}
  if(UG.m==='egg'){const cx=i%UG.cw,cy=(i/UG.cw)|0;ugSetRoom(cx,cy,cx+1,cy+1);return true}return false}
 function ugDragOK(){return!!(UG.m&&G&&!G.pt&&ugIsView())}
-function ugDragStart(sx,sy){if(!ugDragOK())return false;const wx=s2wx(sx),wy=s2wy(sy),i=ugCI(wx,wy);UG.drag={m:UG.m,x:wx,y:wy,x1:wx,y1:wy,un:i>=0&&!!G.ug.mk[i],err:0};if(UG.m==='dig')ugDragCell(i);return true}
-function ugDragCell(i){const D=UG.drag;if(i<0||!D)return;if(D.un){if(G.ug.mk[i])ugUnmark(i);return}if(G.ug.mk[i]||UG.D[i]===1)return;const w=ugCanDig(i);if(w){if(!D.err&&w!=='DIG NEXT TO THE TUNNELS'){D.err=1;toast(w,UIC.wa);sfx('err')}return}ugMark(i,1);sfx('ui')}
+function ugDragStart(sx,sy){if(!ugDragOK())return false;const wx=s2wx(sx),wy=s2wy(sy),i=ugCI(wx,wy);UG.drag={m:UG.m,x:wx,y:wy,x1:wx,y1:wy,un:i>=0&&!!G.ug.mk[i],err:0,sent:new Set()};if(UG.m==='dig')ugDragCell(i);return true}
+// sent: cells this drag has marked already; in multiplayer their marks appear a moment later, and the next cell builds on them
+function ugDragCell(i){const D=UG.drag;if(i<0||!D||D.sent.has(i))return;if(D.un){if(G.ug.mk[i]){D.sent.add(i);ugMarkCells([i],1)}return}if(G.ug.mk[i]||UG.D[i]===1)return;
+ const w=ugCanDig(i),cx=i%UG.cw,by=D.sent.has(i-UG.cw)||D.sent.has(i+UG.cw)||(cx>0&&D.sent.has(i-1))||(cx<UG.cw-1&&D.sent.has(i+1));if(w&&!(by&&w==='DIG NEXT TO THE TUNNELS')){if(!D.err&&w!=='DIG NEXT TO THE TUNNELS'){D.err=1;toast(w,UIC.wa);sfx('err')}return}D.sent.add(i);ugMarkCells([i],0,1);sfx('ui')}
 function ugDragMove(sx,sy){const D=UG.drag;if(!D)return;const wx=s2wx(sx),wy=s2wy(sy);
  if(D.m==='dig'){const n=Math.ceil(Math.hypot(wx-D.x1,wy-D.y1)/4);for(let k=1;k<=n;k++)ugDragCell(ugCI(D.x1+(wx-D.x1)*k/n,D.y1+(wy-D.y1)*k/n))}D.x1=wx;D.y1=wy}
 function ugDragEnd(sx,sy){const D=UG.drag;UG.drag=null;if(!D)return;if(D.m==='egg'){const a=ugCI(D.x,D.y),b=ugCI(s2wx(sx),s2wy(sy));if(a>=0&&b>=0)ugSetRoom(a%UG.cw,(a/UG.cw)|0,b%UG.cw,(b/UG.cw)|0)}}
@@ -432,11 +435,11 @@ function ugReg(){if(UG.reg||typeof ACTS==='undefined')return;UG.reg=1;const inG=
  ACTS.ugdig=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UG.m=UG.m==='dig'?'':'dig';UI.menu='';UI.place='';if(UG.m&&!ugIsView())ugToggleView();sfx('ui')};
  ACTS.ugegg=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UG.m=UG.m==='egg'?'':'egg';UI.menu='';UI.place='';if(UG.m&&!ugIsView())ugToggleView();sfx('ui')};
  ACTS.ugdone=()=>{UG.m='';UG.drag=null;sfx('ui2')};
- ACTS.ugclr=()=>{if(!inG()||!G.ug)return;let n=0;for(const k in G.ug.mk){ugUnmark(+k);n++}if(n)toast(n+' DIG MARKS REMOVED',UIC.ac)};
- ACTS.ugerx=()=>{if(inG()&&G.ug){G.ug.er=null;UG.slK='';for(const e of ENTS)if(e.type==='egg')e.es=-1;toast('EGG ROOM REMOVED',UIC.ac);sfx('ui2')}};
+ ACTS.ugclr=()=>{if(inG())ugClearMarks()};
+ ACTS.ugerx=()=>{if(inG())ugClearRoom()};
  ACTS.ugbm=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UI.menu=UI.menu==='ugb'?'':'ugb';UI.place='';UG.m='';sfx('ui')};
  ACTS.ughiv=()=>{if(!inG())return;const d=SEL.find(e=>!e.dead&&e.type==='drone'&&e.y>UGB)||SEL.find(e=>!e.dead&&e.type==='drone');if(ugCocoon(d))toast('A DRONE SPINS A HIVELING COCOON',UIC.ac)};
- ACTS.ugjob=a=>{const j=a==='auto'?'':a;let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')};
+ ACTS.ugjob=a=>ugSetJob(a==='auto'?'':a);
  // keys: UNDERHIVE VIEW and ROYAL GUARD MODE are in the keybinds table (09f_keys); hint lines name the key as $id
  if(typeof HINTS!=='undefined'){for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h);if(typeof kbHintSync==='function')kbHintSync()}}
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',

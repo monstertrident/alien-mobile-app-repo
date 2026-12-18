@@ -1,9 +1,9 @@
 // Two copies of one battle, one for each player, must compute exactly the same thing: multiplayer sends only orders.
-//   node test/mp_twin.js [seed] [small|medium|big] [minutes]
+//   node test/mp_twin.js [seed] [small|medium|big] [minutes]     the usual three: 12 small 25, 21 medium 12, 16 big 10
 // The two pages differ on purpose: window size, zoom, camera, graphics options, an open menu, saves at other times.
 'use strict';
 const { launch, openGame, diff, check, finish, crash } = require('./lib/browser.js');
-const [seed, size, minutes] = [+process.argv[2] || 11, process.argv[3] || 'medium', +process.argv[4] || 12];
+const [seed, size, minutes] = [+process.argv[2] || 21, process.argv[3] || 'medium', +process.argv[4] || 12];
 const BATCH = 60, STEPS = minutes * 3600;
 
 // runs inside the game: n steps, both sides played by the test bots; returns the checksum after every step
@@ -14,6 +14,7 @@ function play(from, n, seed) {
     mpStep();
     out.push(mpHash());
   }
+  if (G.over) window.__end = window.__end || mpDump(); // the page's own clock runs on after the end
   lastTs = 0;
   return out;
 }
@@ -66,7 +67,7 @@ function play(from, n, seed) {
   }
   check('the same battle on both PCs', !bad, why ? '\n' + JSON.stringify(why, null, 1) : step + ' steps');
   if (!bad) {
-    const end = await Promise.all([A, B].map(p => p.game(() => mpDump())));
+    const end = await Promise.all([A, B].map(p => p.game(() => window.__end || mpDump())));
     check('every field the same at the end', !diff(end[0], end[1]).length, diff(end[0], end[1]));
     // lost, as each side counts its own
     const st = await Promise.all([A, B].map(p => p.game(() => ({ kills: G.stats.kills, lost: G.stats.lost, over: G.over, won: G.won, t: Math.round(G.t) }))));

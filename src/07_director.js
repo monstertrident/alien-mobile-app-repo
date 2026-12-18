@@ -39,7 +39,7 @@ function vxArrive(){if(G.vxOn)return;const hs=G.h,pk=G.perks[1]||{};G.vxOn=1;G.v
  else{banner('VERTX FOUND THE HIVE','THE MOTHERSHIP IS IN ORBIT - TROOPS INBOUND',UIC.dn);ping(lz.x,lz.y);sfx('alarm');AU.battle=1}}
 // ---------- VERTX core orders without UI feedback (the VERTX AI uses these; the player layer in 07b wraps them) ----------
 // the main command post (first live one) or null; keeps G.hq pointing at it
-function vxHQ(){const c=G.hq;if(c&&!c.dead&&c.prog>=1)return c;G.hq=null;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1){G.hq=e;break}return G.hq}
+function vxHQ(){const c=G.hq;if(c&&!c.dead&&c.prog>=1)return c;let b=null;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1){b=e;break}if(!MP.on||MP.sim)G.hq=b;return b}
 // vxBuildAt(type,x,y,eng,o): place a building site and send the engineers in list eng to build it; pays the cost.
 // Fences and gates snap to the 8 px path cell under x,y; o = their orientation (0 horizontal, 1 vertical).
 // Returns the site or null (ship level, credits, no engineer, or the spot fails hCanBuild/vxPlaceWhy).
@@ -53,6 +53,8 @@ function vxDrop(units,lx,ly){lx=clamp(lx,20,WW-20);ly=clamp(ly,24,WH-20);const e
  const d=ground.length?spawnDropship(ed,lx,ly,ground):null;
  if(!G.pt&&G.t-(G.dropWT||-99)>25){G.dropWT=G.t;warnP('VERTX DROPSHIP INBOUND',UIC.wa);ping(lx,ly)}return d}
 // add a unit to the dropship manifest (6 seats, troop limit, ship level, credits). Returns true when bought.
+// take unit u off the manifest again; i: its place when the player tapped it
+function vxRefund(i,u){const hs=G.h;if(!u||hs.man[i]!==u)return false;hs.man.splice(i,1);hs.cr+=HCOST[u];return true}
 function vxBuy(u){const hs=G.h,c=HCOST[u],ld=HLOAD[u]||1;if(c===undefined||hs.tech<HUTECH[u]||hLoad()+ld>6||hPop()+ld>hCap()||hs.cr<c)return false;hs.cr-=c;hs.man.push(u);return true}
 // launch the manifest to lx,ly. Up to G.h.dsMax dropships may be in the air at once (3, +1 per EXTRA BAYS perk level);
 // a short launch cooldown (2 s, -30% per RAPID DEPLOY perk level) still applies. The manifest is empty again right after.
@@ -69,8 +71,9 @@ function vxDropFix(x,y){x=clamp(x,20,WW-20);y=clamp(y,24,WH-20);for(let k=0;k<3;
  const a=Math.atan2(y-h.y,x-h.x)||0;x=clamp(h.x+Math.cos(a)*(VXDROPR+6),20,WW-20);y=clamp(h.y+Math.sin(a)*(VXDROPR+6),24,WH-20)}return[x,y]}
 function vxLaunch(lx,ly){const hs=G.h;if(!vxCanLaunch()||vxDropWhy(lx,ly))return false;vxDrop(hs.man,lx,ly);hs.man=[];hs.cd.drop=vxDropCd();return true}
 // STIM: infantry in list fight harder for 7 s at the cost of 10% hp (ship level III, 20 s cooldown). Returns how many took it.
+function vxCanStim(e){return!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&!e.sp&&e.type!=='mech'&&e.hp>e.mhp*.3}
 function vxStim(list){const hs=G.h;if(hs.tech<3||hs.cd.stim>0)return 0;let n=0;
- for(const e of list)if(!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&!e.sp&&e.type!=='mech'&&e.hp>e.mhp*.3){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}
+ for(const e of list)if(vxCanStim(e)){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}
  if(n)hs.cd.stim=20;return n}
 // research the next ship level / buy an armory level. Return true when bought.
 function vxTech(){const hs=G.h,n=hs.tech;if(n>=HTECH.length)return false;const c=HTECH[n].cost;if(hs.cr<c)return false;hs.cr-=c;hs.tech++;if(!G.pt)warnP('INTEL: VERTX REACHED SHIP '+HTECH[n].nm,UIC.wa);return true}

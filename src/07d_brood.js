@@ -150,6 +150,7 @@ function brLayEgg(){if(brCanLay())return 0;const n=brEggCount();layEgg();return 
 const BRAUTO=['OFF','AUTO','FILL'];
 function brSetAutoLay(m){G.brAuto=m===2?2:m?1:0;return G.brAuto}
 function brAutoLay(){return G.brAuto|0}
+function brAutoNext(){const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')}
 function brCycleAutoLay(){return brSetAutoLay(((G.brAuto|0)+1)%3)}
 // AUTO waits while the next clutch would not find free larva slots (the eggs on the field count as larvae already);
 // FILL only stops at the egg limit (brCanLay). brClutch(): eggs per lay (2 from queen level 4, as layEgg)
@@ -319,6 +320,9 @@ const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+B
 function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
 function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
  if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
+function brSwellSel(){const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
+  if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
+  if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}}
 function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
  G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
  G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
@@ -455,7 +459,7 @@ function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,
 // ACTS entries are added on first use (ACTS is declared in 09_ui.js, which loads after this file; key A is in BKEYS)
 function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
  const inG=()=>G&&MODE==='game'&&!G.pt;
- ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')};
+ ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}brAutoNext()};
  if(typeof HINTS!=='undefined'&&HINTS.indexOf(BRHINT[0])<0)HINTS.push.apply(HINTS,BRHINT);
  ACTS.brheart=()=>{if(!inG())return false;brRegrowHeart()};
  ACTS.brascp=()=>{if(!inG())return false;brUpgradePool()};
@@ -466,11 +470,9 @@ function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
   if(n){toast(n+' RETURNING TO THE PLANET',UIC.cy);marker(x,y,1);sfx('cmd')}else{toast('NO BROOD IN ORBIT',UIC.wa);sfx('err')}};
  ACTS.morph=(arg,lng)=>{const d=DEF[arg];if(!d||!d.sb||!inG())return false;
   if(lng){if(arg==='ultra'||!brSuperOK()){toast(arg==='ultra'?'THE ULTRA BROOD CANNOT AUTO-MORPH':'ASCEND THE HIVE HEART FIRST',UIC.wa);sfx('err');return}
-   G.autoM=G.autoM===arg?'':arg;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+d.nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui');return}
-  const lv=SEL.find(e=>!e.dead&&e.type==='larva')||ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE LEFT',UIC.wa);sfx('err');return}brMorph(lv,arg,false)};
- ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
-  if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
-  if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}};
+   cmdAutoMorph(arg);return}
+  ordMorph(arg)};
+ ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}brSwellSel()};
  ACTS.evtab=a=>{UI.evoTab=a|0;UI.evo=null;sfx('ui')};
  ACTS.evsel=a=>{const s=''+a;if(s.slice(0,2)!=='b:')return false;UI.evo={k:'b',id:s.slice(2)};sfx('ui')};
  ACTS.evbuy=()=>{const E=UI.evo;if(!E||E.k!=='b')return false;brEvoBuy(E.id)}}
@@ -629,7 +631,7 @@ function brEvoStats(k){const u=BRUPG[k],U=brU();if(!u||U[k]>=3)return[];const ke
  try{const a=snap();U[k]++;recalcEff();const b=snap();U[k]--;recalcEff();out=diffLines(a,b);if(k==='bond')out=['REGEN NEAR QUEEN '+BRC.bond[U[k]]+' > '+BRC.bond[U[k]+1]+' HP/S']}catch(err){recalcEff()}
  UI.brSK=key;UI.brSL=out;return out}
 function brEvoBuy(id){if(BRUPG[id]){brBuyUp(id);return}if(id==='apool'){brUpgradePool();return}if(id==='aheart'){brAscendHeart();return}
- if(DEF[id]&&DEF[id].sb){const lv=ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE - LAY AN EGG FIRST',UIC.wa);sfx('err');return}if(brMorph(lv,id,false))toast(DEF[id].nm+' COCOON STARTED',UIC.ac)}}
+ if(DEF[id]&&DEF[id].sb)ordMorph(id,1)}
 function brEvoDetail(x,y,w,h,hasPool){panel(x,y,w,h,'#140a1f',UIC.bd);const E=UI.evo,tab=UI.evoTab|0;
  if(!E){const tip=tab===0?'TAP A MUTATION TO SEE WHAT IT DOES. MUTATIONS CHANGE EVERY MEMBER OF THE CASTE, EVEN ONES ALREADY HATCHED.':tab===1?'GENES MAKE THE WHOLE BROOD STRONGER. ROYAL GENES ARE FOR THE QUEEN GUARDS, ULTRA GENES FOR THE ULTRA BROOD.':'THE ASCENSION PATH: ASCEND THE GENE POOL (QUEEN LV5), THEN THE HIVE HEART. THAT UNLOCKS THE SUPER BROODS THAT CAN FLY TO SPACE AND KILL THE MOTHERSHIP.';
   wrap(tip,w-10).forEach((s,i)=>{if(y+5+i*7<y+h-6)txt(s,x+5,y+5+i*7,UIC.dim)});return}

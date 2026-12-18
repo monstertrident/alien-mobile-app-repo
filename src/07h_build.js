@@ -234,7 +234,8 @@ function bldUpAct(){const l=bldSelList().filter(e=>bldUpNext(e)&&bldUpShown(e));
  const n=bldUpNext(e),L=bldLv(e.type,n);bldUp(e);toast((e.t?'REFITTING TO ':'EVOLVING TO ')+BLDNM[e.type][n]+' - '+L.t+'S',e.t?UIC.cy:UIC.ac)}
 function bldFixAct(){const l=bldSelList().filter(e=>e.t===1&&(e.prog<1||e.hp<e.mhp*.97));if(!l.length){toast('NOTHING NEEDS REPAIR',UIC.ac);return}
  const b=l[0],eng=typeof hEngFor==='function'?hEngFor(b.x,b.y):null;if(!eng){toast('NO ENGINEERS - DROP ONE FROM THE SHIP',UIC.wa);sfx('err');return}
- for(const e of eng){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');toast('ENGINEER ON THE WAY',UIC.cy)}
+ bldFix(b,eng);toast('ENGINEER ON THE WAY',UIC.cy)}
+function bldFix(b,eng){for(const e of eng){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd')}
 // controller: LT + X sells the selected structure (press twice). Returns true when it handled the press.
 function bldPadSell(){if(!bldSelList().length)return false;doAct('bsell','pad');return true}
 let BLDREG=0;

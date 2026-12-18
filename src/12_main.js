@@ -62,10 +62,10 @@ function preRun(ms){const P=G.pre,t0=performance.now();if(!P)return true;
  checkpoint();autosave();
  banner('THE VANGUARD IS IN ORBIT',DIFF[G.diff].nm+' - KILL THE HIVE HEART AND THE QUEEN',UIC.cy);toast('TAP SHIP TO ORDER MORE TROOPS',UIC.cy);sfx('level');return true}
 // the SCANNING O-187 loading screen shown while the pre-sim runs
-function drawLoad(dt){const P=G.pre;ctx.fillStyle='#03040c';ctx.fillRect(0,0,W,H);
+function drawLoad(dt){const P=G&&G.pre;ctx.fillStyle='#03040c';ctx.fillRect(0,0,W,H);
  for(let i=0;i<50;i++){const sx=((i*97.31+NOW*(2+(i%4)*3))%(W+4))-2,sy=(i*57.17+i*i*.31)%H;ctx.fillStyle=i%9===0?'#4fe3ff':'#3a4466';ctx.fillRect(sx|0,sy|0,1,1)}
- const f=P?clamp(1-G.vxT/P.t0,0,1):1,cy=H>>1,w=Math.min(W-40,160),x=(W-w)>>1;
- txt('SCANNING '+((G.cmp&&G.cmp.pnm)||'O-187')+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
+ const f=MP.st?MP.pr:P?clamp(1-G.vxT/P.t0,0,1):1,cy=H>>1,w=Math.min(W-40,160),x=(W-w)>>1;
+ txt('SCANNING '+((G&&G.cmp&&G.cmp.pnm)||'O-187')+'...'.slice(0,((NOW*3)|0)%4),x,cy-16,'#4fe3ff',1,0,UIC.sh);
  panel(x,cy-4,w,7,'#0a1a2a',UIC.bd);uiBar(x+1,cy-3,w-2,5,f,'#4fe3ff','#0a1a2a',8);
  txt(Math.floor(f*100)+'%',x+w,cy+8,UIC.dim,1,2);txt('THE HIVE HAD A HEAD START',W>>1,cy+20,UIC.dim,1,1)}
 // one simulation step. Both sides run the same systems every tick; then the AI plays the side the player does not command.
@@ -104,7 +104,8 @@ function matchCheck(){if(G.over)return;if(typeof frontHold==='function'&&frontHo
 function endMatch(won){if(G.over)return;G.over=1;G.won=won?1:0;G.overT=2.8;AU.battle=0;UI.place='';UI.menu='';UI.rally=0;UI.strike=0;
  const vx=G.pt===1,T=ENDTX[(vx?'v':'b')+(won?1:0)];banner(T[0]+' '+T[1],'',T[2]);shake(won?8:6);flash(won?'#ffffff':'#ff3b4a',won?.5:.4);
  cmpOnBattleEnd(G.won)}
-function bgPause(){if(MODE==='game'&&G&&!G.over&&!G.bot){if(!SCR)SCR='pause';autosave()}try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend()}catch(e){}}
+function bgPause(){if(MODE==='game'&&G&&!G.over&&!G.bot&&!MP.st){// a match with another player never pauses
+ if(!SCR)SCR='pause';autosave()}try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend()}catch(e){}}
 // ---------- loop ----------
 let booted=0,lastTs=0,acc=0,errMsg='',errN=0,rafId=0,tmode=0,lastFrameAt=0,frameN=0,szW=-1,szH=-1,szD=-1;const STEP=1/60;
 // The loop normally runs on requestAnimationFrame. If frames stop while the page is on screen
@@ -122,9 +123,12 @@ function runFrame(ts){lastFrameAt=performance.now();let dt=lastTs?(ts-lastTs)/10
  if(wctx)hiIdle();
  if(!frameN++){window.__xbFrames=1;const b=document.getElementById('boot');if(b)b.style.display='none'}}
 function sizeCheck(){if((window.innerWidth|0)!==szW||(window.innerHeight|0)!==szH||(window.devicePixelRatio||1)!==szD)resize()}
-function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden)||performance.now()-lastFrameAt<700)return;
+function watchdog(force){if(!booted)return;sizeCheck();if(tmode||(!force&&document.hidden&&!MP.st)||performance.now()-lastFrameAt<700)return;
  tmode=1;lastTs=0;cancelAnimationFrame(rafId);tLoop();
- requestAnimationFrame(()=>{if(!tmode)return;tmode=0;lastTs=0;rafId=requestAnimationFrame(frame)})}
+ // a minimized window still gets about one frame a second: in a match the timer stays until frames come quickly again,
+ // or the battle would crawl for both players
+ let last=-1e9;const back=()=>{if(!tmode)return;const t=performance.now();if(MP.st&&t-last>200){last=t;requestAnimationFrame(back);return}
+  tmode=0;lastTs=0;rafId=requestAnimationFrame(frame)};requestAnimationFrame(back)}
 // Called by the Scriptable launcher once the game is on screen. Returns a short status line for its log.
 window.__xbKick=function(){try{watchdog(true)}catch(e){}
  return JSON.stringify({booted:booted,frames:frameN,timer:tmode,view:[window.innerWidth,window.innerHeight,window.devicePixelRatio],canvas:[W,H,S],hidden:document.hidden?1:0,errors:(window.__xbErrs||[]).slice(-3).concat(errMsg?[errMsg]:[])})};
@@ -135,13 +139,15 @@ window.__xbKick=function(){try{watchdog(true)}catch(e){}
 function memTitle(){if(memTitle.ok)return;memTitle.ok=1;hdReset();HDC.x=null;HW.cbuf=null;HW.cimg=null;if(typeof TER!=='undefined'){TER.spr.clear();TER.sb=0}
  const kq=Math.max(3,Math.ceil((ZM.R||3)-1e-3));for(const k in SPR){const h=SPR[k].hq;if(h)for(const q in h)if(+q>kq)delete h[q]}if(hiIdle.q>kq)hiIdle.q=hiQ()}
 function musicWant(){if(MODE==='title'||!G)return'title';if(MODE==='victory')return'win';if(MODE==='over'||G.over)return'lose';if(MODE==='load')return'hcalm';if(G.ms&&!G.ms.dead&&G.ms.hurt>0)return'boss';return G.pt?(AU.battle?'hbattle':'hcalm'):(AU.battle?'battle':'calm')}
-function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
- if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}memTitle();if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
+function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();if(MP.st)mpTick(dt);if(XNET)mpuTick(dt);// 08b_mpnet, 11b_mpui
+ if(MP.st==='scan'){UI.wclr=0;drawLoad(dt)}
+ else if(MODE==='title'||!G){if(MODE!=='title'){MODE='title';SCR='main'}memTitle();if(!UI.wclr&&wctx){UI.wclr=1;wctx.setTransform(1,0,0,1,0,0);wctx.fillStyle='#07030b';wctx.fillRect(0,0,wcv.width,wcv.height)}drawTitleBg(dt);menuScroll(drawTitleScreens,dt)}
  else if(MODE==='load'){UI.wclr=0;if(!G.pre){MODE='game'}else{preRun(22);if(MODE==='load')drawLoad(dt)}}
  else{UI.wclr=0;memTitle.ok=0;
   if(MODE==='view'&&typeof wvFrame==='function')wvFrame(dt);// the world view: a frozen copy of a world, alive on screen (07w_view)
-  if(MODE==='game'){if(titleBg)titleBg=null;if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const live=!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
-   if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
+  if(MODE==='game'){if(titleBg)titleBg=null;if(G.over)G.tp=0;if(typeof frontFrame==='function')frontFrame(dt);const net=MP.st&&G.mp===1&&!G.over,live=net?MP.st==='play':!SCR||SCR==='sky';G.paused=!live||G.tp?1:0;// the SKY view keeps the battle running
+   if(net){if(live){RUN=1;mpFrame(dt)}}// a match runs on under every screen
+   else if(live&&!G.tp){RUN=1;acc+=dt*(G.over?1:G.spd);let n=0;while(acc>=STEP&&n<10){update(STEP);acc-=STEP;n++}if(n>=10)acc=0}
    if(G.over&&MODE==='game'){G.overT-=dt;if(G.overT<=0){MODE=G.won?'victory':'over';SCR='';UI.sumT=0;sfx(G.won?'win':'lose');selectOnly([])}}}
   renderWorld(dt);
   if(MODE==='game'&&!G.over){drawHUD();drawPanel();drawTutorial();cmpDrawHUD();typeof frontHUD==='function'&&frontHUD()}
@@ -150,6 +156,7 @@ function tick(dt){inputTick(dt);nB=0;RUN=0;AU.want=musicWant();
   if(MODE==='game'&&!SCR&&!G.over)kbHover();// the mouse rests on a button: its key (09f_keys)
   if(SCR||MODE!=='game'){nB=0;menuScroll(drawOverlay,dt)}else{UI.sy=0;UI.smax=0}
   if(UI.pad&&MODE==='game'&&!SCR)drawPadCursor()}
+ if(MP.st)mpuDraw();
  if(UI.conf){nB=0;drawConfirm()}
  if(UI.pad)drawPadFocus()}
 // ---------- boot ----------
@@ -169,7 +176,7 @@ function boot(){loadOpts();kbLoad();buildSprites();artBuild();typeof ugArt==='fu
  window.addEventListener('keydown',onKey);window.addEventListener('keyup',onKey);
  window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)bgPause();else{lastTs=0;sizeCheck();try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume()}catch(e){}}});
- window.addEventListener('pagehide',bgPause);
+ window.addEventListener('pagehide',()=>{bgPause();if(MP.st)mpSend({k:'bye'})});
  setInterval(()=>{if(MODE==='game'&&G&&!G.over&&!SCR&&!G.bot&&Date.now()-(G.autoT||0)>60000)autosave()},15000);
  setInterval(()=>watchdog(false),250);lastFrameAt=performance.now();rafId=requestAnimationFrame(frame);booted=1;
  // the PC app lets audio start without a click (desktop/main.js), so the title music plays at once

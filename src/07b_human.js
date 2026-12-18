@@ -292,7 +292,7 @@ function hLaunch(px,py){const hs=G.h,mx=hs.dsMax||3,pick=px!==undefined;if(!hs.m
  if(hs.cd.drop>0){toast('DROPSHIP READY IN '+Math.ceil(hs.cd.drop)+'S',UIC.wa);sfx('err');return}
  const c=vxHQ(),lz=hs.lz;let lx,ly;if(pick){const w=vxDropWhy(px,py);if(w){toast(w,UIC.wa);sfx('err');return}lx=px;ly=py}
  else{if(G.h.rally){lx=G.h.rally.x;ly=G.h.rally.y}else if(c&&!c.dead){lx=c.x;ly=c.y+c.r+16}else if(lz){lx=lz.x;ly=lz.y}else{lx=WW/2;ly=60}const f=vxDropFix(lx,ly);lx=f[0];ly=f[1]}
- if(!vxLaunch(lx,ly))return;UI.strike=0;sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP '+vxDsActive()+'/'+mx+' AWAY - TO '+(pick?'YOUR CHOSEN SPOT':G.h.rally?'THE RALLY POINT':c?'THE COMMAND POST':'THE LANDING ZONE'),UIC.cy)}
+ const n=vxDsActive()+1;if(!vxLaunch(lx,ly))return;UI.strike=0;sfx('drop');marker(lx,ly,1);ping(lx,ly);toast('DROPSHIP '+n+'/'+mx+' AWAY - TO '+(pick?'YOUR CHOSEN SPOT':G.h.rally?'THE RALLY POINT':c?'THE COMMAND POST':'THE LANDING ZONE'),UIC.cy)}
 // pick a landing spot on the map (UI.strike 4): tap the ground, then LAND
 function hPickDrop(){const hs=G.h;if(!hs.man.length){toast('THE MANIFEST IS EMPTY - BUY TROOPS FIRST',UIC.wa);sfx('err');return}
  SCR='';UI.strike=4;UI.place='';UI.menu='';UI.rally=0;const c=vxHQ(),p=G.h.rally?[G.h.rally.x,G.h.rally.y]:c?[c.x,c.y+c.r+16]:hs.lz?[hs.lz.x,hs.lz.y]:[s2wx(L.viewR/2),s2wy((L.viewT+L.viewB)/2)];
@@ -335,12 +335,12 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
   if(hPop()+ld>hCap()){toast('TROOP LIMIT - BUILD OUTPOSTS OR RESEARCH TECH',UIC.wa);sfx('err');return true}
   if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
   vxBuy(u);sfx('ui');return true}
- case'hrem':{const i=arg|0,u=hs.man[i];if(u){hs.man.splice(i,1);hs.cr+=HCOST[u];sfx('ui2')}return true}
+ case'hrem':{const i=arg|0,u=hs.man[i];if(u){vxRefund(i,u);sfx('ui2')}return true}
  case'hlaunch':hLaunch();return true;
  case'hpick':hPickDrop();return true;
  case'hinfo':UI.hInfoU=arg||'';sfx('ui');return true;
  case'harm':{const l=hs.arm[arg];if(l>=3)return true;const c=HARM[arg].cost[l];if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
-  vxArmory(arg);toast(HARM[arg].nm+' '+ROMAN[hs.arm[arg]]+' INSTALLED',UIC.cy);sfx('evolve');return true}
+  vxArmory(arg);toast(HARM[arg].nm+' '+ROMAN[l+1]+' INSTALLED',UIC.cy);sfx('evolve');return true}
  case'horb':hOrb(arg);return true;
  case'hfire':hFire();return true;
  case'htech':{const n=hs.tech;if(n>=HTECH.length)return true;const c=HTECH[n].cost;if(hs.cr<c){toast('NEED '+c+' CREDITS',UIC.wa);sfx('err');return true}
@@ -350,7 +350,7 @@ function hAct(a,arg,lng,tap2){const hs=G.h;
   if(n){toast('STIM! '+n+' TROOPS FIGHT HARDER',UIC.dn);sfx('frenzy')}else{toast('SELECT INFANTRY TO STIM',UIC.wa);sfx('err')}return true}
  case'hrepair':{const en=SEL.filter(e=>!e.dead&&e.type==='engineer');if(!en.length)return true;const c=centroid(en);let b=null,bs=1e18;
   for(const o of ENTS)if(!o.dead&&o.t===1&&o.d.bld&&!o.sp&&(o.hp<o.mhp*.97||o.prog<1)){const s=dd(o.x,o.y,c[0],c[1]);if(s<bs){bs=s;b=o}}
-  if(!b){toast('NOTHING NEEDS REPAIR',UIC.ac);return true}for(const e of en){e.site=b;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');return true}
+  if(!b){toast('NOTHING NEEDS REPAIR',UIC.ac);return true}cmdHelpBuild(b);return true}
  case'bpick':hPick(arg);return true;
  case'vclear':hClearAim();return true;
  case'vgroup':{const c=centroid(hClearUnits());if(c){UI.ax=Math.round(c[0]);UI.ay=Math.round(c[1]);UI.sok=vxZoneAt(UI.ax,UI.ay)||!vxClearWhy(UI.ax,UI.ay)?1:0}sfx('ui');return true}
@@ -534,15 +534,15 @@ function hTroopCard(){const u=UI.hInfoU;if(!u||!DEF[u]||(UI.shipTab||'drop')!=='
 // Plays VERTX only through the API above, exactly like a player: clears ground with troops, builds command posts on it,
 // fences + a gate on the side facing the hive, turrets/outposts inside the CP radius, buys a mixed army with arc troopers,
 // sends several dropships at once, expands to more command posts by far fungus, defends, then pushes the heart and the
-// queen. State: G.hbot.
+// queen. State: botMem.
 const HBOT_BUY=['marine','marine','arc','arc','flamer','sniper','medic','mech','gunship','raider'];
-function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:0,dsPk:0,surge:0,sT:0,s1:0,launches:0});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
+function hBot(dt){if(!G.vxOn)return;const B=botMem('v',{t:0,c:0,push:0,z:null,dsPk:0,surge:0,sT:0,s1:0,launches:0,wall:{},py:{}});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
  const hs=G.h,hq=vxHQ(),lz=hs.lz||{x:WW/2,y:40},base=hq||lz,bx=base.x,by=base.y+(hq?hq.r+14:0),heart=G.heart&&!G.heart.dead?G.heart:null,now=G.stats.time;
  const army=ENTS.filter(vxArmed),eng=ENTS.filter(e=>!e.dead&&e.type==='engineer'&&!e.sp),medics=ENTS.filter(e=>!e.dead&&e.type==='medic'&&!e.sp);
  let sup=0;for(const e of army)sup+=HLOAD[e.type]||1;
- const cps=ENTS.filter(e=>!e.dead&&e.type==='hq'&&!e.sp),ncp=cps.length,act=hs.zones.find(z=>z.p<1&&z.id===B.zid)||null;
+ const cps=ENTS.filter(e=>!e.dead&&e.type==='hq'&&!e.sp),ncp=cps.length,act=B.z&&hs.zones.find(z=>z.p<1&&dd(z.x,z.y,B.z[0],B.z[1])<9)||null;
  const free=hs.zones.find(z=>z.p>=1&&!cps.some(c=>dd(c.x,c.y,z.x,z.y)<z.r*z.r));
- const unwalled=cps.find(c=>c.prog>=1&&!c.bw);
+ const unwalled=cps.find(c=>c.prog>=1&&!B.wall[c.id]);
  // 1. what to save for, in order: a command post on cleared ground, a fence line for a finished CP, the next ship level
  let res=0;if(free)res=HBLD.hq.cost;else if(unwalled&&heart)res=9*HBLD.fence.cost+HBLD.gate.cost;else if(ncp&&hs.tech<HTECH.length&&now>150*hs.tech)res=HTECH[hs.tech].cost;
  if(sup<8)res=0;// too few troops: troops first
@@ -569,19 +569,19 @@ function hBot(dt){if(!G.vxOn)return;const B=G.hbot||(G.hbot={t:0,c:0,push:0,zid:
   if(!ncp)sp=vxFindZoneSpot(lz.x,lz.y);
   else{let bf=null,bs=1e18;for(const f of MAP.fields){if(heart&&dd(f.x,f.y,heart.x,heart.y)<240*240)continue;if(cps.some(c=>dd(c.x,c.y,f.x,f.y)<130*130))continue;const s=dd(f.x,f.y,bx,by);if(s<bs){bs=s;bf=f}}
    if(bf){const dx=bx-bf.x,dy=by-bf.y,dl=Math.hypot(dx,dy)||1;sp=vxFindZoneSpot(bf.x+dx/dl*34,bf.y+dy/dl*34)}}
-  if(sp){const sq=army.slice().sort((a,b)=>dd(a.x,a.y,sp[0],sp[1])-dd(b.x,b.y,sp[0],sp[1])).slice(0,ncp?6:army.length),z=vxClearStart(sq,sp[0],sp[1]);if(z)B.zid=z.id}}
+  if(sp){const sq=army.slice().sort((a,b)=>dd(a.x,a.y,sp[0],sp[1])-dd(b.x,b.y,sp[0],sp[1])).slice(0,ncp?6:army.length),z=vxClearStart(sq,sp[0],sp[1]);if(z)B.z=[z.x,z.y]}}
  if(act&&act.n<2&&B.c%4===0){const sq=army.slice().sort((a,b)=>dd(a.x,a.y,act.x,act.y)-dd(b.x,b.y,act.x,act.y)).slice(0,Math.max(4,ncp?6:army.length));vxClearStart(sq,act.x,act.y)}
  const busy=e=>e.site&&!e.site.dead&&e.site.prog<1,idle=eng.filter(e=>!busy(e));
  if(free&&hs.cr>=HBLD.hq.cost&&idle.length){const sp=hFindSpot('hq',free.x,free.y);if(sp)vxBuildAt('hq',sp[0],sp[1],[hBotNear(idle,sp[0],sp[1])])}
  // 4. defences around finished command posts: a fence line with a gate facing the hive, then turrets / outposts / a pylon
  if(idle.length)for(const c of cps){if(c.prog<1)continue;
-  if(!c.bw&&heart){if(hs.cr>=9*HBLD.fence.cost+HBLD.gate.cost){c.bw=1;hBotWall(c,heart,idle)}break}
+  if(!B.wall[c.id]&&heart){if(hs.cr>=9*HBLD.fence.cost+HBLD.gate.cost){B.wall[c.id]=1;hBotWall(c,heart,idle)}break}
   const nt=ENTS.filter(o=>!o.dead&&o.type==='turret'&&dd(o.x,o.y,c.x,c.y)<vxCPR(c)*vxCPR(c)).length,no=countType('outpost',1);let t=null;
-  if(hs.tech>=2&&no<Math.min(3,ncp+1)&&hs.cr>=HBLD.outpost.cost+60+res)t='outpost';else if(nt<2&&hs.cr>=HBLD.turret.cost+50+res)t='turret';else if(hs.tech>=3&&nt>=2&&!c.py&&hs.cr>=HBLD.pylon.cost+150+res){t='pylon';c.py=1}
+  if(hs.tech>=2&&no<Math.min(3,ncp+1)&&hs.cr>=HBLD.outpost.cost+60+res)t='outpost';else if(nt<2&&hs.cr>=HBLD.turret.cost+50+res)t='turret';else if(hs.tech>=3&&nt>=2&&!B.py[c.id]&&hs.cr>=HBLD.pylon.cost+150+res){t='pylon';B.py[c.id]=1}
   if(t){const a=heart?Math.atan2(heart.y-c.y,heart.x-c.x)+rr(-.9,.9):Math.random()*TAU,d=t==='outpost'?rr(24,40):rr(22,34),sp=hFindSpot(t,c.x+Math.cos(a)*d,c.y+Math.sin(a)*d);
    if(sp){vxBuildAt(t,sp[0],sp[1],[hBotNear(idle,sp[0],sp[1])]);break}}}
  // repair damaged buildings
- if(idle.length&&B.c%6===0){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.t===1&&o.d.bld&&!o.sp&&o.prog>=1&&o.hp<o.mhp*.7){const s=o.type==='hq'?0:dd(o.x,o.y,idle[0].x,idle[0].y);if(s<bs){bs=s;b=o}}if(b)idle[0].site=b}
+ if(idle.length&&B.c%6===0){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.t===1&&o.d.bld&&!o.sp&&o.prog>=1&&o.hp<o.mhp*.7){const s=o.type==='hq'?0:dd(o.x,o.y,idle[0].x,idle[0].y);if(s<bs){bs=s;b=o}}if(b){const keep=SEL.slice();selectOnly([idle[0]]);cmdHelpBuild(b);selectOnly(keep)}}
  // 5. the army: defend command posts and the clearing zone, else clear, else gather; push when strong
  if(B.c%3===0){const tgt=objective(),all=army.concat(medics);let thr=null,ts=1e18;
   const spots=cps.map(c=>[c.x,c.y]);if(act)spots.push([act.x,act.y]);if(!spots.length)spots.push([bx,by]);

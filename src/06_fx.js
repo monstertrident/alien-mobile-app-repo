@@ -44,10 +44,10 @@ function fxBeam(x0,y0,x1,y1,c,t){if(SPX){spBeam(x0,y0,x1,y1,c,t,1);return}const 
 const RG=[];for(let i=0;i<16;i++)RG.push({x:0,y:0,r0:0,r1:0,t:0,m:1,c:''});let rgH=0;
 function fxRing(x,y,r0,r1,t,c){if(SPX){spRing(x,y,r0,r1,t,c);return}const g=RG[rgH];rgH=(rgH+1)%RG.length;g.x=x;g.y=y;g.r0=r0;g.r1=r1;g.t=t;g.m=t;g.c=c}
 const MK=[];for(let i=0;i<8;i++)MK.push({x:0,y:0,t:0,k:0});let mkH=0;
-function marker(x,y,k){const m=MK[mkH];mkH=(mkH+1)%MK.length;m.x=x;m.y=y;m.t=.6;m.k=k}
+function marker(x,y,k){if(MP.mute)return;const m=MK[mkH];mkH=(mkH+1)%MK.length;m.x=x;m.y=y;m.t=.6;m.k=k}
 const PING=[];for(let i=0;i<6;i++)PING.push({x:0,y:0,t:0});let pgH=0;
 function ping(x,y){if(SPX)return;const p=PING[pgH];pgH=(pgH+1)%PING.length;p.x=x;p.y=y;p.t=3}
-const SHK={t:0,m:0};function shake(m){if(!OPT.shake||SPX)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
+const SHK={t:0,m:0};function shake(m){if(!OPT.shake||SPX||MP.mute===1)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
 const FLASH={t:0,c:'#fff'};function flash(c,t){FLASH.c=c;FLASH.t=t||.2}
 function fxUpd(dt){hwFxUpd(dt);for(const f of FT)if(f.t>0){f.t-=dt;f.y-=dt*12}for(const b of BM)if(b.t>0)b.t-=dt;for(const g of RG)if(g.t>0)g.t-=dt;for(const m of MK)if(m.t>0)m.t-=dt;for(const p of PING)if(p.t>0)p.t-=dt}
 function lineDraw(x0,y0,x1,y1){if(hdOn()||hwFxOn()){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(.45,1.2/ZM.z);ctx.beginPath();ctx.moveTo(x0+.5,y0+.5);ctx.lineTo(x1+.5,y1+.5);ctx.stroke();return}x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<400;i++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}

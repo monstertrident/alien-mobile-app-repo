@@ -422,13 +422,15 @@ function terWorkers(units,t){const wk=t?'engineer':'drone',r=[];for(const e of u
 // THE order (buttons and AIs): send the workers among units to overgrow ('ovg') or demolish ('dem') target tg (an obstacle
 // from MAP.obj, or a fungus node from G.fungus for 'dem'). Pays the cost when it starts a new job (joining a job on the same
 // target is free). Returns the job, or null with the reason in TER.why. TER.newJob tells whether it paid.
-function terOrder(units,tg,kind){TER.why='';TER.newJob=0;const t=kind==='ovg'?0:1,ws=terWorkers(units,t);
- if(!ws.length){TER.why=t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST';return null}
+// would the order work? The running job, {c: cost} of a new one, or null with the reason in TER.why
+function terTry(units,tg,kind){TER.why='';TER.newJob=0;const t=kind==='ovg'?0:1;
+ if(!terWorkers(units,t).length){TER.why=t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST';return null}
  const w=terWhy(t,tg,kind);if(w){TER.why=w;return null}
- let j=terJobAt(tg,kind,t);
- if(!j){const c=terCost(tg,kind);if(!terPay(t,c)){TER.why='NEED '+c+(t?' CREDITS':' BIOMASS');return null}
-  const nd=terIsNode(tg);j={id:G.ter.n++,o:nd?-1:tg.i,nd:nd?G.fungus.indexOf(tg):-1,k:kind,t:t,p:0,f:-1,c:c,wn:0};G.ter.j.push(j);TER.newJob=1}
- for(const e of ws)terAssign(e,j,tg);return j}
+ const j=terJobAt(tg,kind,t);if(j)return j;const c=terCost(tg,kind);if(!terAfford(t,c)){TER.why='NEED '+c+(t?' CREDITS':' BIOMASS');return null}
+ TER.newJob=1;return{c:c}}
+function terOrder(units,tg,kind){const g=terTry(units,tg,kind);if(!g)return null;const t=kind==='ovg'?0:1;let j=g;
+ if(TER.newJob){const c=g.c,nd=terIsNode(tg);terPay(t,c);j={id:G.ter.n++,o:nd?-1:tg.i,nd:nd?G.fungus.indexOf(tg):-1,k:kind,t:t,p:0,f:-1,c:c,wn:0};G.ter.j.push(j)}
+ for(const e of terWorkers(units,t))terAssign(e,j,tg);return j}
 function terAssign(e,j,tg){e.tj=j.id;e.tja=Math.atan2(e.y-tg.y,e.x-tg.x);e.ptx=NaN;
  if(e.t===0){e.st='terra';e.site=null;e.nf=3;e.fle=0}else{e.ord='terra';e.tgt=null;e.site=null;e.gx=tg.x;e.gy=tg.y}}
 // a worker's step (05_ents updEnt hook while e.tj is set): walk to the target, then work on it. false = not terrain work

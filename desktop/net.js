@@ -232,7 +232,7 @@ function createNet({ relayUrl = RELAY_URL, port = PORT, udpPort = PORT, bind, em
       if (typeof id !== 'string' || typeof name !== 'string' || !int(side, 0, 1) || !int(size, 0, 9) || !int(p, 1, 65535)) return;
       const was = f.games.get(id); // a PC with two network cards answers twice: keep the first address
       if (!was && f.games.size >= 20) return;
-      f.games.set(id, { seen: Date.now(), game: { name: name.slice(0, 12), side, size, addr: was ? was.game.addr : from.address + ':' + p } });
+      f.games.set(id, { seen: Date.now(), game: { name: name.slice(0, 16), side, size, addr: was ? was.game.addr : from.address + ':' + p } });
       show();
     });
     udp.bind(0, bind, () => { if (!bind) udp.setBroadcast(true); ask(); });

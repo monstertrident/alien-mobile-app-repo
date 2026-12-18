@@ -79,7 +79,7 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(typeof pfTap==='function'&&pfTap(wx,wy))return;// aiming the meteors from orbit (07y_planetfall)
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
- if(UI.rally){cmdRally(G.pt,{x:Math.round(wx),y:Math.round(wy)});UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
+ if(UI.rally){cmdRally(G.pt,Math.round(wx),Math.round(wy));UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
  const e=pickAt(wx,wy),hasDr=SEL.some(s=>!s.dead&&s.type===(G.pt?'engineer':'drone')),hasArm=SEL.some(s=>!s.dead&&(isArmy(s)||s.type==='queen'));
  if(e){if(e.t===G.pt){if(typeof watchTapOwn==='function'&&watchTapOwn(e))return;
    if(e.type==='dropship'||!canCmd(e)){UI.info=e;UI.infoT=30;sfx('ui');return}
@@ -112,7 +112,7 @@ function doAct1(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.l
  case'larva':if(tap2&&SEL.length){const c=centroid(SEL);if(c)centerOn(c[0],c[1])}else selLarva();break;
  case'queen':selQueen();break;
  case'rally':UI.rally=UI.rally?0:1;UI.place='';sfx('ui');break;
- case'rallyclr':cmdRally(G.pt,null);UI.rally=0;toast('RALLY POINT CLEARED');sfx('ui2');break;
+ case'rallyclr':cmdRally(G.pt);UI.rally=0;toast('RALLY POINT CLEARED');sfx('ui2');break;
  case'egg':layEgg();break;
  case'scream':scream();break;
  case'frenzy':frenzy();break;
@@ -122,17 +122,16 @@ function doAct1(a,arg,lng){const tap2=(UI.lastAct===a&&NOW-UI.lastActT<.45);UI.l
   const sp=findBuildSpot(arg,Math.round(ox),Math.round(oy));UI.place=arg;if(sp){UI.px=sp[0];UI.py=sp[1];UI.pok=true;if(!inView({x:sp[0],y:sp[1]},-10))centerOn(sp[0],sp[1])}else{UI.px=Math.round(ox);UI.py=Math.round(oy);UI.pok=false}sfx('ui');break}
  case'bok':if(!UI.place)break;if(startBuild(UI.place,UI.px,UI.py)){UI.place='';UI.menu=''}break;
  case'bx':UI.place='';UI.menu='';UI.rally=0;UI.strike=0;sfx('ui2');break;
- case'morph':{if(lng){G.autoM=G.autoM===arg?'':arg;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+DEF[arg].nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui');break}
-  const lv=SEL.find(e=>!e.dead&&e.type==='larva')||ENTS.find(e=>!e.dead&&e.type==='larva');if(!lv){toast('NO LARVAE LEFT',UIC.wa);sfx('err');break}morphLarva(lv,arg,false);break}
+ case'morph':{if(lng)cmdAutoMorph(arg);else ordMorph(arg);break}
  case'evolve':SCR='evolve';UI.evo=null;sfx('ui');break;
- case'gather':for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y);e.ptx=NaN}sfx('cmd');break;
+ case'gather':cmdGatherNear();break;
  case'stop':cmdStop(false);break;case'hold':cmdStop(true);toast('HOLDING POSITION');break;
  case'retreat':{const q=G.queen;if(q&&!q.dead){const keep=SEL.slice();cmdMove(q.x,q.y+6,'move');selectOnly(keep)}break}
  case'clear':selectOnly([]);UI.info=null;sfx('ui2');break;
  case'pause':case'menu':SCR='pause';autosave();sfx('ui');break;
- case'tpause':G.tp=G.tp?0:1;if(G.tp){toast('PAUSED - GIVE ORDERS, THEY START ON RESUME',UIC.cy);sfx('ui')}else{toast('RESUMED',UIC.ac);sfx('cmd')}break;
+ case'tpause':if(G.mp===1)break;G.tp=G.tp?0:1;if(G.tp){toast('PAUSED - GIVE ORDERS, THEY START ON RESUME',UIC.cy);sfx('ui')}else{toast('RESUMED',UIC.ac);sfx('cmd')}break;
  case'zin':zoomStep(1);break;case'zout':zoomStep(-1);break;case'zreset':zoomReset();break;
- case'speed':G.spd=G.spd%3+1;sfx('ui');break;
+ case'speed':if(G.mp===1)break;G.spd=G.spd%3+1;sfx('ui');break;
  case'tutskip':tutEnd();sfx('ui2');break;
  case'tutok':tutEnd();sfx('ui');break;
  default:menuAct(a,arg)}}
@@ -204,11 +203,13 @@ const BKEYS={};
 const KBMETA={MetaLeft:1,MetaRight:1,OSLeft:1,OSRight:1};
 function onKey(ev){if(DLG.open)return;const c=ev.code;
  if(ev.type==='keyup'){KEYS[c]=0;delete KBS.claim[c];if(KBMETA[c])kbClearKeys();return}
+ if(TF.on||MP.st==='scan')return;// a text field has the keys; the SCANNING screen of a match takes none (11b_mpui)
  // CMD / CTRL shortcuts belong to the browser and the system (and macOS sends no keyup for keys let go while CMD is held)
  if(ev.metaKey||ev.ctrlKey)return;
  KEYS[c]=1;KBS.kb=1;auUnlock();
  // a question (YES / NO): ENTER says yes, ESC no; other keys wait
  if(UI.conf){if(c==='Enter'||c==='NumpadEnter'){doAct('cyes');ev.preventDefault()}else if(c==='Escape'){doAct('cno');ev.preventDefault()}return}
+ if(XNET&&mpuKey(c)){ev.preventDefault();return}
  if(SCR==='keys'&&kbKey(ev))return;
  if(SCR==='ulog'&&ulKey(c)){ev.preventDefault();return}
  if(SCR==='help'&&helpKey(c)){ev.preventDefault();return}
@@ -332,7 +333,7 @@ function tutShip(){if(!G||G.tut<0||G.pre||!G.pt||UI.hInfoU)return;tutTick();cons
  const by=BOY,mt=UI.mTrack;ctx.save();uiBase();BOY=0;UI.mTrack=0;try{const h=tutBox(bk.x,L.top+3,bk.w,s,1);TUTH.box=[bk.x,L.top+3,bk.w,h]}finally{ctx.restore();BOY=by;UI.mTrack=mt}tutPad()}
 // ---------- HUD ----------
 // menu, tactical pause and speed buttons at the top right; returns the x where other buttons can go
-function hudRight(y,bh){const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(rx-bh,y,bh,bh,'','menu',0,512);button(rx-bh*2-3,y,bh,bh,'','tpause',0,tp?(1024|(bl?4:0)):2048);
+function hudRight(y,bh){if(G.mp===1)return mpuHudRight(y,bh);const rx=W-SAFE.r-2,tp=G.tp,bl=tp&&((NOW*2)|0)%2;button(rx-bh,y,bh,bh,'','menu',0,512);button(rx-bh*2-3,y,bh,bh,'','tpause',0,tp?(1024|(bl?4:0)):2048);
  button(rx-bh*3-6,y,bh,bh,G.spd+'X','speed',0,G.spd>1?4:0);return rx-bh*3-9}
 function drawZoomBtns(){const b=L.zb,x=L.zx;let y=L.zy;const kd=Math.max(1,Math.round(ZM.R)),one=ZM.k===kd,zr=zoomRange();
  button(x,y,b,b,'+','zin',0,ZM.k>=zr[1]?1:0);y+=b+3;button(x,y,b,b,'-','zout',0,ZM.k<=zr[0]?1:0);y+=b+3;button(x,y,b,b,one?'1X':(Math.round(ZM.k/kd*10)/10)+'X','zreset',0,one?0:4);
@@ -395,7 +396,7 @@ function drawPanel(){const hm=G.mode==='human';
  else if(UI.info&&!UI.info.dead&&UI.infoT>0){const e=UI.info;hr=e.mhp>0?e.hp/e.mhp:-1;info=brSelInfo(e)||nameOf(e)+' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp)+' HP'+(e.d.fly?' - FLYING':'')+(e.shield?' - SHIELDED':'');ic=e.t===0&&!hm?UIC.tx:'#ff8f9a'}
  else if(G.tp){info='TACTICAL PAUSE - ORDERS RUN WHEN YOU RESUME';ic=UIC.cy}
  else if(SEL.length){info=selSummary();ic=UIC.tx;hr=selHp()}
- else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];if(info.indexOf('$')>=0){kbHintSync();info=HS[UI.hintI%HS.length]}hint=1}else info='';
+ else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}if(G.mp===1&&/ PAUSES /.test(HS[UI.hintI%HS.length]))UI.hintI++;info=HS[UI.hintI%HS.length];if(info.indexOf('$')>=0){kbHintSync();info=HS[UI.hintI%HS.length]}hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;

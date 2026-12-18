@@ -142,7 +142,7 @@ From the title screen (PC app only), a new **MULTIPLAYER** button opens:
 - Both see the SCANNING screen while the host's game plays the Brood's head start (section 5.2), then the battle
   begins on both screens with the usual arrival banners.
 - During the battle: no tactical pause and no speed button (both hidden); the battle keeps running while a menu is
-  open or the window is in the background **(call)**. The pause menu offers **SURRENDER** instead of save/quit
+  open or the window is minimized or in the background (nothing pauses a match). The menu offers **SURRENDER** instead of save/quit
   **(call)**. If the other game falls behind, a **WAITING FOR OPPONENT** line appears after about a second.
 - Orders feel instant: the move marker and sound play at once; the units start about 0.2 s later (the order delay).
 - End: each player gets the normal VICTORY or DEFEAT screen, then returns to the title. Nothing is saved.
@@ -227,7 +227,7 @@ Usernames:
   server that stores people's passwords and data, which a friends-with-a-code game does not need.
 - The first time the MULTIPLAYER screen opens it asks for one, filled in with a random name such as `DRONE-4821`
   that the player can keep or replace **(call)**. CHANGE on the MULTIPLAYER screen edits it later.
-- 3 to 12 characters: letters, digits, spaces, `-` and `_` **(call)**, shown in capitals (the game's 3x5 font has
+- 3 to 16 characters: letters, digits, spaces, `-` and `_` **(call)**, shown in capitals (the game's 3x5 font has
   only capitals). Each game also checks the other player's name against these rules before showing it.
 - Shown in the lobby (who joined, who plays what), in the LAN list instead of an address, at the top of the battle
   screen (`VS ALIENFAN`), on every chat line, and in the multiplayer messages: "ALIENFAN JOINED", "ALIENFAN LEFT",

@@ -21,7 +21,7 @@ function storageLabel(){return PCAPP?'SAVES: FILES ON THIS PC':NATIVE?'SAVES: IP
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
 // kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null,name:''};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
@@ -78,7 +78,8 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  cmpLoadData(o.cmp===undefined?null:o.cmp);
  AU.battle=0;G.sup=supUsed();return true}
 // a campaign battle is saved inside its universe (the slot holds universe + battle; xbA then only points at the slot)
-function saveTo(k){if(!G||G.over)return false;try{let s;
+// a multiplayer battle is never saved, not even when it goes on against the computer
+function saveTo(k){if(!G||G.over||G.mp||MP.st)return false;try{let s;
   if(cmpActive()){const u=CMP.u;if(k!=='xbC'&&k!=='xbA')u.slot=G.slot;s=k==='xbA'?uniPtr(u):uniPack(u,serObj())}else s=serialize();
   sSet(k,s);SAVEST.lastSave=Date.now();return true}catch(e){console.error(e);toast('SAVE FAILED',UIC.dn);return false}}
 function autosave(){if(!G||G.over||G.bot)return;saveTo(SLOTK[G.slot]||'xb1');saveTo('xbA');G.autoT=Date.now()}
