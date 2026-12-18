@@ -1,0 +1,54 @@
+# Builds the Windows PC app (desktop/) on a Windows machine.
+# - Pushing a tag like v4.1.1 publishes it as a GitHub release: XENOBROOD-Setup-4.1.1.exe plus latest.yml, which the
+#   installed app reads to update itself. The tag must match "version" in desktop/package.json.
+# - Running it by hand (Actions > Windows app > Run workflow) only builds, and keeps the installer as a download on the
+#   run's page for 14 days.
+name: Windows app
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Check the tag matches desktop/package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match desktop/package.json version $v"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - name: Build the installer, and publish the release for a tag
+        run: npx electron-builder --win nsis --x64 --publish ${{ startsWith(github.ref, 'refs/tags/') && 'always' || 'never' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Keep the installer on the run's page
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: XENOBROOD-Setup
+          path: desktop/dist/*.exe
+          retention-days: 14

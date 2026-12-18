@@ -1,5 +1,6 @@
 // Checks the PC app end to end. Runs from source (npm test) or the built app (npm run test:dist, after npm run dist).
-// Each run uses a throwaway save folder, so real saves are never touched. Screenshots go to desktop/test-shots/.
+// Each run uses a throwaway save folder, so real saves are never touched, and the updater is off (test-update.js covers
+// it). Screenshots go to desktop/test-shots/.
 'use strict';
 const { _electron: electron } = require('playwright-core');
 const path = require('path');
@@ -23,7 +24,7 @@ const readSave = k => { try { return fs.readFileSync(path.join(SAVES, k + '.json
 async function until(fn, ms) { const t = Date.now() + (ms || 5000); while (Date.now() < t) { if (await fn()) return true; await sleep(100); } return !!(await fn()); }
 
 async function launch() {
-  const opts = { env: Object.assign({}, process.env, { XB_USER_DATA: DATA }), timeout: 60000 };
+  const opts = { env: Object.assign({}, process.env, { XB_USER_DATA: DATA, XB_NO_UPDATE: '1' }), timeout: 60000 };
   if (PACKAGED) opts.executablePath = EXE; else opts.args = [__dirname];
   const app = await electron.launch(opts);
   const page = await app.firstWindow();
@@ -58,6 +59,7 @@ async function launch() {
   const host = await r.page.evaluate(() => ({ native: window.__XB_NATIVE, host: window.__XB_HOST, saves: typeof window.__XB_SAVES, errs: window.__xbErrs.length }));
   check('game knows it is the PC app', host.native === true && host.host === 'pc' && host.saves === 'object' && host.errs === 0, host);
   const g = await r.game("function(){return {pc:PCAPP,label:storageLabel(),audio:AU.ctx?AU.ctx.state:'none',mode:MODE,scr:SCR}}");
+  check('title screen credit', (await r.game('function(){return CREDITS}')) === 'MADE BY MONSTERTRIDENT');
   check('title screen says saves go to this PC', g.pc === true && g.label === 'SAVES: FILES ON THIS PC' && g.mode === 'title', g);
   check('sound runs without a click', g.audio === 'running', g.audio);
   await r.page.screenshot({ path: path.join(SHOTS, 'title.png') });

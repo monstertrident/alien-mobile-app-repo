@@ -170,6 +170,31 @@ function createWindow() {
   pumpTimer = setInterval(pump, 700);
 }
 
+// ---------- auto-update ----------
+// The installed app checks the repo's GitHub Releases ("publish" in package.json) a few seconds after it starts and
+// every 6 hours. A newer version downloads in the background, Windows shows a notification, and it installs when the
+// game is closed; the next start is the new version. Saves are in %APPDATA%, so updates never touch them.
+// XB_NO_UPDATE turns it off (tests); XB_UPDATE_URL points it at a local folder of releases (the updater test).
+function startUpdater() {
+  if (!app.isPackaged || process.env.XB_NO_UPDATE) return;
+  let autoUpdater;
+  try { ({ autoUpdater } = require('electron-updater')); } catch (e) { console.error('updater: ' + e); return; }
+  if (process.env.XB_UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: process.env.XB_UPDATE_URL });
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', e => log('update check failed: ' + (e && e.message || e)));
+  autoUpdater.on('update-available', i => log('update available ' + i.version));
+  autoUpdater.on('update-not-available', i => log('up to date ' + i.version));
+  autoUpdater.on('update-downloaded', i => log('update ready ' + i.version));
+  // the test feed skips the Windows notification
+  const check = () => (process.env.XB_UPDATE_URL ? autoUpdater.checkForUpdates() : autoUpdater.checkForUpdatesAndNotify({
+    title: 'XENOBROOD update ready',
+    body: 'Version {version} installs when you close the game.',
+  })).catch(e => log('update check failed: ' + (e && e.message || e)));
+  setTimeout(check, 4000);
+  setInterval(check, 6 * 60 * 60 * 1000);
+}
+
 // One copy at a time, so two windows never write the same save files.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -180,6 +205,6 @@ if (!app.requestSingleInstanceLock()) {
     win.focus();
   });
   Menu.setApplicationMenu(null);
-  app.whenReady().then(createWindow);
+  app.whenReady().then(() => { createWindow(); startUpdater(); });
   app.on('window-all-closed', () => app.quit());
 }

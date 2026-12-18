@@ -1,5 +1,7 @@
 # XENOBROOD
 
+Made by MonsterTrident.
+
 **Human or monster?** XENOBROOD is a retro pixel-art real-time strategy game about a war for a whole star system, and you pick the side.
 
 - Play **VERTX**, the megacorp commander sent with a fleet of motherships to burn the hive out before the board fires him.
@@ -81,7 +83,7 @@ Its saves are separate from Scriptable's. To move a universe, use LOAD GAME > EX
 
 Saves are files in `%APPDATA%\XENOBROOD\saves`, one per slot (`xb1.json`, `xb2.json`, `xb3.json`, the autosave `xbA.json` and the options `xbO.json`). Closing the window during a battle autosaves it. Uninstalling keeps the saves.
 
-To install: run `XENOBROOD-Setup-4.1.0.exe`. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
+To install: run `XENOBROOD-Setup-4.1.1.exe` from the repo's [Releases](https://github.com/monstertrident/alien-mobile-app-repo/releases) page. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
 To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is current):
 
@@ -89,12 +91,26 @@ To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is 
 cd desktop
 npm install
 npm start            # play from source
-npm test             # 22 checks: boot, sound, fullscreen keys, links, saves, autosave on close, restart
-npm run dist         # dist/XENOBROOD-Setup-4.1.0.exe
+npm test             # 23 checks: boot, credit, sound, fullscreen keys, links, saves, autosave on close, restart
+npm run dist         # dist/XENOBROOD-Setup-4.1.1.exe (builds only, never publishes)
 npm run test:dist    # the same checks against dist/win-unpacked/XENOBROOD.exe
 ```
 
 Keep the folder path short: NSIS cannot read files past Windows' 260-character path limit.
+
+#### Updates
+
+From 4.1.1 on, the app updates itself. A few seconds after it starts (and every 6 hours), it checks this repo's GitHub Releases. A newer version downloads in the background, Windows shows "XENOBROOD update ready", and it installs when you close the game. Saves are kept. Versions before 4.1.1 have no updater: install 4.1.1 once by hand.
+
+To release an update:
+
+1. Rebuild the game (`python3 build.py`) if `src/` changed.
+2. Raise `version` in `desktop/package.json` (for example 4.1.1 to 4.1.2), then commit and push it to `main`.
+3. Tag that commit with the same version and push the tag: `git tag v4.1.2` then `git push origin v4.1.2`.
+
+The **Windows app** GitHub Actions workflow (`.github/workflows/windows-app.yml`) then builds the installer on Windows and publishes the release with `latest.yml`, the file the installed apps read. Running the workflow by hand from the Actions tab only builds, and leaves the installer on the run's page.
+
+`node test-update.js <folder>` checks the updater of a built app against a local folder that holds a newer `latest.yml` and installer, with no GitHub involved.
 
 ### Desktop or any browser
 

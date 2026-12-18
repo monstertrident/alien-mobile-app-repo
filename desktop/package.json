@@ -1,17 +1,21 @@
 {
   "name": "xenobrood",
   "productName": "XENOBROOD",
-  "version": "4.1.0",
-  "description": "XENOBROOD: a retro pixel-art strategy game. Human or monster?",
-  "author": "monstertrident",
+  "version": "4.1.1",
+  "description": "XENOBROOD: a retro pixel-art strategy game. Human or monster? Made by MonsterTrident.",
+  "author": "MonsterTrident",
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64",
+    "dist": "electron-builder --win nsis --x64 --publish never",
     "test": "node test.js",
-    "test:dist": "node test.js --packaged"
+    "test:dist": "node test.js --packaged",
+    "test:update": "node test-update.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.1",
@@ -21,7 +25,7 @@
   "build": {
     "appId": "com.monstertrident.xenobrood",
     "productName": "XENOBROOD",
-    "copyright": "monstertrident",
+    "copyright": "Made by MonsterTrident",
     "directories": {
       "output": "dist"
     },
@@ -29,11 +33,30 @@
       "main.js",
       "preload.js",
       "package.json",
-      { "from": "..", "to": "game", "filter": ["xenobrood.html"] },
-      { "from": "../icons", "to": "game", "filter": ["xenobrood.ico"] }
+      {
+        "from": "..",
+        "to": "game",
+        "filter": [
+          "xenobrood.html"
+        ]
+      },
+      {
+        "from": "../icons",
+        "to": "game",
+        "filter": [
+          "xenobrood.ico"
+        ]
+      }
     ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "../icons/xenobrood.ico",
       "artifactName": "XENOBROOD-Setup-${version}.${ext}"
     },
@@ -48,6 +71,14 @@
       "deleteAppDataOnUninstall": false,
       "installerIcon": "../icons/xenobrood.ico",
       "uninstallerIcon": "../icons/xenobrood.ico"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "monstertrident",
+        "repo": "alien-mobile-app-repo",
+        "releaseType": "release"
+      }
+    ]
   }
 }
