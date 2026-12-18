@@ -1,0 +1,10 @@
+{
+  "name": "xenobrood-relay",
+  "version": "1.0.0",
+  "description": "Room codes for XENOBROOD multiplayer: pairs two players and forwards their messages.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
