@@ -114,6 +114,9 @@ const text = f => { const s = String(f); return /^\w+\(/.test(s) ? 'function ' +
     pages.push(...await Promise.all([0, 1].map(() => openGame(browser)))); // index = side
     [B, A] = pages;
     await Promise.all(pages.map(p => p.game(String(tools))));
+    // no frames: drawing leaves notes on the units, and a hiccup of this PC would open the pause menu in the middle of a check
+    // (some actions register themselves in the first frame or step, so that is done here)
+    await Promise.all(pages.map(p => p.game(() => { runFrame = () => {}; bldReg(); watchReg(); ugReg(); })));
   };
   await open();
   const state = await A.game(() => { Math.random = mulberry32(7); newMatch({ side: 1, diff: 1, size: 'small', sync: 1, seed: 21 }); return JSON.stringify(mpState()); });
