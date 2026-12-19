@@ -260,7 +260,8 @@ const near = (a, b, e) => Math.abs(a - b) <= (e || 0.01) * Math.max(1, Math.abs(
   {
     await p.evaluate(() => { XBT.start(1, 75, 0, { front: { mode: 'settle', settle: { team: 0, min: 2 } } }) });
     await p.waitForTimeout(200);
-    await p.keyboard.press('KeyN'); await p.waitForTimeout(100);
+    const go = () => R("()=>{if(SCR==='pause')SCR='';lastTs=0;return 1}");// a slow frame on a busy computer opens the pause menu
+    await go(); await p.keyboard.press('KeyN'); await p.waitForTimeout(100); await go();
     const a = await R("()=>({bio:Math.floor(G.bio),ph:G.fr.ph})");
     await p.keyboard.press('Enter'); await p.waitForTimeout(100);
     const c = await R("()=>({ph:G.fr.ph,done:G.fr.done|0,mode:MODE})");

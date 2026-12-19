@@ -92,6 +92,11 @@ function pfETA(M,m){if(m.hit)return-1;return M.ph==='warn'?M.t+(m.at||0):(m.at||
 
 // ---------- intercept, nest, eruption ----------
 // strikeHit (07_director): a strike on a ring breaks its meteor; a strike on the nest cracks it
+function pfRingAt(x,y,r){const S=pfS();if(!S)return false;const M=G.fr.met,h=G.heart;
+ if(S.lk&&M.ph!=='done')for(const m of M.list){if(m.hit||m.shot)continue;const R=r+(m.big?FRMET.rB*.5:FRMET.rS);if(dd(m.x,m.y,x,y)<=R*R)return true}
+ return!!(h&&h.pfN&&!h.dead&&S.nT>0&&dd(h.x,h.y,x,y)<(r+h.r+4)*(r+h.r+4))}
+// is there anything to crack right now (a locked ring, the nest)? Then the strike button works at any tech level
+function pfRings(){const S=pfS();if(!S)return false;const M=G.fr.met,h=G.heart;return!!(S.lk&&M.ph!=='done'&&M.list.some(m=>!m.hit&&!m.shot))||!!(h&&h.pfN&&!h.dead&&S.nT>0)}
 function pfStrike(s){const S=pfS();if(!S)return;const M=G.fr.met;
  if(S.lk&&M.ph!=='done')for(const m of M.list){if(m.hit||m.shot)continue;const R=s.r+(m.big?FRMET.rB*.5:FRMET.rS);if(dd(m.x,m.y,s.x,s.y)>R*R)continue;m.shot=1;
   if(m.big){S.cr=(S.cr|0)+1;floatT('SEED CRACKED -'+PFC.crack+'S',m.x,m.y-24,'#9fc4e8')}

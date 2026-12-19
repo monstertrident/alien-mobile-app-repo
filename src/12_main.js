@@ -1,11 +1,17 @@
 // ===================== MAIN: SETUP, LOOP, LIFECYCLE =====================
 const cv=document.getElementById('c'),wcv=document.getElementById('w'),crtEl=document.getElementById('crt'),vigEl=document.getElementById('vig'),saEl=document.getElementById('sa');
 let CVR={l:0,t:0,w:1,h:1};
+// PIXEL SIZE (OPTIONS, PC app and browsers with a mouse): screen pixels per game pixel. OPT.px 0 = AUTO, the biggest size
+// that fits the whole game; smaller sizes (down to half) fit more on a big monitor. A size too big for the window falls back.
+function pxCan(){if(PCAPP)return true;if(pxCan.c===undefined)try{pxCan.c=!!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches)}catch(e){pxCan.c=false}return pxCan.c}
+function pxMin(a){return Math.max(1,Math.ceil(a/2))}
+function pxPick(a){UI.pxA=a;return OPT.px>0&&pxCan()?clamp(OPT.px|0,pxMin(a),a):a}
+function pxNext(){const a=UI.pxA||S,v=OPT.px>0&&S<a?S:a;OPT.px=v-1>=pxMin(a)?v-1:0;saveOpts();szW=-1;resize()}
 function resize(){szW=window.innerWidth|0;szH=window.innerHeight|0;szD=window.devicePixelRatio||1;DPR=Math.max(1,Math.min(4,window.devicePixelRatio||1));
  const iw=Math.max(1,window.innerWidth||document.documentElement.clientWidth||360),ih=Math.max(1,window.innerHeight||document.documentElement.clientHeight||640);
  const dw=Math.round(iw*DPR),dh=Math.round(ih*DPR),land=iw>ih*1.15;
- if(land){S=Math.max(1,Math.floor(Math.min(dw/300,dh/215)));H=Math.max(160,Math.floor(dh/S));W=Math.max(240,Math.min(Math.floor(dw/S),Math.floor(H*2.4)))}
- else{S=Math.max(1,Math.floor(Math.min(dw/180,dh/320)));H=Math.max(200,Math.floor(dh/S));W=Math.max(150,Math.min(Math.floor(dw/S),Math.floor(H*.75)))}
+ if(land){S=pxPick(Math.max(1,Math.floor(Math.min(dw/300,dh/215))));H=Math.max(160,Math.floor(dh/S));W=Math.max(240,Math.min(Math.floor(dw/S),Math.floor(H*2.4)))}
+ else{S=pxPick(Math.max(1,Math.floor(Math.min(dw/180,dh/320))));H=Math.max(200,Math.floor(dh/S));W=Math.max(150,Math.min(Math.floor(dw/S),Math.floor(H*.75)))}
  const cw=W*S/DPR,ch=H*S/DPR,l=(iw-cw)/2,t=Math.max(0,(ih-ch)/2);CVR={l:l,t:t,w:cw,h:ch};
  for(const el of[cv,crtEl,vigEl]){el.style.left=l+'px';el.style.top=t+'px';el.style.width=cw+'px';el.style.height=ch+'px'}
  let st=0,sr=0,sb=0,sl=0;try{const c=getComputedStyle(saEl);st=parseFloat(c.paddingTop)||0;sr=parseFloat(c.paddingRight)||0;sb=parseFloat(c.paddingBottom)||0;sl=parseFloat(c.paddingLeft)||0}catch(e){}

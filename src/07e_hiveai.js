@@ -189,8 +189,8 @@ function hvReserve(A,Q){const F=HVA,lv=G.lv;let r=0;
  else if(F.sup>=F.cap-Q.sacM&&F.capB<120&&(F.have.sac|0)<hv4SacX(Q)&&!hvSiteOf('sac'))r=DEF.sac.cost;
  if(!F.have.pool&&G.t>Q.pool)r=Math.max(r,DEF.pool.cost);
  const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;
- if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0)&&G.dna>=BRC.pool.dna*.7)r=Math.max(r,BRC.pool.bio);
- if(brPoolAsc()&&!G.brHA&&F.heart&&!(F.heart.bAscT>0)&&G.dna>=BRC.heart.dna*.7)r=Math.max(r,BRC.heart.bio);
+ if(go&&F.pool&&F.pool.prog>=1&&lv>=BRC.pool.lv&&!brPoolAsc()&&!(F.pool.bAscT>0))r=Math.max(r,BRC.pool.bio);
+ if(brPoolAsc()&&!G.brHA&&F.heart&&!(F.heart.bAscT>0))r=Math.max(r,BRC.heart.bio);
  if(brSuperOK()&&lv>=BRC.ultra.lv&&!brUltraAlive()&&G.dna>=BRC.ultra.dna*.75)r=Math.max(r,BRC.ultra.bio);
  if(typeof pfHvRes==='function')r=Math.max(r,pfHvRes());// PLANETFALL: bank the sky path (07y)
  A.res=r}
@@ -210,8 +210,7 @@ function hvTech(A,Q){const F=HVA,lv=G.lv,p=F.pool;if(!p||p.prog<1)return;if(G.t-
  const go=G.stats.time>=Q.tAsc&&!G.pre||!Q.tAsc;// when this player starts on the ascension path
  if(go&&lv>=BRC.pool.lv&&!brCanUpgradePool()&&G.bio>=BRC.pool.bio&&hvAct(A,2)){brUpgradePool(1);return}
  if(go&&!brCanAscendHeart()&&hvAct(A,2)){brAscendHeart(1);return}
- let keep=0;if(!G.brHA&&lv>=4)keep=(brPoolAsc()||p.bAscT>0?0:BRC.pool.dna)+BRC.heart.dna;
- else if(G.brHA&&lv>=6&&!brUltraAlive())keep=BRC.ultra.dna;
+ let keep=0;if(G.brHA&&lv>=6&&!brUltraAlive())keep=BRC.ultra.dna;
  if(Q.gene<.7)keep*=.5;
  const dna=G.dna-keep;
  if(!G.mut.drone&&G.dna>=MUTS.drone[0].cost){if(hvAct(A,2))buyMut('drone',0);return}// GORGER: the best biomass there is

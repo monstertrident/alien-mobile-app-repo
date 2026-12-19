@@ -21,6 +21,7 @@ function fogInit(){FOG.G=G;FOG.w=Math.ceil(WW/FC);FOG.h=Math.ceil(WH/FC);const n
  FOG.crT=-99;FOG.t=0;FOG.a=null;FOG.tmp.length=0;FOG.gh.clear();FOG.svT=0;FOG.vt=fogView();FOG.hs=G.h&&G.h.seen?1:0;
  // a loaded match: the viewer's explored map and remembered enemy buildings
  const vt=FOG.vt;if(vt>=0&&typeof G.fogX==='string')fogUnpack(FOG.ex[vt],G.fogX);
+ if(vt!==1&&typeof G.fogV==='string')fogUnpack(FOG.ex[1],G.fogV);// (what the VERTX AI explored: it must not be paid twice)
  if(vt>=0&&Array.isArray(G.fogG))for(const g of G.fogG)if(g&&g.i)FOG.gh.set(g.i,Object.assign({},g));
  fogUpd()}
 function fogReady(){if(FOG.G!==G||FOG.w!==Math.ceil(WW/FC)||FOG.h!==Math.ceil(WH/FC))fogInit();else if(FOG.vt!==fogView()){FOG.vt=fogView();FOG.gh.clear()}}
@@ -40,21 +41,28 @@ function fogCreep(){const w=FOG.w,h=FOG.h,C=FOG.cr,B=FOG.cb;C.fill(0);if(!CREEP)
 // a short reveal for team t (an orbital strike landing, ...)
 function fogReveal(t,x,y,r,s){if(!G)return;FOG.tmp.push({t:t,x:x,y:y,r:r,u:G.t+(s||3)})}
 function fogTick(dt){fogReady();FOG.t-=dt;if(FOG.t<=0){FOG.t=.2;fogUpd()}}
+// exploring pays VERTX HEXP credits for each 1% of the surface seen for the first time. What is seen by the time the first
+// squad is down and its dropship gone is free (land 1; h.exB cells), and so is what a campaign build phase lights up
+// (G.fr.ph: settling shows the whole map); h.exP: the percent already paid. cnt: cells explored, last: the newest one
+const HEXP=5;
+function fogPay(cnt,last,land){const h=G.h;if(!h)return;if(G.fr&&G.fr.ph){if(h.exP!==undefined)h.exB=cnt-Math.ceil(h.exP*FOG.w*FOG.h/100);return}if(h.exP===undefined){if(!(land&1))return;if(!h.exT)h.exT=G.t;if(land&2&&G.t-h.exT<15)return;h.exB=cnt;h.exP=0;return}
+ const p=Math.floor((cnt-h.exB)*100/(FOG.w*FOG.h));if(p<=h.exP)return;const v=(p-h.exP)*HEXP,first=!h.exP;h.exP=p;h.cr+=v;if(G.pt!==1)return;
+ if(last>=0)floatT('+'+v,(last%FOG.w+.5)*FC,(((last/FOG.w)|0)+.5)*FC,'#4fe3ff');if(first&&!G.bot&&!(G.tut>=0))toast('EXPLORING PAYS: +'+HEXP+' CREDITS FOR EACH 1% OF THE MAP',UIC.cy)}
 function fogUpd(){const n=FOG.w*FOG.h,now=G.t,L=FOG.lin,V0=FOG.v[0],V1=FOG.v[1];V0.fill(0);V1.fill(0);
  if(now-FOG.crT>=1||now<FOG.crT){FOG.crT=now;fogCreep()}
  const C=FOG.cr;for(let i=0;i<n;i++)if(C[i])V0[i]=1;
- const idm=FOG.idm;idm.clear();
- for(const e of ENTS){if(e.dead)continue;idm.set(e.id,e);if(e.sp||e.asc||e.hid||e.gone||(e.t!==0&&e.t!==1))continue;const s=fogSight(e);if(s>0)fogStamp(e.t?V1:V0,e.x,e.y,s,e.type==='raider'?L:null,now+FOGLIN)}
+ const idm=FOG.idm;let land=0;idm.clear();
+ for(const e of ENTS){if(e.dead)continue;idm.set(e.id,e);if(e.sp||e.asc||e.hid||e.gone||(e.t!==0&&e.t!==1))continue;const s=fogSight(e);if(e.t&&s>0)land|=e.type==='dropship'?2:e.d.fly?0:1;if(s>0)fogStamp(e.t?V1:V0,e.x,e.y,s,e.type==='raider'?L:null,now+FOGLIN)}
  for(let i=0;i<n;i++)if(L[i]>now)V1[i]=1;
  if(typeof watchFog==='function')watchFog(V1,now);// watch tower searchlights (07j)
  for(let i=FOG.tmp.length-1;i>=0;i--){const r=FOG.tmp[i];if(r.u<now){FOG.tmp.splice(i,1);continue}fogStamp(FOG.v[r.t],r.x,r.y,r.r)}
- for(let t=0;t<2;t++){const V=FOG.v[t],X=FOG.ex[t];for(let i=0;i<n;i++)if(V[i])X[i]=1}
+ let cnt=0,last=-1;const X0=FOG.ex[0],X1=FOG.ex[1];for(let i=0;i<n;i++){if(V0[i])X0[i]=1;if(X1[i])cnt++;else if(V1[i]){X1[i]=1;cnt++;last=i}}fogPay(cnt,last,land);
  // VERTX finds the hive heart (the VERTX player gets told once)
  const H=G.heart;if(G.h&&H&&!H.dead&&!H.sp&&fogVisE(1,H)){G.h.seen=1;if(!FOG.hs){FOG.hs=1;if(G.pt===1&&!G.bot){toast('YOUR TROOPS FOUND THE HIVE HEART',UIC.ac);ping(H.x,H.y);sfx('warn')}}}
- const vt=fogView();if(vt<0)return;
+ const vt=fogView(),sv=now-FOG.svT>=4||now<FOG.svT;if(sv){FOG.svT=now;if(vt!==1)G.fogV=fogPack(X1)}if(vt<0)return;
  if(UI.info&&UI.info.t!==vt&&!fogVisE(vt,UI.info))UI.info=null;
  fogGhostUpd(vt);
- if(now-FOG.svT>=4||now<FOG.svT){FOG.svT=now;G.fogX=fogPack(FOG.ex[vt]);G.fogG=[...FOG.gh.values()]}}
+ if(sv){G.fogX=fogPack(FOG.ex[vt]);G.fogG=[...FOG.gh.values()]}}
 function fogCell(x,y){return clamp((y/FC)|0,0,FOG.h-1)*FOG.w+clamp((x/FC)|0,0,FOG.w-1)}
 function fogSees(t,x,y){if(!G)return true;if(y>UGB&&typeof ugSees==='function')return ugSees(t,x,y);fogReady();return FOG.v[t?1:0][fogCell(x,y)]===1}
 function fogEx(t,x,y){if(!G)return true;if(y>UGB&&typeof ugSees==='function')return ugSees(t,x,y,1);fogReady();return FOG.ex[t?1:0][fogCell(x,y)]===1}

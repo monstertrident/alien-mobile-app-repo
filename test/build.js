@@ -32,11 +32,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   ok(await run(c => !!vxInCPRange(c.x + 78, c.y) && !vxInCPRange(c.x + 82, c.y), base), 'vxInCPRange covers 78 px, not 82 px');
   ok(await run(c => { G.perks[1].comms = 2; const r = vxCPR(byId(c.id)); G.perks[1].comms = 0; return Math.abs(r - 96) < .01 }, base), 'LONG-RANGE COMMS perk level 2 gives 96 px');
   ok(await tapEnt(base.id), 'tapping the command post selects it');
-  await p.waitForTimeout(100);
+  for (let i = 0; i < 30 && !await btn('bup'); i++) await p.waitForTimeout(100);// the first battle frames can be slow
   let up = await btn('bup'), sl = await btn('bsell');
   ok(up && sl, 'command post panel shows UPGRD and SELL');
   ok(up && (up.fl & 1), 'UPGRD is disabled below ship level IV');
   await shot('build_cp_v');
+  await run(() => { G.tp = 1; G.h.cr = 2000 });// income and exploring may have paid while the frames ran
   await tapBtn('bup'); ok(await run(c => !byId(c.id).bu && G.h.cr === 2000, base), 'ship level III: the refit is refused, no credits taken');
   await run(() => { G.h.tech = 4 }); await p.waitForTimeout(80);
   await tapBtn('bup'); ok(await run(c => byId(c.id).bu === 2 && G.h.cr === 1750, base), 'ship level IV: UPGRD starts the CP MK II refit for 250 CR');
@@ -45,6 +46,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   ok(mk2.lvl === 2 && mk2.mhp === 2400 && mk2.r === 100 && mk2.rng === 64 && Math.abs(mk2.dmg - mk2.d0 * 1.75) < .01 && mk2.nm === 'CP MK II', 'CP MK II after 25 s: ' + JSON.stringify(mk2));
   ok(await run(c => !!vxInCPRange(c.x + 98, c.y), base), 'CP MK II covers 98 px');
   await run(c => { selectOnly([byId(c.id)]); centerOn(c.x, c.y + 20) }, base); await p.waitForTimeout(250); await shot('build_cp2_v');
+  await live(); await p.waitForTimeout(120);// a long XBT.sim can read as time away and open the pause menu
   ok((await btn('bup')).fl & 4, 'UPGRD shows MAX on a CP MK II');
 
   // ---- sell a damaged turret: first tap arms, second sells; 50% x health ----

@@ -25,7 +25,8 @@
 
 // ---- numbers to tune ----
 const TERC={
- ovg:[15,40],dem:[20,50],burn:30,// cost small..big (biomass for overgrow, credits for demolish), burning a fungus node
+ ovg:[15,40],dem:[20,50],// cost small..big (biomass for overgrow, credits for demolishing a rock, spire or tree)
+ burnPay:20,burnMax:40,plantPay:5,// VERTX earnings (free to do): 1 credit per burnPay biomass burnt (at most burnMax), a cleared plant; a blister pays its bounty
  ovgT:[4,10],demT:[3,7],burnT:3,// work seconds for one worker, small..big; n workers work n^.75 times as fast (max 5 count)
  fuse:2.6,burnFuse:1.6,// seconds the charges blink before the blast
  blastDmg:18,blastR:10,// damage to anything standing within r+blastR of a blast (both sides; buildings take half)
@@ -103,7 +104,7 @@ function terBlkArea(x0,y0,x1,y1){const cx0=Math.max(0,(x0/PG)|0),cx1=Math.min(PG
 // ---- state ----
 // a fresh match: called by renderTerrain (newG); a loaded battle replaces G.ter and calls terLoad
 // the blister entity (a brood building without a sprite of its own: the terrain draws it)
-DEF.blister={t:0,nm:'HIVE BLISTER',bld:1,ovl:1,hp:200,ar:1,r:6,cost:0,spr:'blister'};HBOUNTY.blister=5;
+DEF.blister={t:0,nm:'HIVE BLISTER',bld:1,ovl:1,hp:200,ar:1,r:6,cost:0,spr:'blister'};HBOUNTY.blister=25;
 function terReset(){TER.spr.clear();TER.sb=0;TER.look=MAP.look||'rock';TER.L=terL();TER.acc=0;TER.info=null;TER.beep={};TER.vis.length=0;TER.fires=[];TER.cp={};TER.wi=0;TER.wq=0;TER.bl=new Map();TER.splits=[];
  TER.ord=MAP.obj.slice().sort((a,b)=>a.ky-b.ky);if(G)G.ter={look:TER.look,o:[],j:[],fb:{},n:1,st:{dem:0,ovg:0,burn:0,rg:0}};terReg()}
 // after a battle save is restored (08_save deserialize): put the saved obstacle states back on the map
@@ -383,10 +384,10 @@ function terDrawCharges(tg,j,x,y){const P=terChargePts(tg,j),n=P.length/2,sh=j.f
 function terDrawUI(cx,cy,z){if(!G||!G.ter||!MAP||!MAP.obj||MODE!=='game')return;const vt=fogView(),m=UI.menu,T=G.ter;
  if(m==='tovg'||m==='tdem'){const k=m==='tovg'?'ovg':'dem',t=k==='ovg'?0:1,blk=((NOW*3)|0)%2;let n=0;const lab=[];
   for(const o of MAP.obj){const s=terShow(o,vt);if(k==='ovg'?s!==0:s>1)continue;const sx=(o.x-cx)*z,sy=(o.y-o.r*.2-cy)*z;if(sx<-20||sy<L.viewT-10||sx>L.viewR+20||sy>L.viewB+20)continue;
-   const c=terCost(o,k),ok=terAfford(t,c);ctx.fillStyle=ok?(s===1?'#ff5fae':t?'#4fe3ff':'#7cff4f'):'#ff3b4a';ctx.globalAlpha=blk?.9:.55;circDraw(sx,sy,o.r*z*1.1+2,.65);ctx.globalAlpha=1;if(n++<30)lab.push([c,sx,sy+o.r*z*.7+3,ok])}
-  if(k==='dem')for(const nd of G.fungus){if(nd.amt<3)continue;const sx=(nd.x-cx)*z,sy=(nd.y-1-cy)*z;if(sx<-20||sy<L.viewT-10||sx>L.viewR+20||sy>L.viewB+20)continue;const ok=terAfford(1,TERC.burn);
-   ctx.fillStyle=ok?'#ff7a1a':'#ff3b4a';ctx.globalAlpha=blk?.9:.55;circDraw(sx,sy,6*z,.65);ctx.globalAlpha=1;if(n++<30)lab.push([TERC.burn,sx,sy+4*z+3,ok])}
-  if(n<=30)for(const l of lab)txt(''+l[0],l[1],l[2],l[3]?(t?'#4fe3ff':'#7cff4f'):UIC.dn,1,1,UIC.sh)}
+   const g=t?terGain(o):0,c=terCost(o,k),ok=g>0||terAfford(t,c);ctx.fillStyle=ok?(s===1?'#ff5fae':g?'#7cff4f':t?'#4fe3ff':'#7cff4f'):'#ff3b4a';ctx.globalAlpha=blk?.9:.55;circDraw(sx,sy,o.r*z*1.1+2,.65);ctx.globalAlpha=1;if(n++<30)lab.push([g?'+'+g:c,sx,sy+o.r*z*.7+3,ok,g])}
+  if(k==='dem')for(const nd of G.fungus){if(nd.amt<3)continue;const sx=(nd.x-cx)*z,sy=(nd.y-1-cy)*z;if(sx<-20||sy<L.viewT-10||sx>L.viewR+20||sy>L.viewB+20)continue;const g=terGain(nd);
+   ctx.fillStyle='#ff7a1a';ctx.globalAlpha=blk?.9:.55;circDraw(sx,sy,6*z,.65);ctx.globalAlpha=1;if(n++<30)lab.push(['+'+g,sx,sy+4*z+3,1,g])}
+  if(n<=30)for(const l of lab)txt(''+l[0],l[1],l[2],l[3]?(t&&!l[4]?'#4fe3ff':'#7cff4f'):UIC.dn,1,1,UIC.sh)}
  for(const j of T.j){const tg=terTgt(j);if(!tg)continue;const seen=j.t===vt||vt<0||fogSees(vt,tg.x,tg.y);if(!seen)continue;
   const sx=(tg.x-cx)*z,sy=(tg.y-cy)*z,hh=(j.o<0?6:tg.k==='tree'?tg.r*3:tg.k==='spire'?tg.r*2.6:tg.k==='plant'?tg.r*2.2:tg.r*1.2)*z+5;if(sx<-20||sy<L.viewT||sx>L.viewR+20||sy>L.viewB+30)continue;
   if(j.f>=0){if(terBlink(j)<.6)txt(Math.ceil(j.f)+'',sx,sy-hh-2,'#ff3b4a',1,1,UIC.sh);continue}
@@ -401,8 +402,11 @@ function terJob(id){const J=G.ter.j;for(let i=0;i<J.length;i++)if(J[i].id===id)r
 function terTgt(j){return j.o>=0?MAP.obj[j.o]:G.fungus[j.nd]}
 function terIsNode(tg){return!!tg&&tg.amt!==undefined}
 function terSize(o){return clamp((o.r-3.5)/6,0,1)}
+// what VERTX earns for blowing tg up (0: nothing, it costs credits): burnt fungus, hive blisters and plants. Those cost nothing
+function terGain(tg){if(!tg)return 0;if(terIsNode(tg))return Math.round(clamp(tg.amt/TERC.burnPay,1,TERC.burnMax));return tg.ovg?HBOUNTY.blister:tg.k==='plant'?TERC.plantPay:0}
+function terEarn(v,x,y){if(!(v>0))return;G.h.cr+=v;if(G.pt===1)floatT('+'+v,x,y-10,'#4fe3ff')}
 // cost of an order (biomass for 'ovg', credits for 'dem'), and the seconds one worker needs
-function terCost(tg,kind){if(terIsNode(tg))return TERC.burn;const f=terSize(tg),c=kind==='ovg'?TERC.ovg:TERC.dem;return Math.round((c[0]+(c[1]-c[0])*f)/5)*5+(kind==='ovg'?TERC.bsk*terBn(tg):0)}
+function terCost(tg,kind){if(kind==='dem'&&terGain(tg))return 0;const f=terSize(tg),c=kind==='ovg'?TERC.ovg:TERC.dem;return Math.round((c[0]+(c[1]-c[0])*f)/5)*5+(kind==='ovg'?TERC.bsk*terBn(tg):0)}
 // skitters a blister made from o holds
 function terBn(o){return o.r<TERC.bnR?TERC.bn[0]:TERC.bn[1]}
 function terWorkT(tg,kind){if(terIsNode(tg))return TERC.burnT;const f=terSize(tg),c=kind==='ovg'?TERC.ovgT:TERC.demT;return c[0]+(c[1]-c[0])*f}
@@ -511,7 +515,7 @@ function terRegrown(o){const prev=terCode(o);o.off=0;o.rg=-2;o.wm=0;MAP.rocks.pu
 function terBurn(i,n){const fb=G.ter.fb,m=n.amt+(fb[i]?fb[i].l:0);fb[i]={m:Math.round(m),l:Math.round(m),t:TERC.burnScorch};n.amt=0;G.ter.st.burn++;
  (TER.fires||(TER.fires=[])).push({x:n.x,y:n.y,t:2.2});for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.node===n)e.node=null}
 // the charges go off: the obstacle (or the fungus) is gone; anything standing close takes a little damage
-function terBlast(j,tg){const nd=j.o<0,x=tg.x,y=tg.y,r=nd?5:tg.r,mound=!nd&&tg.ovg,be=mound&&TER.bl.get(tg.i);
+function terBlast(j,tg){const nd=j.o<0,x=tg.x,y=tg.y,r=nd?5:tg.r,mound=!nd&&tg.ovg,be=mound&&TER.bl.get(tg.i);terEarn(terGain(tg),x,y);
  if(be&&!be.dead){be.dead=1;be.hp=0;be.sel=0;G.blkDirty=1}// the blister entity goes with the blast (its skitters come out after it)
  if(nd)terBurn(j.nd,tg);else if(!mound)terRemove(tg);
  const R=r+TERC.blastR;for(const e of ENTS){if(e.dead||e.sp||e.hid||e.z>3||e.untarg)continue;const g=R+e.r,d=dd(e.x,e.y,x,y);if(d>g*g)continue;hurt(e,TERC.blastDmg*(e.d.bld?.5:1)*(1-Math.sqrt(d)/g*.5),null)}
@@ -546,22 +550,22 @@ function terReg(){if(TER.reg)return;TER.reg=1;
  ACTS.tovg=function(){if(!G||G.pt!==0)return false;terAim('tovg');return true};
  ACTS.tdem=function(){if(!G||G.pt!==1)return false;terAim('tdem');return true};
  ACTS.tnop=function(){return true};
- try{HINTS.push('DRONES CAN OVERGROW ROCKS AND TREES INTO HIVE BLISTERS: THE BROOD WALKS OVER THEM, SKITTERS WAIT INSIDE.');if(typeof HHINTS!=='undefined')HHINTS.push('ENGINEERS CAN BLOW UP ROCKS, TREES, BLISTERS AND FUNGUS (DEMOL). BLISTERS HIDE SKITTERS.')}catch(e){}}
+ try{HINTS.push('DRONES CAN OVERGROW ROCKS AND TREES INTO HIVE BLISTERS: THE BROOD WALKS OVER THEM, SKITTERS WAIT INSIDE.');if(typeof HHINTS!=='undefined')HHINTS.push('ENGINEERS CAN BLOW UP ROCKS, TREES, BLISTERS AND FUNGUS (DEMOL). BLISTERS HIDE SKITTERS.','SHORT OF CREDITS? ENGINEERS BURN FUNGUS (UP TO +'+TERC.burnMax+'), BLISTERS PAY '+HBOUNTY.blister+', PLANTS '+TERC.plantPay+'.','EXPLORING PAYS: +'+HEXP+' CREDITS FOR EACH 1% OF THE MAP YOU SEE FOR THE FIRST TIME.')}catch(e){}}
 function terAim(m){const t=m==='tovg'?0:1;if(UI.menu===m){UI.menu='';sfx('ui2');return}
  if(!terWorkers(SEL,t).length){toast(t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST',UIC.wa);sfx('err');return}
  UI.place='';UI.rally=0;UI.strike=0;UI.menu=m;TER.info=null;sfx('ui')}
 // command panel hook (09_ui drawPanel): OVGRW in the drone row, DEMOL in the engineer row, the aiming row
 function terPanel(lists,hm){if(!G||!MAP||!MAP.obj)return;const m=UI.menu;
- if(m==='tovg'||m==='tdem'){const o=m==='tovg',c=o?TERC.ovg:TERC.dem;lists[1]=[['TARGET','tnop',0,1,c[0]+'-'+c[1]+(o?' BIO':' CR'),o?'#7cff4f':'#4fe3ff'],['CANCEL','bx',0,16]];return}
+ if(m==='tovg'||m==='tdem'){const o=m==='tovg',c=o?TERC.ovg:TERC.dem;lists[1]=[['TARGET','tnop',0,1,o?c[0]+'-'+c[1]+' BIO':'0-'+c[1]+' CR',o?'#7cff4f':'#4fe3ff'],['CANCEL','bx',0,16]];return}
  if(UI.place||UI.rally||UI.strike||m)return;const sk=selKind(),r2=lists[1],at=()=>{const i=r2.findIndex(b=>b&&b[1]==='clear');return i<0?r2.length:i};
  if(!hm&&sk==='drone')r2.splice(at(),0,['OVGRW','tovg',0,0,TERC.ovg[0]+'+',G.bio>=TERC.ovg[0]?'#7cff4f':UIC.dn]);
- else if(hm&&sk==='eng')r2.splice(at(),0,['DEMOL','tdem',0,0,TERC.dem[0]+'+',G.h.cr>=TERC.dem[0]?'#4fe3ff':UIC.dn])}
+ else if(hm&&sk==='eng')r2.splice(at(),0,['DEMOL','tdem',0,0,'EARN','#7cff4f'])}
 // info line hook: what to tap while aiming; the obstacle last tapped (nothing selected)
 function terInfo(){if(!G||!MAP||!MAP.obj)return null;const m=UI.menu;
- if(m==='tovg')return['TAP A ROCK OR TREE TO OVERGROW IT',UIC.mg];if(m==='tdem')return['TAP A ROCK, TREE, BLISTER OR FUNGUS',UIC.wa];
+ if(m==='tovg')return['TAP A ROCK OR TREE TO OVERGROW IT',UIC.mg];if(m==='tdem')return['TAP A TARGET: + PAYS YOU, THE REST COST CR',UIC.wa];
  const I=TER.info;if(!I||NOW>I.t||SEL.length||UI.place||UI.strike||UI.rally)return null;const o=I.o,vt=fogView(),s=terShow(o,vt<0?G.pt:vt),nm=s===1?'HIVE BLISTER':s===2?'RUBBLE':s>2?'SAPLING':terName(o);
  if(s>1)return[nm+(terFlora(o)?' - IT WILL GROW BACK':''),UIC.dim];
- if(G.pt)return[nm+' - DEMOLISH '+terCost(o,'dem')+' CR'+(s===1?' OR SHOOT IT':''),UIC.tx];return[nm+(s===1?' - '+(o.bs|0)+' SKITTERS INSIDE':' - OVERGROW '+terCost(o,'ovg')+' BIO'),UIC.tx]}
+ if(G.pt)return[s===1?nm+' - SHOOT OR DEMOLISH IT: +'+HBOUNTY.blister+' CR':terGain(o)?nm+' - ENGINEERS CLEAR IT: +'+terGain(o)+' CR':nm+' - DEMOLISH '+terCost(o,'dem')+' CR',UIC.tx];return[nm+(s===1?' - '+(o.bs|0)+' SKITTERS INSIDE':' - OVERGROW '+terCost(o,'ovg')+' BIO'),UIC.tx]}
 // tap hook (09_ui tapWorld): while aiming, the tap picks the target and gives the order. true = the tap was used
 function terTap(wx,wy){if(!G||!MAP||!MAP.obj)return false;const m=UI.menu;
  if(m!=='tovg'&&m!=='tdem'){TER.info=null;if(!SEL.length&&!UI.place&&!UI.strike&&!UI.rally&&!pickAt(wx,wy)){const o=terPick(wx,wy);if(o)TER.info={o:o,t:NOW+4}}return false}
@@ -569,7 +573,7 @@ function terTap(wx,wy){if(!G||!MAP||!MAP.obj)return false;const m=UI.menu;
  const tg=terPick(wx,wy,k);if(!tg){toast(k==='ovg'?'TAP A ROCK OR TREE':'TAP A ROCK, TREE, BLISTER OR FUNGUS',UIC.wa);sfx('err');return true}
  const j=terOrder(SEL,tg,k);if(!j){toast(TER.why,UIC.wa);sfx('err');return true}
  UI.menu='';marker(tg.x,tg.y,3);sfx('cmd');const nd=terIsNode(tg);
- toast((k==='ovg'?'OVERGROWING ':nd?'BURNING ':'DEMOLISHING ')+(nd?'FUNGUS':terName(tg))+(TER.newJob?' - '+j.c+(t?' CR':' BIO'):''),t?UIC.cy:UIC.mg);return true}
+ toast((k==='ovg'?'OVERGROWING ':nd?'BURNING ':'DEMOLISHING ')+(nd?'FUNGUS':terName(tg))+(t&&terGain(tg)?' - PAYS '+terGain(tg)+' CR':TER.newJob?' - '+j.c+(t?' CR':' BIO'):''),t?UIC.cy:UIC.mg);return true}
 // the obstacle (or, for 'dem', fungus node) under a tap, as the player sees it; k: 'ovg' | 'dem' | undefined (any)
 function terPick(wx,wy,k){const vt=fogView();let best=null,bs=1;
  for(const o of MAP.obj){const s=terShow(o,vt<0?G.pt:vt);if(s>1)continue;if(k==='ovg'&&s!==0)continue;
