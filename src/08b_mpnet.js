@@ -122,10 +122,11 @@ function mpTick(dt){
   MP.quiet+=dt;if(MP.quiet>MPLOST)mpGone('lost')}
  mpChatTick(dt);
  if(MP.st==='scan')mpScan(dt)}
-// run up to 10 steps of the battle; returns how many. Stops where the other PC's turn is missing (MP.wait: for how long)
+// run up to 10 steps of the battle; returns how many. Stops where the other PC's turn is missing (MP.wait: for how long).
+// The time spent waiting is not made up for: the PC that is ahead falls into step. Else it would rush and wait again in every turn
 function mpFrame(dt){let n=0;if(MP.st!=='play')return 0;acc=Math.min(acc+dt,10*STEP);
  while(acc>STEP-1e-9&&n<10&&MP.st==='play'&&!MP.hold){
-  if(!MP.s&&!mpTurn())break;
+  if(!MP.s&&!mpTurn()){acc=STEP;break}
   try{mpStep()}catch(e){console.warn('step: '+e.message);MP.bad=1}
   acc-=STEP;n++;if(++MP.s===MPTL){MP.s=0;MP.n++}
   if(G.over)mpOver()}

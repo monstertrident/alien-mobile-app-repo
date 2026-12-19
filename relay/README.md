@@ -10,7 +10,8 @@ It runs on Cloudflare Workers, on the free plan. It keeps no logs and stores not
 
 ## Put it online
 
-In this folder, once:
+The game's relay is online since 2026-12-18 at `https://xenobrood-relay.xenobrood-relay.workers.dev`, in the owner's Cloudflare account.
+This is how it was done, in this folder:
 
 ```
 npm install
@@ -50,6 +51,9 @@ and in a second window:
 ```
 RELAY_URL=http://127.0.0.1:8799 npm test
 ```
+
+The same works with the address of the relay that is online. `node desktop/test-mp.js live` plays a short match through it
+with two real apps. Both use up a little of the free day.
 
 If `wrangler dev` stops with `SQLITE_CANTOPEN`, the folder's path is too long for Windows: add
 `--persist-to C:/some/short/folder`.

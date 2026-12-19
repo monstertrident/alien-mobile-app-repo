@@ -14,7 +14,7 @@ const http = require('http');
 const os = require('os');
 const { WebSocket, WebSocketServer } = require('ws');
 
-const RELAY_URL = ''; // what "npx wrangler deploy" printed, see ../relay/README.md. Empty: room codes are off.
+const RELAY_URL = 'https://xenobrood-relay.xenobrood-relay.workers.dev'; // what "npx wrangler deploy" printed, see ../relay/README.md. Empty: room codes are off.
 const PORT = 47777;
 
 const PORTS_TRIED = 10;

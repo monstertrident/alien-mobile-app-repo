@@ -3,6 +3,7 @@
 //   node test-mp.js code       with a room code, through the relay (relay/local.js, the same rules as the one online)
 //   node test-mp.js lan        by address, straight from one app to the other
 //   node test-mp.js window     one window minimized, then closed; a single-player battle still pauses when minimized
+//   node test-mp.js live       with a room code, through the relay that is online (only when asked: it uses up some of the free day)
 // Every app gets its own throwaway folders, so real saves are never touched. The windows are muted. Screenshots go to
 // desktop/test-shots/.
 'use strict';
@@ -21,18 +22,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const temp = [];
 fs.mkdirSync(SHOTS, { recursive: true });
 
-/** Starts the app as a player called name. i: 0 or 1, for its port and its place on the screen. */
+/** Starts the app as a player called name. i: 0 or 1, for its port and its place on the screen. relayUrl: LIVE keeps the app's own. */
+const LIVE = 'live';
 async function player(name, i, relayUrl) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xenobrood-mp-')), saves = path.join(dir, 'data', 'saves');
   temp.push(dir);
   fs.mkdirSync(path.join(dir, 'local'));
-  const app = await electron.launch({
-    args: [__dirname], timeout: 120000,
-    env: Object.assign({}, process.env, {
-      XB_USER_DATA: path.join(dir, 'data'), LOCALAPPDATA: path.join(dir, 'local'), XB_NO_UPDATE: '1', XB_RELAY_URL: relayUrl || 'http://127.0.0.1:9',
-      XB_NET_BIND: '127.0.0.1', XB_NET_PORT: String(PORT + i), XB_NET_UDP: String(PORT + 10),
-    }),
+  const env = Object.assign({}, process.env, {
+    XB_USER_DATA: path.join(dir, 'data'), LOCALAPPDATA: path.join(dir, 'local'), XB_NO_UPDATE: '1', XB_RELAY_URL: relayUrl || 'http://127.0.0.1:9',
+    XB_NET_BIND: '127.0.0.1', XB_NET_PORT: String(PORT + i), XB_NET_UDP: String(PORT + 10),
   });
+  if (relayUrl === LIVE) delete env.XB_RELAY_URL;
+  const app = await electron.launch({ args: [__dirname], timeout: 120000, env });
   const page = await app.firstWindow();
   page.setDefaultTimeout(120000);
   page.errs = [];
@@ -132,6 +133,29 @@ const SCENES = {
     noErrors(H, J); await H.close(); await J.close(); await relay.close();
   },
 
+  async live() {
+    const [H, J] = await Promise.all([player('Ash', 0, LIVE), player('Queen_1', 1, LIVE)]);
+    await toMenu(H); await toMenu(J);
+    await click(H.page, 'mpside', 1); await click(H.page, 'mpsize', 'small'); await click(H.page, 'mphost', 'code');
+    await until(H.page, 'a room code from the relay', () => MP.st === 'open' && !!MP.code);
+    const code = await H.page.game(() => MP.code);
+    await click(J.page, 'mpcode'); await type(J.page, code.toLowerCase()); await click(J.page, 'mpjoin');
+    await start(H, J, 1, 15); await chat(H, J, 'good luck'); await chat(J, H, 'you too');
+    // the battle runs at its normal speed here; the bots only give orders, twice a second
+    await Promise.all([H, J].map((p, i) => p.page.game(seed => { const R = mulberry32(seed); let next = 0; window.__bot = setInterval(() => { if (MP.st === 'play' && !MP.hold && MP.n >= next) { next = MP.n + 5; mpBot(G.pt, .5, R); } }, 50); }, 15 + i)));
+    // frames: how long each stood still by itself (this PC was busy). waits: how long a turn waited for the other player
+    await Promise.all([H, J].map(p => p.page.game(() => { const o = window.__still = { frames: 0, waits: [] }; let w = 0, l = performance.now(); const f = () => { const t = performance.now(); if (t - l > 120) o.frames += Math.round(t - l); l = t; if (MP.wait > 0) w = MP.wait; else { if (w > .04) o.waits.push(Math.round(w * 1000)); w = 0; } requestAnimationFrame(f); }; f(); })));
+    const turns = () => Promise.all([H, J].map(p => p.page.game(() => MP.n))), t = Date.now(), a = await turns(); await sleep(45000); const b = await turns(), s = (Date.now() - t) / 1000;
+    const pace = b.map((v, i) => +((v - a[i]) / s).toFixed(1)); check('over the internet the battle keeps its speed, 10 turns a second', pace.every(v => v > 9), pace); // a busy PC costs some
+    const still = await Promise.all([H, J].map(p => p.page.evaluate(() => window.__still))); check('hardly a turn waits for the other player', still.every((o, i) => o.waits.length < (b[i] - a[i]) * .1), still.map(o => ({ msThisPcStoodStill: o.frames, waits: o.waits.length, longest: Math.max(0, ...o.waits) })));
+    const net = await Promise.all([H, J].map(p => p.page.game(() => ({ delay: MP.d, ping: Math.round(Math.max(...MP.rtt)), syncs: MP.syncs })))); check('never out of sync', net.every(v => !v.syncs), net);
+    await click(H.page, 'menu'); await click(H.page, 'mpsur'); await click(H.page, 'cyes');
+    for (const p of [H, J]) await until(p.page, 'the end screen', () => MODE === (G.won ? 'victory' : 'over'), 60000);
+    await shows(J.page, 'the winner reads it', /VICTORY OVER ASH/); await shows(H.page, 'the loser too', /DEFEATED BY QUEEN_1/);
+    const [x, y] = await Promise.all([H, J].map(p => p.page.evaluate(() => window.__sent))); equalSums(x, y, 30); check('both gave orders', x.orders > 10 && y.orders > 10, [x.orders, y.orders]);
+    noErrors(H, J); await H.close(); await J.close();
+  },
+
   async lan() {
     const [H, J] = await Promise.all([player('Ripley', 0), player('Drone', 1)]);
     await toMenu(H); await toMenu(J);
@@ -201,7 +225,7 @@ if (process.versions.electron) alone();
 else (async () => {
   const which = process.argv[2];
   if (which && !SCENES[which]) throw new Error('unknown: ' + which + '; one of ' + Object.keys(SCENES).join(', '));
-  for (const k of which ? [which] : Object.keys(SCENES)) { console.log('---------- ' + k); await SCENES[k](); }
+  for (const k of which ? [which] : Object.keys(SCENES).filter(k => k !== 'live')) { console.log('---------- ' + k); await SCENES[k](); }
   await sleep(1500);
   for (const d of temp) try { fs.rmSync(d, { recursive: true, force: true }); } catch (e) { /* an app is still closing; the system clears it */ }
   finish();

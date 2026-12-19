@@ -15,6 +15,8 @@ different. Each line says what was decided, why, and what it costs if it was the
 - **A player whose connection is slow still sees the end of the battle** after the winner has left. Cost: none.
 - **A minimized window keeps the match at full speed.** Without this, one minimized window slowed both players to about a
   tenth. Cost: a minimized match uses normal processor time.
+- **A PC that has to wait for the other does not rush afterwards.** It used to wait and rush in every turn, which looked like
+  stutter. Cost: after a moment when one PC stands still, the battle is that moment later for both.
 - **Chat:** fading lines take at most 6 rows; of a flood of lines only a few are shown. Cost: none for normal use.
 - **Some sounds are heard by both players** (the queen's scream, frenzy, a launch, an orbital strike). Cost: a sound too many.
 - **The version check covers the whole PC app**, its browser engine included, because both PCs must calculate exactly the
@@ -35,7 +37,8 @@ different. Each line says what was decided, why, and what it costs if it was the
   again. Cost: none.
 - **Wrong codes are not counted.** The last 10% of the day covers about 10,000 of them. Cost: someone who tries codes all day
   could end the free day early.
-- **The relay is not online yet.** That needs the owner's Cloudflare account. Until then the game says codes are unavailable.
+- **The relay's address contains only the game's name** (`xenobrood-relay`). Cloudflare picked it at the first upload. Cost: none,
+  it can be changed in Cloudflare's dashboard, but then the game needs the new address.
 
 ## What multiplayer does not protect against
 
@@ -75,5 +78,5 @@ different. Each line says what was decided, why, and what it costs if it was the
 
 ## Not tested
 
-Two different PCs or homes, different processor models, the Windows Firewall question at HOST ON NETWORK, and the relay on
-Cloudflare itself (its code was tested on this PC in Cloudflare's own runtime).
+Two different PCs or homes, different processor models, and the Windows Firewall question at HOST ON NETWORK. The relay that is
+online was tested from one PC.
