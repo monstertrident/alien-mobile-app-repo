@@ -28,14 +28,19 @@ function firstEmptySlot(){for(let i=1;i<=3;i++)if(!sGet(SLOTK[i]))return i;retur
 // ---------- title ----------
 function drawTitleScreens(dt){if(CMPSCR[SCR]){cmpScreen(SCR,dt);return}if(SCR&&SCR!=='main')dimBg(.72);switch(SCR){case'new':scrNew();break;case'load':scrLoad();break;case'options':scrOptions();break;case'help':scrHelp();break;case'ulog':ulDraw();break;case'keys':kbDraw(dt);break;default:scrMain()}}
 function txtParts(P,cx,y){const s=P.map(p=>p[0]).join('');let x=Math.round(cx-Math.floor(tw(s)/2));txt0(s,x,Math.round(y)+1,UIC.sh,1);for(const p of P){txt0(p[0],x,Math.round(y),p[1],1);x+=p[0].length*4}}
+// The credit: under the tagline when the gap above the menu has room for it (portrait), else in the bottom-left corner
+// beside the menu (landscape: UPDATE LOG has the bottom-right one), else on the version line. The menu never moves for it.
+const CREDIT=[['MADE BY ',UIC.dim],['MONSTERTRIDENT',UIC.ac]],CREDITS='MADE BY MONSTERTRIDENT';
 function scrMain(){const ly=L.top+Math.round(H*.08),lh=drawLogo(ly);let y=ly+lh+7;
  txtParts([['HUMAN','#4fe3ff'],[' OR ',UIC.dim],['MONSTER','#ff5fae'],['?',UIC.dim]],W>>1,y);y+=8;txt('PURGE THE HIVE OR DEVOUR THE INVADERS.',W>>1,y,UIC.dim,1,1,UIC.sh);
+ let cr=0;if(Math.round(H*.4)>=y+23){txtParts(CREDIT,W>>1,y+10);cr=1}
  y=Math.max(y+16,Math.round(H*.4));const m=slotMeta('xbA');
  if(m&&!m.bad&&!m.old)y=mbtn(y,'CONTINUE','cont',0,32,metaStr(m,true,mW()-6),'#d4ff9a');
  y=mbtn(y,'NEW GAME','new',0,m&&!m.bad&&!m.old?0:32,'A NEW UNIVERSE: VERTX OR THE BROOD',UIC.dim);
  y=mbtn(y,'LOAD GAME','load',0,0,'3 UNIVERSE SLOTS',UIC.dim);
  const hw=(mW()-4)>>1;button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);ulTitleBtn(y+bH());
- const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);const sl=storageLabel(),vl='V'+UL_VERSION+'  -  TAP ANYWHERE FOR SOUND',fw=Math.max(tw(sl),tw(vl))+10;ctx.fillStyle='rgba(8,2,14,.55)';ctx.fillRect((W-fw)>>1,fy-3,fw,17);txt(sl,W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt(vl,W>>1,fy+8,'#8f7fb0',1,1,UIC.sh)}
+ if(!cr&&L.land&&SAFE.l+8+tw(CREDITS)+4<=mX()){const cw=tw(CREDITS),cx=SAFE.l+8,cy=H-SAFE.b-L.btnH-6+((L.btnH-5)>>1);ctx.fillStyle='rgba(8,2,14,.55)';ctx.fillRect(cx-5,cy-3,cw+10,11);txtParts(CREDIT,cx+(cw>>1),cy);cr=1}
+ const f0=H-SAFE.b-(L.btnH>24?20:16),fy=Math.max(f0,y+bH()+5);if(fy>f0)UI.mY=Math.max(UI.mY,fy+14);const sl=storageLabel(),vl='V'+UL_VERSION+(cr?'':'  -  '+CREDITS)+(PCAPP?'':'  -  TAP ANYWHERE FOR SOUND'),fw=Math.max(tw(sl),tw(vl))+10;ctx.fillStyle='rgba(8,2,14,.55)';ctx.fillRect((W-fw)>>1,fy-3,fw,17);txt(sl,W>>1,fy,NATIVE||LS_OK?UIC.dim:UIC.wa,1,1,UIC.sh);txt(vl,W>>1,fy+8,'#8f7fb0',1,1,UIC.sh)}
 // VERTX is the first choice (left, and picked unless the brood was chosen); both sides offer the guide for the first battle
 function scrNew(){const hm=UI.newMode!=='brood',two=L.land&&W-SAFE.l-SAFE.r>=400,g=3;let y=L.top+10;y=hTitle('NEW UNIVERSE',y);const y0=y;
  // landscape: two columns (side, difficulty and story left; tutorial, slot and BEGIN right) so BEGIN stays on screen
@@ -73,7 +78,7 @@ function scrOptions(){if(MODE!=='title')dimBg(.88);let y=L.top+10;y=hTitle('OPTI
  {const hw=(mW()-4)>>1,x2=mX()+mW()-hw;button(mX(),y,hw,bH(),'CRT LINES: '+on(OPT.crt),'opt','crt',OPT.crt?4:0);button(x2,y,hw,bH(),'SHAKE: '+on(OPT.shake),'opt','shake',OPT.shake?4:0);y+=bH()+5;
   button(mX(),y,hw,bH(),'KEYBINDS','kbopen',0,0);button(x2,y,hw,bH(),'UPDATE LOG','ulog',0,0);y+=bH()+5}
  y=mbtn(y,'HINT LINE: '+on(OPT.tips),'opt','tips',OPT.tips?4:0);y=mbtn(y,'HUD TOP MARGIN: '+(OPT.topPad|0),'toppad',0,0,'RAISE IF A CLOSE BUTTON COVERS THE TOP BAR',UIC.dim);
- const nl=wrap('IPHONE SILENT SWITCH MAY MUTE GAME SOUND.',mW());nl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=nl.length*7+8;
+ if(!PCAPP){const nl=wrap('IPHONE SILENT SWITCH MAY MUTE GAME SOUND.',mW());nl.forEach((l,i)=>txt(l,W>>1,y+i*7,UIC.dim,1,1));y+=nl.length*7+8}
  y=Math.max(y,H-SAFE.b-bH()-10);mbtn(y,'BACK','back',0,0)}
 // ---------- help (HOW TO PLAY) ----------
 // Four sections the player picks from: VERTX, XENOBROOD (the brood), BOTH SIDES (controls, fog of war, the universe) and
@@ -340,7 +345,7 @@ function scrPause(){dimBg(.84);let y=L.top+12;y=hTitle('PAUSED',y);const cm=cmpA
 button(mX(),y,hw,bH(),'OPTIONS','opts',0,0);button(mX()+mW()-hw,y,hw,bH(),'HOW TO PLAY','help',0,0);y+=bH()+5;
  button(mX(),y,hw,bH(),'KEYBINDS','kbopen',0,0);button(mX()+mW()-hw,y,hw,bH(),'UPDATE LOG','ulog',0,0);y+=bH()+5;
  y=mbtn(y,cm?'SAVE AND QUIT':'QUIT TO TITLE','quit',0,16,cm?'THE BATTLE WAITS IN SLOT '+G.slot:'PROGRESS IS SAVED',UIC.dim);
- const ok=savedToDevice(),st=NATIVE?(ok?'SAVED TO IPHONE FILES':'WRITING SAVE...'):storageLabel();txt(st,W>>1,y+4,ok?UIC.ac:UIC.wa,1,1);
+ const ok=savedToDevice(),st=NATIVE?(ok?(PCAPP?'SAVED TO THIS PC':'SAVED TO IPHONE FILES'):'WRITING SAVE...'):storageLabel();txt(st,W>>1,y+4,ok?UIC.ac:UIC.wa,1,1);
  if(UI.saveFlash>0)UI.saveFlash-=1/60}
 function scrSaveAs(){dimBg(.88);let y=L.top+12;y=hTitle('SAVE TO SLOT',y);txt('AUTOSAVES WILL GO TO THE CHOSEN SLOT',W>>1,y,UIC.dim,1,1);y+=12;
  for(let i=1;i<=3;i++){const m=slotMeta(SLOTK[i]);y=mbtn(y,'SLOT '+i+(G.slot===i?' (CURRENT)':''),'saveto',i,G.slot===i?4:0,metaStr(m,true,mW()-6),m?UIC.wa:UIC.dim)}

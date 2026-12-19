@@ -1,8 +1,10 @@
 // ===================== SAVE / STORAGE =====================
 // In Scriptable, saves are injected into window.__XB_SAVES before load and written back to
 // files by the Scriptable script, which polls window.__xbBridge.drain() via evaluateJavaScript.
+// The Windows desktop app (desktop/) uses the same bridge and also sets window.__XB_HOST='pc'.
 // In a normal browser localStorage is used. Every storage call is wrapped in try/catch.
 const NATIVE=(function(){try{return!!window.__XB_NATIVE}catch(e){return false}})();
+const PCAPP=(function(){try{return NATIVE&&window.__XB_HOST==='pc'}catch(e){return false}})();
 const MEMS={};
 try{const s=window.__XB_SAVES;if(s&&typeof s==='object')for(const k in s)if(typeof s[k]==='string')MEMS[k]=s[k]}catch(e){}
 let LS_OK=false;if(!NATIVE){try{const k='__xbt';localStorage.setItem(k,'1');localStorage.removeItem(k);LS_OK=true}catch(e){LS_OK=false}}
@@ -15,7 +17,7 @@ window.__xbBridge={
  drain:function(){try{const ks=Object.keys(PEND);if(!ks.length)return'';const o={};for(const k of ks){o[k]=PEND[k];delete PEND[k]}return JSON.stringify(o)}catch(e){return''}},
  ack:function(){SAVEST.lastAck=Date.now();SAVEST.acks++;return 1},
  ping:function(){return'xenobrood'}};
-function storageLabel(){return NATIVE?'SAVES: IPHONE FILES (SCRIPTABLE)':LS_OK?'SAVES: THIS BROWSER':'SAVES: THIS SESSION ONLY - USE EXPORT'}
+function storageLabel(){return PCAPP?'SAVES: FILES ON THIS PC':NATIVE?'SAVES: IPHONE FILES (SCRIPTABLE)':LS_OK?'SAVES: THIS BROWSER':'SAVES: THIS SESSION ONLY - USE EXPORT'}
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
 // kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
