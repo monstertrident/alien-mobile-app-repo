@@ -46,8 +46,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); 
   // build it through the real buttons: BUILD > WATCH > PLACE
   r = await run((B) => { const e = byId(B.eng); selectOnly([e]); centerOn(B.zb.x, B.zb.y); return 1 }, B);
   ok(await tapBtn('build'), 'BUILD opens the build menu');
-  r = await run(() => { const bs = XBT.btns().filter(x => !(x.fl & 256) && x.y > L.panelY + L.infoH + L.btnH); return { n: bs.length, acts: bs.map(x => x.act + ':' + x.arg).join(',') } });
-  ok(r.n === 7 && r.acts.indexOf('bpick:watch') >= 0 && r.acts.indexOf('bpick:fence') >= 0 && r.acts.indexOf('bpick:gate') < 0, 'build menu: 7 buttons, WATCH added, FENCE and GATE share WALL: ' + r.acts);
+  r = await run(() => { const bs = XBT.btns().filter(x => !(x.fl & 256) && x.act !== 'horb' && x.y > L.panelY + L.infoH + L.btnH); return { n: bs.length, acts: bs.map(x => x.act + ':' + x.arg).join(',') } });
+  ok(r.n === 7 && r.acts.indexOf('bpick:watch') >= 0 && r.acts.indexOf('bpick:fence') >= 0 && r.acts.indexOf('bpick:gate') < 0, 'build menu (under the orbital powers): 7 buttons, WATCH added, FENCE and GATE share WALL: ' + r.acts);
   const cr0 = await run(() => G.h.cr);
   ok(await tapBtn('bpick', 'watch'), 'WATCH picks the tower');
   r = await run((B) => ({ place: UI.place, pok: UI.pok, px: UI.px, py: UI.py, d: Math.hypot(UI.px - B.zb.x, UI.py - B.zb.y) }), B);

@@ -21,7 +21,7 @@ function storageLabel(){return PCAPP?'SAVES: FILES ON THIS PC':NATIVE?'SAVES: IP
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
 // kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,px:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 

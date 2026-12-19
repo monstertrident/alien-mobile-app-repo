@@ -70,6 +70,12 @@ const MOVED = {
   ulog: 'the update log keeps its page buttons and GOT IT on screen (the base build drew them below the screen on short screens)',
   options: ['v4.1: KEYBINDS and UPDATE LOG under CRT / SHAKE, now two buttons a row', ['kbopen:0', 'ulog:0']],
   pause: ['v4.1: KEYBINDS and UPDATE LOG; the two SAVE buttons share a row so the menu still fits', ['kbopen:0', 'ulog:0']],
+  // v4.2: the powers keep their place under the selection row, whatever is selected or open
+  brood: 'v4.2: the powers keep one fixed row',
+  broodsel: ['v4.2: the powers stay with a selection', ['scream:0', 'frenzy:0']],
+  broodbuild: ['v4.2: the powers stay with the build menu open', ['egg:0', 'scream:0', 'frenzy:0']],
+  vertx: 'v4.2: the orbital powers keep one fixed row',
+  vertxsel: 'v4.2: the orbital powers keep one fixed row',
 };
 const VIEWS = QUICK ? [[390, 844, 3]] : [[320, 568, 2], [390, 844, 3], [568, 320, 2], [844, 390, 3]];
 

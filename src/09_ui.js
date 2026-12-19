@@ -30,10 +30,11 @@ function warnP(s,c){if(!G||G.bot||G.pre)return;const q=G.aiq;G.aiq=0;toast(s,c);
 const ACTS={},SCRS={};
 function layout(){const land=W>H*1.15;L.land=land?1:0;L.top=SAFE.t+(OPT.topPad|0);L.btnH=clamp(Math.ceil(44*DPR/S),20,28);L.hudB=L.top+L.btnH+1;L.infoH=10;L.viewT=L.hudB;
  L.ms=Math.max(WW/36,WH/56);L.mw=Math.round(WW/L.ms);L.mh=Math.round(WH/L.ms);
- if(land){const rows=Math.max(3,Math.floor((H-L.hudB-6-SAFE.b)/(L.btnH+3))),cols=Math.ceil(12/rows),bw=clamp(Math.floor(W*.09),34,46);
-  L.rows=rows;L.cols=cols;L.bw=bw;L.pw=cols*(bw+3)+4+SAFE.r;L.px=W-L.pw;L.viewR=L.px;L.panelY=L.hudB;L.panelH=H-L.hudB;L.viewB=H;
+ // the side panel holds the 8 fixed buttons (5 + the 3 powers) and, on fresh lines under them, up to 7 for the selection
+ if(land){const rows=Math.max(3,Math.floor((H-L.hudB-6-SAFE.b)/(L.btnH+3)));let cols=2;while(cols<7&&Math.ceil(8/cols)+Math.ceil(7/cols)>rows)cols++;
+  const bw=cols>2?clamp(Math.floor(W*.075),36,40):clamp(Math.floor(W*.09),34,46);L.rows=rows;L.gap=clamp(Math.floor(H-L.hudB-6-SAFE.b-rows*(L.btnH+3)),0,6);L.cols=cols;L.bw=bw;L.pw=cols*(bw+3)+4+SAFE.r;L.px=W-L.pw;L.viewR=L.px;L.panelY=L.hudB;L.panelH=H-L.hudB;L.viewB=H;
   L.mx=L.px-L.mw-4;L.my=L.hudB+3}
- else{const sb=Math.max(2,Math.round(SAFE.b*.85));L.panelH=L.infoH+L.btnH*2+5+sb;L.panelY=H-L.panelH;L.viewB=L.panelY;L.viewR=W;L.px=0;L.mx=W-L.mw-3-SAFE.r;L.my=L.hudB+3}
+ else{const sb=Math.max(2,Math.round(SAFE.b*.85));L.panelH=L.infoH+L.btnH*3+8+sb;L.panelY=H-L.panelH;L.viewB=L.panelY;L.viewR=W;L.px=0;L.mx=W-L.mw-3-SAFE.r;L.my=L.hudB+3}
  const zb=Math.min(L.btnH,24);L.zb=zb;L.zx=L.mx+L.mw-zb+2;L.zy=L.my+L.mh+5;miniCv=null}
 function clampCam(){const z=ZM.z,vw=L.viewR/z,vt=L.viewT/z,vb=L.viewB/z,vh=vb-vt;if(typeof ugClampCam==='function'&&ugClampCam(vw,vt,vb,vh))return;
  if(vw>=WW+16)CAM.x=(WW-vw)/2;else CAM.x=clamp(CAM.x,-8,WW-vw+8);
@@ -54,7 +55,12 @@ function selectOnly(list){for(const e of SEL)e.sel=0;SEL.length=0;for(const e of
 // a tip that may run long: up to 2 centered lines
 function tip2(s,cx,y,w,c){const ws=wrap(s,w);for(let i=0;i<ws.length&&i<2;i++)txt(ws[i],cx,y+i*7,c,1,1)}
 function selCand(sx,sy){const e=pickAt(s2wx(sx),s2wy(sy));return e&&e.t===G.pt&&!e.d.bld&&!e.sp&&e.type!=='dropship'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&canCmd(e)?e:null}
-function selToggle(sx,sy){const e=selCand(sx,sy);if(!e)return false;UI.info=null;UI.selT=0;UI.menu='';G.tutTog=1;const i=SEL.indexOf(e);
+// structures join a group of structures only (units and structures are never mixed)
+function selBldOK(e){return!e.dead&&!e.hid&&!e.gone&&!e.sp&&e.t===G.pt&&!!e.d.bld&&canCmd(e)}
+function selAllBld(){let n=0;for(const e of SEL)if(!e.dead){if(!e.d.bld)return false;n++}return n>0}
+function selBldTog(sx,sy){if(!selAllBld())return false;const e=pickAt(s2wx(sx),s2wy(sy));if(!e||!selBldOK(e))return false;const l=SEL.filter(o=>!o.dead),i=l.indexOf(e);
+ if(i>=0)l.splice(i,1);else l.push(e);if(i>=0){e.sel=0}selectOnly(l);sfx(i>=0?'ui2':'sel');toast((i>=0?'REMOVED ':'ADDED ')+nameOf(e)+' - '+SEL.length+' SELECTED',i>=0?UIC.wa:UIC.ac);return true}
+function selToggle(sx,sy){const e=selCand(sx,sy);if(!e)return selBldTog(sx,sy);UI.info=null;UI.selT=0;UI.menu='';G.tutTog=1;const i=SEL.indexOf(e);
  if(i>=0){SEL.splice(i,1);e.sel=0;sfx('ui2');toast('REMOVED '+nameOf(e)+' - '+SEL.length+' SELECTED',UIC.wa)}
  else{if(SEL.some(o=>o.dead||o.d.bld))selectOnly(SEL.filter(o=>!o.dead&&!o.d.bld));e.sel=1;SEL.push(e);sfx('sel');toast('ADDED '+nameOf(e)+' - '+SEL.length+' SELECTED',UIC.ac)}return true}
 // health of everything selected, 0-1 (the bar beside the info line)
@@ -80,11 +86,13 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  if(G.pt&&hTap(wx,wy))return;if(!UI.place&&!UI.rally)UI.info=null;
  if(UI.place){UI.px=Math.round(wx);UI.py=Math.round(wy);UI.pok=G.pt?hCanBuild(UI.place,UI.px,UI.py):canBuildAt(UI.place,UI.px,UI.py);sfx('ui');return}
  if(UI.rally){G.rally={x:Math.round(wx),y:Math.round(wy)};UI.rally=0;marker(wx,wy,3);sfx('cmd');toast('RALLY POINT SET - NEW FIGHTERS GO HERE',UIC.ac);return}
+ if(typeof ugGoTap==='function'&&ugGoTap(wx,wy))return;// the way down or up with units selected (07k_under)
  const e=pickAt(wx,wy),hasDr=SEL.some(s=>!s.dead&&s.type===(G.pt?'engineer':'drone')),hasArm=SEL.some(s=>!s.dead&&(isArmy(s)||s.type==='queen'));
  if(e){if(e.t===G.pt){if(typeof watchTapOwn==='function'&&watchTapOwn(e))return;
    if(e.type==='dropship'||!canCmd(e)){UI.info=e;UI.infoT=30;sfx('ui');return}
    if(e.d.bld&&hasDr&&(e.prog<1||(G.pt&&e.hp<e.mhp*.97))){cmdHelpBuild(e);return}
-   const now=NOW;if(UI.lastTapE&&UI.lastTapE.type===e.type&&now-UI.lastTapT<.4&&!e.d.bld&&e.type!=='queen'){
+   const now=NOW;if(e.d.bld&&UI.lastTapE===e&&now-UI.lastTapT<.4&&selBldOK(e)){const vis=ENTS.filter(o=>o.type===e.type&&selBldOK(o)&&inView(o));selectOnly(vis);toast('SELECTED '+vis.length+' '+nameOf(e)+(vis.length>1?'S':''),UIC.ac)}
+   else if(UI.lastTapE&&UI.lastTapE.type===e.type&&now-UI.lastTapT<.4&&!e.d.bld&&e.type!=='queen'){
     const vis=ENTS.filter(o=>!o.dead&&o.type===e.type&&o.t===e.t&&!o.sp&&inView(o));selectOnly(vis);toast('SELECTED '+vis.length+' '+nameOf(e)+(vis.length>1?'S':''),UIC.ac)}
    else{if(SEL.length>1&&!OPT.selTip&&!e.d.bld&&!G.bot){OPT.selTip=1;saveOpts();toast('TIP: HOLD A UNIT TO ADD IT TO THE GROUP',UIC.cy)}selectOnly([e])}UI.lastTapE=e;UI.lastTapT=now;sfx('sel');return}
   if(hasArm&&cmdAttack(e)){G.tutMoved=1;return}
@@ -92,11 +100,15 @@ function tapWorld(sx,sy){const wx=s2wx(sx),wy=s2wy(sy);
  const n=G.pt?null:pickNode(wx,wy);if(n&&hasDr){cmdGather(n);return}
  if(SEL.some(s=>!s.dead&&!s.d.bld)){cmdMove(wx,wy,'amove');if(hasArm)G.tutMoved=1;return}
  if(SEL.length){selectOnly([]);sfx('ui2')}}
-function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;if(e&&e.t===G.pt&&typeof watchTapOwn==='function'&&watchTapOwn(e))return;const arm=SEL.some(s=>!s.dead&&isArmy(s));if(e&&e.t!==G.pt&&cmdAttack(e)){if(arm)G.tutMoved=1;return}const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length){cmdMove(wx,wy,'amove');if(arm)G.tutMoved=1}}
+function rightClick(sx,sy){const wx=s2wx(sx),wy=s2wy(sy),e=pickAt(wx,wy);if(G.pt&&hTap(wx,wy))return;if(typeof ugGoTap==='function'&&ugGoTap(wx,wy))return;if(e&&e.t===G.pt&&typeof watchTapOwn==='function'&&watchTapOwn(e))return;const arm=SEL.some(s=>!s.dead&&isArmy(s));if(e&&e.t!==G.pt&&cmdAttack(e)){if(arm)G.tutMoved=1;return}const n=G.pt?null:pickNode(wx,wy);if(n&&cmdGather(n))return;if(SEL.length){cmdMove(wx,wy,'amove');if(arm)G.tutMoved=1}}
 function boxSelect(x0,y0,x1,y1,add){if(Math.abs(x1-x0)<4&&Math.abs(y1-y0)<4){if(!selToggle(x0,y0))tapWorld(x1,y1);return}
  const ax=s2wx(Math.min(x0,x1)),bx=s2wx(Math.max(x0,x1)),ay=s2wy(Math.min(y0,y1)),by=s2wy(Math.max(y0,y1)),all=[];
  for(const e of ENTS)if(!e.dead&&!e.hid&&!e.sp&&e.t===G.pt&&!e.d.bld&&e.type!=='dropship'&&canCmd(e)&&e.x>=ax-2&&e.x<=bx+2&&e.y>=ay-2&&e.y-e.z<=by+4)all.push(e);
- const arm=all.filter(e=>isArmy(e)||e.type==='queen');let l=arm.length?arm:all;if(add){const n0=SEL.length;l=SEL.filter(e=>!e.dead&&!e.d.bld).concat(l.filter(e=>!e.sel));selectOnly(l);if(SEL.length>n0){sfx('sel');toast('ADDED '+(SEL.length-n0)+' - '+SEL.length+' SELECTED',UIC.ac)}return}
+ const arm=all.filter(e=>isArmy(e)||e.type==='queen');let l=arm.length?arm:all;
+ // no unit in the box: your structures in it; with SHIFT they join a group of structures (selected units stay as they are)
+ if(!l.length&&!(add&&SEL.some(e=>!e.dead&&!e.d.bld))){const B=ENTS.filter(e=>selBldOK(e)&&e.x>=ax-3&&e.x<=bx+3&&e.y-e.r*.6>=ay-3&&e.y-e.r*.6<=by+3);
+  if(B.length){const g=add&&selAllBld()?SEL.filter(e=>!e.dead):[],n0=g.length;selectOnly(g.concat(B.filter(e=>g.indexOf(e)<0)));sfx('sel');toast((n0?'ADDED '+(SEL.length-n0)+' - ':'')+SEL.length+(SEL.length>1?' STRUCTURES':' STRUCTURE')+' SELECTED',UIC.ac);return}}
+ if(add){const n0=SEL.length;l=SEL.filter(e=>!e.dead&&!e.d.bld).concat(l.filter(e=>!e.sel));selectOnly(l);if(SEL.length>n0){sfx('sel');toast('ADDED '+(SEL.length-n0)+' - '+SEL.length+' SELECTED',UIC.ac)}return}
  selectOnly(l);if(SEL.length){sfx('sel');toast(SEL.length+' SELECTED',UIC.ac)}}
 // ---------- actions ----------
 // doAct runs a button, key or pad action. One that takes long (a new match or a load built inside a tap handler) marks
@@ -266,12 +278,12 @@ const VTUT=[
   hl:()=>tutArmySel()?null:'army',done:()=>!!G.tutMoved},
  {enter:()=>{G.tutTog=0},t:'GROUPS: TAP A TROOP TO PICK ONLY IT. HOLD A TROOP FOR A MOMENT, THEN LET GO, TO ADD IT TO THE GROUP OR TAKE IT OUT. HOLD AND DRAG ON THE GROUND TO GRAB A BOX. TRY HOLDING A TROOP NOW.',
   p:'GROUPS: AIM AT A TROOP, HOLD LT AND PRESS A TO ADD IT TO THE GROUP OR TAKE IT OUT. TRY IT NOW.',done:()=>!!G.tutTog},
- {t:()=>UI.strike===3?'THE RING MUST SIT 30 OR MORE FROM THE CREEP. TAP THE MAP TO MOVE IT, THEN TAP PURGE.':!SEL.some(vxArmed)?'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP ARMY, THEN CLEAR.'
-   :'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP CLEAR TO PLANT PURGE CHARGES.',
+ {t:()=>UI.strike===3?'THE RING MUST SIT 30 OR MORE FROM THE CREEP. TAP THE MAP TO MOVE IT, THEN TAP PURGE.':!SEL.some(vxArmed)?'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP ARMY, THEN PURGE.'
+   :'ROOTMAT EATS METAL: BURN THE GROUND CLEAN BEFORE YOU BUILD. TAP PURGE TO PLANT THE CHARGES.',
   p:()=>UI.strike===3?'THE RING MUST SIT 30 OR MORE FROM THE CREEP. TO MOVE IT: STICK, THEN A ON THE MAP. THEN A ON PURGE.':null,
   hl:()=>UI.strike===3?'hfire':!SEL.some(vxArmed)?'army':'vclear',done:()=>G.h.zones.length>0},
- {t:()=>{const Z=G.h.zones;if(!Z.length)return'THE ZONE FIZZLED OUT. SELECT TROOPS AND TAP CLEAR AGAIN.';let z=Z[0];for(const q of Z)if(q.p>z.p)z=q;
-   return z.s===3?'THE CREEP REACHED THE ZONE. TAP CLEAR AGAIN FARTHER FROM IT.':z.s===2?'BROOD INSIDE THE ZONE! KILL THEM: THE PURGE WAITS WHILE THEY ARE THERE.'
+ {t:()=>{const Z=G.h.zones;if(!Z.length)return'THE ZONE FIZZLED OUT. SELECT TROOPS AND TAP PURGE AGAIN.';let z=Z[0];for(const q of Z)if(q.p>z.p)z=q;
+   return z.s===3?'THE CREEP REACHED THE ZONE. TAP PURGE AGAIN FARTHER FROM IT.':z.s===2?'BROOD INSIDE THE ZONE! KILL THEM: THE PURGE WAITS WHILE THEY ARE THERE.'
     :z.s===1?'HOLD THE ZONE: KEEP YOUR TROOPS INSIDE UNTIL THE PURGE BURNS IT CLEAN (ABOUT 25 S, FASTER WITH MORE TROOPS).':'MOVE 2 OR MORE ARMED TROOPS INTO THE RING TO START THE PURGE.'},
   hl:()=>{const Z=G.h.zones;return!Z.length||Z.every(z=>z.s===3)?(SEL.some(vxArmed)?'vclear':'army'):null},done:()=>G.h.zones.some(z=>z.p>=1)},
  {t:()=>UI.place==='hq'?'THE CURSOR JUMPED TO YOUR CLEARED GROUND. TAP ANOTHER SPOT THERE IF YOU LIKE, THEN PLACE.':G.h.cr<HBLD.hq.cost?'CLEARED! A COMMAND POST COSTS 300 CREDITS. THEY COME IN EVERY SECOND: WAIT A MOMENT.'
@@ -283,15 +295,17 @@ const VTUT=[
    :tutRaidAny()?'YOUR RAIDER IS ON ITS WAY DOWN. WAIT FOR IT.':'SCOUT: BUY A RAIDER ON THE SHIP AND LAND IT.'},
   p:()=>tutRaid(1)?'AIM FAR AWAY IN THE DARK FOG AND PRESS A. GROUND YOUR RAIDER SEES STAYS LIT FOR 20 S. FIND THE HIVE.':tutRaid()?'SCOUT: AIM AT YOUR RAIDER, THE FAST ONE, AND PRESS A TO SELECT IT (AT THE MAP EDGE: Y FOR THE WHOLE ARMY).':null,
   hl:()=>tutRaidAny()?null:'ship:0',done:()=>!!G.tutMoved&&(!!tutRaid(1)||!tutRaidAny())},
- {enter:()=>{G.tutB.sc=G.h.cd.strike},
-  t:()=>UI.strike===1?'AIM: TAP THE MAP WHERE IT SHOULD HIT, THEN FIRE. BEST ON BROOD YOU HAVE FOUND.':G.h.cr<HORB.strike.cost&&G.h.cd.strike<=0?'AN ORBITAL STRIKE COSTS 80 CREDITS. WAIT FOR THEM.'
-   :SEL.length?'ORBITAL STRIKE: TAP X TO DROP THE SELECTION, THEN STRIKE.':'ORBITAL STRIKE (80 CREDITS): TAP STRIKE. IT BLASTS A CIRCLE FROM ORBIT AND LIGHTS UP THE FOG THERE.',
-  p:()=>UI.strike===1?'AIM WITH THE LEFT STICK, THEN PRESS A ON FIRE. BEST ON BROOD YOU HAVE FOUND.':null,
-  hl:()=>UI.strike===1?'hfire':UI.place||UI.strike||UI.rally?'bx':SEL.length?'clear':'horb:strike',
+ {str:1,enter:()=>{G.tutB.sc=G.h.cd.strike},
+  t:()=>UI.strike===1?UI.sok?'AIM: TAP THE MAP WHERE IT SHOULD HIT, THEN FIRE. BEST ON BROOD YOU HAVE FOUND.':'TOO FAR AWAY. TAP THE MAP CLOSE TO YOUR OWN TROOPS OR BUILDINGS.':G.h.cr<HORB.strike.cost&&G.h.cd.strike<=0?'AN ORBITAL STRIKE COSTS 80 CREDITS. WAIT FOR THEM.'
+   :'ORBITAL STRIKE (80 CREDITS): TAP STRIKE. IT BLASTS A CIRCLE FROM ORBIT. IN A BATTLE THIS NEEDS SHIP LEVEL III.',
+  p:()=>UI.strike===1?UI.sok?'AIM WITH THE LEFT STICK, THEN PRESS A ON FIRE. BEST ON BROOD YOU HAVE FOUND.':'TOO FAR AWAY. AIM CLOSE TO YOUR OWN TROOPS OR BUILDINGS.':null,
+  hl:()=>UI.strike===1?UI.sok?'hfire':null:UI.place||UI.strike||UI.rally?'bx':'horb:strike',
   done:()=>{const c=G.h.cd.strike,f=c>(G.tutB.sc||0)+1;G.tutB.sc=c;return f}},
  {t:'WELL DONE! TURRETS, FENCES AND GATES GO UP INSIDE THE COMMAND POST RING. TO WIN, KILL THE HIVE HEART AND THE QUEEN: SHE HATCHES AGAIN AT A LIVING HEART. LOSE THE MOTHERSHIP AND YOU LOSE. TAP GOT IT AND THE HIVE WAKES UP.',
   p:'WELL DONE! TURRETS, FENCES AND GATES GO UP INSIDE THE COMMAND POST RING. TO WIN, KILL THE HIVE HEART AND THE QUEEN. LOSE THE MOTHERSHIP AND YOU LOSE. PRESS A ON GOT IT AND THE HIVE WAKES UP.',ok:1,hl:'tutok',done:()=>false}];
 function tutList(){return G&&G.pt?VTUT:TUT}
+// the VERTX guide stands at its orbital strike lesson (which needs no ship level, 07 vxOrbLv)
+function tutStrike(){return!!(G&&G.pt===1&&G.tut>=0&&VTUT[G.tut]&&VTUT[G.tut].str)}
 function tutCur(){return G&&G.tut>=0?tutList()[G.tut]||null:null}
 // a guide for this battle? o.tut, or (VERTX) the first battle of a universe made with the tutorial on
 function tutWant(o,side){if(o&&o.tut)return true;try{const u=CMP.u;return!!(side&&CMP.next&&u&&u.tut&&u.bn===1)}catch(e){return false}}
@@ -398,11 +412,13 @@ function drawPanel(){const hm=G.mode==='human';
  else if(OPT.tips){UI.hintT-=1/60;const HS=hm?HHINTS:HINTS;if(UI.hintT<=0){UI.hintT=7;UI.hintI=(UI.hintI+1)%HS.length}info=HS[UI.hintI%HS.length];if(info.indexOf('$')>=0){kbHintSync();info=HS[UI.hintI%HS.length]}hint=1}else info='';
  const iw=infoW()-(hr>=0?24:0);if(tw(info)>iw){if(hint)UI.hintS=[info,iw,clamp((5.6-UI.hintT)*18,0,tw(info)-iw)];else info=info.slice(0,Math.floor(iw/4))}
  const lists=hm?hPanelLists():aPanelLists();if(!hm)brPanelExtra(lists,selKind());terPanel(lists,hm);if(typeof watchPanel==='function')watchPanel(lists,hm);if(typeof bldPanel==='function')bldPanel(lists,selKind());typeof elPanel==='function'&&elPanel(lists,hm);typeof ugPanel==='function'&&ugPanel(lists,hm,selKind());
+ const pow=panelPow(hm);
  if(L.land){const x0=L.px,bh=L.btnH,bw=L.bw,cols=L.cols,rows=L.rows;
   uiSidePanel(x0);
   if(info){const iy=H-SAFE.b-10,cx=(SAFE.l+L.viewR)>>1;uiPill(SAFE.l+2,iy-2,L.viewR-SAFE.l-4,9,null,.92);infoTxt(info,cx,iy,ic,hr)}
-  const r1=lists[0],r2=lists[1];let s2=Math.ceil(r1.length/cols)*cols;if(s2+r2.length>rows*cols)s2=r1.length;
-  const slot=(i,t)=>{const c=i%cols,r=(i/cols)|0,x=x0+4+c*(bw+3),y=L.hudB+4+r*(bh+3);if(t)button(x,y,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])};
+  const r1=lists[0].concat(pow),r2=lists[1];let s2=Math.ceil(r1.length/cols)*cols;if(s2+r2.length>rows*cols)s2=r1.length;
+  const gp=s2%cols?0:L.gap|0;if(gp>2&&r2.length){ctx.fillStyle=hm?'#2f5a78':UIC.bd2;ctx.fillRect(x0+5,L.hudB+4+(s2/cols)*(bh+3)-2+(gp>>1),cols*(bw+3)-5,1)}
+  const slot=(i,t)=>{const c=i%cols,r=(i/cols)|0,x=x0+4+c*(bw+3),y=L.hudB+4+r*(bh+3)+(i>=s2?gp:0);if(t)button(x,y,bw,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6])};
   r1.forEach((t,i)=>slot(i,t));r2.forEach((t,i)=>slot(s2+i,t));return}
  const y=L.panelY,bh=L.btnH;
  uiBotPanel(y);
@@ -414,19 +430,20 @@ function drawPanel(){const hm=G.mode==='human';
   const nd=list.map(t=>t?Math.max(tw(''+(t[0]||'')),t[4]?tw(''+t[4]):0):0);let ws=null;
   if(nd.some(v=>v+4>bw))for(const[m,f]of[[6,23],[4,23],[6,20],[4,20]]){const q=nd.map(v=>Math.max(v+m,Math.min(f,bw))),s=q.reduce((a,b)=>a+b,0);if(s<=av){const ex=(av-s)/n;let a=0;ws=q.map(v=>{const x0=Math.round(a);a+=v+ex;return Math.round(a)-x0});break}}
   let x=pad;list.forEach((t,i)=>{const w=ws?ws[i]:bw;if(t)button(x,ry,w,bh,t[0],t[1],t[2],t[3],t[4],t[5],t[6]);x+=w+g})};
- row(lists[0],r1y);row(lists[1],r2y)}
+ row(lists[0],r1y);row(pow,r2y);row(lists[1],r2y+bh+3)}
+// the powers that never move: they come after the first row whatever is selected, so nothing has to be dropped to use them
+function panelPow(hm){if(hm)return[orbT('strike','STRIKE'),orbT('pod','POD'),orbT('medevac','MEDVAC')];
+ const fl=G.lv<3;return[brEggBtn(),screamT(),['FRENZY','frenzy',0,fl||G.frzCd>0?1:0,fl?'LV3':G.frzCd>0?Math.ceil(G.frzCd)+'S':'READY',fl?UIC.wa:G.frzCd>0?UIC.dim:UIC.ac,fl?0:G.frzCd/50]]}
 function aPanelLists(){const nl=countType('larva',0),r1=[['ARMY','army',0,0],['DRONE','drone',0,0],['QUEEN','queen',0,0],['LARVA','larva',0,nl?0:1,nl?'X'+nl:'',UIC.mg],['RALLY','rally',0,UI.rally||G.rally?4:0]];
  let r2;const sk=selKind();
  if(UI.place)r2=[['PLACE','bok',0,UI.pok?32:1,DEF[UI.place].cost+' BIO','#7cff4f'],['CANCEL','bx',0,16]];
- else if(UI.rally)r2=[['CLEAR RALLY','rallyclr',0,G.rally?0:1],['CANCEL','bx',0,16]];
+ else if(UI.rally)r2=[['REMOVE','rallyclr',0,G.rally?0:1,'RALLY',UIC.dim],['CANCEL','bx',0,16]];
  else if(UI.menu==='build'){r2=BLDS.map(t=>{const d=DEF[t],lim=d.max&&countType(t,0)>=d.max;return[BLDLBL[t],'bpick',t,lim||G.bio<d.cost?1:0,lim?'MAX':''+d.cost,G.bio>=d.cost?'#7cff4f':UIC.dn]});r2.push(['X','bx',0,16])}
  else if(sk==='larva')r2=CASTES.map(c=>{const d=DEF[c],lock=G.lv<(d.lv||1),ok=!lock&&G.bio>=d.cost;return[CASTELBL[c],'morph',c,(ok?0:1)|8|(G.autoM===c?64:0),lock?'LV'+d.lv:''+d.cost,lock?UIC.wa:G.bio>=d.cost?'#7cff4f':UIC.dn]});
- else if(sk==='drone')r2=[['BUILD','build',0,0],['GATHR','gather',0,0],['STOP','stop',0,0],eggT(),['CLEAR','clear',0,0]];
- else if(sk==='army')r2=[['STOP','stop',0,0],['HOLD','hold',0,0],['HOME','retreat',0,0],screamT(),['CLEAR','clear',0,0]];
- else{const fl=G.lv<3,hasPool=liveBlds('pool').length>0;r2=[eggT(),screamT(),['FRENZY','frenzy',0,fl||G.frzCd>0?1:0,fl?'LV3':G.frzCd>0?Math.ceil(G.frzCd)+'S':'READY',fl?UIC.wa:G.frzCd>0?UIC.dim:UIC.ac,fl?0:G.frzCd/50],
-  ['BUILD','build',0,0],['EVOLV','evolve',0,hasPool&&G.dna>=20?4:0,hasPool?Math.floor(G.dna)+'':'POOL',hasPool?'#ff8fd0':UIC.dim]]}
+ else if(sk==='drone')r2=[['BUILD','build',0,0],['GATHR','gather',0,0],['STOP','stop',0,0],['X','clear',0,16]];
+ else if(sk==='army')r2=[['STOP','stop',0,0],['HOLD','hold',0,0],['HOME','retreat',0,0],['X','clear',0,16]];
+ else{const hasPool=liveBlds('pool').length>0;r2=[['BUILD','build',0,0],['EVOLV','evolve',0,hasPool&&G.dna>=20?4:0,hasPool?Math.floor(G.dna)+'':'POOL',hasPool?'#ff8fd0':UIC.dim]]}
  return[r1,r2]}
-function eggT(){const q=G.queen;if(!q||q.dead)return['EGG','egg',0,1,'NO QUEEN',UIC.dn];const can=G.bio>=10&&G.sup<supCap()&&G.layCd<=0;return['EGG','egg',0,can?0:1,G.sup>=supCap()?'FULL':'10',G.sup>=supCap()?UIC.dn:G.bio>=10?'#7cff4f':UIC.dn,G.layCd>0?G.layCd/1.5:0]}
 function screamT(){return['SCREAM','scream',0,G.scrCd>0?1:0,G.scrCd>0?Math.ceil(G.scrCd)+'S':'READY',G.scrCd>0?UIC.dim:UIC.mg,G.scrCd/30]}
 // toasts start under the brood lines (EGG, LARVA, AUTO...) left of them, so they never cover those lines
 function drawToasts(dt){let y=Math.max(L.hudB+20,G&&!G.pt?(UI.hudTx|0)+3:0);const VW=L.viewR,cx=VW>>1;for(let i=UI.toasts.length-1;i>=0;i--){const t=UI.toasts[i];t.t-=dt;if(t.t<=0){UI.toasts.splice(i,1);continue}}

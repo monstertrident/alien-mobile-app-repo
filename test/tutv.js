@@ -108,6 +108,7 @@ async function run(name, vw, vh, dpr, mode) {
   }
   // ---- NEW GAME: VERTX first (left) and selected, tutorial on ----
   if (mode === 'pad') { await p.evaluate(() => XBT.act('new')); await frames(3) } else await tap('new');
+  for (let i = 0; i < 25 && !(await btns()).some(x => x.act === 'nmode'); i++) await frames(3);// the first frame of a screen can be slow
   { const bs = await btns(), hv = bs.find(x => x.act === 'nmode' && x.arg === 'human'), br = bs.find(x => x.act === 'nmode' && x.arg === 'brood');
     ok(hv && br && hv.x < br.x && Math.abs(hv.y - br.y) < 2, name + ': VERTX left of THE BROOD'); ok(hv && (hv.fl & 4) && !(br.fl & 4), name + ': VERTX selected by default');
     ok(bs.findIndex(x => x.act === 'nmode' && x.arg === 'human') < bs.findIndex(x => x.act === 'nmode' && x.arg === 'brood'), name + ': VERTX listed first') }
@@ -178,11 +179,15 @@ async function run(name, vw, vh, dpr, mode) {
     const far = await R(() => { const e = tutRaid(); const h = G.heart && !G.heart.dead ? G.heart : { x: WW / 2, y: WH / 2 }; const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1; return [e.x + dx / d * 90, e.y + dy / d * 90] });
     const g = await freeGround(far[0], far[1], 0); await actAt(g[0], g[1]) }
   await waitStep(10, 'raider sent');
-  // 10 ORBITAL STRIKE: drop the selection, STRIKE, FIRE
+  // 10 ORBITAL STRIKE: STRIKE, aim near the own forces (v4.2: too far away FIRE stays grey and the guide points at no button), FIRE
   await simUntil(() => G.h.cr >= HORB.strike.cost && G.h.cd.strike <= 0, 120); await frames(3);
-  for (let i = 0; i < 6 && await tut() === 10; i++) {
-    const hl = await R(() => { tutHLC(); return TUTH.l[0] || '' }); if (!hl) { await frames(3); continue } const [a, g] = hl.split(':');
-    await press(a, g);
+  ok(await R(() => vxOrbLv('strike')) === '', name + ': the guide lends the strike before ship level III');
+  for (let i = 0; i < 8 && await tut() === 10; i++) {
+    const hl = await R(() => { tutHLC(); return TUTH.l[0] || '' });
+    if (!hl) {
+      if (await R(() => UI.strike === 1 && !UI.sok)) { const c = await R(() => { const e = ENTS.find(e => !e.dead && e.t === 1 && isArmy(e) && !e.sp) || ENTS.find(e => !e.dead && e.type === 'hq'); return [e.x, e.y] }); const g = await freeGround(c[0], c[1], 20); await actAt(g[0], g[1]) }
+      await frames(3); continue }
+    const [a, g] = hl.split(':'); await press(a, g);
   }
   await waitStep(11, 'strike fired');
   await p.screenshot({ path: SHOT + 'tutv_' + name + '_11.png' });

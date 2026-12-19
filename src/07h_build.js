@@ -213,11 +213,17 @@ function bldUpBtn(e){if(!bldUpShown(e))return null;const tw2=e.type==='tower',lb
  const w=bldUpOK(e),L=bldLv(e.type,n);if(!w)return[lb,a,0,32,''+L.cost,e.t?'#4fe3ff':'#7cff4f'];
  const sub=w.indexOf('UNLOCK')===0?'PERK':w.indexOf('SHIP')>=0?'MS '+ROMAN[e.type==='hq'?L.tech:L.req]:w.indexOf('QUEEN')>=0?'LV'+L.req:w.indexOf('BUILDING')>=0?'BUILD':''+L.cost;
  return[lb,a,0,1,sub,w.indexOf('NEED ')===0?UIC.dn:UIC.wa]}
+// several structures: UPGRD raises each one that can go up, as far as the credits (biomass) reach; its sub-label is the total
+// (watch towers have their own MK II, 07j: they count too, up to their limit)
+function bldUpW(l){return l.filter(e=>!e.dead&&e.t===1&&e.type==='watch')}
+function bldUpBtnN(l){const c=l.filter(e=>bldUpShown(e)&&(e.bu||bldUpNext(e))),w=bldUpW(l);if(!c.length&&!w.length)return null;const ok=c.filter(e=>!bldUpOK(e)),k=w.filter(e=>!watchUpWhy(e)).slice(0,Math.max(0,watchMk2Max()-watchMk2N()));
+ if(!ok.length&&!k.length)return c.length?bldUpBtn(c.find(e=>!e.bu)||c[0]):watchUpBtn(w.find(e=>(e.wlv|0)<2&&!(e.wbu>0))||w[0]);
+ let v=k.length*WTC.tw2.cost;for(const e of ok)v+=bldLv(e.type,bldUpNext(e)).cost;const all=(G.pt?G.h.cr:G.bio)>=v;return[ok.length&&ok.every(e=>e.type==='tower')?'EVOLVE':'UPGRD','bup',0,32,''+v,!all?UIC.wa:G.pt?'#4fe3ff':'#7cff4f']}
 function bldFixBtn(l){const e=l[0],hurt=l.some(o=>o.prog>=1&&o.hp<o.mhp*.97),en=countType('engineer',1);return['FIX','bfix',0,hurt&&en?0:1,hurt?(en?'ENGNR':'NO ENG'):'OK',hurt&&en?UIC.cy:UIC.dim]}
 // drawPanel hook: with your structures selected, row 2 becomes [upgrade] [extras other files add] fix build sell x (VERTX) or keeps the
 // brood queen buttons (egg, auto, build), adds [evolve] for a spore tower and SELL, and drops scream/frenzy/evolve
 function bldPanel(lists,sk){bldReg();if(sk!=='bld'||UI.place||UI.rally||UI.menu||UI.strike)return;const l=bldSelList();if(!l.length)return;
- const one=l.length===1?l[0]:null,up=one?bldUpBtn(one):null,sell=bldSellBtn(l);
+ const up=l.length===1?bldUpBtn(l[0]):bldUpBtnN(l),sell=bldSellBtn(l);
  if(G.pt===1){const r=lists[1].filter(b=>b&&b[1]!=='horb'&&b[1]!=='build'&&b[1]!=='ship'&&b[1]!=='clear');// keeps buttons other files add for structures
   if(up)r.unshift(up);r.push(bldFixBtn(l),['BUILD','build',0,0]);while(r.length>4)r.splice(r.length-1,1);r.push(sell,['X','clear',0,16]);lists[1]=r;return}
  const r=lists[1].filter(b=>b&&b[1]!=='scream'&&b[1]!=='frenzy'&&b[1]!=='evolve'&&b[1]!=='clear');if(up)r.unshift(up);while(r.length>4)r.splice(r.length-1,1);r.push(sell,['X','clear',0,16]);lists[1]=r}
@@ -229,12 +235,20 @@ function bldSellAct(src,lng){const l=bldSelList();if(!l.length){toast('SELECT ON
   if(n>1)toast('SOLD '+n+' STRUCTURES +'+got+(G.pt?' CREDITS':' BIOMASS'),G.pt?UIC.cy:UIC.ac);else if(!n){sfx('err');return}sfx('ui2');return}
  UI.bsA={t:NOW,k:bldKey(l)};const what=ok.length>1?ok.length+' STRUCTURES':ok[0].d.nm,cur=G.pt?' CREDITS':' BIOMASS';
  toast((src==='key'?'PRESS '+kbPressed('sell')+' AGAIN':src==='pad'?'PRESS LT+X AGAIN':'TAP SURE?')+' TO SELL '+what+' FOR '+v+cur,UIC.wa);sfx('warn')}
-function bldUpAct(){const l=bldSelList().filter(e=>bldUpNext(e)&&bldUpShown(e));if(!l.length){toast('SELECT A COMMAND POST, TURRET OR SPORE TOWER TO UPGRADE',UIC.wa);sfx('err');return}
- const e=l.find(o=>!bldUpOK(o))||l[0],w=bldUpOK(e);if(w){toast(w,UIC.wa);sfx('err');return}
+function bldUpAct(){const S=bldSelList(),l=S.filter(e=>bldUpNext(e)&&bldUpShown(e)).concat(bldUpW(S)),wt=e=>e.type==='watch',why=e=>wt(e)?watchUpWhy(e):bldUpOK(e);if(!l.length){toast('SELECT A COMMAND POST, TURRET OR SPORE TOWER TO UPGRADE',UIC.wa);sfx('err');return}
+ if(l.length>1||wt(l[0])){let n=0,cut=0;for(const o of l){const w=why(o);if(!w){if(wt(o)?watchUp(o)!==false:bldUp(o))n++}else if(w.indexOf('NEED ')===0)cut++}
+  if(n){toast('UPGRADING '+n+(cut?' OF '+(n+cut)+' - NOT ENOUGH '+(G.pt?'CREDITS':'BIOMASS'):n>1?' STRUCTURES':' STRUCTURE'),G.pt?UIC.cy:UIC.ac);return}}
+ const e=l[0],w=why(e);if(w){toast(w,UIC.wa);sfx('err');return}
  const n=bldUpNext(e),L=bldLv(e.type,n);bldUp(e);toast((e.t?'REFITTING TO ':'EVOLVING TO ')+BLDNM[e.type][n]+' - '+L.t+'S',e.t?UIC.cy:UIC.ac)}
 function bldFixAct(){const l=bldSelList().filter(e=>e.t===1&&(e.prog<1||e.hp<e.mhp*.97));if(!l.length){toast('NOTHING NEEDS REPAIR',UIC.ac);return}
- const b=l[0],eng=typeof hEngFor==='function'?hEngFor(b.x,b.y):null;if(!eng){toast('NO ENGINEERS - DROP ONE FROM THE SHIP',UIC.wa);sfx('err');return}
- for(const e of eng){e.site=b;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');toast('ENGINEER ON THE WAY',UIC.cy)}
+ const c=centroid(l);l.sort((p,q)=>dd(p.x,p.y,c[0],c[1])-dd(q.x,q.y,c[0],c[1]));let b=l[0];const eng=typeof hEngFor==='function'?hEngFor(b.x,b.y):null;if(!eng){toast('NO ENGINEERS - DROP ONE FROM THE SHIP',UIC.wa);sfx('err');return}
+ // the engineer takes the nearest one first and goes on to the others by itself (bldNextFix, 07_director updEngineer)
+ // a round nobody works on any more (STOP, a new order, a dead engineer) is over
+ if(!ENTS.some(o=>!o.dead&&o.type==='engineer'&&o.fx))for(const o of ENTS)if(o.fxq)o.fxq=0;
+ for(const o of l){o.fxq=1;if(dd(o.x,o.y,eng[0].x,eng[0].y)<dd(b.x,b.y,eng[0].x,eng[0].y))b=o}
+ for(const e of eng){e.site=b;e.fx=1;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');toast('ENGINEER ON THE WAY'+(l.length>1?' - '+l.length+' TO REPAIR':''),UIC.cy)}
+// the nearest structure the player sent engineers to repair (o.fxq) that is still damaged, for an engineer that just finished one
+function bldNextFix(e){let b=null,bs=1e18;for(const o of ENTS){if(!o.fxq||o.dead||o.t!==e.t)continue;if(o.prog>=1&&o.hp>=o.mhp*.97){o.fxq=0;continue}const s=dd(o.x,o.y,e.x,e.y);if(s<bs){bs=s;b=o}}return b}
 // controller: LT + X sells the selected structure (press twice). Returns true when it handled the press.
 function bldPadSell(){if(!bldSelList().length)return false;doAct('bsell','pad');return true}
 let BLDREG=0;
@@ -242,5 +256,5 @@ function bldReg(){if(BLDREG||typeof ACTS==='undefined')return;BLDREG=1;const inG
  ACTS.bsell=(arg,lng)=>{if(!inG())return false;bldSellAct(arg,lng)};
  // UPGRADE / REINFORCE (key Y unless rebound, 09f_keys) upgrades the selected structure; with none selected it calls
  // reinforcements (07u rfcall) in the campaign. SELL is key BACKSPACE (the Mac DELETE key) or DELETE, press twice
- ACTS.bup=()=>{if(!inG())return false;if(G.cmp&&!bldSelList().some(bldUpShown)){doAct('rfcall');return}bldUpAct()};
+ ACTS.bup=()=>{if(!inG())return false;if(G.cmp&&!bldSelList().some(bldUpShown)&&!bldUpW(bldSelList()).length){doAct('rfcall');return}bldUpAct()};
  ACTS.bfix=()=>{if(!inG()||!G.pt)return false;bldFixAct()}}

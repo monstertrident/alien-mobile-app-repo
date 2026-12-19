@@ -14,8 +14,8 @@
 //  brMorph(larva,caste,quiet) morph a larva into a caste of CASTES or a super brood ('reaver','lancer','ultra'): frees the
 //                             larva slot, the cocoon takes the caste's full supply (drone 1, skitter 1, spitter 2, ...)
 //  brCanMorph(caste)          '' or why a larva cannot morph into caste now (brSupWhy(caste): the supply part)
-//  brUpgradePool()            ASCENDANT POOL: a finished gene pool, queen lv 5, 220 bio + 60 DNA, 45 s
-//  brAscendHeart()            ASCEND HEART: needs the ascendant pool, 320 bio + 100 DNA, 60 s (the heart keeps working)
+//  brUpgradePool()            ASCENDANT POOL: a finished gene pool, queen lv 5, 280 bio, 45 s
+//  brAscendHeart()            ASCEND HEART: needs the ascendant pool, 420 bio, 60 s (the heart keeps working)
 //  brCanUpgradePool()/brCanAscendHeart()/brPoolAsc()/brSuperOK()   (brSuperOK: the heart is ascended = super broods unlocked)
 //  brStartUltra(larva)        ULTRA BROOD cocoon: queen lv 7, ascended heart, 600 bio + 150 DNA, one at a time, 240 s
 //  brCanUltra()/brUltraAlive()
@@ -38,7 +38,7 @@
 // lnc/lnT/lnS (void lancer charge time / target / scan timer), bwT (borer wall check), spr (building sprite override),
 // ri (royal guard slot).
 
-const BRC={hatch:9.6,early:22,pool:{bio:220,dna:60,t:45,lv:5},heart:{bio:320,dna:100,t:60},regrow:{bio:250,t:60},
+const BRC={hatch:9.6,early:22,pool:{bio:280,dna:0,t:45,lv:5},heart:{bio:420,dna:0,t:60},regrow:{bio:250,t:60},gift:{n:3,quiet:30,grow:15},
  ultra:{bio:600,dna:150,lv:7,t:240},rdfl:15,qdfl:20,guard:40,leash:64,bond:[0,3,6,10],ascR:72};
 const BRUPG={
  car:{nm:'CARAPACE',ln:'royal',ds:'+20% ROYAL BROOD HEALTH AND +1 ARMOR PER LEVEL.',cost:[30,60,100]},
@@ -99,7 +99,21 @@ function brUpdate(dt){if(!BRREG)brReg();
  BRRN=ri;if(nw&&!G.brWt&&G.pt===0&&!G.bot&&G.brAuto!==2&&!(G.brWtT>G.t)){G.brWtT=G.t+40;toast('LARVA CAP FULL: EGGS WAIT TO HATCH. MORPH LARVAE OR BUILD A BROOD SAC',UIC.wa)}G.brWt=nw;
  const h=G.heart;
  if(G.brHA&&h&&!h.dead&&h.prog>=1&&h.cr<BRC.ascR){const o=h.cr|0;h.cr=Math.min(BRC.ascR,h.cr+el*9);if((h.cr|0)!==o)creepMarkE(h,h.cr)}
- if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM=''}
+ if(G.autoM&&DEF[G.autoM]&&DEF[G.autoM].sb&&(G.autoM==='ultra'||!brSuperOK()))G.autoM='';
+ brGiftTick(el)}
+// NEW DRONES (both sides' hives): with no drone left, and the queen and the hive not hit by VERTX for BRC.gift.quiet s,
+// BRC.gift.n drones grow at the hive (or at the queen) for BRC.gift.grow s. A hit starts the wait over. They hatch over the
+// supply cap too: a hive with a full army and no drone would stay stuck. G.brHitT = the last hit (05_ents hurt), G.brGift =
+// seconds left while they grow.
+function brGiftTick(el){const B=BRC.gift,h=G.heart,q=G.queen,at=h&&!h.dead&&!h.sp&&h.prog>=1&&!h.rg&&!h.pfN?h:q&&!q.dead&&!q.sp?q:null;
+ let any=!at||G.t-(G.brHitT===undefined?-99:G.brHitT)<B.quiet;
+ if(!any)for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='drone'||e.type==='cocoon'&&e.into==='drone')){any=true;break}
+ if(any){G.brGift=0;return}
+ if(!(G.brGift>0)){G.brGift=B.grow;if(!G.pt&&!G.bot){toast('NO DRONES LEFT: '+B.n+' NEW ONES GROW AT THE '+(at===h?'HIVE':'QUEEN')+' ('+B.grow+'S)',UIC.ac);ping(at.x,at.y)}return}
+ G.brGift-=el;for(let i=0;i<3;i++){const a=Math.random()*TAU;part(at.x+Math.cos(a)*(at.r+3),at.y+Math.sin(a)*(at.r+3)*.6,-Math.cos(a)*10,-Math.sin(a)*8-6,.6,pick(['#7cff4f','#d4ff9a','#2fa83f']),1,1,0)}
+ if(G.brGift>0)return;G.brGift=0;
+ for(let i=0;i<B.n;i++){const a=.6+i*1,d=spawn('drone',at.x+Math.cos(a)*(at.r+6),at.y+Math.sin(a)*(at.r+4));d.st='gather';d.node=nearestNode(d.x,d.y);fxHatch(d.x,d.y)}
+ sfx('hatch',at.x,at.y);G.sup=supUsed();if(!G.pt&&!G.bot)toast(B.n+' NEW DRONES HATCHED',UIC.ac)}
 // brHurt(t,amt,src): eggs hatch early when VERTX hits them, workers remember who shot them (flee), skyreavers shield
 // void lancers, royal brood and the queen deflect hits while their charges last.
 function brHurt(t,amt,src){const ty=t.type;if(t.bur||t.asc>0)return 0;if(t.d.ug&&typeof ugHurt==='function')amt=ugHurt(t,amt,src);
@@ -401,15 +415,15 @@ function brStartUltra(e,quiet){const w=brCanUltra();if(w||!e||e.dead||e.type!=='
 function brPool(){for(const e of ENTS)if(!e.dead&&e.t===0&&e.type==='pool'&&e.prog>=1)return e;return null}
 function brPoolAsc(){const p=brPool();return!!(p&&p.bAsc)}
 function brCanUpgradePool(){const p=brPool(),c=BRC.pool;if(!p)return'BUILD A GENE POOL FIRST';if(p.bAsc)return'THE POOL IS ASCENDANT';if(p.bAscT>0)return'ASCENDING';
- if(G.lv<c.lv)return'QUEEN LEVEL 5 NEEDED';if(G.bio<c.bio)return'NEED 220 BIOMASS';if(G.dna<c.dna)return'NEED 60 DNA';return''}
+ if(G.lv<c.lv)return'QUEEN LEVEL 5 NEEDED';if(G.bio<c.bio)return'NEED '+c.bio+' BIOMASS';return''}
 function brUpgradePool(quiet){const w=brCanUpgradePool();if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
- const p=brPool(),c=BRC.pool;G.bio-=c.bio;G.dna-=c.dna;p.bAscT=c.t;fxMorph(p.x,p.y);sfx('evolve',p.x,p.y);addXP(10);
- brNote('THE GENE POOL BEGINS TO ASCEND (45S)','INTEL: THE HIVE IS ASCENDING ITS GENE POOL');return true}
+ const p=brPool(),c=BRC.pool;G.bio-=c.bio;p.bAscT=c.t;fxMorph(p.x,p.y);sfx('evolve',p.x,p.y);addXP(10);
+ brNote('THE GENE POOL BEGINS TO ASCEND ('+c.t+'S)','INTEL: THE HIVE IS ASCENDING ITS GENE POOL');return true}
 function brCanAscendHeart(){const h=G.heart,c=BRC.heart;if(!h||h.dead||h.prog<1)return'NO HIVE HEART';if(G.brHA)return'THE HEART HAS ASCENDED';if(h.bAscT>0)return'ASCENDING';
- if(!brPoolAsc())return'NEEDS AN ASCENDANT POOL';if(G.bio<c.bio)return'NEED 320 BIOMASS';if(G.dna<c.dna)return'NEED 100 DNA';return''}
+ if(!brPoolAsc())return'NEEDS AN ASCENDANT POOL';if(G.bio<c.bio)return'NEED '+c.bio+' BIOMASS';return''}
 function brAscendHeart(quiet){const w=brCanAscendHeart();if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
- const h=G.heart,c=BRC.heart;G.bio-=c.bio;G.dna-=c.dna;h.bAscT=c.t;fxMorph(h.x,h.y);sfx('evolve',h.x,h.y);addXP(15);
- brNote('THE HIVE HEART BEGINS TO ASCEND (60S)','INTEL: THE HIVE HEART IS ASCENDING');if(G.pt)ping(h.x,h.y);return true}
+ const h=G.heart,c=BRC.heart;G.bio-=c.bio;h.bAscT=c.t;fxMorph(h.x,h.y);sfx('evolve',h.x,h.y);addXP(15);
+ brNote('THE HIVE HEART BEGINS TO ASCEND ('+c.t+'S)','INTEL: THE HIVE HEART IS ASCENDING');if(G.pt)ping(h.x,h.y);return true}
 function brAscDone(e){e.bAscT=0;e.bAsc=1;fxRing(e.x,e.y-e.r,3,34,.8,'#ffe14d');fxHatch(e.x,e.y);sfx('level',e.x,e.y);
  if(e.type==='pool'){e.spr='pool_asc';brNote('THE ASCENDANT POOL IS READY: ASCEND THE HEART','')}
  else{e.spr='heart_asc';G.brHA=1;recalcEff();applyHp();shake(3);brNote('THE HEART HAS ASCENDED - SUPER BROODS UNLOCKED','INTEL: THE HIVE HEART HAS ASCENDED',1)}}
@@ -491,22 +505,21 @@ function brMorphRow(){const sup=brSuperOK(),C=brCounts(),fr=C.cap-C.sup;
  if(G.lv>=BRC.pool.lv||sup||brPoolAsc())r.push(['SUPER','brsup',1,0,sup?'READY':'LOCKED',sup?UIC.ac:UIC.dim]);
  return r}
 function brAscBtn(k){if(k==='pool'){const p=brPool(),w=brCanUpgradePool(),c=BRC.pool;if(!p)return null;
-  const sub=p.bAsc?'DONE':p.bAscT>0?Math.ceil(p.bAscT)+'S':G.lv<c.lv?'LV5':c.bio+'+'+c.dna;
-  return['ASCND','brascp',0,w?(p.bAsc?4:1):32,sub,p.bAsc?UIC.ac:p.bAscT>0||G.lv<c.lv?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,p.bAscT>0?p.bAscT/c.t:0]}
+  const sub=p.bAsc?'DONE':p.bAscT>0?Math.ceil(p.bAscT)+'S':G.lv<c.lv?'LV5':''+c.bio;
+  return['ASCND','brascp',0,w?(p.bAsc?4:1):32,sub,p.bAsc?UIC.ac:p.bAscT>0||G.lv<c.lv?UIC.wa:G.bio>=c.bio?'#7cff4f':UIC.dn,p.bAscT>0?p.bAscT/c.t:0]}
  const h=G.heart,w=brCanAscendHeart(),c=BRC.heart;if(!h||h.dead||h.rg)return null;
- const sub=G.brHA?'DONE':h.bAscT>0?Math.ceil(h.bAscT)+'S':!brPoolAsc()?'POOL':c.bio+'+'+c.dna;
- return['ASCND','brasch',0,w?(G.brHA?4:1):32,sub,G.brHA?UIC.ac:h.bAscT>0||!brPoolAsc()?UIC.wa:G.bio>=c.bio&&G.dna>=c.dna?'#7cff4f':UIC.dn,h.bAscT>0?h.bAscT/c.t:0]}
+ const sub=G.brHA?'DONE':h.bAscT>0?Math.ceil(h.bAscT)+'S':!brPoolAsc()?'POOL':''+c.bio;
+ return['ASCND','brasch',0,w?(G.brHA?4:1):32,sub,G.brHA?UIC.ac:h.bAscT>0||!brPoolAsc()?UIC.wa:G.bio>=c.bio?'#7cff4f':UIC.dn,h.bAscT>0?h.bAscT/c.t:0]}
 // brPanelExtra(lists,sk): the brood command panel. Row 2 gets the egg counter, AUTO-LAY, the super-brood morph page,
 // ASCEND/RETURN for super broods, ascension of the selected pool or heart, and HEART when the queen must plant a new one.
 function brPanelExtra(lists,sk){brReg();const r2=lists[1],r1=lists[0];
  if(r1)for(let i=0;i<r1.length;i++)if(r1[i]&&r1[i][1]==='larva'){const c=brCounts();r1[i]=['LARVA','larva',0,c.lar?0:1,c.lar+'/'+c.lmax,c.lar>=c.lmax?UIC.wa:UIC.mg]}
- for(let i=0;i<r2.length;i++)if(r2[i]&&r2[i][1]==='egg')r2[i]=brEggBtn();
  if(UI.place||UI.rally||UI.menu==='build')return;
  if(sk==='larva'){lists[1]=brMorphRow();return}
  const ins=(at,b)=>{if(b&&r2.length<7)r2.splice(at,0,b)},ci=()=>{const i=r2.findIndex(b=>b&&b[1]==='clear');return i<0?r2.length:i};
  if(sk==='army'){const sp=SEL.filter(e=>!e.dead&&e.t===0&&!e.sp&&e.d.asc);if(sp.length){const w=brCanAscend();ins(ci(),['ASCND','brasc',0,w?1:0,w?'NO SHIP':sp.length+' UP',w?UIC.dim:UIC.cy])}
   const up=brSpaceN();if(up)ins(ci(),['RETRN','brret',0,0,up+' DOWN',UIC.cy]);ins(ci(),brTitanBtn());return}
- const ei=r2.findIndex(b=>b&&b[1]==='egg');if(ei>=0)ins(ei+1,brAutoBtn());
+ ins(sk==='drone'?ci():0,brAutoBtn());
  if(sk==='drone')return;
  const h=G.heart,q=G.queen;if((!h||h.dead)&&q&&!q.dead){const w=brCanRegrow();ins(0,['HEART','brheart',0,w?1:32,''+BRC.regrow.bio,G.bio>=BRC.regrow.bio?'#7cff4f':UIC.dn])}
  if(sk==='bld'){const s=SEL.find(e=>!e.dead&&(e.type==='pool'||e.type==='heart'));if(s)ins(0,brAscBtn(s.type))}
@@ -530,8 +543,8 @@ function brSelInfo(e){if(!e||e.t!==0)return'';const hp=' '+Math.ceil(e.hp)+'/'+M
  case'brute':return G.lv>=BRTI.lv&&SEL.length===1?nameOf(e)+hp+' - TITAN: '+BRTI.cost+' BIO':'';
  case'larva':{if(e.fle)return nameOf(e)+hp+' - FLEEING';const c=brCounts();return'LARVA'+hp+' - '+Math.max(0,c.cap-c.sup)+' SUPPLY FREE'}
  case'drone':return e.fle?nameOf(e)+hp+' - FLEEING':'';
- case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: 220 BIO + 60 DNA':'';
- case'heart':return e.rg&&e.prog<1?'NEW HEART GROWING '+Math.floor(e.prog*100)+'%':e.bAscT>0?'HIVE HEART - ASCENDING '+Math.ceil(e.bAscT)+'S':G.brHA?'ASCENDED HEART'+hp:brPoolAsc()?'HIVE HEART - ASCEND: 320 BIO + 100 DNA':''}
+ case'pool':return e.prog<1?'':e.bAsc?'ASCENDANT POOL'+hp:e.bAscT>0?'GENE POOL - ASCENDING '+Math.ceil(e.bAscT)+'S':G.lv>=BRC.pool.lv?'GENE POOL - ASCEND: '+BRC.pool.bio+' BIOMASS':'';
+ case'heart':return e.rg&&e.prog<1?'NEW HEART GROWING '+Math.floor(e.prog*100)+'%':e.bAscT>0?'HIVE HEART - ASCENDING '+Math.ceil(e.bAscT)+'S':G.brHA?'ASCENDED HEART'+hp:brPoolAsc()?'HIVE HEART - ASCEND: '+BRC.heart.bio+' BIOMASS':''}
  return''}
 // brHUD(x,y): the brood lines under the queen bar. Line 1: EGG n/max and LARVA n/cap (the supply x/y is in the top bar);
 // line 2 when there is news: the AUTO-LAY mode (AUTO, AUTO:WAIT, FILL, FILL:FULL), the overload slow-down, eggs waiting for
@@ -607,9 +620,9 @@ function brEvoGenes(y,pad,w){const lw=42,rh=bH(),bw=Math.floor((w-lw-6)/3),E=UI.
    const b=button(pad+lw+i*(bw+3),y,bw,rh,u.nm+' '+R[l],'evsel','b:'+k,mx?4:lock?1:0,mx?'MAX':lock?'LV7':u.cost[l]+' DNA',mx?UIC.ac:lock?UIC.wa:G.dna>=u.cost[l]?'#ff8fd0':UIC.dn);brEvoSel(b,E&&E.k==='b'&&E.id===k)});y+=rh+3}
  return y}
 function brEvoAsc(y,pad,w){const lw=42,rh=bH(),E=UI.evo,p=brPool(),h=G.heart,sel=id=>E&&E.k==='b'&&E.id===id,bw3=Math.floor((w-lw-6)/3);
- {const c=BRC.pool,st=p&&p.bAsc?'ASCENDANT':p&&p.bAscT>0?'ASCENDING '+Math.ceil(p.bAscT)+'S':!p?'NEEDS A GENE POOL':G.lv<c.lv?'QUEEN LEVEL 5':c.bio+' BIO + '+c.dna+' DNA';
+ {const c=BRC.pool,st=p&&p.bAsc?'ASCENDANT':p&&p.bAscT>0?'ASCENDING '+Math.ceil(p.bAscT)+'S':!p?'NEEDS A GENE POOL':G.lv<c.lv?'QUEEN LEVEL 5':c.bio+' BIOMASS';
   brEvoLabel(pad,y,rh,'POOL');brEvoSel(button(pad+lw,y,w-lw,rh,'ASCENDANT POOL','evsel','b:apool',p&&p.bAsc?4:0,st,p&&p.bAsc?UIC.ac:brCanUpgradePool()?UIC.wa:'#7cff4f'),sel('apool'));y+=rh+3}
- {const c=BRC.heart,st=G.brHA?'ASCENDED':h&&!h.dead&&h.bAscT>0?'ASCENDING '+Math.ceil(h.bAscT)+'S':!brPoolAsc()?'NEEDS THE ASCENDANT POOL':c.bio+' BIO + '+c.dna+' DNA';
+ {const c=BRC.heart,st=G.brHA?'ASCENDED':h&&!h.dead&&h.bAscT>0?'ASCENDING '+Math.ceil(h.bAscT)+'S':!brPoolAsc()?'NEEDS THE ASCENDANT POOL':c.bio+' BIOMASS';
   brEvoLabel(pad,y,rh,'HEART');brEvoSel(button(pad+lw,y,w-lw,rh,'ASCEND HEART','evsel','b:aheart',G.brHA?4:0,st,G.brHA?UIC.ac:brCanAscendHeart()?UIC.wa:'#7cff4f'),sel('aheart'));y+=rh+3}
  brEvoLabel(pad,y,rh,'SUPER',brSuperOK()?'':'LOCK',brSuperOK()?UIC.ac:UIC.dk);
  BRSUPER.forEach((c,i)=>{const w0=brCanMorph(c),un=c==='ultra'?G.lv>=BRC.ultra.lv&&brSuperOK():brSuperOK();
