@@ -40,8 +40,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Build the installer, and publish the release for a tag
-        run: npx electron-builder --win nsis --x64 --publish ${{ startsWith(github.ref, 'refs/tags/') && 'always' || 'never' }}
+      - name: Build the installer
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      # One command makes the release with all its files, and it only becomes public when they are uploaded.
+      # (electron-builder's own publishing made two releases for v4.3.0, one of them without the installer.)
+      - name: Publish the release for a tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "XENOBROOD $v" --generate-notes \
+            "dist/XENOBROOD-Setup-$v.exe" "dist/XENOBROOD-Setup-$v.exe.blockmap" dist/latest.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
