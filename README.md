@@ -291,7 +291,7 @@ node test/vxai4.js              # the VERTX opponent uses the v4 features by the
 node test/path.js all 0 11,23 12  # pathfinding for both sides
 node test/mp_twin.js           # multiplayer: two copies of a battle stay equal at every step (also 12 small 25, 16 big 10)
 node test/mp_orders.js         # multiplayer: every action of a player does the same on both PCs
-node test/mp.js battle 15 vertx   # multiplayer: a whole battle (also battle 13 brood, again, away, lag, resync, leave, saves, junk)
+node test/mp.js battle 15 vertx   # multiplayer: a whole battle (also battle 13 brood, again, away, smooth, lag, resync, leave, saves, junk)
 node test/mp_ui.js lobby       # multiplayer: the screens (also name, battle, chat, look 1920x1080)
 node test/music.js              # every song compiles; the mood switches
 node test/mem.js                # canvas memory on a phone screen, default and BATTERY

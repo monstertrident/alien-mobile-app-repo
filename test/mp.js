@@ -1,7 +1,7 @@
 // Two games play each other through a stand-in for the PC app's network pipe (pairGames in lib/browser.js).
 //   node test/mp.js battle [seed] [vertx|brood]   bots play a whole battle; the side is the host's. equal bots can fight for hours, so vertx: the
 //       Brood's bot stops after 4 minutes; brood: VERTX surrenders after 30
-//   node test/mp.js again|away|lag|resync|leave|saves|junk
+//   node test/mp.js again|away|smooth|lag|resync|leave|saves|junk
 // Run several at once in separate processes; each takes one to four minutes.
 'use strict';
 const { launch, pairGames, diff, check, finish, crash } = require('./lib/browser.js');
@@ -151,6 +151,20 @@ const SCENES = {
     await g.B.evaluate(() => { window.requestAnimationFrame = window.__raf; }); await sleep(3000);
     check('frames take over again', (await g.B.game(() => tmode)) === 0 && (await g.B.game(() => MP.st)) === 'play');
     const back = await speed(5); check('and the speed stays', back.every((r, i) => r > seen[i] * .75), back);
+    noErrors(g);
+  },
+
+  // after one PC has stood still for a moment, both must run smoothly again: no waiting for the other in every turn
+  async smooth(browser) {
+    const g = await pairGames(browser, { delay: 60, jitter: 10 }); await begin(g, { seed: 8 });
+    await both(g, () => { let w = 0; window.__waits = []; const f = () => { if (MP.wait > 0) w = MP.wait; else { if (w > .04) window.__waits.push(Math.round(w * 1000)); w = 0; } requestAnimationFrame(f); }; f(); });
+    for (const p of [g.B, g.A, g.B]) { await sleep(1000); await p.game(() => { const t = performance.now(); while (performance.now() - t < 500); }); }
+    await sleep(3000);
+    const n0 = await both(g, () => { window.__waits.length = 0; return MP.n; }), t0 = Date.now(); await sleep(10000);
+    const n1 = await both(g, () => MP.n), s = (Date.now() - t0) / 1000, waits = await both(g, () => window.__waits);
+    check('hardly a turn has to wait for the other PC', waits.every((w, i) => w.length <= (n1[i] - n0[i]) * .1), { turns: n1.map((v, i) => v - n0[i]), waits: waits.map(w => w.length), longest: waits.map(w => Math.max(0, ...w)) });
+    check('the battle keeps its speed, 10 turns a second', n1.every((v, i) => (v - n0[i]) / s > 9.5), n1.map((v, i) => +((v - n0[i]) / s).toFixed(2)));
+    check('never out of sync', (await both(g, () => MP.syncs)).join() === '0,0');
     noErrors(g);
   },
 
