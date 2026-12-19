@@ -1,7 +1,7 @@
 {
   "name": "xenobrood",
   "productName": "XENOBROOD",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "XENOBROOD: a retro pixel-art strategy game. Human or monster? Made by MonsterTrident.",
   "author": "MonsterTrident",
   "license": "UNLICENSED",
@@ -12,10 +12,13 @@
     "dist": "electron-builder --win nsis --x64 --publish never",
     "test": "node test.js",
     "test:dist": "node test.js --packaged",
+    "test:net": "node test-net.js",
+    "test:mp": "node test-mp.js",
     "test:update": "node test-update.js"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "electron": "45.8.1",
@@ -32,6 +35,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "net.js",
       "package.json",
       {
         "from": "..",

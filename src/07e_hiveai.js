@@ -83,7 +83,7 @@ const HVPOW={marine:1,raider:.9,flamer:1.6,arc:1.8,sniper:1.6,medic:.6,engineer:
 const HVA={G:null,vis:null,seen:[],army:[],flock:[],drones:[],larvae:[],royals:[],up:[],pits:[],towers:[],burrows:[],sites:[],blds:[],have:{},comp:{},
  eggs:0,sup:0,cap:0,heart:null,queen:null,pool:null,home:[0,0],front:[0,1]};
 function hvCache(){if(HVA.G===G)return;HVA.G=G;HVA.seen.length=0;HVA.heart=HVA.queen=HVA.pool=null}
-function hvOwnsSpace(){return!!G&&G.pt===1}
+function hvOwnsSpace(){return!!G&&!human(0)}
 function hvState(){let A=G.hv;if(!A||A.v!==3)A=G.hv={v:3,t:0,c:0,ap:3,seeT:-99,arr:0,iv:{u:{},b:{},z:{},pg:[]},dsId:0,zId:0,dpT:-99,zpT:-99,pdN:0,
   st:'hold',tg:null,p0:0,pT:0,pCd:0,ordT:-99,thr:null,sc:{id:0,i:0,t:-999},flT:-99,fp0:0,spT:0,res:0,dT:0,mT:-99,bT:-99,gT:-99,rT:-99,pits:{},pushes:0,dny:{}};return A}
 // spend part of the action budget (APM); false when the hive mind has no attention left this turn

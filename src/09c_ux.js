@@ -3,8 +3,15 @@
 // Newest first. Pixel-font text only: UPPERCASE A-Z 0-9 and . , : ! ? - + / % ( ) " < > = # * _ [ ] ^ { } | ~
 // (no apostrophes, no ampersand, no semicolon). Long lines wrap and the panel scrolls, so lines can be edited freely.
 // A big update is split into parts (same v, part name p): one page each, so no page is a wall of text on a phone.
-const UL_VERSION='4.2';
+const UL_VERSION='4.3';
 const UL_LOG=[
+ {v:'4.3',t:'ONLINE BATTLES',c:'#4fe3ff',l:[
+  'PC APP: MULTIPLAYER ON THE TITLE SCREEN. ONE PLAYER IS VERTX, THE OTHER THE BROOD',
+  'HOST WITH CODE: YOUR FRIEND TYPES THE SIX LETTERS AND NUMBERS OF YOUR ROOM CODE AND YOU PLAY',
+  'HOST ON NETWORK: PCS IN THE SAME HOME FIND EACH OTHER WITHOUT A CODE',
+  'PICK A USERNAME, AND PRESS ENTER TO CHAT IN A BATTLE',
+  'A MATCH NEVER PAUSES, NOT EVEN BEHIND THE MENU. IF THE CONNECTION BREAKS YOU CAN GO ON AGAINST THE COMPUTER',
+  'EACH SIDE HAS ITS OWN RALLY POINT NOW']},
  {v:'4.2',t:'FIELD ORDERS',p:'CONTROLS',c:'#4fe3ff',l:[
   'THE POWERS STAY ON THE PANEL: STRIKE, POD AND MEDVAC (VERTX), EGG, SCREAM AND FRENZY (BROOD), WITH OR WITHOUT TROOPS SELECTED',
   'THE BUTTON THAT BURNS THE GROUND CLEAN IS NOW CALLED PURGE. THE BUTTON THAT DROPS YOUR SELECTION IS CALLED X',

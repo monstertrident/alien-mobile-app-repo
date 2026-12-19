@@ -426,13 +426,15 @@ function terWorkers(units,t){const wk=t?'engineer':'drone',r=[];for(const e of u
 // THE order (buttons and AIs): send the workers among units to overgrow ('ovg') or demolish ('dem') target tg (an obstacle
 // from MAP.obj, or a fungus node from G.fungus for 'dem'). Pays the cost when it starts a new job (joining a job on the same
 // target is free). Returns the job, or null with the reason in TER.why. TER.newJob tells whether it paid.
-function terOrder(units,tg,kind){TER.why='';TER.newJob=0;const t=kind==='ovg'?0:1,ws=terWorkers(units,t);
- if(!ws.length){TER.why=t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST';return null}
+// would the order work? The running job, {c: cost} of a new one, or null with the reason in TER.why
+function terTry(units,tg,kind){TER.why='';TER.newJob=0;const t=kind==='ovg'?0:1;
+ if(!terWorkers(units,t).length){TER.why=t?'SELECT ENGINEERS FIRST':'SELECT DRONES FIRST';return null}
  const w=terWhy(t,tg,kind);if(w){TER.why=w;return null}
- let j=terJobAt(tg,kind,t);
- if(!j){const c=terCost(tg,kind);if(!terPay(t,c)){TER.why='NEED '+c+(t?' CREDITS':' BIOMASS');return null}
-  const nd=terIsNode(tg);j={id:G.ter.n++,o:nd?-1:tg.i,nd:nd?G.fungus.indexOf(tg):-1,k:kind,t:t,p:0,f:-1,c:c,wn:0};G.ter.j.push(j);TER.newJob=1}
- for(const e of ws)terAssign(e,j,tg);return j}
+ const j=terJobAt(tg,kind,t);if(j)return j;const c=terCost(tg,kind);if(!terAfford(t,c)){TER.why='NEED '+c+(t?' CREDITS':' BIOMASS');return null}
+ TER.newJob=1;return{c:c}}
+function terOrder(units,tg,kind){const g=terTry(units,tg,kind);if(!g)return null;const t=kind==='ovg'?0:1;let j=g;
+ if(TER.newJob){const c=g.c,nd=terIsNode(tg);terPay(t,c);j={id:G.ter.n++,o:nd?-1:tg.i,nd:nd?G.fungus.indexOf(tg):-1,k:kind,t:t,p:0,f:-1,c:c,wn:0};G.ter.j.push(j)}
+ for(const e of terWorkers(units,t))terAssign(e,j,tg);return j}
 function terAssign(e,j,tg){e.tj=j.id;e.tja=Math.atan2(e.y-tg.y,e.x-tg.x);e.ptx=NaN;
  if(e.t===0){e.st='terra';e.site=null;e.nf=3;e.fle=0}else{e.ord='terra';e.tgt=null;e.site=null;e.gx=tg.x;e.gy=tg.y}}
 // a worker's step (05_ents updEnt hook while e.tj is set): walk to the target, then work on it. false = not terrain work
@@ -503,7 +505,7 @@ function terBlisterEnt(o){if(!SPR.blister)defS('blister',null,[['.']]);const e=s
 function terBurst(o){const be=TER.bl.get(o.i);TER.bl.delete(o.i);if(be&&!be.dead){be.dead=1;be.hp=0;be.sel=0;G.blkDirty=1}
  const n=o.bs|0;o.bs=0;terRemove(o);TER.splits.push({o:o,t:0});
  const k=n,out=[];
- for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*1.25+rr(-.3,.3),e=spawn('skitter',o.x+Math.cos(a)*o.r*.35,o.y+Math.sin(a)*o.r*.25);
+ for(let i=0;i<k;i++){const a=-Math.PI/2+(i-(k-1)/2)*1.25+grr(-.3,.3),e=spawn('skitter',o.x+Math.cos(a)*o.r*.35,o.y+Math.sin(a)*o.r*.25);
   e.vx=Math.cos(a)*70;e.vy=Math.sin(a)*45;e.stun=.25;e.ord='idle';e.gx=e.x+Math.cos(a)*14;e.gy=e.y+Math.sin(a)*10;if(typeof watchFreeSkitter==='function')watchFreeSkitter(e);out.push(e)}
  let f=null,fs=90*90;for(const v of ENTS)if(!v.dead&&v.t===1&&!v.sp&&!v.hid&&v.z<=3){const d=dd(v.x,v.y,o.x,o.y);if(d<fs){fs=d;f=v}}
  if(f)for(const e of out){e.ord='amove';e.tx=f.x;e.ty=f.y;e.gx=f.x;e.gy=f.y;e.ptx=NaN}

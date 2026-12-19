@@ -79,7 +79,7 @@ function spReg(){if(typeof ACTS==='undefined'||ACTS.sky)return;
 
 // ---------------- actions (both sides, player or AI) ----------------
 function spBuyWarhawk(){const hs=G.h,m=G.ms;if(!m||m.dead||!G.vxOn||hs.tech<5||hs.cr<SPWHC||spWhCount()>=spWhMax())return null;
- hs.cr-=SPWHC;const e=spawn('warhawk',m.x-12,m.y+6);e.sp=1;e.z=0;e.face=-1;e.vx=-34;e.vy=rr(-8,8);e.stance=hs.whSt==='strike'?'strike':'defend';e.spT=.9;e.sph='launch';
+ hs.cr-=SPWHC;const e=spawn('warhawk',m.x-12,m.y+6);e.sp=1;e.z=0;e.face=-1;e.vx=-34;e.vy=grr(-8,8);e.stance=hs.whSt==='strike'?'strike':'defend';e.spT=.9;e.sph='launch';
  spS().wh.push(e);const o=SPX;SPX=1;for(let i=0;i<8;i++)part(e.x+4,e.y,rr(5,30),rr(-10,10),rr(.2,.5),pick(['#4fe3ff','#c9f8ff','#ffc23d']),2,1,0);SPX=o;return e}
 function spSetStance(e,st){st=st==='strike'?'strike':'defend';let n=0;
  if(e==='all'){G.h.whSt=st;for(const w of spS().wh)if(w&&!w.dead&&spStance1(w,st))n++;return n}
@@ -95,12 +95,12 @@ function spAscendList(list){let n=0;for(const e of list)if(spAscend(e))n++;retur
 function spDescend(e,x,y){if(!e||e.dead||!e.sp||e.type==='mother'||e.type==='aegis')return false;
  if(x===undefined||y===undefined){const p=spDropPt(e.t);x=p[0];y=p[1]}
  const o=SPX;SPX=1;spWarp(e,0);SPX=0;
- e.sp=0;e.x=clamp(x+rr(-7,7),8,WW-8);e.y=clamp(y+rr(-6,6),10,WH-8);e.asc=2;e.ascT=1;e.untarg=1;e.z=(e.d.fly?10:0)+70;e.vx=e.vy=0;e.tgt=null;e.ord='idle';
+ e.sp=0;e.x=clamp(x+grr(-7,7),8,WW-8);e.y=clamp(y+grr(-6,6),10,WH-8);e.asc=2;e.ascT=1;e.untarg=1;e.z=(e.d.fly?10:0)+70;e.vx=e.vy=0;e.tgt=null;e.ord='idle';
  e.ptx=NaN;e.path=null;e.gx=e.x;e.gy=e.y;e.chg=0;e.sph='';e.cd=.4;fxRing(e.x,e.y,14,3,.9,e.t?'#4fe3ff':'#ff5fae');sfx('drop',e.x,e.y);SPX=o;return true}
 function spReturnAll(team){let n=0;const l=[];for(const e of ENTS)if(e.sp&&!e.dead&&e.t===team&&e.type!=='mother'&&e.type!=='aegis')l.push(e);
  const p=spDropPt(team);for(const e of l){if(e.type==='warhawk')e.stance='strike';if(spDescend(e,p[0],p[1]))n++}return n}
-function spDropPt(team){if(team===0){const h=G.heart&&!G.heart.dead?G.heart:G.queen&&!G.queen.dead?G.queen:null;if(h)return[h.x+rr(-16,16),h.y+24];if(G.rally)return[G.rally.x,G.rally.y];return[WW/2,WH/2]}
- const c=vxHQ();if(c)return[c.x+rr(-12,12),c.y+c.r+14];let x=0,y=0,n=0;
+function spDropPt(team){if(team===0){const h=G.heart&&!G.heart.dead?G.heart:G.queen&&!G.queen.dead?G.queen:null;if(h)return[h.x+grr(-16,16),h.y+24];if(G.rally)return[G.rally.x,G.rally.y];return[WW/2,WH/2]}
+ const c=vxHQ();if(c)return[c.x+grr(-12,12),c.y+c.r+14];let x=0,y=0,n=0;
  for(const e of ENTS)if(!e.dead&&e.t===1&&!e.sp&&!e.asc&&!e.d.bld&&!e.d.fly&&e.type!=='dropship'){x+=e.x;y+=e.y;n++}
  if(n)return[x/n,y/n];const z=G.h.lz;if(z)return[z.x,z.y];return[WW/2,WH/2]}
 function spThreat(){let b=0,f=0,rv=0,ln=0,ul=0,wh=0,ag=0;
@@ -140,7 +140,7 @@ function spDrawPods(cx,cy){const P=G.space&&G.space.pods;if(!P||!P.length)return
 function spUpdate(dt){const S=spS();SPE.length=0;
  for(let i=0;i<ENTS.length;i++){const e=ENTS[i];if(e.dead)continue;if(e.sp)SPE.push(e);else if(e.asc)spTrans(e,dt)}
  spDeaths();
- if(SPAI&&!G.over){S.aiT=(S.aiT||0)-dt;if(S.aiT<=0){S.aiT=1.5;for(const t of[0,1])if(t!==G.pt||G.bot)spAiTurn(t)}}
+ if(SPAI&&!G.over){S.aiT=(S.aiT||0)-dt;if(S.aiT<=0){S.aiT=1.5;for(const t of[0,1])if(!human(t)||G.bot)spAiTurn(t)}}
  SPX=1;try{spSim(dt)}finally{SPX=0}
  spDeaths();
  for(let i=S.pods.length-1;i>=0;i--){const p=S.pods[i],o=p.t;p.t-=dt;const z=Math.max(0,p.t)*95;
@@ -158,7 +158,7 @@ function spTrans(e,dt){e.vx*=.85;e.vy*=.85;e.ascT-=dt;const col=e.t?'#4fe3ff':'#
  if(e.ascT<=0){e.asc=0;e.ascT=0;e.untarg=0;e.hid=0;e.z=z0;e.ord='idle';e.gx=e.x;e.gy=e.y;e.ptx=NaN;fxRing(e.x,e.y,2,14,.4,col);fxDust(e.x,e.y)}}
 // a transition finished: the unit now lives in orbit (brood enter at the left edge, warhawks leave the mothership hangar)
 function spArrive(e){e.asc=0;e.ascT=0;e.hid=0;e.untarg=0;e.sp=1;e.z=0;e.tgt=null;e.ord='idle';e.path=null;e.ptx=NaN;e.chg=0;e.stun=0;e.aim=0;e.aimT=null;e.cd=.6;e.sph='';e.spT=0;spUnsel(e);
- const m=G.ms;if(e.t===0){e.x=-6;e.y=rr(16,SPH-16);e.vx=e.s.spd||20;e.vy=0;e.face=1}else{e.x=(m?m.x:200)-14;e.y=(m?m.y:70)+6;e.vx=-30;e.vy=rr(-8,8);e.face=-1;e.sph='launch';e.spT=.6}
+ const m=G.ms;if(e.t===0){e.x=-6;e.y=grr(16,SPH-16);e.vx=e.s.spd||20;e.vy=0;e.face=1}else{e.x=(m?m.x:200)-14;e.y=(m?m.y:70)+6;e.vx=-30;e.vy=grr(-8,8);e.face=-1;e.sph='launch';e.spT=.6}
  SPE.push(e);const o=SPX;SPX=1;spWarp(e,1);SPX=o}
 function spWarp(e,inn){const col=e.t?'#4fe3ff':'#ff5fae';fxRing(e.x,e.y,inn?14:2,inn?2:14,.45,col);for(let i=0;i<10;i++){const a=Math.random()*TAU,s=rr(8,30);part(e.x,e.y,Math.cos(a)*s,Math.sin(a)*s,rr(.25,.6),i%3?col:'#ffffff',inn?1:2,1,0)}}
 function spPodLand(p){fxBoom(p.x,p.y,10);fxRing(p.x,p.y,2,26,.45,'#c9f8ff');decal(p.x,p.y,2,true);shake(3);sfx('boom',p.x,p.y);
@@ -179,7 +179,7 @@ function spAegisDown(a){const o=SPX;SPX=1;spBoom(a.x,a.y,30,1);fxRing(a.x,a.y,4,
 function spHawkDown(w){const o=SPX;
  if(w.sp){SPX=1;spBoom(w.x,w.y,10,0);spSfx('boom');SPX=0;spPod(['marine','marine','marine'],...spDropPt(1))}
  else{SPX=0;fxBoom(w.x,w.y-w.z,9);shake(2);sfx('boom',w.x,w.y);decal(w.x,w.y,2,true);const d={lx:w.x,ly:w.y-10,k:0};
-  for(let i=0;i<3;i++){const u=spawn('marine',clamp(w.x+rr(-5,5),6,WW-6),clamp(w.y+rr(-4,4),6,WH-6));hLanded(u,d)}
+  for(let i=0;i<3;i++){const u=spawn('marine',clamp(w.x+grr(-5,5),6,WW-6),clamp(w.y+grr(-4,4),6,WH-6));hLanded(u,d)}
   if(G.pt===1)toast('WARHAWK DOWN - 3 CREW BAILED OUT',UIC.wa)}
  SPX=o}
 // the orbit battle (SPX=1)
@@ -198,7 +198,7 @@ function spSim(dt){const S=spS(),m=G.ms;
 function spMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(e.s.vsMs&&(t.type==='mother'||t.type==='aegis'))m*=e.s.vsMs}if(e.s.pierce&&(t.s.ar||0)>=2)m*=1.35;return m}
 function spHullR(t){const h=SPHULL[t.type];return h?(h[0]+h[1])*.5:t.r}
 function spTouch(e,t,ex){const h=SPHULL[t.type];if(h){const nx=(e.x-t.x)/(h[0]+e.r+ex),ny=(e.y-t.y)/(h[1]+e.r+ex);return nx*nx+ny*ny<=1}const l=t.r+e.r+ex;return dd(e.x,e.y,t.x,t.y)<=l*l}
-function spAim(e,t){const h=SPHULL[t.type];if(!h){e.sax=e.say=0;return}const a=Math.random()*TAU,r=Math.sqrt(Math.random());e.sax=Math.cos(a)*h[0]*.8*r;e.say=Math.sin(a)*h[1]*.7*r}
+function spAim(e,t){const h=SPHULL[t.type];if(!h){e.sax=e.say=0;return}const a=gr()*TAU,r=Math.sqrt(gr());e.sax=Math.cos(a)*h[0]*.8*r;e.say=Math.sin(a)*h[1]*.7*r}
 // nearest enemy in orbit (capOnly: mothership/aegis only; L=[x,y,r]: only foes inside that leash circle);
 // VERTX ships prefer lancers (charging ones most), reavers prefer the capital ships
 function spFoe(e,capOnly,R,L){let b=null,bs=R?R*R:1e18;for(const o of SPE){if(o.t===e.t||o.dead||o.untarg||!o.sp)continue;if(capOnly&&o.type!=='mother'&&o.type!=='aegis')continue;
@@ -207,19 +207,19 @@ function spFoe(e,capOnly,R,L){let b=null,bs=R?R*R:1e18;for(const o of SPE){if(o.
   if(e.type==='reaver'&&(o.type==='mother'||o.type==='aegis'))s*=.4;if(s<bs){bs=s;b=o}}return b}
 function spSteer(e,tx,ty,sp,dt,k){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy);if(d<1){e.vx*=.8;e.vy*=.8;return d}const v=Math.min(sp,d*2.5),q=Math.min(1,dt*(k||5));
  e.vx+=(dx/d*v-e.vx)*q;e.vy+=(dy/d*v-e.vy)*q;if(Math.abs(e.vx)>2)e.face=e.vx<0?-1:1;return d}
-function spIdle(e,dt){e.spT-=dt;if(e.spT<=0){e.spT=rr(1.5,3);e.sdx=e.t?rr(140,175):rr(18,70);e.sdy=rr(20,SPH-20)}spSteer(e,e.sdx||40,e.sdy||70,(e.s.spd||20)*.5,dt,2)}
+function spIdle(e,dt){e.spT-=dt;if(e.spT<=0){e.spT=grr(1.5,3);e.sdx=e.t?grr(140,175):grr(18,70);e.sdy=grr(20,SPH-20)}spSteer(e,e.sdx||40,e.sdy||70,(e.s.spd||20)*.5,dt,2)}
 // skyreaver: dive at a point on the target hull, ram it, swing out, dive again
 function spReaver(e,dt){let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp))t=e.tgt=null;
- if(e.scan<=0){e.scan=rr(.45,.7);const n=spFoe(e,false);if(n&&(!t||(n!==t&&dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.5))){t=e.tgt=n;spAim(e,t)}}
+ if(e.scan<=0){e.scan=grr(.45,.7);const n=spFoe(e,false);if(n&&(!t||(n!==t&&dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.5))){t=e.tgt=n;spAim(e,t)}}
  if(!t){spIdle(e,dt);return}const sp=e.s.spd||40;
  if(e.sph==='out'){e.spT-=dt;e.vx+=(e.sdx*sp-e.vx)*Math.min(1,dt*7);e.vy+=(e.sdy*sp-e.vy)*Math.min(1,dt*7);e.face=e.vx<0?-1:1;if(e.spT<=0){e.sph='';spAim(e,t)}return}
  spSteer(e,t.x+(e.sax||0),t.y+(e.say||0),sp*1.25,dt,6);
  if(spTouch(e,t,(e.s.rng||3)+1)){if(e.cd<=0){const d=e.s.dmg*spMul(e,t);hurt(t,d,e);e.cd=e.s.cd*(G.frz>0?.7:1);
    const hx=e.x+(t.x-e.x)*.3,hy=e.y+(t.y-e.y)*.3;for(let i=0;i<5;i++)part(hx,hy,rr(-30,30),rr(-30,30),rr(.15,.35),pick(['#ffffff','#ffb3dc','#ff5fae','#ffc23d']),1,1,0);spSfx('bite')}
-  const a=Math.atan2(e.y-t.y,e.x-t.x)+rr(-1.2,1.2);e.sdx=Math.cos(a);e.sdy=Math.sin(a);e.sph='out';e.spT=rr(.35,.65)}}
+  const a=Math.atan2(e.y-t.y,e.x-t.x)+grr(-1.2,1.2);e.sdx=Math.cos(a);e.sdy=Math.sin(a);e.sph='out';e.spT=grr(.35,.65)}}
 // void lancer: hold at long range (beyond the hull turrets), charge 3.5 s, beam the target
 function spLancer(e,dt){let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp)){t=e.tgt=null;e.chg=0}
- if(e.scan<=0&&e.chg<=0){e.scan=rr(.5,.8);const n=spFoe(e,true)||spFoe(e,false);if(n)t=e.tgt=n}
+ if(e.scan<=0&&e.chg<=0){e.scan=grr(.5,.8);const n=spFoe(e,true)||spFoe(e,false);if(n)t=e.tgt=n}
  if(!t){e.chg=0;spIdle(e,dt);return}
  const dx=t.x-e.x,dy=t.y-e.y,d=Math.sqrt(dx*dx+dy*dy)||1,want=SPLR+spHullR(t)-6;
  if(e.chg>0){e.vx*=.9;e.vy*=.9;e.face=dx<0?-1:1;e.chg-=dt;const nx=e.x+e.face*5,ny=e.y-1;
@@ -231,7 +231,7 @@ function spLancer(e,dt){let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp)){t=e.tgt=nul
  else{e.vx*=.92;e.vy*=.92;e.face=dx<0?-1:1;if(e.cd<=0){e.chg=e.s.chg||3.5;spAim(e,t)}}}
 // ultra brood: slow, bites the nearest capital ship (x2 damage) with splash
 function spUltra(e,dt){let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp))t=e.tgt=null;
- if(e.scan<=0){e.scan=rr(.6,.9);const n=spFoe(e,false);if(n&&n!==t){t=e.tgt=n;spAim(e,t)}}
+ if(e.scan<=0){e.scan=grr(.6,.9);const n=spFoe(e,false);if(n&&n!==t){t=e.tgt=n;spAim(e,t)}}
  if(!t){spIdle(e,dt);return}
  if(spTouch(e,t,(e.s.rng||10)*.6)){e.vx*=.85;e.vy*=.85;e.face=t.x<e.x?-1:1;
   if(e.cd<=0){const d=e.s.dmg*spMul(e,t);hurt(t,d,e);e.cd=e.s.cd*(G.frz>0?.7:1);const hx=e.x+e.face*8,hy=e.y;
@@ -243,18 +243,18 @@ function spHawk(e,dt){const m=G.ms;
  if(e.sph==='launch'){e.spT-=dt;e.vx*=.97;e.vy*=.97;if(Math.random()<.6)part(e.x+6,e.y,rr(10,30),rr(-4,4),.3,pick(['#ffc23d','#ff7a1a']),1,1,0);if(e.spT>0)return;e.sph=''}
  if(e.stance==='strike'){spDescend(e);return}
  const L=[m?m.x-30:170,m?m.y:70,m?88:999];// DEFEND: engage only what comes near the fleet
- let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp||dd(t.x,t.y,L[0],L[1])>(L[2]+80)*(L[2]+80)))t=e.tgt=null;if(e.scan<=0){e.scan=rr(.3,.5);t=e.tgt=spFoe(e,false,0,L)}
+ let t=e.tgt;if(t&&(t.dead||t.untarg||!t.sp||dd(t.x,t.y,L[0],L[1])>(L[2]+80)*(L[2]+80)))t=e.tgt=null;if(e.scan<=0){e.scan=grr(.3,.5);t=e.tgt=spFoe(e,false,0,L)}
  if(Math.random()<.4)part(e.x-e.face*5,e.y+.5,-e.face*rr(10,25),rr(-3,3),.22,pick(['#ffc23d','#4fe3ff']),1,1,0);
  if(!t){const l=spS().wh,k=Math.max(0,l.indexOf(e)),sx=(m?m.x:200)-44-(k%3)*10,sy=(m?m.y:70)+[-34,34,-14,14,-52,52,0,-24,24][k%9];
   spSteer(e,sx,sy+Math.sin(G.t*.8+e.id)*3,e.s.spd||30,dt,3);if(Math.abs(e.vx)<4)e.face=-1;return}
  const rng=e.s.rng||42,dx=t.x-e.x,dy=t.y-e.y,d=Math.sqrt(dx*dx+dy*dy)||1,sp=e.s.spd||30;
  if(d>rng*.8)spSteer(e,t.x,t.y,sp*1.1,dt,4);
- else{if(!e.sdx)e.sdx=Math.random()<.5?1:-1;const tx=-dy/d*e.sdx,ty=dx/d*e.sdx,rad=(d-rng*.6)/rng;e.vx+=((tx-dx/d*-rad)*sp-e.vx)*Math.min(1,dt*3);e.vy+=((ty-dy/d*-rad)*sp-e.vy)*Math.min(1,dt*3)}
+ else{if(!e.sdx)e.sdx=gr()<.5?1:-1;const tx=-dy/d*e.sdx,ty=dx/d*e.sdx,rad=(d-rng*.6)/rng;e.vx+=((tx-dx/d*-rad)*sp-e.vx)*Math.min(1,dt*3);e.vy+=((ty-dy/d*-rad)*sp-e.vy)*Math.min(1,dt*3)}
  e.face=dx<0?-1:1;
  if(e.cd<=0&&d<=rng+t.r){spShot(e,t,2,e.s.dmg*spMul(e,t),e.x+e.face*5,e.y+1);e.cd=e.s.cd;if(Math.random()<.4)spSfx('gun')}}
 // aegis: parked; its turret shoots brood in range
 function spAegis(a,dt){let t=a.tgt;if(t&&(t.dead||t.untarg||!t.sp||dd(a.x,a.y,t.x,t.y)>(a.s.rng+t.r)*(a.s.rng+t.r)))t=a.tgt=null;
- if(!t&&a.scan<=0){a.scan=.3;t=a.tgt=spFoe(a,false,a.s.rng)}if(t&&a.cd<=0){spShot(a,t,3,a.s.dmg,a.x,a.y-4);a.cd=a.s.cd*rr(.9,1.1)}}
+ if(!t&&a.scan<=0){a.scan=.3;t=a.tgt=spFoe(a,false,a.s.rng)}if(t&&a.cd<=0){spShot(a,t,3,a.s.dmg,a.x,a.y-4);a.cd=a.s.cd*grr(.9,1.1)}}
 // mothership: self-repair (after 8 s without damage, at most 25% of max hp per match), 4 hull turrets, the death sequence
 function spMother(m,dt,S){
  if(S.die>0){S.die-=dt;m.fl=((S.die*9)|0)%3===0?.05:m.fl;
@@ -270,7 +270,7 @@ function spMother(m,dt,S){
   if(t&&(t.dead||t.untarg||!t.sp||dd(tx,ty,t.x,t.y)>(R+t.r)*(R+t.r)))t=T.t=null;
   if(!t&&T.cd<=0){let b=null,bs=(R+4)*(R+4);for(const o of SPE){if(o.t!==0||o.dead||o.untarg||!o.sp)continue;const s=dd(tx,ty,o.x,o.y)+(o.type==='lancer'?-200:0);if(s<bs){bs=s;b=o}}t=T.t=b;if(!t)T.cd=.2}
   if(t){const a=Math.atan2(t.y-ty,t.x-tx);let da=a-T.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;T.a+=clamp(da,-dt*6,dt*6);
-   if(T.cd<=0&&Math.abs(da)<.5){spShot(m,t,1,m.s.dmg,tx+Math.cos(T.a)*3,ty+Math.sin(T.a)*3);T.cd=m.s.cd*rr(.9,1.1);T.f=.08;if(Math.random()<.3)spSfx('gun')}}}}
+   if(T.cd<=0&&Math.abs(da)<.5){spShot(m,t,1,m.s.dmg,tx+Math.cos(T.a)*3,ty+Math.sin(T.a)*3);T.cd=m.s.cd*grr(.9,1.1);T.f=.08;if(Math.random()<.3)spSfx('gun')}}}}
 // spHurt(t,amt,src): t is a space entity about to take amt (after armor and brHurt). Returns what t itself takes:
 // each living aegis soaks 35% of the mothership damage (at most 80% together); a skyreaver within 20 px of a void lancer
 // takes 60% of the lancer damage; a killing blow on the mothership starts its 3 s death sequence (then it dies).

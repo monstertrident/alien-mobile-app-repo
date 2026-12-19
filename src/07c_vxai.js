@@ -73,7 +73,7 @@ const VXTECH=[0,0,30,270,540,780],VXARM=[['wpn',180],['arm',240],['med',330],['w
 // module caches (not saved; rebuilt when G changes)
 const VXA={G:null,vis:null,seen:[],idm:new Map(),army:[],main:[],med:[],eng:[],cps:[],cpa:[],sites:[],hawks:[],have:{},comp:{},cf:{},W:[],C:[],L:[],bp:[],bpT:-99,front:null};
 function vxaCache(){if(VXA.G===G)return;VXA.G=G;VXA.seen.length=0;VXA.idm.clear();VXA.front=null;VXA.bp.length=0;VXA.bpT=-99;VX5.sh.clear();VX5.bj=new WeakSet()}
-function vxaOwnsSpace(){return!!G&&(G.pt===0||G.bot===2)}
+function vxaOwnsSpace(){return!!G&&(!human(1)||G.bot===2)}
 function vxaState(){let A=G.vai;if(!A||A.v!==3)A=G.vai={v:3,t:0,c:0,t0:0,at:0,ap:2,seeT:-99,res:0,
   iv:{h:null,hx:null,q:null,u:{},b:{},sb:-999,scT:-999,uc:null},sc:{id:0,i:0,t:-999,ph:0,wp:null},
   zid:0,zT:0,zbad:[],siteT:-99,st:'hold',sT:0,ordT:-99,p0:0,pCd:0,pH:1,pHT:0,thr:null,thS:0,thL:-99,inc:null,miT:0,dots:0,fT:-99,rcT:0,spD:-99,spT:0,estN:1,estT:-99,wr:{},ns:{},rsK:'',rsT:0,myP:0,est:0,pushes:0,whWant:0,whUrg:0};

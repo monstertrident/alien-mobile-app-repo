@@ -10,7 +10,7 @@ const NQ=400,QX=new Float32Array(NQ),QY=new Float32Array(NQ),QSX=new Float32Arra
 const QTG=new Array(NQ).fill(null),QSRC=new Array(NQ).fill(null);let qHead=0;
 const PK={acid:[1,95,5],dart:[2,135,0],spore:[3,75,5],glob:[4,72,16],bullet:[5,240,0],shell:[6,110,9]};
 function fireProj(e,t,pr,dmg,spl,pierce){const k=PK[pr]||PK.bullet;let i=-1;for(let n=0;n<NQ;n++){const j=(qHead+n)%NQ;if(!QL[j]){i=j;break}}if(i<0)return;qHead=(i+1)%NQ;
- const sx=e.x+e.face*(e.r*.6),sy=e.y-3-e.z-(e.type==='queen'?e.r*.6:0),tx=t.x+(spl?rr(-2,2):0),ty=t.y-2-t.z,d=Math.sqrt(dd(sx,sy,tx,ty));
+ const sx=e.x+e.face*(e.r*.6),sy=e.y-3-e.z-(e.type==='queen'?e.r*.6:0),tx=t.x+(spl?grr(-2,2):0),ty=t.y-2-t.z,d=Math.sqrt(dd(sx,sy,tx,ty));
  QL[i]=1;QK[i]=k[0];QX[i]=QOX[i]=QSX[i]=sx;QY[i]=QOY[i]=QSY[i]=sy;QTX[i]=tx;QTY[i]=ty;QT[i]=0;QD[i]=Math.max(.06,d/k[1]);QA[i]=k[2]*Math.min(1,d/40);QDM[i]=dmg;QSP[i]=spl;QTM[i]=e.t;QPI[i]=pierce||0;
  QTG[i]=spl?null:t;QSRC[i]=e;if(spl&&t.z>3)QTG[i]=t}
 function projUpd(dt){for(let i=0;i<NQ;i++){if(!QL[i])continue;const t=QTG[i];if(t&&!t.dead&&!t.hid){QTX[i]=t.x;QTY[i]=t.y-2-t.z}
@@ -44,10 +44,10 @@ function fxBeam(x0,y0,x1,y1,c,t){if(SPX){spBeam(x0,y0,x1,y1,c,t,1);return}const 
 const RG=[];for(let i=0;i<16;i++)RG.push({x:0,y:0,r0:0,r1:0,t:0,m:1,c:''});let rgH=0;
 function fxRing(x,y,r0,r1,t,c){if(SPX){spRing(x,y,r0,r1,t,c);return}const g=RG[rgH];rgH=(rgH+1)%RG.length;g.x=x;g.y=y;g.r0=r0;g.r1=r1;g.t=t;g.m=t;g.c=c}
 const MK=[];for(let i=0;i<8;i++)MK.push({x:0,y:0,t:0,k:0});let mkH=0;
-function marker(x,y,k){const m=MK[mkH];mkH=(mkH+1)%MK.length;m.x=x;m.y=y;m.t=.6;m.k=k}
+function marker(x,y,k){if(MP.mute)return;const m=MK[mkH];mkH=(mkH+1)%MK.length;m.x=x;m.y=y;m.t=.6;m.k=k}
 const PING=[];for(let i=0;i<6;i++)PING.push({x:0,y:0,t:0});let pgH=0;
 function ping(x,y){if(SPX)return;const p=PING[pgH];pgH=(pgH+1)%PING.length;p.x=x;p.y=y;p.t=3}
-const SHK={t:0,m:0};function shake(m){if(!OPT.shake||SPX)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
+const SHK={t:0,m:0};function shake(m){if(!OPT.shake||SPX||MP.mute===1)return;SHK.t=Math.max(SHK.t,.3);SHK.m=Math.max(SHK.m,m)}
 const FLASH={t:0,c:'#fff'};function flash(c,t){FLASH.c=c;FLASH.t=t||.2}
 function fxUpd(dt){hwFxUpd(dt);for(const f of FT)if(f.t>0){f.t-=dt;f.y-=dt*12}for(const b of BM)if(b.t>0)b.t-=dt;for(const g of RG)if(g.t>0)g.t-=dt;for(const m of MK)if(m.t>0)m.t-=dt;for(const p of PING)if(p.t>0)p.t-=dt}
 function lineDraw(x0,y0,x1,y1){if(hdOn()||hwFxOn()){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=Math.max(.45,1.2/ZM.z);ctx.beginPath();ctx.moveTo(x0+.5,y0+.5);ctx.lineTo(x1+.5,y1+.5);ctx.stroke();return}x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<400;i++){ctx.fillRect(x0,y0,1,1);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}

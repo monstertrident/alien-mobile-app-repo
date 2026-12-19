@@ -9,8 +9,8 @@ const FORM=[];for(let ring=0,k=0;k<240;ring++){const n=ring===0?1:ring*6;for(let
 
 // a fresh entity object (not yet in the world); spawn() gives it an id and adds it. Saves compare against mkEnt to store only changed fields.
 function mkEnt(type,x,y){const d=DEF[type],s=EFF[type]||d;
- const e={id:0,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:Math.random()*4,
-  ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:Math.random()*.4,scan:Math.random()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
+ const e={id:0,type:type,d:d,s:s,t:d.t,x:x,y:y,vx:0,vy:0,z:d.fly?10:0,hp:s.hp,mhp:s.hp,r:s.r,face:1,an:gr()*4,
+  ord:'idle',st:'',tx:x,ty:y,gx:x,gy:y,tgt:null,cd:gr()*.4,scan:gr()*.3,stun:0,fl:0,hurt:0,dead:0,sel:0,hid:0,hidT:0,
   path:null,pi:0,ptx:NaN,pty:NaN,pT:0,lk:0,lcT:0,lcV:1,dT:0,dtx:0,dty:0,stk:0,stkD:0,stkT:0,tm:0,carry:0,node:null,site:null,prog:1,cr:0,into:'',raid:0,rtm:0,gar:0,pend:0,brk:null,otg:null,eng:null,eT:0,pv:0,pvd:0,fk:0,fkx:0,fky:0,grp:0,garr:0,stF:0,sd:0,gu:0,gh:0,sq:0,
   cargo:null,sp:d.spc?1:0,ph:'',lx:0,ly:0,ex:0,ey:0,untarg:0,shield:0,aim:0,aimT:null,chg:0,chcd:0,tunA:null,tunB:null,spT:0,heal:0,cyc:0,job:0,slow:0,inPool:0,idleT:0,gone:0,stim:0};
  return e}
@@ -43,7 +43,7 @@ function steer(e,tx,ty,dt,mul){const dx=tx-e.x,dy=ty-e.y,d=Math.sqrt(dx*dx+dy*dy
  const k=Math.min(1,dt*12);e.vx+=(ux*sp-e.vx)*k;e.vy+=(uy*sp-e.vy)*k;if(Math.abs(e.vx)>1.5)e.face=e.vx<0?-1:1;return false}
 const FEELA=[.45,-.45,.9,-.9,1.35,-1.35,1.75,-1.75];
 function steerFeel(e,ux,uy,d){const m=navMode(e),L=Math.min(d-4,e.r+5);if(L<2)return 0;
- if(!navBlocked(e.x+ux*L,e.y+uy*L,m)){if(e.sd&&Math.random()<.02)e.sd=0;return 0}
+ if(!navBlocked(e.x+ux*L,e.y+uy*L,m)){if(e.sd&&gr()<.02)e.sd=0;return 0}
  const sd=e.sd||((e.id&1)?1:-1);
  for(let k=0;k<FEELA.length;k++){const a=FEELA[k]*sd,c=Math.cos(a),s=Math.sin(a),px=ux*c-uy*s,py=ux*s+uy*c;if(!navBlocked(e.x+px*L,e.y+py*L,m)){e.sd=a>0?1:-1;return a}}
  return 0}
@@ -53,7 +53,7 @@ function navBreachOK(e){return!e.s.noatk&&!e.d.fly&&e.type!=='borer'&&(e.ord==='
 // remaining walking distance along the current path
 function navRem(e,tx,ty){const P=e.path;if(!P||e.pi>=P.length)return Math.sqrt(dd(e.x,e.y,tx,ty));return Math.sqrt(dd(e.x,e.y,P[e.pi],P[e.pi+1]))+navLen(P,e.pi)}
 // plan (or re-plan) the way to tx,ty now
-function goPlan(e,tx,ty){e.ptx=tx;e.pty=ty;e.pT=0;e.pvd=.3+Math.random()*.9;e.lk=.25;
+function goPlan(e,tx,ty){e.ptx=tx;e.pty=ty;e.pT=0;e.pvd=.3+gr()*.9;e.lk=.25;
  const own=tx===e.fkx&&ty===e.fky&&e.fk;let fk=0;
  if(own){fk=e.fk;if(!navFieldFind(fk)){const c=(fk/8)|0;navField((c%PGW)*PG+PG/2,((c/PGW)|0)*PG+PG/2,(fk>>1)&3,fk&1)}}
  const l0=NV.st.los;navPlan(e,tx,ty,navBreachOK(e),fk);NV.bud-=(NV.st.los-l0)*NAVLOS;e.stkD=navRem(e,tx,ty);e.stkT=0}
@@ -88,7 +88,7 @@ function goTo(e,tx,ty,dt,arrive){if((ty>UGB)!==(e.y>UGB)&&typeof ugCross==='func
   if(e.stkD-rem<exp*.25)e.stk+=e.stkT;else{e.stkD=rem;e.stk=Math.max(0,e.stk-e.stkT*2)}e.stkT=0;if(e.stk<=0)e.stF=0;
   if(e.stk>=1.5&&!(e.stF&1)){e.stF|=1;goPlan(e,tx,ty)}
   if(e.stk>=2.5&&navGroupDone(e)){stopMove(e);e.stk=0;if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
-  if(e.stk>=3&&!(e.stF&2)){e.stF|=2;const P=e.path,wx=P&&e.pi<P.length?P[e.pi]:tx,wy=P&&e.pi<P.length?P[e.pi+1]:ty,a=Math.atan2(wy-e.y,wx-e.x);let sd=e.sd||(Math.random()<.5?1:-1);
+  if(e.stk>=3&&!(e.stF&2)){e.stF|=2;const P=e.path,wx=P&&e.pi<P.length?P[e.pi]:tx,wy=P&&e.pi<P.length?P[e.pi+1]:ty,a=Math.atan2(wy-e.y,wx-e.x);let sd=e.sd||(gr()<.5?1:-1);
    for(let k=0;k<2;k++){const q=a+sd*1.4,sx=e.x+Math.cos(q)*12,sy=e.y+Math.sin(q)*12;if(!navBlocked(sx,sy,m)&&navLOS(e.x,e.y,sx,sy,m,4,e.r)){e.dtx=sx;e.dty=sy;e.dT=.6;e.sd=sd;break}sd=-sd}}
   // still stuck: break an enemy wall touching us, else slip through own units and buildings for a moment
   // (a jam in a packed base, a unit boxed in by buildings placed around it)
@@ -101,7 +101,7 @@ function goTo(e,tx,ty,dt,arrive){if((ty>UGB)!==(e.y>UGB)&&typeof ugCross==='func
  if(e.pend===2&&!e.brk){stopMove(e);if(tx===e.tx&&ty===e.ty)navArrived(e);return true}
  let wx=tx,wy=ty;const P=e.path;
  if(P&&e.pi<P.length){e.lk-=dt;
-  if(e.lk<=0){e.lk=.25+Math.random()*.1;const inB=NV.nb[m][navCell(e.x,e.y)];while(!inB&&e.pi<P.length-2&&navLOS(e.x,e.y,P[e.pi+2],P[e.pi+3],m,e.pi+4>=P.length&&!e.pend?16:4,rad))e.pi+=2;
+  if(e.lk<=0){e.lk=.25+gr()*.1;const inB=NV.nb[m][navCell(e.x,e.y)];while(!inB&&e.pi<P.length-2&&navLOS(e.x,e.y,P[e.pi+2],P[e.pi+3],m,e.pi+4>=P.length&&!e.pend?16:4,rad))e.pi+=2;
    // a wall went up on the way: re-plan
    if(e.pT>.3&&!navLOS(e.x,e.y,P[e.pi],P[e.pi+1],m,e.pi+2>=P.length&&!e.pend?16:4,rad)&&NV.bud>-NAVB)goPlan(e,tx,ty)}
   const Q=e.path;if(Q&&e.pi<Q.length){wx=Q[e.pi];wy=Q[e.pi+1];const w2=dd(e.x,e.y,wx,wy);
@@ -115,7 +115,7 @@ function goTo(e,tx,ty,dt,arrive){if((ty>UGB)!==(e.y>UGB)&&typeof ugCross==='func
  steer(e,wx,wy,dt,1);return false}
 function routeTo(e,tx,ty,dt,arr){
  if(e.tunA){const a=e.tunA,b=e.tunB;if(a.dead||b.dead||a.prog<1||b.prog<1){e.tunA=e.tunB=null}else{
-  if(goTo(e,a.x,a.y+2,dt,a.r+5)){fxTunnel(a.x,a.y);e.x=b.x+rr(-3,3);e.y=b.y+b.r+4;e.hidT=.45;e.hid=1;e.ptx=NaN;e.tunA=e.tunB=null;fxTunnel(b.x,b.y);sfx('tunnel',b.x,b.y)}return false}}
+  if(goTo(e,a.x,a.y+2,dt,a.r+5)){fxTunnel(a.x,a.y);e.x=b.x+grr(-3,3);e.y=b.y+b.r+4;e.hidT=.45;e.hid=1;e.ptx=NaN;e.tunA=e.tunB=null;fxTunnel(b.x,b.y);sfx('tunnel',b.x,b.y)}return false}}
  return goTo(e,tx,ty,dt,arr)}
 function planTunnel(e,tx,ty){e.tunA=e.tunB=null;if(e.d.fly||e.y>UGB||ty>UGB)return;const bs=liveBlds('burrow');if(bs.length<2)return;let a=null,b=null,da=1e18,db=1e18;
  for(const o of bs){const d1=dd(e.x,e.y,o.x,o.y),d2=dd(tx,ty,o.x,o.y);if(d1<da){da=d1;a=o}if(d2<db){db=d2;b=o}}
@@ -222,7 +222,7 @@ function updCombat(e,dt){const s=e.s;let t=e.tgt;
  if(t&&t===e.eng&&!e.d.fly){e.eT-=dt;if(e.eT<=0){e.eT=.6;const o=e.otg&&!e.otg.dead?e.otg:null;if(navReach(e.x,e.y,o?o.x:e.tx,o?o.y:e.ty,navMode(e))){e.eng=null;t=e.tgt=null;if(e.ord==='attack'&&!o)e.ord='amove';e.ptx=NaN}}}
  else if(e.eng&&t!==e.eng)e.eng=null;
  e.scan-=dt;
- if(e.scan<=0){e.scan=.22+Math.random()*.12;
+ if(e.scan<=0){e.scan=.22+gr()*.12;
   if(e.ord!=='move'&&!(e.ord==='attack'&&t)){const range=e.ord==='hold'?(s.rng||0)+e.r+3:(s.sight||40);const n=findTarget(e,range);if(n)t=e.tgt=n;else if(e.ord==='attack')e.ord='amove'}}
  if(e.chcd>0)e.chcd-=dt;if(e.chg>0)e.chg-=dt;
  if(t){const dx=t.x-e.x,dy=t.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),reach=(s.rng||0)+e.r+t.r;
@@ -245,7 +245,7 @@ function updLarva(e,dt){
  if(G.autoM&&e.tm<=0){e.tm=.6;const d=DEF[G.autoM];if(G.lv>=(d.lv||1)&&G.bio>=d.cost&&supUsed()+d.sup<=supCap()){brMorph(e,G.autoM,true);return}}
  e.tm-=dt;
  if(e.st==='move'){if(goTo(e,e.tx,e.ty,dt,3)){e.st='';e.gx=e.x;e.gy=e.y}return}
- if(e.st===''||e.st==='w'){e.idleT-=dt;if(e.idleT<=0){e.idleT=2+Math.random()*3;e.tx=e.gx+rr(-8,8);e.ty=e.gy+rr(-6,6);e.st='w'}if(goTo(e,e.tx,e.ty,dt,2))stopMove(e)}}
+ if(e.st===''||e.st==='w'){e.idleT-=dt;if(e.idleT<=0){e.idleT=2+gr()*3;e.tx=e.gx+grr(-8,8);e.ty=e.gy+grr(-6,6);e.st='w'}if(goTo(e,e.tx,e.ty,dt,2))stopMove(e)}}
 function morphLarva(e,caste,quiet){const d=DEF[caste];
  if(G.lv<(d.lv||1)){if(!quiet){toast('QUEEN LEVEL '+d.lv+' NEEDED',UIC.wa);sfx('err')}return false}
  if(G.bio<d.cost){if(!quiet){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err')}return false}
@@ -253,7 +253,7 @@ function morphLarva(e,caste,quiet){const d=DEF[caste];
  G.bio-=d.cost;const wasSel=e.sel;setType(e,'cocoon');e.into=caste;e.tm=d.mt;e.sel=wasSel;sfx('morph',e.x,e.y);fxMorph(e.x,e.y);G.sup=supUsed();return true}
 function hatchCaste(e){const c=e.into;setType(e,c);e.into='';G.stats.hatched++;addXP(c==='brute'?5:c==='drone'?1.5:2.5);fxHatch(e.x,e.y);sfx('hatch',e.x,e.y);
  if(c==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y)}
- else if(G.rally&&!G.pt){const k=(Math.random()*20)|0;e.ord='amove';e.tx=G.rally.x+FORM[k*2];e.ty=G.rally.y+FORM[k*2+1];e.gx=e.tx;e.gy=e.ty;planTunnel(e,e.tx,e.ty)}
+ else if(G.rally&&human(0)){const k=(gr()*20)|0;e.ord='amove';e.tx=G.rally.x+FORM[k*2];e.ty=G.rally.y+FORM[k*2+1];e.gx=e.tx;e.gy=e.ty;planTunnel(e,e.tx,e.ty)}
  else{e.ord='idle';e.gx=e.x;e.gy=e.y}
  if(G.tutHatch!==undefined)G.tutHatch++}
 
@@ -321,15 +321,16 @@ function cmdAttack(t){const us=movableSel().filter(e=>!e.s.noatk&&canHit(e,t));i
  for(const e of us){e.ord='attack';e.tgt=t;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
 function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer'){e.site=null;if(e.fx)e.fx=0}}e.vx=e.vy=0}sfx('cmd')}
 function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.dwn=0;e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
-function cmdHelpBuild(b){let any=false;const wk=G.pt?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!G.pt){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
-function startBuild(type,x,y){const d=DEF[type];if(d.ug&&typeof ugStartBuild==='function')return ugStartBuild(type,x,y);
- if(G.bio<d.cost){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err');return false}
- if(d.max&&countType(type,0)>=d.max){toast('ONLY ONE '+d.nm+' ALLOWED',UIC.wa);sfx('err');return false}
- if(!canBuildAt(type,x,y)){toast(d.anyw?'NEEDS A CLEAR SPOT':'MUST BUILD ON CLEAR CREEP',UIC.wa);sfx('err');return false}
- let dr=null,bs=1e18;for(const e of SEL)if(!e.dead&&e.type==='drone'){const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;dr=e}}
- if(!dr)for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.st!=='build'){const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;dr=e}}
- if(!dr){toast('NO DRONE AVAILABLE',UIC.wa);sfx('err');return false}
- brBuildAt(type,x,y,dr);marker(x,y,3);sfx('cmd');return true}
+function cmdHelpBuild(b){let any=false;const wk=b.t?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!b.t){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
+function cmdGatherNear(){for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.dwn=0;e.node=nearestNode(e.x,e.y);e.ptx=NaN}sfx('cmd')}
+// why the player cannot start a structure here, '' = he can
+function startWhy(type,x,y){const d=DEF[type],full=d.max&&countType(type,0)>=d.max;if(G.bio<d.cost)return'NEED '+d.cost+' BIOMASS';
+ if(d.ug){if(full)return'ONLY '+d.max+' '+d.nm+(d.max>1?'S':'')+' ALLOWED';return ugCanBuild(type,x,y)?'':ugOn()?'NEEDS DUG SPACE - AND KEEP THE TUNNELS OPEN':'FOUND THE UNDERHIVE FIRST'}
+ if(full)return'ONLY ONE '+d.nm+' ALLOWED';if(!canBuildAt(type,x,y))return d.anyw?'NEEDS A CLEAR SPOT':'MUST BUILD ON CLEAR CREEP';return startDrone(x,y)?'':'NO DRONE AVAILABLE'}
+function startDrone(x,y){let dr=null,bs=1e18;for(const e of SEL)if(!e.dead&&e.type==='drone'){const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;dr=e}}
+ if(!dr)for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.st!=='build'){const s=dd(e.x,e.y,x,y);if(s<bs){bs=s;dr=e}}return dr}
+function startBuild(type,x,y){const w=startWhy(type,x,y);if(w){toast(w,UIC.wa);sfx('err');return false}
+ if(DEF[type].ug)ugPlace(type,x,y);else brBuildAt(type,x,y,startDrone(x,y));marker(x,y,3);sfx('cmd');return true}
 // core brood build order without UI (player and hive AI): pays, places the site, sends the drone. Returns the site or null.
 function brBuildAt(type,x,y,dr){const d=DEF[type];if(!dr||G.bio<d.cost||(d.max&&countType(type,0)>=d.max)||!canBuildAt(type,x,y))return null;
  G.bio-=d.cost;const b=spawn(type,x,y);b.prog=.02;b.hp=Math.max(10,b.mhp*.1);b.cr=0;dr.st='build';dr.site=b;dr.ptx=NaN;G.blkDirty=1;return b}
@@ -340,7 +341,7 @@ function layEgg(){const q=G.queen;if(!q||q.dead)return;
  const n=G.lv>=4?2:1;let laid=0;
  for(let i=0;i<n;i++){if(G.bio<10){if(!laid){toast('NEED 10 BIOMASS',UIC.wa);sfx('err')}break}
   if(countType('egg',0)>=brEggMax()){if(!laid){toast('TOO MANY EGGS - LET THEM HATCH',UIC.wa);sfx('err')}break}
-  G.bio-=10;let ex=clamp(q.x-q.face*(q.r+3)+rr(-3,3),6,WW-6),ey=clY(q.y+rr(-2,4)+i*3,6);if(ey>UGB&&typeof ugDugAt==='function'&&!ugDugAt(ex,ey)){ex=q.x+rr(-2,2);ey=q.y+2}const egg=spawn('egg',ex,ey);egg.tm=brHatchTime(egg);egg.gx=ex;egg.gy=ey;laid++;
+  G.bio-=10;let ex=clamp(q.x-q.face*(q.r+3)+grr(-3,3),6,WW-6),ey=clY(q.y+grr(-2,4)+i*3,6);if(ey>UGB&&typeof ugDugAt==='function'&&!ugDugAt(ex,ey)){ex=q.x+grr(-2,2);ey=q.y+2}const egg=spawn('egg',ex,ey);egg.tm=brHatchTime(egg);egg.gx=ex;egg.gy=ey;laid++;
   for(let k=0;k<5;k++)part(ex,ey-2,rr(-12,12),rr(-20,-5),.5,pick(['#ff5fae','#7cff4f','#d8c9a0']),1,0,60)}
  if(laid){G.layCd=Math.max(.5,1.5-.15*G.lv);sfx('egg',q.x,q.y);G.sup=supUsed();G.tutEggs=(G.tutEggs||0)+laid}}
 function scream(){const q=G.queen;if(!q||q.dead)return;if(G.scrCd>0){sfx('err');return}
@@ -353,6 +354,11 @@ function addXP(v){if(!G||G.over)return;G.xp+=v;while(G.lv<QMAX&&G.xp>=QXP[G.lv])
 function levelUp(){const q=G.queen;const ratio=q?q.hp/q.mhp:1;recalcEff();applyHp();if(q&&!q.dead){q.mhp=q.s.hp;q.hp=Math.min(q.mhp,q.mhp*ratio+q.mhp*.3);q.r=q.s.r;fxRing(q.x,q.y-q.r,3,40,.8,'#ffe14d')}
  if(G.pt){toast('INTEL: THE ALIEN QUEEN GREW TO LEVEL '+G.lv,UIC.wa);return}banner('QUEEN ASCENDS - LEVEL '+G.lv,QPERK[G.lv],UIC.wa);sfx('level');shake(2)}
 function applyHp(){for(const e of ENTS){if(e.dead||e.t!==0||(e.d.bld&&e.type!=='heart')||e.type==='queen')continue;const r=e.hp/e.mhp;e.mhp=e.s.hp;e.hp=Math.max(1,r*e.mhp);e.r=e.s.r}}
+// the player morphs a larva: the selected one, else the first (say: from the evolve screen, which tells more)
+function ordMorph(c,say){const L=e=>!e.dead&&e.type==='larva'&&!e.sp,e=(!say&&SEL.find(L))||ENTS.find(L);
+ if(!e){toast(say?'NO LARVAE - LAY AN EGG FIRST':'NO LARVAE LEFT',UIC.wa);sfx('err');return false}
+ const ok=brMorph(e,c,false);if(ok&&say)toast(DEF[c].nm+' COCOON STARTED',UIC.ac);return ok}
+function cmdAutoMorph(c){G.autoM=G.autoM===c?'':c;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+DEF[c].nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui')}
 function buyMut(caste,i){const m=MUTS[caste][i];if(G.mut[caste])return false;if(G.dna<m.cost){toast('NEED '+m.cost+' DNA',UIC.wa);sfx('err');return false}
  G.dna-=m.cost;G.mut[caste]=m.id;recalcEff();applyHp();for(const e of ENTS)if(!e.dead&&e.type===caste)fxMorph(e.x,e.y);sfx('evolve');toast(DEF[caste].nm+' EVOLVED INTO '+m.nm,UIC.ac);addXP(10);return true}
 function buyUpg(k){const l=G.up[k];if(l>=3)return false;const c=UPG[k].cost[l];if(G.dna<c){toast('NEED '+c+' DNA',UIC.wa);sfx('err');return false}
@@ -371,7 +377,7 @@ function physics(dt){navEnsure();if(PHX.length<ENTS.length){PHX=new Float32Array
    let j=h[yy*GCW+xx];while(j!==-1){const o=ENTS[j];const jj=j;j=GNEXT[j];if(o===e||o.dead||o.hid||o.bur||o.type==='mother'||o.type==='dropship'||(o.d.ovl&&e.t===0))continue;if(!o.d.bld&&jj<=i)continue;
     if((o.z>3)!==fly)continue;if((e.gh>0||(o.gh>0&&!o.d.bld))&&o.t===e.t&&!o.d.wall)continue;
     const dx=o.x-e.x,dy=o.y-e.y,lim=e.r+o.r+(o.d.bld?1:0),d2=dx*dx+dy*dy;if(d2>=lim*lim)continue;const d=Math.sqrt(d2)||.01,ov=(lim-d);
-    const nx=d>.02?dx/d:Math.random()-.5,ny=d>.02?dy/d:Math.random()-.5;
+    const nx=d>.02?dx/d:gr()-.5,ny=d>.02?dy/d:gr()-.5;
     if(o.d.wall){if(e.t===1&&(o.d.gate||(gn<0?(gn=navGateNear(e)?1:0):gn)))continue;wallPush(e,o)}else if(o.d.bld){e.x-=nx*ov;e.y-=ny*ov}
     else{const we=e.s.big?.25:(e.type==='egg'||e.type==='cocoon')?.15:.5,wo=o.s.big?.25:(o.type==='egg'||o.type==='cocoon')?.15:.5,tw2=we+wo;
      e.x-=nx*ov*(we/tw2);e.y-=ny*ov*(we/tw2);o.x+=nx*ov*(wo/tw2);o.y+=ny*ov*(wo/tw2)}}}}}}

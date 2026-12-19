@@ -150,7 +150,7 @@ const BRCN={t:-1,f:-1,g:null,egg:0,lar:0,lmax:10,wt:0,cap:0,sup:0};
 function brCounts(){const c=BRCN,f=typeof NOW==='number'?NOW:0;if(c.t===G.t&&c.f===f&&c.g===G)return c;c.t=G.t;c.f=f;c.g=G;let eg=0,la=0,sa=0,wt=0;
  for(const e of ENTS){if(e.dead||e.t!==0)continue;const ty=e.type;if(ty==='egg'){eg++;if(e.wt)wt++}else if(ty==='larva')la++;else if(ty==='sac'&&e.prog>=1)sa++}
  c.egg=eg;c.lar=la;c.wt=wt;c.lmax=brLarvaCap(sa);c.cap=supCap();c.sup=supUsed();return c}
-function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*rr(.65,1.5)*m;egg.tm0=t;return t}
+function brHatchTime(egg){const n=brEggCount()-1;let m=1;if(n>=10)m=1+.15*(1+Math.floor((n-10)/5));const t=BRC.hatch*grr(.65,1.5)*m;egg.tm0=t;return t}
 function brOverload(){const n=brEggCount();return n>=10?15*(1+Math.floor((n-10)/5)):0}
 function brOnHatch(egg,larva){BRCN.t=-1;addXP(1);larva.flT=0;larva.st='';larva.gx=larva.x;larva.gy=larva.y}
 function brHeartRegrowing(){const h=G.heart;return!!(h&&!h.dead&&h.rg&&h.prog<1)}
@@ -164,6 +164,7 @@ function brLayEgg(){if(brCanLay())return 0;const n=brEggCount();layEgg();return 
 const BRAUTO=['OFF','AUTO','FILL'];
 function brSetAutoLay(m){G.brAuto=m===2?2:m?1:0;return G.brAuto}
 function brAutoLay(){return G.brAuto|0}
+function brAutoNext(){const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')}
 function brCycleAutoLay(){return brSetAutoLay(((G.brAuto|0)+1)%3)}
 // AUTO waits while the next clutch would not find free larva slots (the eggs on the field count as larvae already);
 // FILL only stops at the egg limit (brCanLay). brClutch(): eggs per lay (2 from queen level 4, as layEgg)
@@ -211,7 +212,7 @@ function brFleePt(e){let best=-1e9,bx=0,by=0;const n=BRTH.length;
 function brFlee(e,dt){
  if(e.nf>0){e.nf-=dt;if(e.fle)brFleeEnd(e);return false}
  e.flT=(e.flT||0)-dt;
- if(e.flT<=0){e.flT=.28+Math.random()*.12;
+ if(e.flT<=0){e.flT=.28+gr()*.12;
   if(brThreats(e)){const ox=e.fpx,oy=e.fpy,was=e.fle;if(brFleePt(e)){e.fle=1;e.flq=0;if(!was||Math.abs(e.fpx-ox)+Math.abs(e.fpy-oy)>4)e.ptx=NaN}}
   else if(e.fle){e.flq=(e.flq||0)+.33;if(e.flq>=1.1)brFleeEnd(e)}}
  if(!e.fle)return false;
@@ -232,7 +233,7 @@ function brRoyal(e,dt){const s=e.s,A=(typeof ugAnchor==='function'&&ugAnchor())|
  if(!A){updCombat(e,dt);return true}
  const L=BRC.leash+(A.d.bld?A.r:0);let t=e.tgt;
  if(t&&(!canHit(e,t)||dd(t.x,t.y,A.x,A.y)>L*L||dd(e.x,e.y,A.x,A.y)>(L+24)*(L+24)))t=e.tgt=null;
- e.scan-=dt;if(e.scan<=0){e.scan=.25+Math.random()*.1;const n=brGuardFoe(e,A);if(n&&n!==t&&(!t||dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.6))t=e.tgt=n}
+ e.scan-=dt;if(e.scan<=0){e.scan=.25+gr()*.1;const n=brGuardFoe(e,A);if(n&&n!==t&&(!t||dd(e.x,e.y,n.x,n.y)<dd(e.x,e.y,t.x,t.y)*.6))t=e.tgt=n}
  if(t){const dx=t.x-e.x,dy=t.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),reach=(s.rng||0)+e.r+t.r;e.ord='attack';
   if(dist<=reach){stopMove(e);e.face=dx<0?-1:1;if(e.cd<=0){doAttack(e,t);e.cd=s.cd*(G.frz>0?.7:1)}}else goTo(e,t.x,t.y,dt,1);return true}
  e.ord='idle';const n=Math.max(1,BRRN),a=G.t*.32+(e.ri||0)/n*TAU,R=A.d.bld?A.r+e.r+6:Math.max(18,A.r+e.r+5),
@@ -285,7 +286,7 @@ function brSap(e,t){hurt(t,(e.s.sapD||95)*dmgMul(e,t),e,1);if(!e.dead){blast(t.x
 function brBorer(e,dt){const s=e.s;if(e.bcd>0)e.bcd-=dt;let t=e.tgt;if(t&&!canHit(e,t))t=e.tgt=null;if(e.y>UGB||(e.ty>UGB&&e.ord!=='idle')){if(e.bur)brSurface(e);return false}
  if(e.bur){
   if(e.ord==='idle'&&t&&dd(e.x,e.y,e.gx,e.gy)>90*90){t=e.tgt=null;e.ord='move';e.tx=e.gx;e.ty=e.gy}
-  if(e.ord!=='move'&&e.ord!=='hold'&&!t){e.scan-=dt;if(e.scan<=0){e.scan=.3+Math.random()*.1;const n=findTarget(e,s.sight);if(n)t=e.tgt=n}}
+  if(e.ord!=='move'&&e.ord!=='hold'&&!t){e.scan-=dt;if(e.scan<=0){e.scan=.3+gr()*.1;const n=findTarget(e,s.sight);if(n)t=e.tgt=n}}
   let tx,ty;const chase=t&&e.ord!=='move';
   if(chase){tx=t.x;ty=t.y}else if(e.ord==='move'||e.ord==='amove'||e.ord==='attack'){tx=e.tx;ty=e.ty}else{brSurface(e);return false}
   if(chase&&Math.sqrt(dd(e.x,e.y,tx,ty))<=(s.rng||0)+e.r+t.r+1.5){brSurface(e);return false}
@@ -333,6 +334,9 @@ const BRTII='BILE TITAN: '+BRTI.cost+' BIOMASS, QUEEN LV'+BRTI.lv+', AT MOST '+B
 function brTitanN(){let n=0;for(const e of ENTS)if(!e.dead&&e.t===0&&(e.type==='titan'||e.type==='tswell'))n++;return n}
 function brCanSwell(e){if(!e||e.dead||e.t!==0||e.type!=='brute'||e.sp||e.asc)return'SELECT BRUTES';if(G.lv<BRTI.lv)return'QUEEN LEVEL '+BRTI.lv+' NEEDED';
  if(G.bio<BRTI.cost)return'NEED '+BRTI.cost+' BIOMASS';if(brTitanN()>=BRTI.max)return'AT MOST '+BRTI.max+' BILE TITANS';return''}
+function brSwellSel(){const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
+  if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
+  if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}}
 function brSwell(e,quiet){const w=brCanSwell(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
  G.bio-=BRTI.cost;const f=e.hp/e.mhp,ws=e.sel;setType(e,'tswell');e.hp=Math.max(1,e.mhp*f);e.sel=ws;e.tm=e.tm0=BRTI.t;e.tgt=e.otg=e.ttg=null;e.vx=e.vy=0;e.vxs=0;
  G.sup=supUsed();G.brTiN=(G.brTiN|0)+1;fxMorph(e.x,e.y);sfx('morph',e.x,e.y);return true}
@@ -355,7 +359,7 @@ function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
  if(e.ord==='move'&&!wall){e.tpl=0;e.ttg=e.tgt=null;return false}
  let t=null,fo=false;
  if((e.ord==='attack'||wall)&&e.tgt){const o=e.tgt;if(o.d.bld&&canHit(e,o)&&o.z<=3&&!o.d.fly){t=o;fo=true}else{e.tgt=e.eng=null;if(e.ord==='attack')e.ord='amove'}}
- if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+Math.random()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
+ if(!t){t=e.ttg;if(t&&!brTitanCan(e,t))t=e.ttg=null;e.tsc=(e.tsc||0)-dt;if(e.tsc<=0){e.tsc=.3+gr()*.1;const n=brTitanPick(e);if(n)t=e.ttg=n}}
  if(!t){e.tpl=0;return false}
  const dist=Math.sqrt(dd(e.x,e.y,t.x,t.y)),reach=s.rng+e.r+t.r;
  if(!fo&&e.ord==='idle'&&dd(e.x,e.y,e.gx,e.gy)>90*90){e.ttg=null;e.ord='move';e.tx=e.gx;e.ty=e.gy;e.ptx=NaN;e.tpl=0;return false}
@@ -364,7 +368,7 @@ function brTitan(e,dt){const s=e.s;e.scan=9;if(e.tfx>0)e.tfx-=dt;
  e.tpl=0;if(e.ord==='hold'){stopMove(e);e.ttg=null;return true}
  if(fo){goTo(e,t.x,t.y,dt,1);return true}
  e.ttg=null;return false}
-function brLob(e,t){const s=e.s,lx=t.x+rr(-1.5,1.5),ly=t.y+rr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
+function brLob(e,t){const s=e.s,lx=t.x+grr(-1.5,1.5),ly=t.y+grr(-1.5,1.5),d=Math.sqrt(dd(e.x,e.y,lx,ly)),B=G.brBomb||(G.brBomb=[]);
  B.push({x:lx,y:ly,sx:e.x+e.face*3,sy:e.y-12,t:0,T:BRTI.fly*(.75+.25*Math.min(1,d/s.rng)),r:s.spl||14,d:s.dmg*dmgMul(e,BRDUM),vb:s.vsBld||1,sid:e.id});
  e.tfx=BRTI.fx;e.rvT=Math.max(e.rvT||0,G.t+BRTI.rv);G.brTiS=(G.brTiS|0)+1;
  for(let i=0;i<7;i++)part(e.x+e.face*2+rr(-2,2),e.y-12,e.face*rr(4,16)+rr(-6,6),rr(-30,-10),rr(.3,.6),pick(['#7cff4f','#d4ff9a','#2fa83f']),Math.random()<.4?2:1,0,60);
@@ -469,7 +473,7 @@ function brState(){const c={royal:0,reaver:0,lancer:0,ultra:0,ucocoon:0,larva:0,
 // ACTS entries are added on first use (ACTS is declared in 09_ui.js, which loads after this file; key A is in BKEYS)
 function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
  const inG=()=>G&&MODE==='game'&&!G.pt;
- ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}const m=brCycleAutoLay();toast(BRAUTOT[m],m?m===2?UIC.cy:UIC.ac:UIC.dim);sfx(m?'ui':'ui2')};
+ ACTS.autolay=(a,lng)=>{if(!inG())return false;if(lng){toast(BRAUTOI,UIC.tx);sfx('ui');return}brAutoNext()};
  if(typeof HINTS!=='undefined'&&HINTS.indexOf(BRHINT[0])<0)HINTS.push.apply(HINTS,BRHINT);
  ACTS.brheart=()=>{if(!inG())return false;brRegrowHeart()};
  ACTS.brascp=()=>{if(!inG())return false;brUpgradePool()};
@@ -480,11 +484,9 @@ function brReg(){if(BRREG||typeof ACTS==='undefined')return;BRREG=1;
   if(n){toast(n+' RETURNING TO THE PLANET',UIC.cy);marker(x,y,1);sfx('cmd')}else{toast('NO BROOD IN ORBIT',UIC.wa);sfx('err')}};
  ACTS.morph=(arg,lng)=>{const d=DEF[arg];if(!d||!d.sb||!inG())return false;
   if(lng){if(arg==='ultra'||!brSuperOK()){toast(arg==='ultra'?'THE ULTRA BROOD CANNOT AUTO-MORPH':'ASCEND THE HIVE HEART FIRST',UIC.wa);sfx('err');return}
-   G.autoM=G.autoM===arg?'':arg;toast(G.autoM?'AUTO-MORPH: NEW LARVAE BECOME '+d.nm+'S':'AUTO-MORPH OFF',UIC.ac);sfx('ui');return}
-  const lv=SEL.find(e=>!e.dead&&e.type==='larva')||ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE LEFT',UIC.wa);sfx('err');return}brMorph(lv,arg,false)};
- ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}const L=SEL.filter(e=>!e.dead&&e.t===0&&e.type==='brute');
-  if(!L.length){toast('SELECT BRUTES TO SWELL THEM INTO BILE TITANS',UIC.wa);sfx('err');return}let n=0,w='';for(const e of L){const ww=brCanSwell(e);if(ww){w=w||ww;continue}if(brSwell(e,true))n++}
-  if(n){toast(n+' BRUTE'+(n>1?'S SWELL':' SWELLS')+' INTO A BILE TITAN - '+BRTI.t+' S',UIC.ac);sfx('cmd')}else{toast(w,UIC.wa);sfx('err')}};
+   cmdAutoMorph(arg);return}
+  ordMorph(arg)};
+ ACTS.titan=(a,lng)=>{if(!inG())return false;if(lng){toast(BRTII,UIC.tx);sfx('ui');return}brSwellSel()};
  ACTS.evtab=a=>{UI.evoTab=a|0;UI.evo=null;sfx('ui')};
  ACTS.evsel=a=>{const s=''+a;if(s.slice(0,2)!=='b:')return false;UI.evo={k:'b',id:s.slice(2)};sfx('ui')};
  ACTS.evbuy=()=>{const E=UI.evo;if(!E||E.k!=='b')return false;brEvoBuy(E.id)}}
@@ -642,7 +644,7 @@ function brEvoStats(k){const u=BRUPG[k],U=brU();if(!u||U[k]>=3)return[];const ke
  try{const a=snap();U[k]++;recalcEff();const b=snap();U[k]--;recalcEff();out=diffLines(a,b);if(k==='bond')out=['REGEN NEAR QUEEN '+BRC.bond[U[k]]+' > '+BRC.bond[U[k]+1]+' HP/S']}catch(err){recalcEff()}
  UI.brSK=key;UI.brSL=out;return out}
 function brEvoBuy(id){if(BRUPG[id]){brBuyUp(id);return}if(id==='apool'){brUpgradePool();return}if(id==='aheart'){brAscendHeart();return}
- if(DEF[id]&&DEF[id].sb){const lv=ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(!lv){toast('NO LARVAE - LAY AN EGG FIRST',UIC.wa);sfx('err');return}if(brMorph(lv,id,false))toast(DEF[id].nm+' COCOON STARTED',UIC.ac)}}
+ if(DEF[id]&&DEF[id].sb)ordMorph(id,1)}
 function brEvoDetail(x,y,w,h,hasPool){panel(x,y,w,h,'#140a1f',UIC.bd);const E=UI.evo,tab=UI.evoTab|0;
  if(!E){const tip=tab===0?'TAP A MUTATION TO SEE WHAT IT DOES. MUTATIONS CHANGE EVERY MEMBER OF THE CASTE, EVEN ONES ALREADY HATCHED.':tab===1?'GENES MAKE THE WHOLE BROOD STRONGER. ROYAL GENES ARE FOR THE QUEEN GUARDS, ULTRA GENES FOR THE ULTRA BROOD.':'THE ASCENSION PATH: ASCEND THE GENE POOL (QUEEN LV5), THEN THE HIVE HEART. THAT UNLOCKS THE SUPER BROODS THAT CAN FLY TO SPACE AND KILL THE MOTHERSHIP.';
   wrap(tip,w-10).forEach((s,i)=>{if(y+5+i*7<y+h-6)txt(s,x+5,y+5+i*7,UIC.dim)});return}

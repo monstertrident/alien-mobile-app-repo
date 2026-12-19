@@ -11,6 +11,12 @@ There are no waves. The other side is a computer opponent that plays by your rul
 
 It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, as a Home Screen web app, as a Windows PC app, and in any desktop or mobile browser. It plays with touch, mouse and keyboard, or a game controller, in portrait or landscape.
 
+## What is new in v4.3: ONLINE BATTLES
+
+- **Multiplayer in the PC app.** One player is VERTX, the other the Brood. Host with a room code, or on your own network. See [Multiplayer](#multiplayer).
+- **Usernames and chat** (Enter) in multiplayer battles.
+- **Each side has its own rally point** now.
+
 ## What is new in v4.2: FIELD ORDERS
 
 - **The powers stay on the panel.** STRIKE, POD and MEDVAC (VERTX) and EGG, SCREAM and FRENZY (Brood) keep their place with or without a selection. The ground-clearing button is now called PURGE, and the button that drops your selection is called X.
@@ -65,6 +71,8 @@ The full list is in the game: **UPDATE LOG** on the title screen, in OPTIONS, in
 | `build.py` | Builds `xenobrood.html`, `XENOBROOD.js` and `docs/` from `src/`. |
 | `test/` | Headless Playwright checks (see **Test** below). |
 | `desktop/` | The Windows PC app: an Electron window around `xenobrood.html`, and its installer build (see **Windows PC app** below). |
+| `relay/` | The small server behind multiplayer room codes, on Cloudflare's free plan (see [relay/README.md](relay/README.md)). |
+| `design/` | The multiplayer design and plan. |
 
 ## Install
 
@@ -96,7 +104,7 @@ Its saves are separate from Scriptable's. To move a universe, use LOAD GAME > EX
 
 Saves are files in `%APPDATA%\XENOBROOD\saves`, one per slot (`xb1.json`, `xb2.json`, `xb3.json`, the autosave `xbA.json` and the options `xbO.json`). Closing the window during a battle autosaves it. Uninstalling keeps the saves.
 
-To install: run `XENOBROOD-Setup-4.2.0.exe` from the repo's [Releases](https://github.com/monstertrident/alien-mobile-app-repo/releases) page. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
+To install: run `XENOBROOD-Setup-4.3.0.exe` from the repo's [Releases](https://github.com/monstertrident/alien-mobile-app-repo/releases) page. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
 To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is current):
 
@@ -104,12 +112,27 @@ To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is 
 cd desktop
 npm install
 npm start            # play from source
-npm test             # 23 checks: boot, credit, sound, fullscreen keys, links, saves, autosave on close, restart
-npm run dist         # dist/XENOBROOD-Setup-4.2.0.exe (builds only, never publishes)
+npm test             # 27 checks: boot, credit, sound, fullscreen keys, links, saves, the network pipe, autosave on close, restart
+npm run test:net     # multiplayer's network code
+npm run test:mp      # two apps play each other, with a code and by address (about 15 minutes)
+npm run dist         # dist/XENOBROOD-Setup-4.3.0.exe (builds only, never publishes)
 npm run test:dist    # the same checks against dist/win-unpacked/XENOBROOD.exe
 ```
 
 Keep the folder path short: NSIS cannot read files past Windows' 260-character path limit.
+
+#### Multiplayer
+
+**MULTIPLAYER** on the title screen: one player is VERTX, the other the Brood. Only the PC app has it. It asks for a username the first time.
+
+- **HOST WITH CODE** gives a six-character room code. The other player types it under **JOIN A BATTLE**. Both connect to the relay, so neither sees the other's IP address.
+- **HOST ON NETWORK** needs no relay. PCs on the same network see the game in their list. Anyone else types the address shown (**JOIN BY ADDRESS**); the two PCs then connect directly and see each other's IP address. It uses port 47777. The first time, Windows may ask whether the game may use the network. The game never changes your router.
+
+The Brood's six-minute head start is played by the computer, so the Brood player begins with a grown hive as VERTX arrives. Press **Enter** to chat. A match never pauses, not even behind a menu or while a window is minimized, and it cannot be saved. If the connection is lost, the player who is left can go on against the computer. Both players need the same version of the game.
+
+Room codes run on a free plan with a daily limit. Close to the limit the game closes them, says when they are back, and opens them again by itself. A match through a code can last two hours.
+
+How it works: both PCs compute the same battle and send each other only the orders (`src/08a_orders.js`, `src/08b_mpnet.js`). Anything in the battle's rules that is random must use `gr()` or `grr()`, never `Math.random()`, and every new action of a player must be listed in `src/08a_orders.js`; `test/mp_twin.js` and `test/mp_orders.js` check both.
 
 #### Updates
 
@@ -288,6 +311,10 @@ node test/hvai4.js              # the hive opponent uses the v4 features by the 
 node test/vxai4.js              # the VERTX opponent uses the v4 features by the same rules
 node test/winrate.js            # who wins, and how fast, in full battles of the two computer sides
 node test/path.js all 0 11,23 12  # pathfinding for both sides
+node test/mp_twin.js           # multiplayer: two copies of a battle stay equal at every step (also 12 small 25, 16 big 10)
+node test/mp_orders.js         # multiplayer: every action of a player does the same on both PCs
+node test/mp.js battle 15 vertx   # multiplayer: a whole battle (also battle 13 brood, again, away, smooth, lag, resync, leave, saves, junk)
+node test/mp_ui.js lobby       # multiplayer: the screens (also name, battle, chat, look 1920x1080)
 node test/music.js              # every song compiles; the mood switches
 node test/mem.js                # canvas memory on a phone screen, default and BATTERY
 node test/qa_visual.js          # screenshots of every screen at 5 screen sizes with layout checks

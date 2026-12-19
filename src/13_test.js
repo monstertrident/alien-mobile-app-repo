@@ -3,7 +3,11 @@ function botBuild(type,px,py){const h=G.heart;if(!h||h.dead)return false;const d
  const a=Math.random()*TAU,r=type==='tower'?rr(20,34):rr(14,30),sp=px!==undefined?findBuildSpot(type,Math.round(px),Math.round(py)):findBuildSpot(type,Math.round(h.x+Math.cos(a)*r),Math.round(h.y+Math.sin(a)*r*.8));if(!sp)return false;
  const keep=SEL.slice();selectOnly([]);const ok=startBuild(type,sp[0],sp[1]);selectOnly(keep);return ok}
 function botCmd(list,x,y){if(!list.length)return;selectOnly(list);cmdMove(x,y,'amove');selectOnly([])}
-function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0,ru:0});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
+// The bots play with the player's own actions, also in a multiplayer match. Their notes stay outside G: they are not
+// part of the battle.
+const BOTM=new WeakMap();
+function botMem(k,d){let m=BOTM.get(G);if(!m)BOTM.set(G,m={});return m[k]||(d?m[k]=d:{})}
+function botTick(dt){const B=botMem('b',{t:0,c:0,ev:0,ru:0,al:-1});B.t-=dt;if(B.t>0)return;B.t=.5;B.c++;
  const q=G.queen;let h=G.heart;if(!q||q.dead)return;
  // the brood bot uses the same actions as the buttons (07d_brood.js API)
  if((!h||h.dead)&&!brCanRegrow())brRegrowHeart();h=G.heart;
@@ -26,14 +30,14 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0,ru:0});B.t-=dt;if(B.t
   else if(asc){const k=['car','fang','bond','plat','maw','wing'][B.ru%6];if(!brCanBuyUp(k)&&G.dna>=BRUPG[k].cost[brU()[k]]+40)brBuyUp(k,1);B.ru++}}
  const ultraRes=asc&&lv>=7&&!brUltraAlive()?600:0,ascRes=lv>=5&&!asc?(brPoolAsc()?BRC.heart.bio:BRC.pool.bio):0;
  const res=Math.max((wv>=2&&!cnt.pool)?90:(sup>=cap-2&&cap<120)?60:0,ultraRes*.8,ascRes*.8);const lar=cnt.larva||0,eggs=cnt.egg||0;
- brSetAutoLay(lar<3&&lar+eggs<(lv>=5?8:5)&&G.bio>=10+res*.5&&sup<cap);// hatching is slow and eggs take no supply: keep a deeper clutch
- if(ultraRes&&!brCanUltra()){const lv0=ENTS.find(e=>!e.dead&&e.type==='larva'&&!e.sp);if(lv0)brStartUltra(lv0,1)}
- const dT=Math.min(18,7+wv*1.2);
+ {const al=lar<3&&lar+eggs<(lv>=5?8:5)&&G.bio>=10+res*.5&&sup<cap?1:0;if(al!==B.al){B.al=al;brSetAutoLay(al)}}// hatching is slow and eggs take no supply: keep a deeper clutch
+ if(ultraRes&&!brCanUltra()){ordMorph('ultra')}
+ const dT=Math.min(18,7+wv*1.2);let bio=G.bio;// counted down here: in a multiplayer match the orders run a moment later
  for(const e of ENTS){if(e.dead||e.type!=='larva')continue;let c;
   if((cnt.drone||0)<dT)c='drone';
   else{const w={skitter:3,spitter:lv>=2?3:0,brute:lv>=3?1.4:0,borer:lv>=4?1:0,reaver:asc?3:0,lancer:asc?1.6:0};let best=null,bs=1e9;for(const k in w){if(!w[k])continue;const s=(cnt[k]||0)/w[k];if(s<bs){bs=s;best=k}}c=best}
   if(c&&(asc||brPoolAsc())&&!DEF[c].sb&&c!=='drone'&&supUsed()>supCap()-14)continue;// keep supply free for the super broods
-  if(c&&G.bio>=DEF[c].cost+(c==='drone'?res*.3:res)){if(brMorph(e,c,true))cnt[c]=(cnt[c]||0)+1}}
+  if(c&&bio>=DEF[c].cost+(c==='drone'?res*.3:res)&&ordMorph(c)){bio-=DEF[c].cost;cnt[c]=(cnt[c]||0)+1}}
  const army=ENTS.filter(e=>isArmy(e)),hx=h&&!h.dead?h.x:q.x,hy=h&&!h.dead?h.y:q.y;let foe=null,fs=1e18,near=0;
  for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp)continue;const s=Math.min(dd(o.x,o.y,hx,hy),dd(o.x,o.y,q.x,q.y));if(s<120*120&&s<fs){fs=s;foe=o}if(dd(o.x,o.y,q.x,q.y)<48*48&&!o.d.bld)near++}
  if(near>=3&&G.scrCd<=0)scream();if(near>=5&&G.lv>=3&&G.frzCd<=0&&army.length>=6)frenzy();
@@ -47,8 +51,9 @@ function botTick(dt){const B=G.botS||(G.botS={t:0,c:0,ev:0,ru:0});B.t-=dt;if(B.t
    // attack only with a clear edge over what guards the target (troops and turrets near it)
    let gd=0;if(op)for(const o of ENTS)if(!o.dead&&o.t===1&&!o.sp&&!o.hid&&dd(o.x,o.y,op.x,op.y)<70*70)gd+=o.type==='turret'?4:o.d.bld?0:(HLOAD[o.type]||1);
    if(op&&as>=Math.max(24,gd*1.8))botCmd(army,op.x,op.y);else botCmd(army.filter(e=>dd(e.x,e.y,hx,hy+20)>40*40),hx,hy+20)}}
- if(q.hp<q.mhp*.45&&near>0&&foe){const dx=q.x-foe.x,dy=q.y-foe.y,d=Math.hypot(dx,dy)||1;q.ord='move';q.tx=clamp(q.x+dx/d*45,10,WW-10);q.ty=clamp(q.y+dy/d*45,10,WH-10);q.ptx=NaN}
- else if(dd(q.x,q.y,hx,hy)>35*35&&near===0){q.ord='move';q.tx=hx;q.ty=hy+14;q.ptx=NaN}}
+ if(q.hp<q.mhp*.45&&near>0&&foe){const dx=q.x-foe.x,dy=q.y-foe.y,d=Math.hypot(dx,dy)||1;botQueen(q,clamp(q.x+dx/d*45,10,WW-10),clamp(q.y+dy/d*45,10,WH-10))}
+ else if(dd(q.x,q.y,hx,hy)>35*35&&near===0)botQueen(q,hx,hy+14)}
+function botQueen(q,x,y){selectOnly([q]);cmdMove(x,y,'move');selectOnly([])}
 window.XBT={
  // start(diff,seed,bot): a brood match (bot=1: the brood autoplay bot plays the player side). o: extra newMatch options.
  start(diff,seed,bot,o){newMatch(Object.assign({side:0,diff:diff,seed:seed,slot:1},o||{}));G.bot=bot?1:0;if(bot){MODE='game';SCR=''}return this.state()},
@@ -57,7 +62,7 @@ window.XBT={
  startH(diff,seed,bot,o){newMatch(Object.assign({side:1,diff:diff,seed:seed,slot:1,sync:1},o||{}));G.bot=bot===2?2:bot?1:0;MODE='game';SCR='';lastTs=0;return this.hstate()},
  hstate(){if(!G||!G.h)return{mode:MODE};const hs=G.h;return Object.assign(this.state(),{cr:Math.floor(hs.cr),tech:hs.tech,arm:Object.assign({},hs.arm),fund:Math.round(hs.fundT),pop:hPop(),cap:hCap(),
   hq:countType('hq',1),qlv:G.lv,heart:this.state().hhp,zones:hs.zones.filter(z=>z.p>=1).length+'/'+hs.zones.length,fence:countType('fence',1),gate:countType('gate',1),
-  arc:countType('arc',1),ds:vxDsActive()+'/'+(hs.dsMax||3),dsPk:G.hbot?G.hbot.dsPk|0:0,launches:G.hbot?G.hbot.launches|0:0})},
+  arc:countType('arc',1),ds:vxDsActive()+'/'+(hs.dsMax||3),dsPk:botMem('v').dsPk|0,launches:botMem('v').launches|0})},
  sim(sec,dt){dt=dt||1/30;const n=Math.round(sec/dt);for(let i=0;i<n;i++){update(dt);if(G.over)break}lastTs=0;return G.pt?this.hstate():this.state()},
  state(){if(!G)return{mode:MODE};const c={},h={};let hum=0;for(const e of ENTS)if(!e.dead){if(e.t===0)c[e.type]=(c[e.type]||0)+1;else{hum++;h[e.type]=(h[e.type]||0)+1}}
   const ms=G.ms&&!G.ms.dead?G.ms:null;

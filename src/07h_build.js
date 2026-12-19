@@ -236,17 +236,18 @@ function bldSellAct(src,lng){const l=bldSelList();if(!l.length){toast('SELECT ON
  UI.bsA={t:NOW,k:bldKey(l)};const what=ok.length>1?ok.length+' STRUCTURES':ok[0].d.nm,cur=G.pt?' CREDITS':' BIOMASS';
  toast((src==='key'?'PRESS '+kbPressed('sell')+' AGAIN':src==='pad'?'PRESS LT+X AGAIN':'TAP SURE?')+' TO SELL '+what+' FOR '+v+cur,UIC.wa);sfx('warn')}
 function bldUpAct(){const S=bldSelList(),l=S.filter(e=>bldUpNext(e)&&bldUpShown(e)).concat(bldUpW(S)),wt=e=>e.type==='watch',why=e=>wt(e)?watchUpWhy(e):bldUpOK(e);if(!l.length){toast('SELECT A COMMAND POST, TURRET OR SPORE TOWER TO UPGRADE',UIC.wa);sfx('err');return}
- if(l.length>1||wt(l[0])){let n=0,cut=0;for(const o of l){const w=why(o);if(!w){if(wt(o)?watchUp(o)!==false:bldUp(o))n++}else if(w.indexOf('NEED ')===0)cut++}
+ if(l.length>1||wt(l[0])){let n=0,cut=0,left=G.pt?G.h.cr:G.bio;for(const o of l){const w=why(o),c=wt(o)?WTC.tw2.cost:bldLv(o.type,bldUpNext(o)).cost;if(w?w.indexOf('NEED ')===0:c>left)cut++;else if(!w&&(wt(o)?watchUp(o):bldUp(o))!==false){n++;left-=c}}
   if(n){toast('UPGRADING '+n+(cut?' OF '+(n+cut)+' - NOT ENOUGH '+(G.pt?'CREDITS':'BIOMASS'):n>1?' STRUCTURES':' STRUCTURE'),G.pt?UIC.cy:UIC.ac);return}}
  const e=l[0],w=why(e);if(w){toast(w,UIC.wa);sfx('err');return}
  const n=bldUpNext(e),L=bldLv(e.type,n);bldUp(e);toast((e.t?'REFITTING TO ':'EVOLVING TO ')+BLDNM[e.type][n]+' - '+L.t+'S',e.t?UIC.cy:UIC.ac)}
 function bldFixAct(){const l=bldSelList().filter(e=>e.t===1&&(e.prog<1||e.hp<e.mhp*.97));if(!l.length){toast('NOTHING NEEDS REPAIR',UIC.ac);return}
  const c=centroid(l);l.sort((p,q)=>dd(p.x,p.y,c[0],c[1])-dd(q.x,q.y,c[0],c[1]));let b=l[0];const eng=typeof hEngFor==='function'?hEngFor(b.x,b.y):null;if(!eng){toast('NO ENGINEERS - DROP ONE FROM THE SHIP',UIC.wa);sfx('err');return}
  // the engineer takes the nearest one first and goes on to the others by itself (bldNextFix, 07_director updEngineer)
- // a round nobody works on any more (STOP, a new order, a dead engineer) is over
- if(!ENTS.some(o=>!o.dead&&o.type==='engineer'&&o.fx))for(const o of ENTS)if(o.fxq)o.fxq=0;
- for(const o of l){o.fxq=1;if(dd(o.x,o.y,eng[0].x,eng[0].y)<dd(b.x,b.y,eng[0].x,eng[0].y))b=o}
- for(const e of eng){e.site=b;e.fx=1;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd');toast('ENGINEER ON THE WAY'+(l.length>1?' - '+l.length+' TO REPAIR':''),UIC.cy)}
+ for(const o of l)if(dd(o.x,o.y,eng[0].x,eng[0].y)<dd(b.x,b.y,eng[0].x,eng[0].y))b=o;
+ bldFix(b,eng,l);toast('ENGINEER ON THE WAY'+(l.length>1?' - '+l.length+' TO REPAIR':''),UIC.cy)}
+// sends the engineers to b, and on to the others in l. A round nobody works on any more (STOP, a new order, a dead engineer) is over
+function bldFix(b,eng,l){if(!ENTS.some(o=>!o.dead&&o.type==='engineer'&&o.fx))for(const o of ENTS)if(o.fxq)o.fxq=0;
+ for(const o of l||[b])o.fxq=1;for(const e of eng){e.site=b;e.fx=1;e.ord='idle';e.tgt=null;e.ptx=NaN}marker(b.x,b.y,3);sfx('cmd')}
 // the nearest structure the player sent engineers to repair (o.fxq) that is still damaged, for an engineer that just finished one
 function bldNextFix(e){let b=null,bs=1e18;for(const o of ENTS){if(!o.fxq||o.dead||o.t!==e.t)continue;if(o.prog>=1&&o.hp>=o.mhp*.97){o.fxq=0;continue}const s=dd(o.x,o.y,e.x,e.y);if(s<bs){bs=s;b=o}}return b}
 // controller: LT + X sells the selected structure (press twice). Returns true when it handled the press.

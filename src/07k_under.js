@@ -113,9 +113,9 @@ function ugPass(e,P,down){const u=G.ug;e.ugP=null;
  if(down&&P[2]==='m'&&e.t===1&&!ugGateShut()&&ugVxAI()&&ugVxHold(e)){stopMove(e);return}
  if(down&&P[2]==='m'&&e.t===1&&ugGateShut()){const g=UG.gate;if(e.tgt!==g&&canHit(e,g)){e.tgt=g;e.otg=null}stopMove(e);if(!u.vk)u.vk=1;return}
  let x,y,dl;const U=ugHall();
- if(down){x=U[0]+rr(-5,5);y=U[1]+rr(2,7);if(e.t===1){x=U[0]+rr(-12,12);y=U[1]+rr(2,20)}dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:UGC.mndT}
- else if(P[2]==='b'&&P[4]&&!P[4].dead){const b=P[4];x=b.x+rr(-3,3);y=b.y+b.r+4;dl=UGC.burT}
- else{x=u.sx+rr(-5,5);y=u.sy+rr(1,5);dl=e.t===1?UGC.vxT:UGC.mndT}
+ if(down){x=U[0]+grr(-5,5);y=U[1]+grr(2,7);if(e.t===1){x=U[0]+grr(-12,12);y=U[1]+grr(2,20)}dl=P[2]==='b'?UGC.burT:e.t===1?UGC.vxT:UGC.mndT}
+ else if(P[2]==='b'&&P[4]&&!P[4].dead){const b=P[4];x=b.x+grr(-3,3);y=b.y+b.r+4;dl=UGC.burT}
+ else{x=u.sx+grr(-5,5);y=u.sy+grr(1,5);dl=e.t===1?UGC.vxT:UGC.mndT}
  if(e.t===0&&ugGateShut()&&P[2]==='m'){const g=UG.gate;g.op=.8}
  fxTunnel(e.x,e.y);e.x=x;e.y=y;e.vx=e.vy=0;e.hid=1;e.hidT=dl;e.ptx=NaN;e.path=null;e.pend=0;e.brk=null;e.eng=null;e.tunA=e.tunB=null;
  if(e.tgt&&(e.tgt.y>UGB)!==(y>UGB))e.tgt=null;
@@ -185,6 +185,10 @@ function ugCanDig(i){const u=G.ug;if(!u||!u.on)return'FOUND THE UNDERHIVE FIRST'
  if(ugUsed()>=ugSpace())return'NO SPACE LEFT - GROW THE MOUND (SPACE)';if(!ugNextTo(i))return'DIG NEXT TO THE TUNNELS';
  const c=ugDigCost(i);if(G.bio<c)return'NEED '+c+' BIOMASS';return''}
 function ugMark(i,quiet){const w=ugCanDig(i);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}const c=ugDigCost(i);G.bio-=c;G.ug.mk[i]=[c,0];if(!quiet)sfx('ui');return true}
+function ugMarkCells(cells,un,quiet){for(const c of cells){const i=c|0;if(un)ugUnmark(i);else ugMark(i,quiet)}}
+function ugClearMarks(){if(!G.ug)return;let n=0;for(const k in G.ug.mk){ugUnmark(+k);n++}if(n)toast(n+' DIG MARKS REMOVED',UIC.ac)}
+function ugClearRoom(){if(!G.ug)return;G.ug.er=null;UG.slK='';for(const e of ENTS)if(e.type==='egg')e.es=-1;toast('EGG ROOM REMOVED',UIC.ac);sfx('ui2')}
+function ugSetJob(j){let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')}
 function ugUnmark(i){const M=G.ug.mk,m=M[i];if(!m)return false;G.bio+=m[1]>0?Math.floor(m[0]/2):m[0];delete M[i];for(const e of ENTS)if(e.type==='hiveling'&&e.hc===i&&e.hj==='dig')e.hj='';sfx('ui2');return true}
 function ugDigDone(i){const u=G.ug;if(UG.D[i]===1)return;UG.D[i]=1;UG.nd++;delete u.mk[i];ugPack();UG.ver++;UG.front=null;
  const x=ugCX(i),y=ugCY(i);navInvalidate(x-12,y-12,x+12,y+12);ugArtDirty(i);
@@ -210,10 +214,7 @@ function ugKeepsWay(x,y,r){navEnsure();const B=NV.nb[0],y0=Math.floor(UGY/PG),y1
  const b=bfs(1);return b>=a-lost}
 function ugPlace(type,x,y){const d=DEF[type];if(G.bio<d.cost||(d.max&&countType(type,0)>=d.max)||!ugCanBuild(type,x,y))return null;
  G.bio-=d.cost;const b=spawn(type,x,y);b.prog=.02;b.hp=Math.max(10,b.mhp*.1);b.cr=0;b.tm=2.5;G.blkDirty=1;UG.cT=0;return b}
-function ugStartBuild(type,x,y){const d=DEF[type];if(G.bio<d.cost){toast('NEED '+d.cost+' BIOMASS',UIC.wa);sfx('err');return false}
- if(d.max&&countType(type,0)>=d.max){toast('ONLY '+d.max+' '+d.nm+(d.max>1?'S':'')+' ALLOWED',UIC.wa);sfx('err');return false}
- if(!ugCanBuild(type,x,y)){toast(ugOn()?'NEEDS DUG SPACE - AND KEEP THE TUNNELS OPEN':'FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return false}
- const b=ugPlace(type,x,y);if(b){marker(x,y,3);sfx('cmd')}return!!b}
+function ugStartBuild(type,x,y){return startBuild(type,x,y)}
 // a spot for a chamber near x,y (dug cells by distance; centre and quarter offsets)
 function ugSpot(type,x,y,maxD){ugSync();const C=[];for(let i=0;i<UG.n;i++)if(UG.D[i]===1){const d=dd(ugCX(i),ugCY(i),x,y);if(!maxD||d<maxD*maxD)C.push([d,i])}C.sort((a,b)=>a[0]-b[0]);
  for(const c of C){const cx=ugCX(c[1]),cy=ugCY(c[1]);for(const o of[[0,0],[8,0],[-8,0],[0,8],[0,-8],[8,8],[-8,8],[8,-8],[-8,-8]])if(ugCanBuild(type,cx+o[0],cy+o[1]))return[cx+o[0],cy+o[1]]}return null}
@@ -233,17 +234,17 @@ function ugCanCocoon(e){const u=G.ug;if(!u||!u.on)return'FOUND THE UNDERHIVE FIR
  const cap=ugHivCap();if(ugHivN()>=cap)return'HIVELINGS AT MAX ('+cap+')';if(G.bio<UGC.hiv.bio)return'NEED '+UGC.hiv.bio+' BIOMASS';return''}
 function ugCocoon(e,quiet){const w=ugCanCocoon(e);if(w){if(!quiet){toast(w,UIC.wa);sfx('err')}return false}
  G.bio-=UGC.hiv.bio;const ws=e.sel;ugCarryEnd(e);setType(e,'cocoon');e.into='hiveling';e.tm=UGC.hiv.t;e.sel=ws;e.st='';e.site=null;sfx('morph',e.x,e.y);fxMorph(e.x,e.y);G.sup=supUsed();return true}
-function ugHivSpawn(x,y,n){for(let k=0;k<n;k++){const a=k/n*TAU+rr(-.3,.3),h=spawn('hiveling',x+Math.cos(a)*7,y+Math.sin(a)*5+2);h.ord='idle';h.gx=h.x;h.gy=h.y;h.hT=.3+k*.1;fxHatch(h.x,h.y)}}
+function ugHivSpawn(x,y,n){for(let k=0;k<n;k++){const a=k/n*TAU+grr(-.3,.3),h=spawn('hiveling',x+Math.cos(a)*7,y+Math.sin(a)*5+2);h.ord='idle';h.gx=h.x;h.gy=h.y;h.hT=.3+k*.1;fxHatch(h.x,h.y)}}
 function ugHivDrop(e){const g=e.he;e.he=null;e.hjp=0;if(g&&!g.dead&&g.ca===e){g.ca=null;g.gx=g.x;g.gy=g.y;g.gh=0}}
 // BRU.hiveling: jobs by priority (defend the queen, carry eggs, build, dig, rest by the queen); the player can set a favourite
 // job (e.jp) or order them about the underhive like any unit. They never go up.
 function ugHiv(e,dt){if(e.hp<e.mhp)e.hp=Math.min(e.mhp,e.hp+UGC.heal*dt);const u=G.ug;
  if(!u||!u.on){updCombat(e,dt);return true}
- if(e.y<UGB){const U=ugHall();e.x=U[0]+rr(-4,4);e.y=U[1]+5;e.ptx=NaN;e.ord='idle';return true}
+ if(e.y<UGB){const U=ugHall();e.x=U[0]+grr(-4,4);e.y=U[1]+5;e.ptx=NaN;e.ord='idle';return true}
  if(e.ord==='move'||e.ord==='amove'||e.ord==='attack'||e.ord==='hold'){
   if(e.ord!=='attack'&&e.ord!=='hold'&&!(e.ty>UGB))e.ord='idle';else{if(e.hj){ugHivDrop(e);e.hj='';e.st=''}updCombat(e,dt);return true}}
  const g=e.he;if(g){if(g.dead||g.type!=='egg'){e.he=null;e.hjp=0}else if(e.hjp===1){g.x=e.x+e.face*1.5;g.y=e.y-.6;g.gx=g.x;g.gy=g.y}}
- e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=.45+Math.random()*.2;ugHivThink(e)}
+ e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=.45+gr()*.2;ugHivThink(e)}
  switch(e.hj){
  case'def':{if(!e.tgt||e.tgt.dead||!canHit(e,e.tgt)){e.hj='';e.tgt=null;return true}updCombat(e,dt);return true}
  case'egg':{const eg=e.he;if(!eg||eg.dead||eg.type!=='egg'||eg.ca!==e){ugHivDrop(e);e.hj='';return true}
@@ -279,7 +280,7 @@ function ugHivThink(e){const u=G.ug,q=G.queen,jp=e.jp||'';
   if(bi>=0){e.hj='dig';e.hc=bi;e.hx=bx;e.hy=by;e.ptx=NaN;return}}
  // 5. rest by the queen (or in the hall)
  if(e.hj==='rest')return;const p=q&&!q.dead&&q.y>UGB?[q.x,q.y]:ugHall();ugHivRest(e,p[0],p[1],18)}
-function ugHivRest(e,x,y,r){if(dd(e.x,e.y,x,y)<(r+6)*(r+6)&&Math.random()<.6)return;for(let k=0;k<6;k++){const a=Math.random()*TAU,px=x+Math.cos(a)*r*Math.random(),py=y+Math.sin(a)*r*.7*Math.random();if(ugDugAt(px,py)&&!navBlocked(px,py,0)){e.hj='rest';e.hx=px;e.hy=py;e.ptx=NaN;return}}}
+function ugHivRest(e,x,y,r){if(dd(e.x,e.y,x,y)<(r+6)*(r+6)&&gr()<.6)return;for(let k=0;k<6;k++){const a=gr()*TAU,px=x+Math.cos(a)*r*gr(),py=y+Math.sin(a)*r*.7*gr();if(ugDugAt(px,py)&&!navBlocked(px,py,0)){e.hj='rest';e.hx=px;e.hy=py;e.ptx=NaN;return}}}
 // where to stand to dig cell i: the free side of a dug neighbour cell, the one nearest e
 function ugDigFrom(i,e){const cx=i%UG.cw,cy=(i/UG.cw)|0;let b=null,bs=1e18;
  for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=UG.cw||ny>=UG.ch||UG.D[ny*UG.cw+nx]!==1)continue;
@@ -356,6 +357,7 @@ function ugScan(now){const u=G.ug;UG.gate=null;UG.bur.length=0;UG.nurs=0;UG.gard
  if(raid&&!UG.raid&&!now)ugRaidAlert();UG.raid=raid;
  const h=G.heart;if(h&&!h.dead&&!h.sp){const want=G.brHA?'gmound_asc':'gmound';if(!h.gm){h.gm=1;ugEffKeep();applyHp();G.blkDirty=1}if(h.spr!==want)h.spr=want}
  if(u.er)ugHelpers();
+ if(human(1))ugSeen();
  UG.xT-=.5;if(UG.xT<=0){UG.xT=4;u.vx=fogPack(UG.X)}}
 
 // ---------------- light and darkness (VERTX) ----------------
@@ -391,16 +393,23 @@ function ugToggleView(){const w=ugCanView();if(w){toast(w,UIC.wa);sfx('err');ret
 // ---- sending a group through: the DOWN / UP button, its key, or a tap on the way itself (the brood: its mound or the mouth;
 // VERTX: the mouth once the gate is gone; below: the shaft). Each unit takes its own best way (ugPortal).
 // VERTX know the way down once they saw the mound or the mouth (saved)
-function ugSeen(){const u=G.ug;if(!u||!u.on)return false;if(u.sn||u.vk)return true;const h=G.heart;if(h&&!h.dead&&h.gm&&fogVisE(1,h)||fogSees(1,u.sx,u.sy)){u.sn=1;return true}return false}
+// (u.sn is part of the battle: in multiplayer only a step may set it, never one player's screen)
+function ugSeen(){const u=G.ug;if(!u||!u.on)return false;if(u.sn||u.vk)return true;const h=G.heart;if(h&&!h.dead&&h.gm&&fogVisE(1,h)||fogSees(1,u.sx,u.sy)){if(!MP.on||MP.sim)u.sn=1;return true}return false}
+// a unit that can walk through the mound and its hall at all
+function ugWalks(e){return!e.dead&&!e.d.bld&&!e.d.fly&&!e.sp&&!e.hid&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='dropship'&&canCmd(e)&&!(e.type==='hiveling'&&e.y>UGB)}
 // the units of a group that can cross from where they are (any: also VERTX that a sealed gate stops)
 function ugCanGo(list,any){if(!ugOn())return[];const vx=G.pt===1;if(vx&&!ugSeen())return[];const sh=vx&&!any&&ugGateShut();
- return list.filter(e=>!e.dead&&e.t===G.pt&&!e.d.bld&&!e.d.fly&&!e.sp&&!e.hid&&e.type!=='larva'&&e.type!=='egg'&&e.type!=='cocoon'&&e.type!=='ucocoon'&&e.type!=='dropship'&&canCmd(e)&&!(e.type==='hiveling'&&e.y>UGB)&&!(sh&&e.y<=UGB))}
+ return list.filter(e=>e.t===G.pt&&ugWalks(e)&&!(sh&&e.y<=UGB))}
 // which way a group goes: down (true) or up. A group on both layers: the part on screen goes to the other part
 function ugGoDir(l){const a=l.some(e=>e.y<=UGB),b=l.some(e=>e.y>UGB);return a&&b?!ugIsView():a}
+// sends the units of l that are on the other layer down (d 1) or up; returns how many go
+function ugSendWho(l,d){return G.ug&&ugOn()?l.filter(e=>ugWalks(e)&&(e.y>UGB)!==!!d&&!(d&&e.t===1&&ugGateShut())):[]}
+function ugSend(l,d){l=ugSendWho(l,d);if(!l.length)return 0;const u=G.ug,U=ugHall();navOrder(l,d?U[0]:u.sx,d?U[1]+10:u.sy+14,'move',0);
+ for(const e of l)if(e.type==='drone')e.dwn=d?1:0;if(d&&l[0].t===1)u.vk=1;return l.length}
 function ugGo(list){const u=G.ug,er=s=>{toast(s,UIC.wa);sfx('err');return 0};if(!ugOn())return er(G.pt?'NO WAY DOWN FOUND YET':'FOUND THE UNDERHIVE FIRST');
  const a=ugCanGo(list,1);if(!a.length)return er(G.pt&&!ugSeen()?'NO WAY DOWN FOUND YET':'SELECT UNITS THAT WALK TO SEND THEM DOWN OR UP');const d=ugGoDir(a);
- if(d&&G.pt===1&&ugGateShut())return er('THE GATE IS SEALED: BREAK IT FIRST');const l=a.filter(e=>(e.y>UGB)!==d),U=ugHall(),x=d?U[0]:u.sx,y=d?U[1]+10:u.sy+14;
- navOrder(l,x,y,'move',0);for(const e of l)if(e.type==='drone')e.dwn=d?1:0;if(G.pt===1&&d)u.vk=1;marker(d?u.sx:U[0],d?u.sy:U[1],1);sfx('cmd');toast(l.length+(l.length>1?' GO ':' GOES ')+(d?'DOWN TO THE UNDERHIVE':'UP TO THE SURFACE'),G.pt?UIC.cy:UIC.ac);return l.length}
+ if(d&&G.pt===1&&ugGateShut())return er('THE GATE IS SEALED: BREAK IT FIRST');const U=ugHall(),n=ugSend(a,d?1:0);if(!n)return 0;
+ marker(d?u.sx:U[0],d?u.sy:U[1],1);sfx('cmd');toast(n+(n>1?' GO ':' GOES ')+(d?'DOWN TO THE UNDERHIVE':'UP TO THE SURFACE'),G.pt?UIC.cy:UIC.ac);return n}
 // (09_ui tapWorld / rightClick hook) true = the tap sent the selected units through
 function ugGoTap(wx,wy){if(!ugOn()||!SEL.length)return false;const u=G.ug,dn=wy<=UGB,l=ugCanGo(SEL).filter(e=>(e.y<=UGB)===dn);if(!l.length)return false;const e=pickAt(wx,wy),h=G.heart;
  if(dn){if(e&&!(G.pt===0&&(e===h&&h.prog>=1||e===UG.gate&&e.prog>=1)))return false;if(!e&&dd(wx,wy,u.sx,u.sy)>10*10)return false}
@@ -409,11 +418,13 @@ function ugGoTap(wx,wy){if(!ugOn()||!SEL.length)return false;const u=G.ug,dn=wy<
 // selecting only units on the other layer takes the camera there
 function ugSelView(){if(!G||G.bot||!SEL.length||!ugOn())return;const v=ugIsView();for(const e of SEL)if(!e.dead&&(e.y>UGB)===v)return;const c=centroid(SEL);if(c)centerOn(c[0],c[1])}
 function ugTap(wx,wy){if(!UG.m||!G||G.pt)return false;if(wy<UGB){UG.m='';return false}ugSync();const i=ugCI(wx,wy);if(i<0)return true;
- if(UG.m==='dig'){UG.lastC=i;if(G.ug.mk[i])ugUnmark(i);else ugMark(i);return true}
+ if(UG.m==='dig'){UG.lastC=i;ugMarkCells([i],G.ug.mk[i]?1:0);return true}
  if(UG.m==='egg'){const cx=i%UG.cw,cy=(i/UG.cw)|0;ugSetRoom(cx,cy,cx+1,cy+1);return true}return false}
 function ugDragOK(){return!!(UG.m&&G&&!G.pt&&ugIsView())}
-function ugDragStart(sx,sy){if(!ugDragOK())return false;const wx=s2wx(sx),wy=s2wy(sy),i=ugCI(wx,wy);UG.drag={m:UG.m,x:wx,y:wy,x1:wx,y1:wy,un:i>=0&&!!G.ug.mk[i],err:0};if(UG.m==='dig')ugDragCell(i);return true}
-function ugDragCell(i){const D=UG.drag;if(i<0||!D)return;if(D.un){if(G.ug.mk[i])ugUnmark(i);return}if(G.ug.mk[i]||UG.D[i]===1)return;const w=ugCanDig(i);if(w){if(!D.err&&w!=='DIG NEXT TO THE TUNNELS'){D.err=1;toast(w,UIC.wa);sfx('err')}return}ugMark(i,1);sfx('ui')}
+function ugDragStart(sx,sy){if(!ugDragOK())return false;const wx=s2wx(sx),wy=s2wy(sy),i=ugCI(wx,wy);UG.drag={m:UG.m,x:wx,y:wy,x1:wx,y1:wy,un:i>=0&&!!G.ug.mk[i],err:0,sent:new Set()};if(UG.m==='dig')ugDragCell(i);return true}
+// sent: cells this drag has marked already; in multiplayer their marks appear a moment later, and the next cell builds on them
+function ugDragCell(i){const D=UG.drag;if(i<0||!D||D.sent.has(i))return;if(D.un){if(G.ug.mk[i]){D.sent.add(i);ugMarkCells([i],1)}return}if(G.ug.mk[i]||UG.D[i]===1)return;
+ const w=ugCanDig(i),cx=i%UG.cw,by=D.sent.has(i-UG.cw)||D.sent.has(i+UG.cw)||(cx>0&&D.sent.has(i-1))||(cx<UG.cw-1&&D.sent.has(i+1));if(w&&!(by&&w==='DIG NEXT TO THE TUNNELS')){if(!D.err&&w!=='DIG NEXT TO THE TUNNELS'){D.err=1;toast(w,UIC.wa);sfx('err')}return}D.sent.add(i);ugMarkCells([i],0,1);sfx('ui')}
 function ugDragMove(sx,sy){const D=UG.drag;if(!D)return;const wx=s2wx(sx),wy=s2wy(sy);
  if(D.m==='dig'){const n=Math.ceil(Math.hypot(wx-D.x1,wy-D.y1)/4);for(let k=1;k<=n;k++)ugDragCell(ugCI(D.x1+(wx-D.x1)*k/n,D.y1+(wy-D.y1)*k/n))}D.x1=wx;D.y1=wy}
 function ugDragEnd(sx,sy){const D=UG.drag;UG.drag=null;if(!D)return;if(D.m==='egg'){const a=ugCI(D.x,D.y),b=ugCI(s2wx(sx),s2wy(sy));if(a>=0&&b>=0)ugSetRoom(a%UG.cw,(a/UG.cw)|0,b%UG.cw,(b/UG.cw)|0)}}
@@ -451,11 +462,11 @@ function ugReg(){if(UG.reg||typeof ACTS==='undefined')return;UG.reg=1;const inG=
  ACTS.ugdig=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UG.m=UG.m==='dig'?'':'dig';UI.menu='';UI.place='';if(UG.m&&!ugIsView())ugToggleView();sfx('ui')};
  ACTS.ugegg=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UG.m=UG.m==='egg'?'':'egg';UI.menu='';UI.place='';if(UG.m&&!ugIsView())ugToggleView();sfx('ui')};
  ACTS.ugdone=()=>{UG.m='';UG.drag=null;sfx('ui2')};
- ACTS.ugclr=()=>{if(!inG()||!G.ug)return;let n=0;for(const k in G.ug.mk){ugUnmark(+k);n++}if(n)toast(n+' DIG MARKS REMOVED',UIC.ac)};
- ACTS.ugerx=()=>{if(inG()&&G.ug){G.ug.er=null;UG.slK='';for(const e of ENTS)if(e.type==='egg')e.es=-1;toast('EGG ROOM REMOVED',UIC.ac);sfx('ui2')}};
+ ACTS.ugclr=()=>{if(inG())ugClearMarks()};
+ ACTS.ugerx=()=>{if(inG())ugClearRoom()};
  ACTS.ugbm=()=>{if(!inG())return;if(!ugOn()){toast('FOUND THE UNDERHIVE FIRST',UIC.wa);sfx('err');return}UI.menu=UI.menu==='ugb'?'':'ugb';UI.place='';UG.m='';sfx('ui')};
  ACTS.ughiv=()=>{if(!inG())return;const d=SEL.find(e=>!e.dead&&e.type==='drone'&&e.y>UGB)||SEL.find(e=>!e.dead&&e.type==='drone');if(ugCocoon(d))toast('A DRONE SPINS A HIVELING COCOON',UIC.ac)};
- ACTS.ugjob=a=>{const j=a==='auto'?'':a;let n=0;for(const e of SEL)if(!e.dead&&e.type==='hiveling'){e.jp=j;if(e.hj&&e.hj!=='def'){ugHivDrop(e);e.hj='';e.st='';e.site=null}e.ord='idle';e.hT=0;n++}if(n)sfx('cmd')};
+ ACTS.ugjob=a=>ugSetJob(a==='auto'?'':a);
  // keys: UNDERHIVE VIEW and ROYAL GUARD MODE are in the keybinds table (09f_keys); hint lines name the key as $id
  if(typeof HINTS!=='undefined'){for(const h of UGHINTS)if(HINTS.indexOf(h)<0)HINTS.push(h);if(typeof kbHintSync==='function')kbHintSync()}}
 const UGHINTS=['QUEEN LEVEL 2: SELECT THE HEART AND FOUND THE UNDERHIVE - THE QUEEN LIVES SAFER BELOW',
@@ -513,7 +524,7 @@ function ugVxTarget(A){const u=G.ug;if(!u||!u.on||!A.ug||!A.ug.e)return null;con
  if(iv.q&&iv.q[1]>UGB&&G.t-iv.q[2]<30)return[iv.q[0],iv.q[1],'q'];
  const f=ugVxFront();if(f)return[f[0],f[1],'u'];const U=ugHall();return[U[0],U[1],'u']}
 // the VERTX AI runs the VERTX side (brood player, or the AI-vs-AI test mode)
-function ugVxAI(){return G.pt===0||(G.pt===1&&G.bot===2)}
+function ugVxAI(){return!human(1)||G.bot===2}
 // the AI goes down as a group: a unit at the mouth waits until enough of the troops heading down stand by it (or 8 s pass)
 function ugVxHold(e){const u=G.ug;if(G.t<UG.vxGo)return false;const bait=UG.vxB&&G.t-UG.vxB<16;let n=0,m=0;
  for(const o of ENTS){if(o.dead||o.t!==1||o.d.bld||o.d.fly||o.hid||o.y>UGB||!(o.ty>UGB)||o.ord==='idle')continue;m++;if(dd(o.x,o.y,u.sx,u.sy)<50*50)n++}

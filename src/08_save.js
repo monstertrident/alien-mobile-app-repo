@@ -21,7 +21,7 @@ function storageLabel(){return PCAPP?'SAVES: FILES ON THIS PC':NATIVE?'SAVES: IP
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
 // kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,px:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null};
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,px:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null,name:''};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
@@ -46,7 +46,9 @@ function toJ(v,dep){if(v===null||v===undefined)return null;const ty=typeof v;
 function fromJ(v,idm){if(v===null||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>fromJ(x,idm));
  if(v.$e!==undefined)return idm[v.$e]||null;if(v.$n!==undefined)return G.fungus[v.$n]||null;
  const o={};for(const k in v)o[k]=fromJ(v[k],idm);return o}
-function serEnt(e){const o={k:e.type,x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,h:Math.round(e.hp*10)/10,m:Math.round(e.mhp),i:e.id},f={},T=ETPL[e.type]||(ETPL[e.type]=JSON.parse(JSON.stringify(toJ(mkEnt(e.type,0,0)))));
+// a fresh entity to compare with; making it must not use up the battle's random numbers
+function entTpl(type){const r=G.rs;G.rs=0;const t=JSON.parse(JSON.stringify(toJ(mkEnt(type,0,0))));G.rs=r;return t}
+function serEnt(e){const o={k:e.type,x:Math.round(e.x*10)/10,y:Math.round(e.y*10)/10,h:Math.round(e.hp*10)/10,m:Math.round(e.mhp),i:e.id},f={},T=ETPL[e.type]||(ETPL[e.type]=entTpl(e.type));
  for(const k in e){if(ESKIP[k])continue;const v=e[k];if(typeof v==='function')continue;const j=toJ(v);if(JSON.stringify(j)===JSON.stringify(T[k]===undefined?null:T[k]))continue;f[k]=j}
  o.f=f;return o}
 // the battle as a plain object (serialize() = its JSON; a campaign slot embeds it as the universe's running battle)
@@ -61,6 +63,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  const g=o.g;terPre(g);newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
  // plain G values first (stats need lv/mut/up/h before units spawn), entity references after the entities exist
  const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
+ if(G.pt&&G.rally&&g.h&&g.h.rally===undefined){G.h.rally=G.rally;G.rally=null}// up to 4.2 both sides shared one rally point
  if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
  typeof pfLoad==='function'&&pfLoad();// the seed bloom fungus of a meteor invasion (07y_planetfall)
  recalcEff();if(Array.isArray(o.f))o.f.forEach((a,i)=>{if(G.fungus[i])G.fungus[i].amt=a});
@@ -75,7 +78,8 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  cmpLoadData(o.cmp===undefined?null:o.cmp);
  AU.battle=0;G.sup=supUsed();return true}
 // a campaign battle is saved inside its universe (the slot holds universe + battle; xbA then only points at the slot)
-function saveTo(k){if(!G||G.over)return false;try{let s;
+// a multiplayer battle is never saved, not even when it goes on against the computer
+function saveTo(k){if(!G||G.over||G.mp||MP.st)return false;try{let s;
   if(cmpActive()){const u=CMP.u;if(k!=='xbC'&&k!=='xbA')u.slot=G.slot;s=k==='xbA'?uniPtr(u):uniPack(u,serObj())}else s=serialize();
   sSet(k,s);SAVEST.lastSave=Date.now();return true}catch(e){console.error(e);toast('SAVE FAILED',UIC.dn);return false}}
 function autosave(){if(!G||G.over||G.bot)return;saveTo(SLOTK[G.slot]||'xb1');saveTo('xbA');G.autoT=Date.now()}

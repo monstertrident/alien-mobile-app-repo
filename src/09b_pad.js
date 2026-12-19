@@ -7,7 +7,7 @@ function padBtn(k){for(let i=0;i<nB;i++){const b=BTN[i];if(!(b.fl&256)&&b.act+'|
 function padCur(){return[L.viewR/2,(L.viewT+L.viewB)/2]}
 function padTick(dt){let gp=null;try{const a=navigator.getGamepads?navigator.getGamepads():null;if(a)for(const g of a)if(g&&g.connected&&g.buttons&&g.buttons.length>9){gp=g;break}}catch(e){}
  if(!gp){UI.pad=0;return}UI.pad=1;
- const now=[];for(let i=0;i<17;i++)now[i]=!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5));const prev=PAD.b,hit=i=>now[i]&&!prev[i];PAD.b=now;
+ const now=[];for(let i=0;i<17;i++)now[i]=!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5));const prev=PAD.b,hit=i=>now[i]&&!prev[i];PAD.b=now;if(TF.on||MP.st==='scan')return;// 11b_mpui
  const ax=gp.axes||[],dz=v=>Math.abs(v)<.2?0:v,lx=dz(ax[0]||0),ly=dz(ax[1]||0),ry=dz(ax[3]||0);
  const game=MODE==='game'&&!SCR&&!UI.conf;
  if(typeof wvPad==='function'&&wvPad(dt,now,prev,lx,ly,ry))return;// the world view (07w_view)

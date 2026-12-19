@@ -101,7 +101,7 @@ function kbFind(c){if(!c)return null;const sd=kbSide(),cx=[];if(UI.place)cx.push
  for(const x of cx)for(const o of KBA)if(o.c===x&&(o.s==='g'||o.s===sd)&&KB.k[o.id]===c){if(!o.ok||o.ok())return o;if(o.sw)return KBNOP}
  const al=KBALT[c];return al&&!kbUsed(c,sd)?KBI[al]:null}
 function kbRun(o,c){if(o.nop)return;KBS.last=c;if(o.pan)return;// held: inputTick pans
- KBS.claim[c]=1;if(o.spd){G.spd=o.spd;return}if(o.id==='zin'||o.id==='zout'){zoomStep(o.id==='zin'?1:-1);return}if(o.id==='zreset'){zoomReset();return}doAct(o.act,o.arg)}
+ KBS.claim[c]=1;if(o.spd){if(G.mp!==1)G.spd=o.spd;return}if(o.id==='zin'||o.id==='zout'){zoomStep(o.id==='zin'?1:-1);return}if(o.id==='zreset'){zoomReset();return}doAct(o.act,o.arg)}
 // zoom keys outside the battle map (world view, sky view): 'zin' / 'zout' / 'zreset' or ''
 function kbZoomKey(c){for(const id of['zin','zout','zreset'])if(KB.k[id]===c)return id;const al=KBALT[c];return al&&/^z/.test(al)&&!KBA.some(o=>KB.k[o.id]===c)?al:''}
 function kbHeld(id){const c=KB.k[id];return!!(c&&KEYS[c]&&!KBS.claim[c])}

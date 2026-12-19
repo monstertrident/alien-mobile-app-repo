@@ -39,7 +39,7 @@ function vxArrive(){if(G.vxOn)return;const hs=G.h,pk=G.perks[1]||{};G.vxOn=1;G.v
  else{banner('VERTX FOUND THE HIVE','THE MOTHERSHIP IS IN ORBIT - TROOPS INBOUND',UIC.dn);ping(lz.x,lz.y);sfx('alarm');AU.battle=1}}
 // ---------- VERTX core orders without UI feedback (the VERTX AI uses these; the player layer in 07b wraps them) ----------
 // the main command post (first live one) or null; keeps G.hq pointing at it
-function vxHQ(){const c=G.hq;if(c&&!c.dead&&c.prog>=1)return c;G.hq=null;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1){G.hq=e;break}return G.hq}
+function vxHQ(){const c=G.hq;if(c&&!c.dead&&c.prog>=1)return c;let b=null;for(const e of ENTS)if(!e.dead&&e.type==='hq'&&e.prog>=1){b=e;break}if(!MP.on||MP.sim)G.hq=b;return b}
 // vxBuildAt(type,x,y,eng,o): place a building site and send the engineers in list eng to build it; pays the cost.
 // Fences and gates snap to the 8 px path cell under x,y; o = their orientation (0 horizontal, 1 vertical).
 // Returns the site or null (ship level, credits, no engineer, or the spot fails hCanBuild/vxPlaceWhy).
@@ -53,6 +53,8 @@ function vxDrop(units,lx,ly){lx=clamp(lx,20,WW-20);ly=clamp(ly,24,WH-20);const e
  const d=ground.length?spawnDropship(ed,lx,ly,ground):null;
  if(!G.pt&&G.t-(G.dropWT||-99)>25){G.dropWT=G.t;warnP('VERTX DROPSHIP INBOUND',UIC.wa);ping(lx,ly)}return d}
 // add a unit to the dropship manifest (6 seats, troop limit, ship level, credits). Returns true when bought.
+// take unit u off the manifest again; i: its place when the player tapped it
+function vxRefund(i,u){const hs=G.h;if(!u||hs.man[i]!==u)return false;hs.man.splice(i,1);hs.cr+=HCOST[u];return true}
 function vxBuy(u){const hs=G.h,c=HCOST[u],ld=HLOAD[u]||1;if(c===undefined||hs.tech<HUTECH[u]||hLoad()+ld>6||hPop()+ld>hCap()||hs.cr<c)return false;hs.cr-=c;hs.man.push(u);return true}
 // launch the manifest to lx,ly. Up to G.h.dsMax dropships may be in the air at once (3, +1 per EXTRA BAYS perk level);
 // a short launch cooldown (2 s, -30% per RAPID DEPLOY perk level) still applies. The manifest is empty again right after.
@@ -69,8 +71,9 @@ function vxDropFix(x,y){x=clamp(x,20,WW-20);y=clamp(y,24,WH-20);for(let k=0;k<3;
  const a=Math.atan2(y-h.y,x-h.x)||0;x=clamp(h.x+Math.cos(a)*(VXDROPR+6),20,WW-20);y=clamp(h.y+Math.sin(a)*(VXDROPR+6),24,WH-20)}return[x,y]}
 function vxLaunch(lx,ly){const hs=G.h;if(!vxCanLaunch()||vxDropWhy(lx,ly))return false;vxDrop(hs.man,lx,ly);hs.man=[];hs.cd.drop=vxDropCd();return true}
 // STIM: infantry in list fight harder for 7 s at the cost of 10% hp (ship level III, 20 s cooldown). Returns how many took it.
+function vxCanStim(e){return!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&!e.sp&&e.type!=='mech'&&e.hp>e.mhp*.3}
 function vxStim(list){const hs=G.h;if(hs.tech<3||hs.cd.stim>0)return 0;let n=0;
- for(const e of list)if(!e.dead&&e.t===1&&!e.d.bld&&!e.d.fly&&!e.sp&&e.type!=='mech'&&e.hp>e.mhp*.3){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}
+ for(const e of list)if(vxCanStim(e)){e.stim=7;e.hp-=e.mhp*.1;n++;fxRing(e.x,e.y-2,1,6,.4,'#ff3b4a')}
  if(n)hs.cd.stim=20;return n}
 // research the next ship level / buy an armory level. Return true when bought.
 function vxTech(){const hs=G.h,n=hs.tech;if(n>=HTECH.length)return false;const c=HTECH[n].cost;if(hs.cr<c)return false;hs.cr-=c;hs.tech++;if(!G.pt)warnP('INTEL: VERTX REACHED SHIP '+HTECH[n].nm,UIC.wa);return true}
@@ -107,13 +110,13 @@ function updDropship(e,dt){
  case'in':if(flyTo(e,e.lx,e.ly,e.s.spd,dt)){e.ph='land';e.tm=1}if(Math.random()<.6)part(e.x-e.face*9,e.y-e.z+2,-e.face*20,rr(-4,4),.25,pick(['#ff7a1a','#ffc23d']),1,1,0);break;
  case'land':e.vx=e.vy=0;e.tm-=dt;e.z=Math.max(0,e.z-dt*28);if(Math.random()<.7)part(e.x+rr(-8,8),e.y,rr(-30,30),rr(-6,0),.4,'#463452',2,0,0);if(e.tm<=0||e.z<=0){e.z=0;e.ph='unload';e.tm=.25;shake(1)}break;
  case'unload':e.tm-=dt;if(e.tm<=0){
-  if(e.cargo&&e.cargo.length){const ty=e.cargo.shift(),u=spawn(ty,e.x+rr(-6,6),e.y+5);u.face=e.face;
+  if(e.cargo&&e.cargo.length){const ty=e.cargo.shift(),u=spawn(ty,e.x+grr(-6,6),e.y+5);u.face=e.face;
    hLanded(u,e);e.tm=.3}else{e.ph='out';e.tm=.8}}break;
  case'out':e.tm-=dt;if(e.tm<=0){e.z=Math.min(26,e.z+dt*22);if(flyTo(e,e.ex,e.ey,e.s.spd,dt)||e.x<-20||e.x>WW+20||e.y<-20||e.y>WH+20){e.dead=1;e.gone=1}}break}}
 // VERTX unit idle behaviour for standing raid/garrison orders (e.raid, e.gar); any controller may give them
 function humanIdle(e){
  if(e.raid){if(e.rtm>0){const t=raidTarget(e);if(t){e.ord='amove';e.tx=t.x;e.ty=t.y;e.ptx=NaN;return}}e.raid=0;return}
- if(e.gar>0){const o=byId(e.gar);if(o){e.ord='amove';e.tx=clamp(o.x+rr(-18,18),4,WW-4);e.ty=clamp(o.y+rr(-12,16),4,WH-4);e.ptx=NaN;return}e.gar=0}}
+ if(e.gar>0){const o=byId(e.gar);if(o){e.ord='amove';e.tx=clamp(o.x+grr(-18,18),4,WW-4);e.ty=clamp(o.y+grr(-12,16),4,WH-4);e.ptx=NaN;return}e.gar=0}}
 // what VERTX ultimately has to kill: the hive heart, else the queen
 function objective(){if(G.heart&&!G.heart.dead)return G.heart;return G.queen&&!G.queen.dead?G.queen:null}
 function raidTarget(e){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'){const s=dd(e.x,e.y,o.x,o.y);if(s<bs){bs=s;b=o}}return b}

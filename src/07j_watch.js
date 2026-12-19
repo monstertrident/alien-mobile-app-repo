@@ -179,7 +179,7 @@ function watchGar(e,dt){const n=(e.wlv|0)>=2?WTC.tw2.gar:WTC.tw.gar;let C=e.gcd;
    const d=dd(e.x,e.y,o.x,o.y),l=R+o.r;if(d>l*l||!fogVisE(1,o))continue;c.push([d-(o.s.big?40000:0)+(o.type==='egg'||o.type==='larva'||o.type==='cocoon'?30000:0),o])}}
   c.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(n,c.length);i++)T.push(c[i][1])}
  const S=EFF.sniper||DEF.sniper;for(let i=0;i<n;i++){C[i]-=dt;if(C[i]>0)continue;let t=T.length?T[Math.min(i,T.length-1)]:null;if(t&&(t.dead||t.hid))t=null;if(!t){C[i]=0;continue}
-  const dmg=S.dmg*(S.vsBig&&t.s.big&&t.type!=='queen'?S.vsBig:1),p=watchSnPos(e,i);hurt(t,dmg,e,1);C[i]=S.cd*rr(.92,1.08);
+  const dmg=S.dmg*(S.vsBig&&t.s.big&&t.type!=='queen'?S.vsBig:1),p=watchSnPos(e,i);hurt(t,dmg,e,1);C[i]=S.cd*grr(.92,1.08);
   fxBeam(p[0],p[1],t.x,t.y-2-t.z,'#ff3b4a',.18);part(p[0],p[1],0,0,.08,'#ffe14d',1,1,0);sfx('rail',e.x,e.y)}}
 // mark the brood the beam swept over (a0 -> a1): SPOTTED, shown to VERTX for WTC.tw.spot s
 function watchSpot(e,a0,a1){const R=WTC.tw.beam,hw=WTC.tw.bw*Math.PI/360,mid=a0+wtAdiff(a1,a0)/2,half=Math.abs(wtAdiff(a1,a0))/2+hw,h=GHEAD[0],u=G.t+WTC.tw.spot;
