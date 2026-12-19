@@ -85,6 +85,7 @@ ugMarkCells=gate('ugMarkCells',ugMarkCells,{a:'If?f?',side:0,ok:()=>ugOn()});
 ugClearMarks=gate('ugClearMarks',ugClearMarks,{a:'',side:0});
 ugSetRoom=gate('ugSetRoom',ugSetRoom,{a:'iiiif?',side:0});
 ugClearRoom=gate('ugClearRoom',ugClearRoom,{a:'',side:0});
+ugSend=gate('ugSend',ugSend,{a:'Ef',side:2,ok:()=>ugOn(),guess:(l,d)=>ugSendWho(l,d).length});
 ugCocoon=gate('ugCocoon',ugCocoon,{a:'ef?',side:0,guess:e=>{const w=ugCanCocoon(e);if(w){toast(w,UIC.wa);sfx('err')}return!w}});
 ugSetJob=gate('ugSetJob',ugSetJob,{a:'w',side:0,sel:1,ok:mpKnown('','dig','egg','bld','guard')});
 
@@ -96,7 +97,7 @@ vxLayFence=gate('vxLayFence',vxLayFence,{a:'xxxxEf?',side:1,ok:(s,a,b,c,d,l)=>mp
  guess:(a,b,c,d,eng,o)=>{let n=0,cr=G.h.cr;if(eng&&eng.length)for(const w of vxWallLine(a,b,c,d,o)){if(cr<HBLD.fence.cost)break;if(!vxWallWhy('fence',w[0],w[1])){n++;cr-=HBLD.fence.cost}}return n}});
 vxLaunch=gate('vxLaunch',vxLaunch,{a:'xx',side:1,loud:1,guess:(x,y)=>vxCanLaunch()&&!vxDropWhy(x,y)});
 vxOrb=gate('vxOrb',vxOrb,{a:'wx?x?',side:1,loud:1,ok:(s,k,x,y)=>k==='medevac'||((k==='strike'||k==='pod')&&x>=0&&y>=0&&x<=WW&&y<=WH),
- guess:k=>G.h.cd[k]>0||G.h.cr<HORB[k].cost?0:k==='medevac'?1+ENTS.filter(e=>!e.dead&&e.t===1&&!e.d.bld&&!e.sp&&e.hp<e.mhp).length:1});
+ guess:(k,x,y)=>G.h.cd[k]>0||G.h.cr<HORB[k].cost||vxOrbWhy(k,x,y)?0:k==='medevac'?1+ENTS.filter(e=>!e.dead&&e.t===1&&!e.d.bld&&!e.sp&&e.hp<e.mhp).length:1});
 vxClearStart=gate('vxClearStart',vxClearStart,{a:'Exx',side:1,guess:(l,x,y)=>vxZoneAt(Math.round(x),Math.round(y))||(vxClearWhy(Math.round(x),Math.round(y))?null:{x:Math.round(x),y:Math.round(y)})});
 vxBuy=gate('vxBuy',vxBuy,{a:'w',side:1,ok:(s,u)=>Object.keys(HCOST).includes(u)});
 vxRefund=gate('vxRefund',vxRefund,{a:'iw',side:1});
@@ -106,7 +107,8 @@ vxStim=gate('vxStim',vxStim,{a:'E',side:1,guess:l=>G.h.tech<3||G.h.cd.stim>0?0:l
 jeepLoad=gate('jeepLoad',jeepLoad,{a:'e?E',side:1,guess:(j,l)=>Math.min(jeepFree(j),l.filter(e=>jeepOK(e)&&e.jb!==j).length)});
 jeepLoadAct=gate('jeepLoadAct',jeepLoadAct,{a:'',side:1,sel:1});
 jeepUnloadAct=gate('jeepUnloadAct',jeepUnloadAct,{a:'',side:1,sel:1});
+watchUp=gate('watchUp',watchUp,{a:'e',side:1,guess:e=>!watchUpWhy(e)});
 watchUpAct=gate('watchUpAct',watchUpAct,{a:'',side:1,sel:1});
 spBuyWarhawk=gate('spBuyWarhawk',spBuyWarhawk,{a:'',side:1,guess:()=>({stance:G.h.whSt==='strike'?'strike':'defend'})});
 spSetStance=gate('spSetStance',spSetStance,{a:'sw',side:1,ok:(s,e,st)=>st==='strike'||st==='defend',guess:()=>1});
-bldFix=gate('bldFix',bldFix,{a:'eE',side:1,ok:(s,b,l)=>b.d.bld&&mpEng(l),now:b=>mpMark(b.x,b.y,3)});
+bldFix=gate('bldFix',bldFix,{a:'eEE?',side:1,ok:(s,b,eng,l)=>b.d.bld&&mpEng(eng)&&(!l||l.every(e=>e.d.bld)),now:b=>mpMark(b.x,b.y,3)});

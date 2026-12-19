@@ -127,7 +127,7 @@ function dmgMul(e,t){let m=1;if(e.t===0){if(G.frz>0)m*=1.15;if(G.lv>=6&&G.queen&
  if(e.s.vsBld&&t.d.bld)m*=e.s.vsBld;if(e.s.vsMs&&t.sp&&(t.type==='mother'||t.type==='aegis'))m*=e.s.vsMs;
  if(e.s.pierce&&(t.s.ar||0)>=2)m*=1.35;return m}
 // damage pipeline: armor, then side modifiers (brHurt for the brood, vxAura hp for VERTX), then the space layer (spHurt)
-function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
+function hurt(t,amt,src,pierce){if(t.dead||t.hid)return;if(t.shield){fxShieldHit(t);return}if(t.t===0&&(t.type==='queen'||t.type==='heart')&&(!src||src.t===1))G.brHitT=G.t;let ar=pierce?0:(t.s.ar||0),a=amt-ar;if(a<amt*.3)a=amt*.3;
  if(t.t===0)a=brHurt(t,a,src);else if(!t.sp)a/=vxAura(t).hp;
  if(G.zh&&G.zh.on)a=zhDmg(t,a);// ZERO HOUR: the cores take more (07z_zero)
  if(t.sp)a=spHurt(t,a,src);
@@ -275,7 +275,7 @@ function updDrone(e,dt){const s=e.s;
    if(Math.random()<.3)part(b.x+rr(-b.r,b.r),b.y-rr(0,b.r),rr(-8,8),-18,.5,pick(['#ff5fae','#7a2a72','#d8c9a0']),1,0,30);
    if(b.prog>=1)completeBld(b)}else routeTo(e,b.x,b.y,dt,b.r+e.r+3);return}
  case'move':if(routeTo(e,e.tx,e.ty,dt,3)){e.st='idle';e.tm=0}return;
- default:e.tm+=dt;stopMove(e);if(e.tm>2.5){e.tm=0;e.st='gather';e.node=nearestNode(e.x,e.y);e.ptx=NaN}}}
+ default:e.tm+=dt;stopMove(e);if(e.tm>2.5&&!(e.dwn&&e.y>UGB)){e.tm=0;e.st='gather';e.node=nearestNode(e.x,e.y);e.ptx=NaN}}}
 
 function completeBld(b){b.prog=1;b.hp=Math.max(b.hp,b.mhp*.9);addXP(8);fxHatch(b.x,b.y);sfx('build',b.x,b.y);if(!G.pt)toast(b.d.nm+' COMPLETE',UIC.ac);G.blkDirty=1;G.sup=supUsed();
  for(const e of ENTS)if(!e.dead&&e.type==='drone'&&e.site===b){e.st='gather';e.site=null;e.ptx=NaN}}
@@ -311,7 +311,7 @@ function navOrder(list,x,y,mode,ai){if(!list.length)return;const sl=navSlots(lis
  for(let i=0;i<list.length;i++){const e=list[i],tx=sl[i][0],ty=sl[i][1],wk=e.type==='drone'||e.type==='larva';
   if(ai&&!wk&&e.ord===mode&&dd(e.gx,e.gy,tx,ty)<36*36)continue;
   if(wk&&!ai){e.st='move';e.tx=tx;e.ty=ty;e.site=null;e.nf=3;e.fle=0}
-  else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.otg=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer'&&!ai)e.site=null}
+  else{e.ord=mode;e.tx=tx;e.ty=ty;e.tgt=null;e.otg=null;e.gx=tx;e.gy=ty;e.aim=0;if(e.type==='engineer'&&!ai){e.site=null;if(e.fx)e.fx=0}}
   const m=navMode(e);e.grp=gid;e.garr=0;e.brk=null;e.fk=0;
   if(!e.d.fly&&cnt[m]>=4){e.fk=navFieldKey(x,y,m,navBreachOK(e)?1:0);e.fkx=tx;e.fky=ty}
   e.ptx=NaN;if(e.t===0)planTunnel(e,tx,ty)}}
@@ -319,10 +319,10 @@ function movableSel(){return SEL.filter(e=>!e.dead&&!e.d.bld&&!e.sp&&e.type!=='e
 function cmdMove(x,y,mode){const us=movableSel();if(!us.length)return;navOrder(us,x,y,mode,0);marker(x,y,mode==='move'?1:0);sfx('cmd')}
 function cmdAttack(t){const us=movableSel().filter(e=>!e.s.noatk&&canHit(e,t));if(!us.length)return false;
  for(const e of us){e.ord='attack';e.tgt=t;e.otg=null;e.brk=null;e.fk=0;e.grp=0;e.tx=t.x;e.ty=t.y;e.ptx=NaN;e.gx=t.x;e.gy=t.y}marker(t.x,t.y,2);sfx('atk');return true}
-function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer')e.site=null}e.vx=e.vy=0}sfx('cmd')}
-function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
+function cmdStop(hold){for(const e of SEL){if(e.dead||e.d.bld||e.type==='dropship'||e.sp||!canCmd(e))continue;if(e.type==='drone'){e.st='idle';e.tm=-6}else{e.ord=hold?'hold':'idle';e.tgt=null;e.gx=e.x;e.gy=e.y;if(e.type==='engineer'){e.site=null;if(e.fx)e.fx=0}}e.vx=e.vy=0}sfx('cmd')}
+function cmdGather(n){let any=false;for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.dwn=0;e.node=n;e.ptx=NaN;e.nf=3;e.fle=0;any=true}if(any){marker(n.x,n.y,3);sfx('cmd')}return any}
 function cmdHelpBuild(b){let any=false;const wk=b.t?'engineer':'drone';for(const e of SEL)if(!e.dead&&e.type===wk){if(!b.t){e.st='build';e.nf=3;e.fle=0}e.site=b;e.ptx=NaN;any=true}if(any){marker(b.x,b.y,3);sfx('cmd')}return any}
-function cmdGatherNear(){for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.node=nearestNode(e.x,e.y);e.ptx=NaN}sfx('cmd')}
+function cmdGatherNear(){for(const e of SEL)if(!e.dead&&e.type==='drone'){e.st='gather';e.dwn=0;e.node=nearestNode(e.x,e.y);e.ptx=NaN}sfx('cmd')}
 // why the player cannot start a structure here, '' = he can
 function startWhy(type,x,y){const d=DEF[type],full=d.max&&countType(type,0)>=d.max;if(G.bio<d.cost)return'NEED '+d.cost+' BIOMASS';
  if(d.ug){if(full)return'ONLY '+d.max+' '+d.nm+(d.max>1?'S':'')+' ALLOWED';return ugCanBuild(type,x,y)?'':ugOn()?'NEEDS DUG SPACE - AND KEEP THE TUNNELS OPEN':'FOUND THE UNDERHIVE FIRST'}

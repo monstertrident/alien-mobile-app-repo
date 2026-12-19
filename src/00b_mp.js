@@ -51,7 +51,7 @@ function mpHash(){let h=2166136261;
  for(const v of[G.bio,G.dna,G.xp,G.lv,G.h.cr,G.h.tech,G.t,G.stats.time,G.over,EID,G.rs])h=mpMix(h,v);
  return(h>>>0).toString(36)}
 // tests: the whole battle as plain data, unrounded, without what belongs to one screen
-const MPNO={G:['pt','mode','slot','spd','tut','tutX','tutMoved','tutEggs','tutHatch','paused','tp','aiq','bot','won','autoT','qAlertT','dAlertT','bAlertT','dropWT','brTiW','brWtT','dryW','dryT','fogX','fogG'],
+const MPNO={G:['pt','mode','slot','spd','tut','tutX','tutMoved','tutEggs','tutHatch','paused','tp','aiq','bot','won','autoT','qAlertT','dAlertT','bAlertT','dropWT','brTiW','brWtT','dryW','dryT','fogX','fogG','fogV'],
  h:['brief','briefT','hitT'],stats:['kills','lost'],space:['alertT'],ug:['vx'],e:['d','s','sel','fh','fl']};
 function mpPlain(v,dep,no){if(v===null||typeof v!=='object')return typeof v==='function'?undefined:v;
  if(isEnt(v))return'#'+v.id+(v.dead?' dead':'');if(G.fungus){const i=v.amt!==undefined?G.fungus.indexOf(v):-1;if(i>=0)return'fungus '+i}

@@ -14,22 +14,21 @@ function botTick(dt){const B=botMem('b',{t:0,c:0,ev:0,ru:0,al:-1});B.t-=dt;if(B.
  const wv=Math.max(0,(G.t-150)/75),cnt={};let bld=0;
  for(const e of ENTS)if(!e.dead&&e.t===0){const k=e.type==='cocoon'?e.into:e.type==='ucocoon'?'ultra':e.type;cnt[k]=(cnt[k]||0)+1;if(e.d.bld&&e.prog<1)bld++}
  const cap=supCap(),sup=supUsed(),lv=G.lv,pool=brPool(),asc=brSuperOK();
- if(sup>=cap-(asc?16:2)&&cap<120&&!bld&&G.bio>=75)botBuild('sac');// after ascension: room for the super broods
+ if(sup>=cap-(asc||brPoolAsc()?16:2)&&cap<120&&!bld&&G.bio>=75)botBuild('sac');// after ascension: room for the super broods
  if(wv>=2&&!cnt.pool&&!bld)botBuild('pool');
  {let a=0,m=0;for(const n of G.fungus)if(MAP.fields[n.f].near){a+=n.amt;m+=n.max}const want=(a/m<.55?1:0)+(wv>=8?1:0);
   if((cnt.pit||0)<want&&!bld&&G.bio>=50&&h&&!h.dead){const pits=liveBlds('pit');let b=null,bs=1e18;for(const f of MAP.fields)if(!f.near&&!pits.some(p=>dd(p.x,p.y,f.x,f.y)<40*40)){const s=dd(f.x,f.y,h.x,h.y);if(s<bs){bs=s;b=f}}
    if(b){const dx=h.x-b.x,dy=h.y-b.y,dl=Math.hypot(dx,dy)||1;botBuild('pit',b.x+dx/dl*16,b.y+dy/dl*16)}}}
  if(wv>=5&&(cnt.tower||0)<Math.min(4,Math.floor(wv/4))&&G.bio>=110&&!bld)botBuild('tower');
- // ascension first once the queen reaches level 5 (DNA is saved for it), then the gene lines
- const saving=lv>=5&&!asc&&G.dna<(brPoolAsc()?100:160)+40;
+ // ascension once the queen reaches level 5 (biomass only), DNA goes into the gene lines
  if(pool&&!brCanUpgradePool())brUpgradePool(1);
  if(!brCanAscendHeart())brAscendHeart(1);
  if(pool){const order=[['skitter',0],['spitter',0],['drone',0],['brute',0],['borer',0]];
-  if(!saving){for(const[c,i]of order)if(!G.mut[c]&&G.dna>=MUTS[c][i].cost+10){buyMut(c,i);break}
-   const u=['chitin','claws','acid'][B.ev%3];if(G.up[u]<3&&G.dna>=UPG[u].cost[G.up[u]]+30){buyUpg(u);B.ev++}}
+  for(const[c,i]of order)if(!G.mut[c]&&G.dna>=MUTS[c][i].cost+10){buyMut(c,i);break}
+  const u=['chitin','claws','acid'][B.ev%3];if(G.up[u]<3&&G.dna>=UPG[u].cost[G.up[u]]+30){buyUpg(u);B.ev++}
   if(asc&&!brUltraAlive()&&lv>=7&&G.dna<175){}// keep DNA for the ultra brood
   else if(asc){const k=['car','fang','bond','plat','maw','wing'][B.ru%6];if(!brCanBuyUp(k)&&G.dna>=BRUPG[k].cost[brU()[k]]+40)brBuyUp(k,1);B.ru++}}
- const ultraRes=asc&&lv>=7&&!brUltraAlive()?600:0,ascRes=lv>=5&&!asc?(brPoolAsc()?320:220):0;
+ const ultraRes=asc&&lv>=7&&!brUltraAlive()?600:0,ascRes=lv>=5&&!asc?(brPoolAsc()?BRC.heart.bio:BRC.pool.bio):0;
  const res=Math.max((wv>=2&&!cnt.pool)?90:(sup>=cap-2&&cap<120)?60:0,ultraRes*.8,ascRes*.8);const lar=cnt.larva||0,eggs=cnt.egg||0;
  {const al=lar<3&&lar+eggs<(lv>=5?8:5)&&G.bio>=10+res*.5&&sup<cap?1:0;if(al!==B.al){B.al=al;brSetAutoLay(al)}}// hatching is slow and eggs take no supply: keep a deeper clutch
  if(ultraRes&&!brCanUltra()){ordMorph('ultra')}
@@ -37,7 +36,7 @@ function botTick(dt){const B=botMem('b',{t:0,c:0,ev:0,ru:0,al:-1});B.t-=dt;if(B.
  for(const e of ENTS){if(e.dead||e.type!=='larva')continue;let c;
   if((cnt.drone||0)<dT)c='drone';
   else{const w={skitter:3,spitter:lv>=2?3:0,brute:lv>=3?1.4:0,borer:lv>=4?1:0,reaver:asc?3:0,lancer:asc?1.6:0};let best=null,bs=1e9;for(const k in w){if(!w[k])continue;const s=(cnt[k]||0)/w[k];if(s<bs){bs=s;best=k}}c=best}
-  if(c&&asc&&!DEF[c].sb&&c!=='drone'&&supUsed()>supCap()-14)continue;// keep supply free for the super broods
+  if(c&&(asc||brPoolAsc())&&!DEF[c].sb&&c!=='drone'&&supUsed()>supCap()-14)continue;// keep supply free for the super broods
   if(c&&bio>=DEF[c].cost+(c==='drone'?res*.3:res)&&ordMorph(c)){bio-=DEF[c].cost;cnt[c]=(cnt[c]||0)+1}}
  const army=ENTS.filter(e=>isArmy(e)),hx=h&&!h.dead?h.x:q.x,hy=h&&!h.dead?h.y:q.y;let foe=null,fs=1e18,near=0;
  for(const o of ENTS){if(o.dead||o.t!==1||o.untarg||o.hid||o.sp)continue;const s=Math.min(dd(o.x,o.y,hx,hy),dd(o.x,o.y,q.x,q.y));if(s<120*120&&s<fs){fs=s;foe=o}if(dd(o.x,o.y,q.x,q.y)<48*48&&!o.d.bld)near++}

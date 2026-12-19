@@ -71,7 +71,7 @@ function play(from, n, seed) {
     check('every field the same at the end', !diff(end[0], end[1]).length, diff(end[0], end[1]));
     // lost, as each side counts its own
     const st = await Promise.all([A, B].map(p => p.game(() => ({ kills: G.stats.kills, lost: G.stats.lost, over: G.over, won: G.won, t: Math.round(G.t) }))));
-    check('a real battle: at least 40 units died on each side', st[0].lost >= 40 && st[1].lost >= 40, st);
+    check('a real battle: at least 35 units died on each side', st[0].lost >= 35 && st[1].lost >= 35, st); // (battles are shorter since 4.2: the first flyers come earlier)
     if (st[0].over) check('one side won', st[0].won + st[1].won === 1, st);
   }
   const errs = [...A.errs, ...B.errs];

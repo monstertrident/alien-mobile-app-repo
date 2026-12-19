@@ -77,10 +77,16 @@ function vxStim(list){const hs=G.h;if(hs.tech<3||hs.cd.stim>0)return 0;let n=0;
  if(n)hs.cd.stim=20;return n}
 // research the next ship level / buy an armory level. Return true when bought.
 function vxTech(){const hs=G.h,n=hs.tech;if(n>=HTECH.length)return false;const c=HTECH[n].cost;if(hs.cr<c)return false;hs.cr-=c;hs.tech++;if(!G.pt)warnP('INTEL: VERTX REACHED SHIP '+HTECH[n].nm,UIC.wa);return true}
-function vxArmory(k){const hs=G.h,l=hs.arm[k];if(l>=3)return false;const c=HARM[k].cost[l];if(hs.cr<c)return false;hs.cr-=c;hs.arm[k]++;recalcEff();hApplyHp();return true}
+function vxArmory(k){const hs=G.h,l=hs.arm[k];if(vxArmWhy(k))return false;const c=HARM[k].cost[l];if(hs.cr<c)return false;hs.cr-=c;hs.arm[k]++;recalcEff();hApplyHp();return true}
 // orbital support k ('strike'|'pod'|'medevac') at x,y: pays and starts the cooldown. Returns false if not ready,
 // else true (medevac: 1 + the number of troops healed).
-function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;if(y>UGB)return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
+// The strike and the pod need a tech level (HORB lv; '' = fine, the guide's strike lesson skips it) and one of your troops or
+// buildings within its sight of the spot. A strike on a meteor ring or the seed nest (07y) needs neither.
+function vxOrbLv(k){const l=HORB[k].lv|0;return G.h.tech<l&&!(k==='strike'&&tutStrike())?'NEEDS SHIP LEVEL '+ROMAN[l]:''}
+function vxOrbNear(x,y){for(const e of ENTS){if(e.dead||e.t!==1||e.sp||e.asc||e.hid||e.gone||e.y>UGB)continue;const s=fogSight(e);if(s>0&&dd(e.x,e.y,x,y)<=s*s)return true}return false}
+function vxOrbMet(x,y){return typeof pfRingAt==='function'&&pfRingAt(x,y,G.h.tech>=4?22:18)}
+function vxOrbWhy(k,x,y){if(k==='medevac')return'';if(y>UGB)return'NO ORBITAL SUPPORT UNDERGROUND';if(k==='strike'&&vxOrbMet(x,y))return'';return vxOrbLv(k)||(vxOrbNear(x,y)?'':'TOO FAR FROM YOUR FORCES')}
+function vxOrb(k,x,y){const o=HORB[k],hs=G.h;if(hs.cd[k]>0||hs.cr<o.cost)return false;if(vxOrbWhy(k,x,y))return false;hs.cr-=o.cost;hs.cd[k]=o.cd;
  if(k==='medevac'){let n=0;for(const e of ENTS)if(!e.dead&&e.t===1&&!e.d.bld&&!e.sp&&e.hp<e.mhp){e.hp=Math.min(e.mhp,e.hp+e.mhp*.6);fxRing(e.x,e.y-2,1,7,.5,'#4fe3ff');n++}return 1+n}
  if(k==='strike'){vxStrike(x,y,hs.tech>=4);fogReveal(1,x,y,hs.tech>=4?44:34,4.5)}
  else{G.dir.q.push({t:2.4,k:'pod',x:x,y:y});if(G.pt){toast('TURRET POD INBOUND',UIC.cy);ping(x,y)}}
@@ -116,8 +122,8 @@ function objective(){if(G.heart&&!G.heart.dead)return G.heart;return G.queen&&!G
 function raidTarget(e){let b=null,bs=1e18;for(const o of ENTS)if(!o.dead&&o.type==='drone'){const s=dd(e.x,e.y,o.x,o.y);if(s<bs){bs=s;b=o}}return b}
 // engineers build/repair their site; when it is done they move on to the nearest unfinished VERTX site within 70 px
 // (so a laid fence line gets built segment by segment)
-function updEngineer(e,dt){if(e.sp)return false;let s=e.site;if(!s||s.dead){e.site=null;return false}
- if(s.prog>=1&&s.hp>=s.mhp*.97){s=e.site=vxNextSite(s);if(!s)return false}if(e.hurt>2.6)return false;
+function updEngineer(e,dt){if(e.sp)return false;let s=e.site;if(!s||s.dead){s=e.site=s&&e.fx?bldNextFix(e):null;if(!s){if(e.fx)e.fx=0;return false}}
+ if(s.prog>=1&&s.hp>=s.mhp*.97){if(s.fxq)s.fxq=0;s=e.site=vxNextSite(s)||(e.fx?bldNextFix(e):null);if(!s){if(e.fx)e.fx=0;return false}}if(e.hurt>2.6)return false;
  if(dd(e.x,e.y,s.x,s.y)<=(s.r+e.r+4)*(s.r+e.r+4)){stopMove(e);if(s.prog<1){const bt=HBLD[s.type]?HBLD[s.type].bt*PACE:18;s.prog=Math.min(1,s.prog+dt/bt);s.hp=Math.min(s.mhp,s.hp+s.mhp*.9*dt/bt);if(s.prog>=1)hBuildDone(s)}else s.hp=Math.min(s.mhp,s.hp+6*dt);
   if(Math.random()<.25)part(s.x+rr(-s.r,s.r),s.y-rr(0,s.r),rr(-10,10),-15,.3,'#4fe3ff',1,1,20)}else goTo(e,s.x,s.y,dt,s.r+e.r+3);return true}
 // scout probe: flies over the hive, scans it (G.h.intel) and leaves

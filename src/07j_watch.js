@@ -45,7 +45,7 @@ const WTD2=Object.create(DEF.watch),WJD2=Object.create(DEF.jeep);WTD2.nm='WATCH 
 HBLD.watch={cost:WTC.tw.cost,bt:WTC.tw.bt,lv:WTC.tw.lv,lb:'WATCH'};VXBLDS.push('watch');
 HCOST.jeep=WTC.jeep.cost;HUNITS.splice(HUNITS.indexOf('gunship'),0,'jeep');HLOAD.jeep=WTC.jeep.seats;HUTECH.jeep=WTC.jeep.lv;
 HROLE.jeep=['TRANSPORT','FAST HOVER JEEP, NO GUN. CARRIES 6 INFANTRY, SAFE INSIDE: TAP THE JEEP WITH TROOPS SELECTED (OR LOAD, KEY $jload). UNLOAD: KEY $junload. MK II ADDS A ROBOT TURRET. TAKES 2 SEATS.'];
-HTECH[2].ds='WALKERS, JEEPS, PYLONS, STIM';HTECH[3].ds='GUNSHIPS, WATCH TOWERS, STRIKES';
+HTECH[2].ds='ORBITAL STRIKES, WALKERS, JEEPS, STIM';HTECH[3].ds='GUNSHIPS, WATCH TOWERS, HEAVY STRIKES';
 // keys: LOAD JEEP, UNLOAD JEEP and FENCE OR GATE (while placing a fence) are in the keybinds table (09f_keys)
 HROLE.engineer[1]=HROLE.engineer[1].replace('PYLONS, FENCES','PYLONS, WATCH TOWERS, FENCES');
 HHINTS.push('WATCH TOWERS SWEEP A SEARCHLIGHT: BROOD IN THE BEAM SHOW FOR 3 S.','A JEEP CARRIES 6 INFANTRY: TAP IT WITH TROOPS SELECTED.');
@@ -87,7 +87,7 @@ function watchSlots(t){const R=WTC.tw2.ring;let n=0;for(const e of ENTS)if(!e.de
 function fwdOK(x,y){if(!G||!G.h||bldPerk(1,'fwdop')<1||vxInCPRange(x,y))return false;const z=vxZoneAt(x,y,1);if(!z)return false;const m=z.r-DEF.outpost.r-2;return dd(x,y,z.x,z.y)<=m*m}
 // hPick hook: the placing cursor starts on the cleared zone nearest (ox,oy) that has room for a tower
 function watchPickSpot(ox,oy){const Z=G.h.zones.filter(z=>z.p>=1);let b=null,bs=1e18;for(const z of Z){const s=dd(z.x,z.y,ox,oy);if(s<bs){const p=hFindSpot('watch',z.x,z.y);if(p){bs=s;b=p}}}
- if(b)return b;toast(Z.length?'WATCH TOWERS NEED CLEARED GROUND OUTSIDE COMMAND POST RINGS':'CLEAR GROUND FIRST: SELECT TROOPS, TAP CLEAR',UIC.wa);return null}
+ if(b)return b;toast(Z.length?'WATCH TOWERS NEED CLEARED GROUND OUTSIDE COMMAND POST RINGS':'CLEAR GROUND FIRST: SELECT TROOPS, TAP PURGE',UIC.wa);return null}
 function watchSpots(n){const h=G.heart,hk=h&&!h.dead&&G.h.seen,out=[];for(const z of G.h.zones){if(z.p<1)continue;const p=hFindSpot('watch',z.x,z.y);if(p&&!watchWhy(p[0],p[1]))out.push(p)}
  if(hk)out.sort((a,b)=>dd(a[0],a[1],h.x,h.y)-dd(b[0],b[1],h.x,h.y));return out.slice(0,n||out.length)}
 function wtEng(x,y){let b=null,bs=1e18;for(const e of ENTS)if(!e.dead&&e.t===1&&e.type==='engineer'&&!e.sp&&!e.hid){const s=dd(e.x,e.y,x,y)+(e.site&&!e.site.dead&&e.site.prog<1?1e6:0);if(s<bs){bs=s;b=e}}return b?[b]:null}
@@ -207,7 +207,9 @@ function watchReg(){if(WU.reg||typeof ACTS==='undefined')return;WU.reg=1;if(type
  const b0=ACTS.bup;ACTS.bup=(a,l,t)=>{if(inG()&&watchUpSel())return watchUpAct();return b0?b0(a,l,t):false};
  HINTS.push('A WATCH TOWER BEAM SPOTS YOUR BROOD FOR '+WTC.tw.spot+' S: KILL THE TOWER.','BLISTER SKITTERS TAKE NO SUPPLY BUT WITHER AFTER '+WTC.bl.wither+' S.')}
 function watchUpSel(){const S=SEL.filter(e=>!e.dead&&e.t===1&&(e.type==='watch'||e.type==='jeep'));return S.length===1&&SEL.length===1?S[0]:null}
-function watchUpAct(){const e=watchUpSel();if(!e){toast('SELECT ONE WATCH TOWER OR JEEP TO UPGRADE',UIC.wa);sfx('err');return}
+function watchUpAct(){const W=SEL.filter(e=>!e.dead&&e.t===1&&e.type==='watch');if(W.length>1&&W.length===SEL.filter(e=>!e.dead).length){let n=0;for(const e of W)if(!watchUpWhy(e)&&watchUp(e)!==false)n++;
+  if(n)toast('REFITTING '+n+' WATCH TOWER'+(n>1?'S':'')+' TO MK II',UIC.cy);else{toast(watchUpWhy(W[0]),UIC.wa);sfx('err')}return}
+ const e=watchUpSel();if(!e){toast('SELECT ONE WATCH TOWER OR JEEP TO UPGRADE',UIC.wa);sfx('err');return}
  if(e.type==='watch'){const w=watchUpWhy(e);if(w){toast(w,UIC.wa);sfx('err');return}watchUp(e);toast('REFITTING TO WATCH TOWER MK II - '+WTC.tw2.t+'S',UIC.cy);return}
  const w=jeepUpWhy(e);if(w){toast(w,UIC.wa);sfx('err');return}jeepUp(e);toast('REFITTING TO JEEP MK II - '+WTC.jeep2.t+'S',UIC.cy)}
 function jeepLoadAct(){const S=SEL.filter(e=>!e.dead&&e.t===1),J=S.filter(isJeep),I=S.filter(jeepOK);let n=0,why='';
@@ -241,7 +243,7 @@ function watchPanel(lists,hm){watchReg();if(!hm||!G||G.pt!==1)return;const r2=li
  if(UI.place||UI.rally||UI.strike||UI.menu)return;const S=SEL.filter(e=>!e.dead),J=S.filter(isJeep);
  if(J.length){const c=jeepCnt(J),fr=J.reduce((a,j)=>a+jeepFree(j),0),I=S.filter(jeepOK).length,r=[['LOAD','jload',0,fr>0?(I?32:0):1,c[0]+'/'+c[1],fr>0?UIC.cy:UIC.wa],['UNLOAD','junload',0,c[0]?0:1,c[0]?'X'+c[0]:'EMPTY',UIC.dim]];
   const u=J.length===1&&S.length===1?jeepUpBtn(J[0]):null;if(u)r.push(u);r.push(['STOP','stop',0,0],['HOLD','hold',0,0]);if(!u)r.push(['HOME','retreat',0,0]);r.push(['X','clear',0,16]);lists[1]=r;return}
- if(S.length===1&&S[0].type==='watch'&&S[0].t===1&&S[0].prog>=1)lists[1].unshift(watchUpBtn(S[0]))}
+ if(S.length===1&&S[0].type==='watch'&&S[0].t===1&&S[0].prog>=1)lists[1].unshift(watchUpBtn(S[0]))}// (several: bldUpBtnN, 07h)
 // 09_ui selSummary hook: the info line for one selected jeep, watch tower or blister skitter
 function watchSelInfo(e){if(!e)return'';const hp=' '+Math.ceil(e.hp)+'/'+Math.round(e.mhp);
  if(e.type==='jeep'&&e.t===1){const n=(WU.G===G&&WU.pas.get(e)||[]).length;return e.d.nm+hp+' - '+n+'/'+WTC.jeep.cap+' ABOARD'+(e.jbu>0?' - REFIT '+Math.ceil(e.jbu)+'S':e.ul?' - UNLOADING':'')}

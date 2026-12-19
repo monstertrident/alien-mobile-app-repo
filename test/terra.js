@@ -31,11 +31,11 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
 
   // ---------------- costs ----------------
   const cst = await run(() => { const sm = { k: 'rock', r: 3.5 }, bg = { k: 'tree', r: 9.5 }, md = { k: 'rock', r: 6.5 };
-    return { o: [terCost(sm, 'ovg'), terCost(md, 'ovg'), terCost(bg, 'ovg')], d: [terCost(sm, 'dem'), terCost(md, 'dem'), terCost(bg, 'dem')], b: terCost({ amt: 50, max: 50 }, 'dem'), t: [terWorkT(sm, 'ovg'), terWorkT(bg, 'ovg'), terWorkT(sm, 'dem'), terWorkT(bg, 'dem')] } });
+    return { o: [terCost(sm, 'ovg'), terCost(md, 'ovg'), terCost(bg, 'ovg')], d: [terCost(sm, 'dem'), terCost(md, 'dem'), terCost(bg, 'dem')], b: terCost({ amt: 800, max: 800 }, 'dem'), g: [terGain({ amt: 800, max: 800 }), terGain({ amt: 400, max: 800 }), terGain(bg)], t: [terWorkT(sm, 'ovg'), terWorkT(bg, 'ovg'), terWorkT(sm, 'dem'), terWorkT(bg, 'dem')] } });
   console.log('    costs', JSON.stringify(cst));
   ok(cst.o[0] === 15 + 24 && cst.o[2] === 40 + 36 && cst.o[1] > 39 && cst.o[1] < 76, 'overgrow costs 15..40 biomass + 12 per stored skitter (2 small, 3 big): ' + cst.o.join(','));
   ok(cst.d[0] === 20 && cst.d[2] === 50 && cst.d[1] > 20 && cst.d[1] < 50, 'demolish costs 20 (small) .. 50 (big) credits');
-  ok(cst.b === 30, 'burning fungus costs 30 credits');
+  ok(cst.b === 0 && cst.g.join() === '40,20,0', 'burning fungus is free and pays by the amount burnt (40 for a full patch), a rock pays nothing: ' + cst.g);
   ok(cst.t[0] >= 3 && cst.t[1] <= 10 && cst.t[2] >= 2 && cst.t[3] <= 8, 'work takes a few seconds');
 
   // ---------------- BROOD: OVERGROW with the real buttons ----------------
@@ -135,7 +135,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     terMakeBlister(k); const nIn = k.bs, sk0 = ENTS.filter(e => !e.dead && e.type === 'skitter').length; window.SUPC = supCap; supCap = () => supUsed() + 10; const R = k.r + 14, P = findPath(k.x - R, k.y, k.x + R, k.y, 0, 1); let thr = false; if (P) for (let q = 0; q < P.length; q += 2)if (dd(P[q], P[q + 1], k.x, k.y) < k.r * k.r) thr = true;
     const cr = G.h.cr; const j = terOrder(en, k, 'dem'); const paid = cr - G.h.cr; let t = 0; while (t < 60 && !k.off) { XBT.sim(.5); t += .5 } const sk = ENTS.filter(e => !e.dead && e.type === 'skitter' && dd(e.x, e.y, k.x, k.y) < 40 * 40).length; supCap = SUPC; return { thr, paid, cost: terCost(k, 'dem'), j: !!j, off: k.off, wm: k.wm, t, rg: k.rg, nIn, sk, sk0, bl: TER.bl.has(k.i), be: ENTS.some(e => !e.dead && e.type === 'blister' && e.toi === k.i) } });
   ok(!vm.thr, 'VERTX paths go around a hive blister');
-  ok(vm.j && vm.off === 1 && vm.wm === 1 && vm.paid === vm.cost && !vm.bl && !vm.be, 'engineers demolish a hive blister (' + vm.t + ' s, ' + vm.paid + ' CR)');
+  ok(vm.j && vm.off === 1 && vm.wm === 1 && vm.paid === 0 && !vm.bl && !vm.be, 'engineers demolish a hive blister (' + vm.t + ' s, ' + vm.paid + ' CR)');
   ok(vm.sk >= 1 && vm.sk <= vm.nIn, 'skitters burst out of the demolished blister (' + vm.sk + ' of ' + vm.nIn + ' near it)');
   // shooting a blister: marines kill the entity, the blister bursts
   const sh = await run(() => { const c = ENTS.find(e => !e.dead && e.type === 'engineer') || ENTS.find(e => !e.dead && e.t === 1 && !e.d.fly && !e.d.bld); let k = null, bs = 1e18;
@@ -176,7 +176,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await run(() => { centerOn(G.fungus[0].x, G.fungus[0].y) }); await frame();
   const fb = await run(() => { const en = ENTS.filter(e => !e.dead && e.type === 'engineer'), c = en[0], n = G.fungus.slice().sort((a, b) => dd(a.x, a.y, c.x, c.y) - dd(b.x, b.y, c.x, c.y))[0]; const a0 = n.amt, cr = G.h.cr; const j = terOrder(en, n, 'dem'), paid = cr - G.h.cr; let t = 0; while (t < 60 && n.amt > 0) { XBT.sim(.5); t += .5 }
     const b = G.ter.fb[G.fungus.indexOf(n)]; terFungus(TERC.burnScorch - 1); const s1 = n.amt; for (let k = 0; k < 4; k++) terFungus(10); return { j: !!j, paid, a0, t, amt: s1, b: !!b, back: n.amt } });
-  ok(fb.j && fb.paid === 30 && fb.b && fb.amt === 0 && fb.back > 0, 'engineers burn a fungus node: scorched, then it grows back (' + JSON.stringify(fb) + ')');
+  ok(fb.j && fb.paid === 0 && fb.b && fb.amt === 0 && fb.back > 0, 'engineers burn a fungus node: scorched, then it grows back (' + JSON.stringify(fb) + ')');
 
   // ---------------- save / load (VERTX) ----------------
   const sv2 = await run(() => { const offs = MAP.obj.filter(o => o.off).map(o => o.i + ':' + o.rg + ':' + o.wm).join(','); XBT.save('xbt_terra2'); XBT.startH(1, 77, 0); XBT.load('xbt_terra2');

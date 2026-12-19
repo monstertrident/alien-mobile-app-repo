@@ -126,8 +126,8 @@ function frPlanBrood(B,res){B=B||{};G.bio+=B.bio|0;G.dna+=B.dna|0;if(B.xp>0)addX
  const np=tot>=4000?2:tot>=1600?1:0;
  if(np>countType('pit',0)){const fs=MAP.fields.filter(f=>!f.near).sort((a,b)=>dd(a.x,a.y,ax,ay)-dd(b.x,b.y,ax,ay));
   for(const f of fs){if(countType('pit',0)>=np||left<DEF.pit.cost)break;const p=findBuildSpot('pit',Math.round(f.x+(ax-f.x)*.15),Math.round(f.y+(ay-f.y)*.15));if(p&&pay(DEF.pit.cost)){frPlace('pit',p[0],p[1]);creepFlush()}}}
- // 4. ascension (instant): the ascendant pool, then the heart (super broods)
- if(h&&typeof brPool==='function'&&G.lv>=BRC.pool.lv&&G.dna>=BRC.pool.dna+BRC.heart.dna&&tot>=1600){const pl=brPool();
+ // 4. ascension (instant): the ascendant pool, then the heart (super broods); big budgets only, the army comes first
+ if(h&&typeof brPool==='function'&&G.lv>=BRC.pool.lv&&G.dna>=BRC.pool.dna+BRC.heart.dna&&tot>=4500){const pl=brPool();
   if(pl&&!pl.bAsc&&pay(BRC.pool.bio)){G.dna-=BRC.pool.dna;brAscDone(pl)}
   if(brPoolAsc()&&!G.brHA&&pay(BRC.heart.bio)){G.dna-=BRC.heart.dna;brAscDone(h)}}
  // 5. spore towers in front of the hive
@@ -176,7 +176,7 @@ function frPlanVx(B,res){const hs=G.h;B=B||{};hs.cr+=B.cr|0;const tot=Math.max(0
  // 2. ship level and armory
  while(hs.tech<HTECH.length&&tot>=FRVXT[hs.tech+1]&&payI(HTECH[hs.tech].cost))hs.tech++;
  const A=tot>=5000?3:tot>=2600?2:tot>=1100?1:0;
- for(const k of['wpn','arm','med']){const lim=k==='med'?A-1:A;while(hs.arm[k]<lim&&payI(HARM[k].cost[hs.arm[k]]))hs.arm[k]++}
+ for(const k of['wpn','arm','med']){const lim=Math.min(hs.tech,k==='med'?A-1:A);while(hs.arm[k]<lim&&payI(HARM[k].cost[hs.arm[k]]))hs.arm[k]++}
  recalcEff();hApplyHp();
  // 3. more posts (1 per 2400 credits of budget, max 3), each with its turrets
  const want=clamp(1+Math.floor(tot/2400),1,3);while(cps.length<want){const c=newCP(cps);if(!c)break;cps=frCPs();post(c)}

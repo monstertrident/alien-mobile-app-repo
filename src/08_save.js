@@ -21,7 +21,7 @@ function storageLabel(){return PCAPP?'SAVES: FILES ON THIS PC':NATIVE?'SAVES: IP
 function savedToDevice(){return NATIVE?(SAVEST.lastAck>=SAVEST.lastWrite&&SAVEST.lastWrite>0):LS_OK}
 
 // kb: the keys the player changed in OPTIONS > KEYBINDS ({action id: key code}, null = all defaults; 09f_keys)
-const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null,name:''};
+const OPT={sfx:1,mus:1,crt:1,shake:1,tips:1,topPad:0,px:0,firstRun:1,hd:1,hq:1,musVol:8,sfxVol:8,seenV:'',kb:null,name:''};
 function loadOpts(){try{const s=sGet('xbO');if(s){const o=JSON.parse(s);for(const k in OPT)if(k in o)OPT[k]=o[k];if(o.musVol===undefined&&o.mus===0)OPT.musVol=0;if(o.sfxVol===undefined&&o.sfx===0)OPT.sfxVol=0}}catch(e){}}
 function saveOpts(){try{sSet('xbO',JSON.stringify(OPT))}catch(e){}}
 
@@ -63,7 +63,7 @@ function deserialize(str){const o=typeof str==='string'?JSON.parse(str):str;if(!
  const g=o.g;terPre(g);newG(g.diff|0,g.seed,[g.ww|0,g.wh|0]);
  // plain G values first (stats need lv/mut/up/h before units spawn), entity references after the entities exist
  const refs=[];for(const k in g){if(k==='ww'||k==='wh'||k==='eid'||k==='cam'||GSKIP[k]!==undefined)continue;if(/"\$e"|"\$n"/.test(JSON.stringify(g[k])))refs.push(k);else G[k]=fromJ(g[k],{})}
- if(G.pt&&G.rally&&g.h&&g.h.rally===undefined){G.h.rally=G.rally;G.rally=null}// before 4.2 both sides shared one rally point
+ if(G.pt&&G.rally&&g.h&&g.h.rally===undefined){G.h.rally=G.rally;G.rally=null}// up to 4.2 both sides shared one rally point
  if(!G.h)G.h=hDefault();else G.h=hLoadState(G.h);if(!(G.spd>=1&&G.spd<=3))G.spd=1;
  typeof pfLoad==='function'&&pfLoad();// the seed bloom fungus of a meteor invasion (07y_planetfall)
  recalcEff();if(Array.isArray(o.f))o.f.forEach((a,i)=>{if(G.fungus[i])G.fungus[i].amt=a});

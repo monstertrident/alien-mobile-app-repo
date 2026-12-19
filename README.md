@@ -11,6 +11,25 @@ There are no waves. The other side is a computer opponent that plays by your rul
 
 It runs fully offline on iPhone inside the free [Scriptable](https://scriptable.app) app, as a Home Screen web app, as a Windows PC app, and in any desktop or mobile browser. It plays with touch, mouse and keyboard, or a game controller, in portrait or landscape.
 
+## What is new in v4.3: ONLINE BATTLES
+
+- **Multiplayer in the PC app.** One player is VERTX, the other the Brood. Host with a room code, or on your own network. See [Multiplayer](#multiplayer).
+- **Usernames and chat** (Enter) in multiplayer battles.
+- **Each side has its own rally point** now.
+
+## What is new in v4.2: FIELD ORDERS
+
+- **The powers stay on the panel.** STRIKE, POD and MEDVAC (VERTX) and EGG, SCREAM and FRENZY (Brood) keep their place with or without a selection. The ground-clearing button is now called PURGE, and the button that drops your selection is called X.
+- **More ways into and out of the underhive.** With units selected, tap or right-click the mound (VERTX: its mouth) or the exit below, tap DOWN or UP, or press 4.
+- **Select several structures.** Drag a box over them, shift-click, or double-tap one for all of its kind on screen. Upgrade, repair and sell work on the whole group.
+- **PIXEL SIZE** (OPTIONS, on the PC app and desktop browsers) makes everything smaller or bigger, for monitors where the game did not fit.
+- **More ways to earn credits.** Engineers burn fungus for up to 40 credits, hive blisters pay 25, cleared plants pay 5, and exploring pays 5 credits for each 1% of the map seen for the first time.
+- **Orbital limits.** The strike needs ship level III and recharges in 60 seconds, the turret pod needs ship level II, and both must be aimed in sight of your own troops or buildings. Meteor rings and the seed nest can still be struck at any ship level.
+- **Armory levels** II and III need ship levels II and III.
+- **Ascending the gene pool and the heart** costs 280 and 420 biomass and no DNA.
+- **Drones grow back.** A hive with no drones left grows 3 new ones, 15 seconds after the queen and the heart were left alone for 30 seconds.
+- **The underhive gate is always sealed.** The Brood passes through it, VERTX must break it.
+
 ## What is new in v4.1: ZERO HOUR
 
 - **ZERO HOUR ends stalemates.** 24 minutes into a battle, the hive heart, the queen and the mothership start to crack. They take 2x damage, then 3x and 4x five minutes apart, with no shields, healing or rebirth, and the fog hides them no more. A bar at the bottom counts down the last 5 minutes.
@@ -85,7 +104,7 @@ Its saves are separate from Scriptable's. To move a universe, use LOAD GAME > EX
 
 Saves are files in `%APPDATA%\XENOBROOD\saves`, one per slot (`xb1.json`, `xb2.json`, `xb3.json`, the autosave `xbA.json` and the options `xbO.json`). Closing the window during a battle autosaves it. Uninstalling keeps the saves.
 
-To install: run `XENOBROOD-Setup-4.1.1.exe` from the repo's [Releases](https://github.com/monstertrident/alien-mobile-app-repo/releases) page. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
+To install: run `XENOBROOD-Setup-4.3.0.exe` from the repo's [Releases](https://github.com/monstertrident/alien-mobile-app-repo/releases) page. It installs for your user only (no admin prompt), adds Start menu and desktop shortcuts, and starts the game. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**.
 
 To build it (needs Node.js; run `python3 build.py` first so `xenobrood.html` is current):
 
@@ -96,7 +115,7 @@ npm start            # play from source
 npm test             # 27 checks: boot, credit, sound, fullscreen keys, links, saves, the network pipe, autosave on close, restart
 npm run test:net     # multiplayer's network code
 npm run test:mp      # two apps play each other, with a code and by address (about 15 minutes)
-npm run dist         # dist/XENOBROOD-Setup-4.1.1.exe (builds only, never publishes)
+npm run dist         # dist/XENOBROOD-Setup-4.3.0.exe (builds only, never publishes)
 npm run test:dist    # the same checks against dist/win-unpacked/XENOBROOD.exe
 ```
 
@@ -177,13 +196,14 @@ Open `xenobrood.html`. On a Mac, download it and double-click it: it opens in Sa
 - **Land troops.** Buy troops on the SHIP and launch up to 3 dropships at once.
   - They land at your rally point, a command post or a spot you pick.
   - No landing near the hive heart. The enemy follows the same rule.
-- **Clear and build.** CLEAR a zone of rootmat with armed troops, then have engineers build a **Command Post** there.
+- **Clear and build.** PURGE a zone of rootmat with armed troops, then have engineers build a **Command Post** there.
   - A post gives income, a landing point and a ring to build turrets, outposts, pylons, fences and gates in.
   - **CP MK II** makes the ring wider and the post tougher.
   - **Watch towers** stand outside the rings. Their snipers and searchlight spot the brood.
   - The **jeep** carries 6 infantry fast, and its MK II gets a robot turret.
-- **Demolish and sell.** Engineers **DEMOLISH** rocks, trees and hive blisters that block the way. **SELL** gives back half the price of a building.
-- **Orbit.** Strike, turret pod and medevac are called from the mothership.
+- **Earn credits.** Command posts and outposts pay all the time, kills pay bounties, and exploring pays 5 credits for each 1% of the map seen for the first time. Engineers earn by burning fungus (up to 40), clearing plants (5) and blowing up hive blisters (25).
+- **Demolish and sell.** Engineers **DEMOLISH** rocks and trees that block the way (20 to 50 credits). **SELL** gives back half the price of a building.
+- **Orbit.** Strike (ship level III), turret pod (ship level II) and medevac are called from the mothership. Aim the strike and the pod in sight of your own troops or buildings.
 - **Specialists.** Flamers and arc troopers melt swarms, snipers hit big beasts, and walkers, gunships and warhawks come with ship levels.
 - **Bile titans.** A green ring marks where a titan's bile will land: move out of it. Titans only shell buildings, so send troops or an orbital strike at them.
 - **Meteor defence.** When the brood invades your world, you get a 30 second warning. The impact rings show 10 seconds before the fall: a STRIKE on a war ring breaks that meteor (half its brood burn), and a strike on the seed ring or the seed nest cracks it 20 seconds sooner. Gather troops to meet the heart when the nest erupts, but not inside the blast.
@@ -200,7 +220,7 @@ Open `xenobrood.html`. On a Mac, download it and double-click it: it opens in Sa
   - She levels up as the hive thrives, unlocking castes and powers such as SCREAM and FRENZY.
   - From level 2 she can found the **underhive**, a safe layer below the map.
   - Two royal guards stay with her.
-- **Ascension.** Ascend the gene pool and the heart for flying super broods: skyreavers, void lancers and one ultra brood. They fly up to hunt the mothership in orbit (SKY view).
+- **Ascension.** Ascend the gene pool (280 biomass) and the heart (420 biomass) for flying super broods: skyreavers, void lancers and one ultra brood. They fly up to hunt the mothership in orbit (SKY view).
 - **Bile titans.** Select brutes and press TITAN (key J). Each one swells for a few seconds into a titan that shells buildings from far away. Up to 6 at a time.
 - **Planetfall.** When you invade a world by meteor, aim from orbit during the 30 second countdown: SEED (or key N), then tap a spot VERTX cannot see, and WAR, then tap where the fighters should land. The aim locks 10 seconds before the fall. The seed nests for 2-5 minutes (by the tier of the world you came from), and the heart cannot be hurt until the nest erupts.
 - **The Empress** rules the Brood Dreadcrown. Her **DOMINION** wave turns nearby VERTX troops to your side for a while.
@@ -214,7 +234,7 @@ Every action has a button on screen, a key and a controller binding. The full li
 
 | What | How |
 | --- | --- |
-| Select | Tap a unit. Double-tap selects every unit of that kind on screen. Hold, then drag, selects a box. |
+| Select | Tap a unit. Double-tap selects every unit of that kind on screen. Hold, then drag, selects a box. Structures work the same way. |
 | Add or remove one unit | Hold a unit for a moment, then let go. |
 | Move or attack | Tap the ground or an enemy. |
 | Camera | Drag to pan, pinch to zoom, tap the minimap to jump. |
@@ -225,9 +245,9 @@ Every action has a button on screen, a key and a controller binding. The full li
 
 | What | Keys |
 | --- | --- |
-| Both sides | W A S D or the arrows pan (also in the sky view and the world view), Space or P pause, 1 2 3 speed, + - 0 zoom, right-click move or attack, Esc cancel, M menu, Z army, H hold, X stop, K sky view |
+| Both sides | W A S D or the arrows pan (also in the sky view and the world view), Space or P pause, 1 2 3 speed, + - 0 zoom, right-click move or attack, Esc cancel, M menu, Z army, H hold, X stop, K sky view, 4 sends units down to or up from the underhive |
 | Build | B opens the build menu, 1-9 pick a building (left to right), Enter places it. Y upgrades the selected structure, Backspace (DELETE on a Mac) sells it (press twice). |
-| VERTX | T ship, E engineers, Q command post, U clear, O demolish, I underhive view, R strike, C turret pod, V medevac, F stim, G rally, L load and J unload a jeep. While placing a wall: O rotates it, I makes it a gate. |
+| VERTX | T ship, E engineers, Q command post, U purge, O demolish, I underhive view, R strike, C turret pod, V medevac, F stim, G rally, L load and J unload a jeep. While placing a wall: O rotates it, I makes it a gate. |
 | Brood | E egg, I auto-lay, L larvae, C drones, Q queen, V evolve, O overgrow, R scream, F frenzy, G dominion, U underhive view, T royal guard mode, J bile titan (select brutes) |
 | Universe map | Arrows or W A S D pick a world (and move in the upgrade tree), Enter attacks or claims, H holds, C claims, U upgrade tree, V views a world, L opens the update log. While settling: N auto, Enter complete. |
 | Campaign | Y calls reinforcements when they are offered and nothing is selected. |
@@ -275,6 +295,7 @@ node test/controls.js           # every v4 action has a key and a controller but
 node test/scriptable_harness.js # XENOBROOD.js against a mock Scriptable API
 node test/keybinds.js           # KEYBINDS: rebinding, swaps, saves, help pages that show your keys
 node test/maplog.js             # the universe map: the LOG button, W A S D and key L
+node test/batch42.js            # v4.2: credits, orbital limits, structure groups, the fixed powers, pixel size, the gate
 node test/planetfall.js         # PLANETFALL: aiming from orbit, the rings, the seed nest, strikes
 node test/tutv.js               # the guided VERTX battle by touch, keys and controller; help and new game
 node test/campaign4.js          # the turn-based universe: attack, claim, hold, tiers, Dreadcrowns
@@ -288,6 +309,7 @@ node test/under.js quick        # the underhive
 node test/larva.js              # the larva cap and auto-lay
 node test/hvai4.js              # the hive opponent uses the v4 features by the same rules
 node test/vxai4.js              # the VERTX opponent uses the v4 features by the same rules
+node test/winrate.js            # who wins, and how fast, in full battles of the two computer sides
 node test/path.js all 0 11,23 12  # pathfinding for both sides
 node test/mp_twin.js           # multiplayer: two copies of a battle stay equal at every step (also 12 small 25, 16 big 10)
 node test/mp_orders.js         # multiplayer: every action of a player does the same on both PCs

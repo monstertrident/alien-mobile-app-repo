@@ -89,7 +89,8 @@ const SC={
   G.stats.time=G.zh.t0+ZH.t+1;const p=hFindSpot('hq',G.ms.x,G.ms.y+70)||[G.ms.x,G.ms.y+70];for(let i=0;i<8;i++)spawn('marine',p[0]+i*3,p[1]);still(22);
   const r={};const tg=vxaTarget(A);r.tq=tg&&tg[2]==='q'?1:0;A.pCd=0;r.main=VXA.main.length;
   r.push=vxaCanPush(A,10,12)?1:0;G.zh.on=0;r.noPush=vxaCanPush(A,10,12)?0:1;G.zh.on=1;
-  r.cs0=vxaCoreStrike(A)?1:0;G.h.cr=3000;G.h.cd.strike=0;const c0=A.cs|0;for(let i=0;i<8&&(A.cs|0)===c0;i++)still(10);r.cs=(A.cs|0)-c0;
+  // v4.2: a strike needs ship level III and own troops in sight of the spot
+  r.cs0=vxaCoreStrike(A)?1:0;G.h.cr=3000;G.h.cd.strike=0;G.h.tech=3;const sc=spawn('marine',X+20,Y+10);sc.mhp=sc.hp=1e6;const c0=A.cs|0;for(let i=0;i<8&&(A.cs|0)===c0;i++)still(10);r.cs=(A.cs|0)-c0;
   r.ok=r.tq&&r.push&&r.noPush&&r.cs>=1?1:0;return r}`,
  // ZERO HOUR, the hive AI: its super broods go up at the mothership
  zhhv:`(s)=>{XBT.startH(1,s,2);G.vxd=1;XBT.sim(120);const h=G.heart,L=[];for(let i=0;i<4;i++)L.push(spawn('reaver',h.x+20+i*4,h.y+30));
@@ -102,7 +103,7 @@ const SC={
   return{ok:(t.dead||t.hp<h0*.5)&&N5().hunt>=1?1:0,hunt:N5().hunt,dead:t.dead?1:0,hp:Math.round(t.hp),lobs:G.brTiS|0}}`,
  // STRIKES: no army, a titan shelling the ring, credits and the strike ready: the orbital strike goes at the titan
  tist:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;ring(c,3);const p=tnear(c,86);if(!p)return{ok:0,why:'no spot'};G.lv=Math.max(G.lv,4);
-  for(const e of VXA.army)hurt(e,1e6,null,1);XBT.sim(1);const t=spawn('titan',p[0],p[1]);t.ord='hold';G.h.cr=2000;G.h.cd.strike=0;let ht=0;
+  for(const e of VXA.army)hurt(e,1e6,null,1);XBT.sim(1);const t=spawn('titan',p[0],p[1]);t.ord='hold';G.h.cr=2000;G.h.cd.strike=0;G.h.tech=3;let ht=0;
   for(let i=0;i<30&&!N5().tstrike;i++){calm5();XBT.sim(1)}const sk=G.dir.strikes.find(q=>dd(q.x,q.y,t.x,t.y)<q.r*q.r);return{ok:N5().tstrike>=1&&!!sk?1:0,ts:N5().tstrike,on:sk?1:0}}`,
  // RINGS: a bile bomb comes down on a site an engineer builds: it steps out of the ring it sees, then goes back to the job
  ring:`(s)=>{XBT.startH(1,s,2);G.vxd=2;XBT.sim(250);calm();const c=post();VXA.front=c;const en=VXA.eng[0];if(!en)return{ok:0,why:'no eng'};let sp=null;
